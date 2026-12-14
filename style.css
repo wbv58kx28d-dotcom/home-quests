@@ -140,3 +140,7 @@ textarea{resize:vertical}
 details summary{cursor:pointer;margin-top:10px;font-weight:700;min-height:44px;display:flex;align-items:center}
 .howto{padding-left:20px;margin:6px 0}.howto li{margin:4px 0}
 @media(max-width:900px){.mapwrap{grid-template-columns:minmax(0,1fr)}}
+
+.mapstage{position:relative;line-height:0}
+.mapstage canvas{width:100%;height:auto;display:block;image-rendering:pixelated}
+.mapstage svg{position:absolute;inset:0;width:100%;height:100%}

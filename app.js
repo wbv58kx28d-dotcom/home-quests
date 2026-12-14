@@ -351,7 +351,7 @@ function renderAdmin(){if(!isOwner||!loaded)return;
   <div style="display:grid;gap:6px"><button class="ghost mini" data-agone="${esc(q.id)}">${q.gone?'Restore':'Retire'}</button>${armed==='qdel:'+q.id?`<button class="mini danger" data-aqdel="${esc(q.id)}">Confirm delete</button>`:`<button class="ghost mini" data-aqdel="${esc(q.id)}">Delete</button>`}</div></div>`).join(''):'<p class="empty">No custom quests yet.</p>';
  $('aStarters').innerHTML=STARTER.map(q=>`<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q)?'checked':''}> ${esc(q.n)} <span class="sub">· ${q.type==='repeat'?'household':'offer'}</span></label>`).join('');
  if(document.activeElement?.closest('#aSettings'))return;
- $('aReset').value=settings.resetHour;$('aRested').checked=settings.rested!==false;$('aParty').value=settings.partyPct;$('aUnlock').checked=!!settings.unlockAll;$('aRoad').value=settings.roadSteps||5000;
+ $('aReset').value=settings.resetHour;$('aRested').checked=settings.rested!==false;$('aParty').value=settings.partyPct;$('aUnlock').checked=!!settings.unlockAll;$('aRoad').value=settings.roadSteps||5000;$('aMapStyle').value=settings.mapStyle||'pixel';
 }
 function adminEdit(id){const c=chars[id];if(!c)return;aDraft={...DEFAULT_LOOK,...(c.look||{})};armed='';
  mo.innerHTML=`<header>${heroSvg(c.look,32)}<h2>Edit ${esc(c.name)}</h2><button class="ghost" data-close>Close</button></header><div class="body" style="display:grid;gap:14px">
@@ -385,7 +385,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 document.addEventListener('change',e=>{const t=e.target;if(!isOwner)return;
  if(t.dataset.ascope)updateDoc(doc(fs,'quests',t.dataset.ascope),{scope:t.value}).then(()=>toast('Updated')).catch(err=>toast('Could not change: '+(err.code||'error')));
  if(t.dataset.astarter){const id=t.dataset.astarter;const h=new Set(settings.hideStarters||[]);t.checked?h.delete(id):h.add(id);setDoc(doc(fs,'meta','settings'),{...settings,hideStarters:[...h]}).catch(err=>toast('Could not save: '+(err.code||'error')))}});
-$('aSettings').onsubmit=e=>{e.preventDefault();const ns={...settings,resetHour:Math.max(0,Math.min(23,+$('aReset').value||0)),rested:$('aRested').checked,partyPct:Math.max(0,Math.min(100,+$('aParty').value||0)),unlockAll:$('aUnlock').checked,roadSteps:Math.max(500,Math.min(50000,+$('aRoad').value||5000))};
+$('aSettings').onsubmit=e=>{e.preventDefault();const ns={...settings,resetHour:Math.max(0,Math.min(23,+$('aReset').value||0)),rested:$('aRested').checked,partyPct:Math.max(0,Math.min(100,+$('aParty').value||0)),unlockAll:$('aUnlock').checked,roadSteps:Math.max(500,Math.min(50000,+$('aRoad').value||5000)),mapStyle:$('aMapStyle').value};
  setDoc(doc(fs,'meta','settings'),ns).then(()=>toast('Settings saved')).catch(err=>toast('Could not save: '+(err.code||'error')))};
 $('aNew').onsubmit=async e=>{e.preventDefault();const n=$('anName').value.trim();const em=$('anEmail').value.trim().toLowerCase();if(!n)return;
  if(em&&Object.values(chars).some(v=>v.email===em)){toast('A character already uses that email');return}
@@ -422,19 +422,21 @@ function takePending(){if(pendingSteps!=null){const n=pendingSteps;pendingSteps=
 const pxg=(svgStr,x,y)=>`<g transform="translate(${x},${y})">${svgStr}</g>`;
 function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
  const here=PLACE[m.at],to=PLACE[m.to];
- let s=`<defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#173f52"/><stop offset="1" stop-color="#0d2633"/></linearGradient></defs><rect width="1000" height="640" fill="url(#sea)"/>`;
- REGIONS.forEach(r=>{const lock=lv<r.lv;s+=`<path d="${r.shape}" fill="${r.c}" fill-opacity="${lock?.35:.9}" stroke="#0b1a22" stroke-width="3"/>`});
- ROADS.forEach(([a,b])=>{const A=PLACE[a],B=PLACE[b];const lock=!canEnter(a)||!canEnter(b);s+=`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#f3e3b5" stroke-opacity="${lock?.25:.7}" stroke-width="3" stroke-dasharray="8 7"/>`});
- if(to){const A=here,B=to,f=Math.min(1,m.prog/roadLen(m.at,m.to));s+=`<line x1="${A.x}" y1="${A.y}" x2="${A.x+(B.x-A.x)*f}" y2="${A.y+(B.y-A.y)*f}" stroke="#f4c34f" stroke-width="5"/>`}
- REGIONS.forEach(r=>{const ps=PLACES.filter(p=>p.r===r.id);const cx=ps.reduce((a,p)=>a+p.x,0)/ps.length,cy=Math.min(...ps.map(p=>p.y))-38;
+ const style=(()=>{try{return localStorage.getItem('hq-mapstyle')}catch(e){return null}})()||settings.mapStyle||'pixel';
+ const cv=$('mapCanvas');if(cv.dataset.style!==style){drawWorld(cv,style);cv.dataset.style=style}
+ const P=MAPSTYLES[style]||MAPSTYLES.pixel;let s='';
+ REGIONS.forEach(r=>{if(lv<r.lv)s+=`<path d="${r.shape}" fill="${P.fog}"/>`});
+ const along=(a,b,f)=>{const pts=roadPoints(a,b);const n=Math.max(1,Math.round(f*(pts.length-1)));return pts.slice(0,n+1)};
+ if(to){const f=Math.min(1,m.prog/roadLen(m.at,m.to));const pts=along(m.at,m.to,f);s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#f4c34f" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 6"/>`}
+ REGIONS.forEach(r=>{const ps=PLACES.filter(p=>p.r===r.id);const cx=ps.reduce((a,p)=>a+p.x,0)/ps.length,cy=Math.min(...ps.map(p=>p.y))-52;
   s+=`<text x="${cx}" y="${cy}" text-anchor="middle" class="rlabel">${esc(r.n)}</text><text x="${cx}" y="${cy+18}" text-anchor="middle" class="rlv">Level ${r.lv}${r.max<99?'–'+r.max:'+'}${lv<r.lv?' · locked':''}</text>`});
- PLACES.forEach(p=>{const lock=!canEnter(p.id),seen=m.visited.includes(p.id);const col=p.k==='town'?'#ff8a2a':p.k==='mark'?'#c58cff':'#e3b35b';
-  s+=`<g data-place="${p.id}" class="place${selPlace===p.id?' sel':''}" opacity="${lock?.5:1}"><circle cx="${p.x}" cy="${p.y}" r="22" fill="#0b1a22" fill-opacity=".55" stroke="${selPlace===p.id?'#f4c34f':'none'}" stroke-width="3"/>${pxg(spr(p.k,24,col),p.x-12,p.y-12)}<text x="${p.x}" y="${p.y+38}" text-anchor="middle" class="plabel">${esc(p.n)}${seen?'':' ?'}</text></g>`});
+ PLACES.forEach(p=>{const seen=m.visited.includes(p.id);
+  s+=`<g data-place="${p.id}" class="place${selPlace===p.id?' sel':''}"><rect x="${p.x-26}" y="${p.y-30}" width="52" height="48" rx="8" fill="transparent" stroke="${selPlace===p.id?'#f4c34f':'none'}" stroke-width="3"/><text x="${p.x}" y="${p.y+30}" text-anchor="middle" class="plabel">${esc(p.n)}${seen?'':' ?'}</text></g>`});
  // family members
- const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const P=PLACE[at];s+=pxg(heroSvg(c.look,16),P.x+14+k*12,P.y-34)});
+ const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const Pl=PLACE[at];s+=pxg(heroSvg(c.look,16),Pl.x+16+k*12,Pl.y-40)});
  // you
- let yx=here.x,yy=here.y;if(to){const f=Math.min(1,m.prog/roadLen(m.at,m.to));yx=here.x+(to.x-here.x)*f;yy=here.y+(to.y-here.y)*f}
- s+=pxg(heroSvg(profile.look,26),yx-13,yy-58);
+ let yx=here.x,yy=here.y;if(to){const f=Math.min(1,m.prog/roadLen(m.at,m.to));const pts=along(m.at,m.to,f);[yx,yy]=pts[pts.length-1]}
+ s+=pxg(heroSvg(profile.look,26),yx-13,yy-(to?42:66));
  $('worldMap').innerHTML=s;
  // panel
  const reg=REGION[here.r];
