@@ -115,7 +115,7 @@ async function start(u){
  render();if(firstRun){location.hash='character';toast('Welcome! Make your character.')}
  takePending();
 }
-function loadChar(cid){const c=chars[cid];if(!c)return;clearTimeout(saveT);active=cid;revSeen=c.adminRev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:{...DEFAULT_LOOK,...(c.look||{})},iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}}
+function loadChar(cid){const c=chars[cid];if(!c)return;clearTimeout(saveT);active=cid;revSeen=c.adminRev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}}
 
 // ---------- XP & completion ----------
 let toastT;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),3200)}
@@ -144,7 +144,7 @@ function ironObj(p){const ph=IRONCH[state.iron.ch].ph;const main=p.walk?walkPart
 // ---------- render ----------
 function render(){if(!loaded)return;
  const L=lvlFrom(state.xp);
- $('heroSpr').innerHTML=heroSvg(profile.look,84);$('name').textContent=profile.name;
+ $('heroSpr').innerHTML=heroSvg(profile.look,108,true);$('name').textContent=profile.name;
  const pl=Object.entries(chars).filter(([,c])=>playable(c));
  $('switchBox').hidden=pl.length<2;$('switchSel').innerHTML=pl.map(([id,c])=>`<option value="${esc(id)}" ${id===active?'selected':''}>${esc(c.name)}${c.email?'':' (no login)'}</option>`).join('');
  $('lv').textContent=L.l;$('xpbar').style.width=(100*L.into/L.need)+'%';$('xptxt').textContent=`${L.into} / ${L.need} XP to level ${L.l+1} · ${state.xp} total`;
@@ -321,23 +321,24 @@ $('cfImport').onclick=()=>{try{const raw=$('cfPaste').value;const r=JSON.parse(r
 // draft look being edited: for your active character, or for another one from the admin tab
 let draft=null,draftFor='';
 function looksHtml(look,lvl,admin){
- return LOOK_SLOTS.map(([slot,label])=>`<div class="lslot"><div class="sect">${label}</div><div class="lopts">${LOOK[slot].map(([id,name,need,val])=>{
+ return LOOK_SLOTS.map(([slot,label])=>`<div class="lslot"><div class="sect">${label}</div><div class="lopts">${LOOK[slot].filter(o=>slot!=='skin'||skinOk(o,look.race||'human')).map(([id,name,need,val])=>{
   const locked=!admin&&!settings.unlockAll&&lvl<need;const on=look[slot]===id;
-  const sw=typeof val==='string'?`<span class="sw" style="background:${val}"></span>`:heroSvg({...look,[slot]:id},30);
+  const sw=typeof val==='string'?`<span class="sw" style="background:${val}"></span>`:heroSvg({...look,[slot]:id},40);
   return `<button type="button" class="lopt ${on?'on':''}" ${locked?'disabled':''} data-look="${slot}:${id}" title="${esc(name)}${locked?' · unlocks at level '+need:''}">${sw}<span>${locked?'Lv '+need:esc(name)}</span></button>`}).join('')}</div></div>`).join('');
 }
 function renderLooks(){if(!loaded)return;if(draftFor!==active||!draft){draft={...profile.look};draftFor=active}
- $('lkPrev').innerHTML=heroSvg(draft,120);
+ $('lkPrev').innerHTML=heroSvg(draft,144,false);
  $('lkOpts').innerHTML=looksHtml(draft,lvlFrom(state.xp).l,false);
  const changed=JSON.stringify(draft)!==JSON.stringify(profile.look);$('lkSave').disabled=!changed;$('lkUndo').disabled=!changed;
  const next=LOOK_SLOTS.flatMap(([slot])=>LOOK[slot].filter(o=>o[2]>lvlFrom(state.xp).l)).sort((a,b)=>a[2]-b[2])[0];
  $('lkNext').textContent=settings.unlockAll?'Everything is unlocked.':next?`Next unlock at level ${next[2]}: ${next[1]}.`:'You have unlocked every look.';}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-look]');if(!b||b.disabled)return;const [slot,id]=b.dataset.look.split(':');
- if(b.closest('#mo')){aDraft[slot]=id;$('aPrev').innerHTML=heroSvg(aDraft,90);b.parentElement.querySelectorAll('.lopt').forEach(x=>x.classList.toggle('on',x===b));return}
- draft[slot]=id;renderLooks()});
+ if(b.closest('#mo')){aDraft[slot]=id;aDraft=normLook(aDraft);$('aPrev').innerHTML=heroSvg(aDraft,96,false);$('aOpts').innerHTML=looksHtml(aDraft,99,true);return}
+ draft[slot]=id;draft=normLook(draft);renderLooks()});
+document.addEventListener('hq-heroes',()=>{if(!loaded)return;render();if(aDraft&&$('aPrev')){$('aPrev').innerHTML=heroSvg(aDraft,96,false);$('aOpts').innerHTML=looksHtml(aDraft,99,true)}});
 $('lkSave').onclick=()=>{profile.look={...draft};save();toast('Look saved');render()};
 $('lkUndo').onclick=()=>{draft={...profile.look};renderLooks()};
-$('lkRandom').onclick=()=>{const l=lvlFrom(state.xp).l;LOOK_SLOTS.forEach(([slot])=>{const ok=LOOK[slot].filter(o=>settings.unlockAll||o[2]<=l);draft[slot]=ok[Math.floor(Math.random()*ok.length)][0]});renderLooks()};
+$('lkRandom').onclick=()=>{const l=lvlFrom(state.xp).l;LOOK_SLOTS.forEach(([slot])=>{const ok=LOOK[slot].filter(o=>settings.unlockAll||o[2]<=l);if(slot==='skin')ok.splice(0,ok.length,...ok.filter(o=>skinOk(o,draft.race)));draft[slot]=ok[Math.floor(Math.random()*ok.length)][0]});draft=normLook(draft);renderLooks()};
 $('switchSel').onchange=e=>{clearTimeout(saveT);loadChar(e.target.value);draft=null;toast('Now playing as '+profile.name);render()};
 
 // ---------- admin (owner only) ----------
@@ -353,13 +354,13 @@ function renderAdmin(){if(!isOwner||!loaded)return;
  if(document.activeElement?.closest('#aSettings'))return;
  $('aReset').value=settings.resetHour;$('aRested').checked=settings.rested!==false;$('aParty').value=settings.partyPct;$('aUnlock').checked=!!settings.unlockAll;$('aRoad').value=settings.roadSteps||5000;$('aMapStyle').value=settings.mapStyle||'pixel';
 }
-function adminEdit(id){const c=chars[id];if(!c)return;aDraft={...DEFAULT_LOOK,...(c.look||{})};armed='';
+function adminEdit(id){const c=chars[id];if(!c)return;aDraft=normLook(c.look);armed='';
  mo.innerHTML=`<header>${heroSvg(c.look,32)}<h2>Edit ${esc(c.name)}</h2><button class="ghost" data-close>Close</button></header><div class="body" style="display:grid;gap:14px">
   <label>Name<input id="aeName" maxlength="30" value="${esc(c.name)}"></label>
   <label>Login email (leave empty for a character without a login)<input id="aeEmail" type="email" value="${esc(c.email||'')}" ${c.email===myEmail?'disabled':''}></label>
   <label class="check"><input type="checkbox" id="aeIron" ${c.iron?'checked':''}> Iron Path workouts</label>
   <div class="row"><label>Give or take XP<input id="aeXP" type="number" value="0" step="10"></label><label style="flex:2 1 200px">Reason (shows in their log)<input id="aeWhy" placeholder="Bonus for helping out"></label></div>
-  <div><div class="sect">Look</div><div class="lookgrid"><div class="lprev" id="aPrev">${heroSvg(aDraft,90)}</div><div>${looksHtml(aDraft,99,true)}</div></div></div>
+  <div><div class="sect">Look</div><div class="lookgrid"><div class="lprev" id="aPrev">${heroSvg(aDraft,96,false)}</div><div id="aOpts">${looksHtml(aDraft,99,true)}</div></div></div>
   <div class="row"><button class="ghost" id="aeReset">Reset progress</button><button class="ghost danger" id="aeDel" ${id===ownCid?'disabled':''}>Delete character</button></div>
   <div class="err" id="aeErr"></div>
  </div><div class="foot"><span class="sub">Changes reach them right away.</span><button class="go" id="aeSave">Save changes</button></div>`;
@@ -435,10 +436,10 @@ function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
  PLACES.forEach(p=>{const seen=m.visited.includes(p.id);
   s+=`<g data-place="${p.id}" class="place${selPlace===p.id?' sel':''}"><rect x="${p.x-26}" y="${p.y-30}" width="52" height="48" rx="8" fill="transparent" stroke="${selPlace===p.id?'#f4c34f':'none'}" stroke-width="3"/><text x="${p.x}" y="${p.y+30}" text-anchor="middle" class="plabel">${esc(p.n)}${seen?'':' ?'}</text></g>`});
  // family members
- const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const Pl=PLACE[at];s+=pxg(heroSvg(c.look,16),Pl.x+16+k*12,Pl.y-40)});
+ const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const Pl=PLACE[at];s+=pxg(heroSvg(c.look,24,false),Pl.x+14+k*14,Pl.y-57)});
  // you
  let yx=here.x,yy=here.y;if(to){const f=Math.min(1,m.prog/roadLen(m.at,m.to));const pts=along(m.at,m.to,f);[yx,yy]=pts[pts.length-1]}
- s+=pxg(heroSvg(profile.look,26),yx-13,yy-(to?42:66));
+ s+=pxg(heroSvg(profile.look,24,false),yx-12,yy-(to?45:69));
  $('worldMap').innerHTML=s;
  if(!mapCentered)requestAnimationFrame(()=>{mapCentered=centerOnHero()});
  // panel
