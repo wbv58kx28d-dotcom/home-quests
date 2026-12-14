@@ -1,0 +1,47 @@
+{
+ "sand_grass": {
+  "id": "baae37c2-cf8a-4f01-840e-df3bc6eec8d4",
+  "lower": "75600b8e-6a1e-4488-a1c2-910b0d845b7d",
+  "upper": "66ce8af2-0c89-45fc-84cb-91d5c9bb2258"
+ },
+ "ocean_grass": {
+  "id": "54be3b62-2b68-4616-b754-99591bb41b5a",
+  "lower": "3a507e8a-0954-44f3-984b-bb86af77c804",
+  "upper": "66ce8af2-0c89-45fc-84cb-91d5c9bb2258"
+ },
+ "grass_meadow": {
+  "id": "21e4af08-bfaa-4e3b-b197-c52c368846fa",
+  "lower": "66ce8af2-0c89-45fc-84cb-91d5c9bb2258",
+  "upper": "149deda7-086b-4914-b039-92c604392fd0"
+ },
+ "grass_rock": {
+  "id": "62044203-d77c-49b0-90a8-cc17eb985688",
+  "lower": "66ce8af2-0c89-45fc-84cb-91d5c9bb2258",
+  "upper": "8dab067d-41b6-403a-a7de-6f7cda804e2d"
+ },
+ "grass_forest": {
+  "id": "e3080e80-177b-4dfb-872a-ddadc4ef1203",
+  "lower": "66ce8af2-0c89-45fc-84cb-91d5c9bb2258",
+  "upper": "6c97dc29-1e4c-4b9d-b9f5-3d19fb1b6492"
+ },
+ "rock_ash": {
+  "id": "92780cd2-2540-4324-a6d5-2663df25a33f",
+  "lower": "8dab067d-41b6-403a-a7de-6f7cda804e2d",
+  "upper": "4615b63f-a86c-4c35-a63f-b7f028e31473"
+ },
+ "rock_snow": {
+  "id": "d5696c72-c000-4161-84f1-93036a7037c3",
+  "lower": "8dab067d-41b6-403a-a7de-6f7cda804e2d",
+  "upper": "4cfaf143-2dcd-4c59-b85c-42db3046ffc0"
+ },
+ "ocean_rock": {
+  "id": "e940b598-842c-41df-b980-189b0820bb20",
+  "lower": "3a507e8a-0954-44f3-984b-bb86af77c804",
+  "upper": "8dab067d-41b6-403a-a7de-6f7cda804e2d"
+ },
+ "ocean_sand": {
+  "id": "24488437-7b59-4407-bb82-831dde063282",
+  "lower": "3a507e8a-0954-44f3-984b-bb86af77c804",
+  "upper": "75600b8e-6a1e-4488-a1c2-910b0d845b7d"
+ }
+}

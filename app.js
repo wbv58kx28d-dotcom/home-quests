@@ -423,9 +423,11 @@ const pxg=(svgStr,x,y)=>`<g transform="translate(${x},${y})">${svgStr}</g>`;
 function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
  const here=PLACE[m.at],to=PLACE[m.to];
  const style=(()=>{try{return localStorage.getItem('hq-mapstyle')}catch(e){return null}})()||settings.mapStyle||'pixel';
- const cv=$('mapCanvas');if(cv.dataset.style!==style){drawWorld(cv,style);cv.dataset.style=style}
- const P=MAPSTYLES[style]||MAPSTYLES.pixel;let s='';
- REGIONS.forEach(r=>{if(lv<r.lv)s+=`<path d="${r.shape}" fill="${P.fog}"/>`});
+ const cv=$('mapCanvas'),art=style==='pixel';$('mapImg').hidden=!art;cv.hidden=art;
+ const cstyle=style==='classic'?'pixel':style;if(!art&&cv.dataset.style!==cstyle){drawWorld(cv,cstyle);cv.dataset.style=cstyle}
+ applyMapZoom();
+ const P=MAPSTYLES[cstyle]||MAPSTYLES.pixel;let s='';
+ REGIONS.forEach(r=>{if(lv<r.lv)s+=art?`<image href="art/fog-${r.id}.png" x="0" y="0" width="1000" height="640" preserveAspectRatio="none" class="fog"/>`:`<path d="${r.shape}" fill="${P.fog}"/>`});
  const along=(a,b,f)=>{const pts=roadPoints(a,b);const n=Math.max(1,Math.round(f*(pts.length-1)));return pts.slice(0,n+1)};
  if(to){const f=Math.min(1,m.prog/roadLen(m.at,m.to));const pts=along(m.at,m.to,f);s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#f4c34f" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 6"/>`}
  REGIONS.forEach(r=>{const ps=PLACES.filter(p=>p.r===r.id);const cx=ps.reduce((a,p)=>a+p.x,0)/ps.length,cy=Math.min(...ps.map(p=>p.y))-52;
@@ -438,6 +440,7 @@ function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
  let yx=here.x,yy=here.y;if(to){const f=Math.min(1,m.prog/roadLen(m.at,m.to));const pts=along(m.at,m.to,f);[yx,yy]=pts[pts.length-1]}
  s+=pxg(heroSvg(profile.look,26),yx-13,yy-(to?42:66));
  $('worldMap').innerHTML=s;
+ if(!mapCentered)requestAnimationFrame(()=>{mapCentered=centerOnHero()});
  // panel
  const reg=REGION[here.r];
  let h=`<div class="card"><header>${spr(here.k,24,'#ff8a2a')}<h2>${to?'On the road':esc(here.n)}</h2><span class="badge">${esc(reg.n)}</span></header><div class="body">`;
@@ -463,6 +466,19 @@ function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
   </ol><p class="sub">It opens the site signed in on that phone and credits the character you're playing. Android: type your steps in above.</p></details></div></div>`;
  $('mapPanel').innerHTML=h;
 }
+// map zoom and drag-to-pan
+let mapCentered=false,mapDrag=null,mapDragged=false;
+const mapZoom=()=>{try{return localStorage.getItem('hq-mapzoom')||'close'}catch(e){return 'close'}};
+function centerOnHero(){if(!loaded||mapZoom()!=='close'||!$('mapView').clientWidth)return false;const m=state.map,A=PLACE[m.at];let x=A.x,y=A.y;if(m.to){const pts=roadPoints(m.at,m.to);const f=Math.min(1,m.prog/roadLen(m.at,m.to));[x,y]=pts[Math.round(f*(pts.length-1))]}centerMapOn(x,y);return true}
+addEventListener('hashchange',()=>{if(location.hash==='#map')requestAnimationFrame(()=>{mapCentered=centerOnHero()})});
+function applyMapZoom(){const z=mapZoom();$('mapView').classList.toggle('close',z==='close');document.querySelectorAll('[data-mapzoom]').forEach(b=>b.classList.toggle('on',b.dataset.mapzoom===z))}
+function centerMapOn(x,y){const v=$('mapView'),st=$('mapStage');const k=st.clientWidth/1000;v.scrollLeft=x*k-v.clientWidth/2;v.scrollTop=y*k-v.clientHeight/2}
+document.addEventListener('click',e=>{const z=e.target.closest('[data-mapzoom]');if(!z)return;try{localStorage.setItem('hq-mapzoom',z.dataset.mapzoom)}catch(_){}
+ applyMapZoom();centerOnHero()});
+$('mapView').addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;const v=$('mapView');mapDrag={x:e.clientX,y:e.clientY,l:v.scrollLeft,t:v.scrollTop};mapDragged=false});
+addEventListener('pointermove',e=>{if(!mapDrag)return;const dx=e.clientX-mapDrag.x,dy=e.clientY-mapDrag.y;if(!mapDragged&&Math.hypot(dx,dy)<6)return;mapDragged=true;const v=$('mapView');v.classList.add('drag');v.scrollLeft=mapDrag.l-dx;v.scrollTop=mapDrag.t-dy});
+addEventListener('pointerup',()=>{if(!mapDrag)return;mapDrag=null;$('mapView').classList.remove('drag');setTimeout(()=>mapDragged=false,0)});
+document.addEventListener('click',e=>{if(mapDragged&&e.target.closest('#mapView')){e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener('click',e=>{const g=e.target.closest('[data-place]');if(g&&loaded){selPlace=g.dataset.place;renderMap();return}
  const b=e.target.closest('[data-setout]');if(b&&loaded)setOut(b.dataset.setout)});
 document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDefault();logSteps(+$('stepIn').value||0)}});

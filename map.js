@@ -1,4 +1,4 @@
-// The world map: regions, places and roads. Placeholder shapes until Pixel Labs art.
+// The world map: regions, places and roads. The painted map is art/world.webp (Pixel Lab, built by art-src/build.py).
 // Map units: a 1000 x 640 board. Road lengths are in steps.
 const WORLD_NAME='The Hearthlands';
 const REGIONS=[
