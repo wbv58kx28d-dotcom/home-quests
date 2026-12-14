@@ -1,5 +1,7 @@
 # Builds the Hearthlands world image (2000x1280) from Pixel Lab tilesets and sprites.
-import json, math, random, re
+import json, math, os, random, re, sys
+if os.environ.get('PYTHONHASHSEED') != '0':     # set iteration order must not change the map between runs
+    os.environ['PYTHONHASHSEED'] = '0'; os.execv(sys.executable, [sys.executable] + sys.argv)
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
@@ -113,7 +115,7 @@ for k, rid in enumerate(RID):
     elif rid == 'wood': t = np.where(nF > .30, F, G)
     elif rid == 'coast': t = np.where(nF > .80, F, G)
     elif rid == 'plains': t = np.where((nM > .45) & (nX > .35), M, np.where(nF > .78, F, G))
-    elif rid == 'crag': t = np.where(nR > .72, N, np.where(nX > .82, G, R))
+    elif rid == 'crag': t = np.where(nX > .82, G, R)
     elif rid == 'ash':  t = np.where(nR > .33, A, R)
     elif rid == 'peaks': t = np.where(nR > .28, N, R)
     TER[m] = t[m]
@@ -168,53 +170,58 @@ for p in PL.values():
     d = np.hypot(cx_ - px, cy_ - py)
     m = (d < 4.2) & (TER != O)
     TER[m] = base_for(p['r'])
-# roads: least-cost paths over the land on a 4-unit grid, preferring roads already built
+# roads: least-cost paths over the land on an 8 px grid, preferring roads already built.
+# Water is crossed only straight across a river (never diagonally, never turning mid-stream), so a bridge fits.
 import heapq
 RG = 2                                   # road grid cells per terrain cell
 RX, RY = (NX - 1) * RG, (NY - 1) * RG     # 8 px cells
-terc = np.array([[t for t in row] for row in TER])
-COST = dict(O=30, S=1.6, G=1, M=1.15, F=2.6, R=1.7, A=1.9, N=2.6)
 cj = np.clip((np.arange(RY) / RG + .5).astype(int), 0, NY - 1); ci = np.clip((np.arange(RX) / RG + .5).astype(int), 0, NX - 1)
-cost = np.vectorize(COST.get)(terc[cj][:, ci]).astype(float)
+terR = TER[cj][:, ci]
+wetR = terR == O
+rivR = river_c[cj][:, ci]
+COST = dict(O=1, S=1.6, G=1, M=1.15, F=2.6, R=1.7, A=1.9, N=2.6)
+cost = np.vectorize(COST.get)(terR).astype(float)
 cost *= .45 + vnoise_grid(RX, RY, 7, 77) * 1.1 + vnoise_grid(RX, RY, 3, 78) * .6
+bank = ndimage.binary_dilation(wetR, iterations=2) & ~wetR
+cost[bank] += 1.4                                     # keep roads off the riverbanks
+cost[wetR & rivR] = 9                                 # a river crossing (bridge)
+cost[wetR & ~rivR] = 400                              # lakes and sea: practically never
 used = np.zeros((RY, RX), bool)
+DIRS = ((1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,1),(-1,-1))
 def astar(a, b):
     A, B = PL[a], PL[b]
     s0 = (int(A['y'] * S / 8), int(A['x'] * S / 8)); g0 = (int(B['y'] * S / 8), int(B['x'] * S / 8))
     h = lambda p: math.hypot(p[0] - g0[0], p[1] - g0[1]) * .9
-    best = {s0: 0}; prev = {}; pq = [(h(s0), 0, s0)]
+    st0 = (s0, -1)
+    best = {st0: 0}; prev = {}; pq = [(h(s0), 0, st0)]; end = None
     while pq:
-        f, gc, p = heapq.heappop(pq)
-        if p == g0: break
-        if gc > best.get(p, 1e18): continue
-        for dy, dx in ((1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,1),(-1,-1)):
+        f, gc, st = heapq.heappop(pq)
+        p, d = st
+        if p == g0: end = st; break
+        if gc > best.get(st, 1e18): continue
+        for k, (dy, dx) in enumerate(DIRS):
             q = (p[0] + dy, p[1] + dx)
             if not (0 <= q[0] < RY and 0 <= q[1] < RX): continue
+            inw, qw = wetR[p], wetR[q]
+            if (inw or qw) and dx and dy: continue          # no diagonal steps into, inside or out of water
+            if inw and d != k: continue                     # keep going straight while on the water
             c = cost[q] * (.72 if used[q] else 1) * (1.414 if dx and dy else 1)
+            nst = (q, k if qw else -1)
             ng = gc + c
-            if ng < best.get(q, 1e18): best[q] = ng; prev[q] = p; heapq.heappush(pq, (ng + h(q), ng, q))
-    path = [g0]
-    while path[-1] != s0: path.append(prev[path[-1]])
-    return path[::-1]
+            if ng < best.get(nst, 1e18): best[nst] = ng; prev[nst] = st; heapq.heappush(pq, (ng + h(q), ng, nst))
+    path = [end]
+    while path[-1] != st0: path.append(prev[path[-1]])
+    return [st[0] for st in path[::-1]]
 def chaikin(pts, k=3):
+    if len(pts) < 3: return pts
     for _ in range(k):
         out = [pts[0]]
         for p, q in zip(pts, pts[1:]):
             out += [(.75 * p[0] + .25 * q[0], .75 * p[1] + .25 * q[1]), (.25 * p[0] + .75 * q[0], .25 * p[1] + .75 * q[1])]
         out.append(pts[-1]); pts = out
     return pts
-ROADPATH = {}
-order = sorted(ROADS, key=lambda r: math.hypot(PL[r[0]]['x'] - PL[r[1]]['x'], PL[r[0]]['y'] - PL[r[1]]['y']))
-for a, b in order:
-    cells = astar(a, b)
-    for c in cells: used[c] = True
-    pts = [((c[1] + .5) * 8 / S, (c[0] + .5) * 8 / S) for c in cells]
-    pts[0] = (PL[a]['x'], PL[a]['y']); pts[-1] = (PL[b]['x'], PL[b]['y'])
-    sub = pts[::2] if len(pts) > 6 else pts
-    if sub[-1] != pts[-1]: sub = sub + [pts[-1]]
-    pts = chaikin(sub, 3)
-    # resample every ~3 map units, like the old curves
-    L = sum(math.hypot(q[0] - p[0], q[1] - p[1]) for p, q in zip(pts, pts[1:])); n = max(2, math.ceil(L / 3))
+def resample(pts, step):
+    L = sum(math.hypot(q[0] - p[0], q[1] - p[1]) for p, q in zip(pts, pts[1:])); n = max(1, math.ceil(L / step))
     acc = [0]
     for p, q in zip(pts, pts[1:]): acc.append(acc[-1] + math.hypot(q[0] - p[0], q[1] - p[1]))
     res = []; k = 0
@@ -222,11 +229,47 @@ for a, b in order:
         d = L * t / n
         while k < len(acc) - 2 and acc[k + 1] < d: k += 1
         seg = acc[k + 1] - acc[k] or 1; u = (d - acc[k]) / seg
-        res.append((round(pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u, 1), round(pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u, 1)))
-    ROADPATH[f'{a}|{b}'] = res
+        res.append((pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u))
+    return res
+cell_xy = lambda c: ((c[1] + .5) * 8 / S, (c[0] + .5) * 8 / S)      # road cell -> map units
+ROADPATH = {}; BRIDGES = []
+order = sorted(ROADS, key=lambda r: math.hypot(PL[r[0]]['x'] - PL[r[1]]['x'], PL[r[0]]['y'] - PL[r[1]]['y']))
+for a, b in order:
+    cells = astar(a, b)
+    for c in cells: used[c] = True
+    # split into land stretches and straight crossings (one dry cell each side of the water)
+    parts = []; i = 0; n = len(cells)
+    while i < n:
+        if wetR[cells[i]]:
+            j = i
+            while j < n and wetR[cells[j]]: j += 1
+            e0, e1 = cells[max(0, i - 1)], cells[min(n - 1, j)]
+            parts.append(('bridge', [cell_xy(e0), cell_xy(e1)]))
+            BRIDGES.append(dict(a=e0, b=e1, horiz=e0[0] == e1[0], road=f'{a}|{b}'))
+            i = j + 1
+        else:
+            j = i
+            while j < n and not wetR[cells[j]]: j += 1
+            seg = cells[i:j]
+            if j < n and len(seg) > 1: seg = seg[:-1]
+            parts.append(('land', [cell_xy(c) for c in seg]))
+            i = j
+    pts = []
+    for kind, ps in parts:
+        if kind == 'land':
+            sub = ps[::2] if len(ps) > 6 else ps
+            if sub[-1] != ps[-1]: sub = sub + [ps[-1]]
+            if pts: sub = [pts[-1]] + sub
+            sm = chaikin(sub, 3)
+            pts += sm[1:] if pts else sm
+        else:
+            pts += ps if not pts else ps
+    pts[0] = (PL[a]['x'], PL[a]['y']); pts[-1] = (PL[b]['x'], PL[b]['y'])
+    ROADPATH[f'{a}|{b}'] = [(round(x, 1), round(y, 1)) for x, y in resample(pts, 3)]
 def road_points(a, b):
     return ROADPATH[f'{a}|{b}'] if f'{a}|{b}' in ROADPATH else ROADPATH[f'{b}|{a}'][::-1]
 open(ROADS_JS, 'w').write('// Road paths in map units, painted into art/world.webp by art-src/build.py. Generated: do not edit.\nconst ROADPATHS=' + json.dumps(ROADPATH, separators=(',', ':')) + ';\n')
+print('bridges', len(BRIDGES), sum(1 for b in BRIDGES if not (b['a'][0] == b['b'][0] or b['a'][1] == b['b'][1])), 'not straight')
 roadmask_c = np.zeros((NY, NX), bool)
 for a, b in ROADS:
     for x, y in road_points(a, b):
@@ -340,144 +383,227 @@ for j in range(NY - 1):
             miss += 1
         if best is not None:
             im = best
-            if len(c) <= 1 and rng.random() < .5 and name not in ('grass_forest',): im = im.transpose(Image.FLIP_LEFT_RIGHT)
+            if len(c) <= 1 and rng.random() < .5: im = im.transpose(Image.FLIP_LEFT_RIGHT)
             out.paste(im, (i * T, j * T))
 print('fallback tiles', miss, 'bad cells', bad)
 
 out.save('world_tiles.png')
 
-# ---------- roads ----------
+# ---------- gentle light variation over the land so repeated tiles don't read as a grid ----------
+landpx = np.array(Image.fromarray(((TER != O) * 255).astype(np.uint8)).resize((NX * T, NY * T), Image.NEAREST))[:H, :W] > 0
+lv = vnoise_grid(W, H, 90, 501) * .6 + vnoise_grid(W, H, 34, 502) * .4
+fac = .93 + .14 * (lv - lv.min()) / (lv.max() - lv.min())
+arr = np.array(out).astype(np.float32)
+arr[landpx, :3] *= fac[landpx][:, None]
+out = Image.fromarray(arr.clip(0, 255).astype(np.uint8))
+
+# ---------- what is where, at pixel level ----------
+def px_of_cells(mask_c):     # corner-grid mask -> pixel mask (nearest corner)
+    return np.array(Image.fromarray((mask_c * 255).astype(np.uint8)).resize((NX * T, NY * T), Image.NEAREST))[T // 2:T // 2 + H, T // 2:T // 2 + W] > 0
+water_px = px_of_cells(TER == O)
+# a pixel counts as wet if any corner of its tile is water (tiles blend), so be generous
+wet_tile = np.zeros((NY - 1, NX - 1), bool)
+for dj in (0, 1):
+    for di in (0, 1): wet_tile |= (TER[dj:NY - 1 + dj, di:NX - 1 + di] == O)
+wet_px = np.kron(wet_tile, np.ones((T, T), bool))[:H, :W]
+ter_px = lambda x, y: TER[min(NY - 1, int(round(y / T))), min(NX - 1, int(round(x / T)))]
+
+# ---------- roads, with bridges where they cross rivers ----------
 g = ImageDraw.Draw(out)
 ROAD, ROAD2 = (204, 153, 95, 255), (150, 108, 64, 255)
+road_mask = np.zeros((H, W), bool)
+on_bridge = np.zeros((H, W), bool)
+for br in BRIDGES:
+    (y0, x0), (y1, x1) = br['a'], br['b']
+    xa, xb = sorted((x0 * 8 + 4, x1 * 8 + 4)); ya, yb = sorted((y0 * 8 + 4, y1 * 8 + 4))
+    on_bridge[max(0, ya - 8):yb + 9, max(0, xa - 8):xb + 9] = True
 road_px = set()
 for a, b in ROADS:
-    for x, y in road_points(a, b):
-        road_px.add((int(x * S), int(y * S)))
+    for x, y in resample([(x * S, y * S) for x, y in road_points(a, b)], 1.5):
+        road_px.add((int(x), int(y)))
+road_px = {(x, y) for (x, y) in road_px if 0 <= x < W and 0 <= y < H and not on_bridge[y, x]}
 for (x, y) in road_px: g.rectangle((x - 4, y - 4, x + 4, y + 3), fill=ROAD2)
 for (x, y) in road_px: g.rectangle((x - 3, y - 3, x + 3, y + 2), fill=ROAD)
-for (x, y) in road_px:
-    if rng.random() < .25: g.point((x + rng.randint(-2, 2), y + rng.randint(-2, 1)), fill=(224, 180, 120, 255))
-    if rng.random() < .12: g.point((x + rng.randint(-2, 2), y + rng.randint(-2, 1)), fill=(170, 125, 78, 255))
+for (x, y) in sorted(road_px):
+    if rng.random() < .2: g.point((x + rng.randint(-2, 2), y + rng.randint(-2, 1)), fill=(224, 180, 120, 255))
+    if rng.random() < .1: g.point((x + rng.randint(-2, 2), y + rng.randint(-2, 1)), fill=(170, 125, 78, 255))
+for (x, y) in road_px: road_mask[max(0, y - 5):y + 5, max(0, x - 5):x + 5] = True
 
-# ---------- decorations and landmarks (depth sorted) ----------
 def load(k): return Image.open(f'sprites/{k}.png').convert('RGBA')
 def trim(im):
     bb = im.getbbox(); return im.crop(bb) if bb else im
-DECO = {k: [trim(load(f'{k}_11')), trim(load(f'{k}_12'))] for k in ['farm', 'cottage', 'cottage2', 'windmill', 'hamlet', 'chapel', 'hut', 'mine', 'tower', 'lodge', 'field', 'dock']}
-DECO |= {k: [trim(load(f'{k}_1')), trim(load(f'{k}_2'))] for k in
-        ['tree1', 'tree2', 'tree3', 'bush', 'rock', 'deadtree', 'vent', 'wheat', 'mtn1', 'mtn2', 'mtn3', 'volcano', 'snowpine']}
+def bridge_img(horiz, length):
+    src = trim(load('bridgeh_31' if horiz else 'bridgev_31'))
+    if not horiz: src = src.transpose(Image.TRANSPOSE)            # work along x, turn back at the end
+    w, h = src.size; cap = max(6, w // 6)
+    left, mid, right = src.crop((0, 0, cap, h)), src.crop((cap, 0, w - cap, h)), src.crop((w - cap, 0, w, h))
+    length = max(length, 2 * cap + 8)
+    im = Image.new('RGBA', (length, h)); im.paste(left, (0, 0)); x = cap
+    while x < length - cap:
+        piece = mid.crop((0, 0, min(mid.width, length - cap - x), h)); im.paste(piece, (x, 0)); x += piece.width
+    im.paste(right, (length - cap, 0))
+    return im if horiz else im.transpose(Image.TRANSPOSE)
+bridge_mask = np.zeros((H, W), bool)
+for br in BRIDGES:
+    (y0, x0), (y1, x1) = br['a'], br['b']
+    if br['horiz']:
+        xa, xb = sorted((x0 * 8 + 4, x1 * 8 + 4)); im = bridge_img(True, xb - xa + 12)
+        px0, py0 = xa - 6, y0 * 8 + 4 - im.height // 2
+    else:
+        ya, yb = sorted((y0 * 8 + 4, y1 * 8 + 4)); im = bridge_img(False, yb - ya + 12)
+        px0, py0 = x0 * 8 + 4 - im.width // 2, ya - 6
+    out.alpha_composite(im, (px0, py0))
+    bm = np.array(im)[:, :, 3] > 0
+    bridge_mask[py0:py0 + im.height, px0:px0 + im.width] |= bm[:min(im.height, H - py0), :min(im.width, W - px0)]
+    # join the road ends to the bridge deck
+    for (cy, cx) in (br['a'], br['b']):
+        g.rectangle((cx * 8 + 4 - 3, cy * 8 + 4 - 3, cx * 8 + 4 + 3, cy * 8 + 4 + 2), fill=ROAD)
+road_mask |= ndimage.binary_dilation(bridge_mask, iterations=4)
+
+# ---------- objects: every placement is checked against water, roads, landmarks and other objects ----------
+DECO = {k: [trim(load(f'{k}_11')), trim(load(f'{k}_12'))] for k in ['farm', 'cottage', 'cottage2', 'windmill', 'hamlet', 'chapel', 'mine', 'tower', 'lodge', 'field']}
+DECO |= {k: [trim(load(f'{k}_1')), trim(load(f'{k}_2'))] for k in ['tree1', 'tree2', 'tree3', 'bush', 'rock', 'deadtree', 'vent', 'wheat', 'volcano', 'snowpine']}
+DECO |= {k: [trim(load(f'{k}_31')), trim(load(f'{k}_32'))] for k in ['rk1', 'rk2', 'rk3', 'rk4', 'sn1', 'sn2', 'sn3', 'oak']}
+def rough_base(im, seed):
+    # mountains were drawn to the canvas edge, which leaves a ruler-straight base; nibble it into an uneven foot
+    a = np.array(im); h, w = a.shape[:2]; r = random.Random(seed)
+    cut = np.convolve([r.randint(0, 7) for _ in range(w + 6)], np.ones(5) / 5, 'same')[3:3 + w]
+    for x in range(w):
+        k = int(round(cut[x]))
+        if k: a[h - k:, x, 3] = 0
+    return trim(Image.fromarray(a))
+def degreen(im):
+    # the volcano art came with green shrubs at its foot; turn them to scorched rock so it suits the ash fields
+    a = np.array(im).astype(int); r, g_, b = a[..., 0], a[..., 1], a[..., 2]
+    m = (a[..., 3] > 0) & (g_ > r + 8) & (g_ > b + 8)
+    lum = (r + g_ + b) / 3
+    a[m, 0] = (lum[m] * .55 + 18); a[m, 1] = (lum[m] * .45 + 12); a[m, 2] = (lum[m] * .45 + 14)
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+DECO['volcano'] = [degreen(im) for im in DECO['volcano']]
+for k in ('rk1', 'rk3', 'sn1', 'sn3'):
+    DECO[k] = [rough_base(im, n + len(k)) for n, im in enumerate(DECO[k])]
 PICK = dict(hearth=2, mill=1, bramble=2, moss=4, moon=1, brine=3, tide=1, cross=12, stones=2, anvil=4, tooth=1, cinder=2, rift=1, sky=1)
-items = []
-roadarr = np.zeros((H, W), bool)
-for (x, y) in road_px: roadarr[max(0, y-6):y+6, max(0, x-6):x+6] = True
-def free(x, y, rad):
-    if not (0 <= x < W and 0 <= y < H): return False
-    for p in PL.values():
-        if math.hypot(p['x'] * S - x, p['y'] * S - y) < rad: return False
-    return not roadarr[int(y), int(x)]
-def ter_at(x, y):
-    return TER[min(NY - 1, int(round(y / T))), min(NX - 1, int(round(x / T)))]
-def ter_all(x, y, r=1):
-    j, i = int(y // T), int(x // T)
-    return set(TER[max(0, j - r + 1):j + r + 1, max(0, i - r + 1):i + r + 1].flatten())
-placed = []
-def try_place(kind, x, y, minsep):
-    for (px, py, sep) in placed:
-        if abs(px - x) < max(sep, minsep) and abs(py - y) < max(sep, minsep) * .8: return False
-    im = rng.choice(DECO[kind])
-    items.append((y, im, int(x - im.width / 2), int(y - im.height)))
-    placed.append((x, y, minsep)); return True
-# settlements spread out: outlying farms, fields and hamlets, more around bigger places
 LMIMG = {p: trim(load(f"{p}_{PICK[p]}")) for p in PL}
-SPRAWL = {
- 'cross': [('farm', 4), ('field', 4), ('windmill', 2), ('cottage', 3), ('cottage2', 2), ('hamlet', 2), ('chapel', 1)],
- 'hearth': [('farm', 2), ('field', 3), ('windmill', 1), ('chapel', 1), ('cottage', 2), ('cottage2', 2)],
- 'brine': [('hut', 2), ('dock', 2), ('cottage', 2), ('cottage2', 1), ('farm', 1)],
- 'moss': [('lodge', 3), ('cottage2', 1)],
- 'anvil': [('mine', 2), ('cottage', 1)],
- 'cinder': [('tower', 3)],
- 'bramble': [('cottage2', 1)],
- 'mill': [('field', 2), ('farm', 1)],
-}
-def near_water(x, y, r=2): return O in ter_all(x, y, r)
-def sat_ok(kind, x, y, pid):
-    if not (40 < x < W - 40 and 40 < y < H - 20): return False
-    ts = ter_all(x, y, 1)
-    if kind in ('hut', 'dock'):
-        if not near_water(x, y, 2) or ter_at(x, y) == O or O in ter_all(x, y - 8, 1): return False
-    elif kind == 'mine': 
-        if not ts <= {R, G}: return False
-    elif kind == 'tower':
-        if not ts <= {R, A}: return False
-    elif not ts <= {G, M, F} or F in ts and kind != 'lodge': return False
-    for q in PL.values():
-        if q['id'] != pid and math.hypot(q['x'] * S - x, q['y'] * S - y) < 90: return False
-    if roadarr[int(y), int(x)] or roadarr[int(y) - 10, int(x)]: return False
+MOUNTAIN = {'rk1', 'rk2', 'rk3', 'rk4', 'sn1', 'sn2', 'sn3', 'volcano'}
+# terrain each kind may stand on (checked under its whole base)
+STAND = dict(farm={G, M}, cottage={G, M}, cottage2={G, M}, windmill={G, M}, hamlet={G, M}, chapel={G, M}, field={G, M}, lodge={G, F},
+             mine={R}, tower={R, A}, tree1={G}, tree2={G, R}, tree3={G}, bush={G, M}, rock={G, R, Sd}, deadtree={R, A}, vent={A},
+             wheat={M}, volcano={A, R}, snowpine={N}, rk1={R}, rk2={R}, rk3={R}, rk4={R}, sn1={N, R}, sn2={N, R}, sn3={N, R}, oak={F})
+occ = np.zeros((H, W), bool)       # everything placed so far (with a small margin)
+occ_m = np.zeros((H, W), bool)     # mountains only
+items = []; log = []
+def footprint(im, x0, y0):
+    a = np.array(im)[:, :, 3] > 0
+    return a, (x0, y0, x0 + im.width, y0 + im.height)
+def can_place(kind, im, x0, y0, margin=2):
+    if x0 < 2 or y0 < 2 or x0 + im.width > W - 2 or y0 + im.height > H - 2: return False
+    a = np.array(im)[:, :, 3] > 0
+    sl = (slice(y0, y0 + im.height), slice(x0, x0 + im.width))
+    if (a & wet_px[sl]).any(): return False
+    if (a & road_mask[sl]).any(): return False
+    big = ndimage.binary_dilation(a, iterations=margin) if margin else a
+    if kind in MOUNTAIN:
+        other = occ[sl] & ~occ_m[sl]
+        if (big & other).any(): return False
+        ov = (a & occ_m[sl]).sum()
+        if ov > .18 * a.sum(): return False             # ranges may overlap a little, never stack
+    elif (big & occ[sl]).any(): return False
+    # the base (lowest third of the sprite) must stand on allowed ground
+    rows = np.where(a.any(1))[0]; base_top = rows[0] + int((rows[-1] - rows[0]) * .66)
+    ys, xs = np.nonzero(a[base_top:]); ys = ys + base_top
+    for yy, xx in zip(ys[::7], xs[::7]):
+        if ter_px(x0 + xx, y0 + yy) not in STAND[kind]: return False
     return True
+def commit(kind, im, x0, y0, margin=2):
+    a = np.array(im)[:, :, 3] > 0
+    sl = (slice(y0, y0 + im.height), slice(x0, x0 + im.width))
+    occ[sl] |= ndimage.binary_dilation(a, iterations=margin) if margin else a
+    if kind in MOUNTAIN: occ_m[sl] |= a
+    items.append((y0 + im.height, im, x0, y0, kind))
+def place(kind, x, y, margin=2):     # x, y = bottom centre
+    im = rng.choice(DECO[kind]); x0, y0 = int(x - im.width / 2), int(y - im.height)
+    if can_place(kind, im, x0, y0, margin): commit(kind, im, x0, y0, margin); return True
+    return False
+# landmarks first, with a wider berth
+for p in PL.values():
+    im = LMIMG[p['id']]; x, y = p['x'] * S, p['y'] * S
+    x0, y0 = int(x - im.width / 2), int(y + 20 - im.height)
+    a = np.array(im)[:, :, 3] > 0; sl = (slice(y0, y0 + im.height), slice(x0, x0 + im.width))
+    occ[sl] |= ndimage.binary_dilation(a, iterations=8)
+    items.append((y0 + im.height, im, x0, y0, 'landmark:' + p['id']))
+# settlements spread out a little: fewer, deliberate outskirts
+SPRAWL = {
+ 'cross': [('farm', 3), ('field', 3), ('windmill', 1), ('cottage', 2), ('cottage2', 1), ('chapel', 1), ('hamlet', 1)],
+ 'hearth': [('farm', 2), ('field', 2), ('windmill', 1), ('chapel', 1), ('cottage', 1), ('cottage2', 1)],
+ 'brine': [('cottage', 2), ('cottage2', 1), ('farm', 1)],
+ 'moss': [('lodge', 2)],
+ 'anvil': [('mine', 2)],
+ 'cinder': [('tower', 2)],
+ 'mill': [('field', 1), ('farm', 1)],
+}
 for pid, plan in SPRAWL.items():
     p = PL[pid]; px, py = p['x'] * S, p['y'] * S; half = LMIMG[pid].width / 2
     for kind, cnt in plan:
         for _ in range(cnt):
-            for tries in range(400):
-                ang = rng.uniform(0, 2 * math.pi); rad = rng.uniform(half + 14, half + (150 if pid == 'cross' else 100))
-                x, y = px + math.cos(ang) * rad, py + 12 + math.sin(ang) * rad * .8
-                if not sat_ok(kind, x, y, pid): continue
-                if try_place(kind, x, y, 30 if kind in ('cottage', 'cottage2') else 44): break
-# a few lone hamlets along the roads in the green lands
-for _ in range(4000):
-    if sum(1 for it in items if it[1] in DECO['hamlet']) >= 9: break
-    a, b = rng.choice(ROADS); pts = road_points(a, b); x, y = rng.choice(pts[len(pts)//4: -len(pts)//4 or None])
-    ang = rng.uniform(0, 2 * math.pi); x, y = x * S + math.cos(ang) * 34, y * S + math.sin(ang) * 30
-    r = reg[min(NY - 1, int(y / T)), min(NX - 1, int(x / T))]
-    if r < 0 or RID[r] not in ('vale', 'plains', 'coast'): continue
-    if free(x, y, 120) and ter_all(x, y, 2) <= {G, M}:
-        try_place(rng.choice(['hamlet', 'farm', 'farm']), x, y, 60)
-# mountains first (big), then the small things
-for _ in range(9000):
-    x, y = rng.uniform(0, W), rng.uniform(0, H)
-    r = reg[min(NY-1, int(y / T)), min(NX-1, int(x / T))]
-    if r < 0: continue
-    rid = RID[r]; ts = ter_all(x, y, 2)
-    if not free(x, y, 90) or O in ts: continue
-    if rid == 'crag' and ts <= {R, N, G} and rng.random() < .5:
-        try_place(rng.choice(['mtn1', 'mtn2', 'mtn2']), x, y, 46)
-    elif rid == 'peaks' and ts <= {R, N} and rng.random() < .6:
-        try_place(rng.choice(['mtn3', 'mtn3', 'mtn1']), x, y, 46)
-    elif rid == 'ash' and ts <= {R, A} and rng.random() < .012 and sum(1 for it in items if it[1] in DECO['volcano']) < 5:
-        try_place('volcano', x, y, 70)
-for _ in range(30000):
-    x, y = rng.uniform(0, W), rng.uniform(0, H)
-    j, i = int(y / T), int(x / T)
-    if j >= NY or i >= NX: continue
-    r = reg[j, i]
-    if r < 0: continue
-    rid = RID[r]; ts = ter_all(x, y, 1)
-    if not free(x, y, 56) or len(ts) != 1: continue
-    t = next(iter(ts)); q = rng.random()
-    if t == G:
-        if rid == 'wood' and q < .5: try_place(rng.choice(['tree1', 'tree2']), x, y, 14)
-        elif rid in ('vale', 'coast') and q < .06 * (nF[j, i] * 1.6): try_place(rng.choice(['tree1', 'tree1', 'tree3', 'bush']), x, y, 16)
-        elif rid == 'plains' and q < .04: try_place(rng.choice(['tree3', 'bush', 'tree1']), x, y, 16)
-        elif rid == 'crag' and q < .2: try_place(rng.choice(['tree2', 'rock']), x, y, 14)
-        elif q < .015: try_place('bush', x, y, 16)
-    elif t == M and q < .025: try_place('wheat', x, y, 20)
-    elif t == R:
-        if rid == 'ash' and q < .06: try_place(rng.choice(['deadtree', 'rock']), x, y, 18)
-        elif q < .05: try_place(rng.choice(['rock', 'tree2']), x, y, 16)
-    elif t == A and q < .05: try_place(rng.choice(['vent', 'deadtree', 'deadtree']), x, y, 20)
-    elif t == N and q < .05: try_place('snowpine', x, y, 16)
-    elif t == Sd and q < .01: try_place('rock', x, y, 30)
-for p in PL.values():
-    im = LMIMG[p['id']]
-    x, y = p['x'] * S, p['y'] * S
-    items.append((y + 20, im, int(x - im.width / 2), int(y + 20 - im.height)))
+            for tries in range(600):
+                ang = rng.uniform(0, 2 * math.pi); rad = rng.uniform(half + 16, half + (130 if pid == 'cross' else 95))
+                if place(kind, px + math.cos(ang) * rad, py + 14 + math.sin(ang) * rad * .8, 3): break
+            else: log.append(f'no room for {kind} near {pid}')
+# a few lone hamlets and farms along roads in the green lands
+want = 6; got = 0
+for _ in range(6000):
+    if got >= want: break
+    a, b = rng.choice(ROADS); pts = road_points(a, b); x, y = rng.choice(pts[len(pts) // 4: -(len(pts) // 4) or None])
+    if min(math.hypot(q['x'] - x, q['y'] - y) for q in PL.values()) < 70: continue
+    ang = rng.uniform(0, 2 * math.pi); x, y = x * S + math.cos(ang) * 30, y * S + math.sin(ang) * 26
+    if any(math.hypot(it[2] + it[1].width / 2 - x, it[0] - y) < 140 for it in items if it[4] in ('hamlet', 'farm')): continue
+    if place(rng.choice(['hamlet', 'farm']), x, y, 3): got += 1
+# mountains: spaced ranges with open ground between
+def scatter(kinds, region_ids, count, tries=20000, margin=2, density=None):
+    n = 0
+    for _ in range(tries):
+        if n >= count: break
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        j, i = min(NY - 1, int(y / T)), min(NX - 1, int(x / T))
+        if reg[j, i] < 0 or RID[reg[j, i]] not in region_ids: continue
+        if density is not None and rng.random() > density[j, i]: continue
+        if place(rng.choice(kinds), x, y, margin): n += 1
+    return n
+ridge = .3 + .7 * np.clip((nR - .35) * 2.2, 0, 1)            # mountains cluster along ridges instead of covering everything
+log.append(f"crag mountains {scatter(['rk1', 'rk3'], {'crag'}, 30, tries=40000, density=ridge)}")
+log.append(f"crag spires {scatter(['rk4'], {'crag'}, 7, density=ridge, margin=8)}")
+log.append(f"peak mountains {scatter(['sn1', 'sn3', 'sn3', 'sn1'], {'peaks'}, 26, tries=40000)}")
+log.append(f"volcanoes {scatter(['volcano'], {'ash'}, 3, margin=10)}")
+# small things, sparse and grouped by noise
+grove = np.clip((nF - .45) * 2.5, 0, 1)
+log.append(f"vale trees {scatter(['tree1', 'tree1', 'tree3', 'bush', 'tree2'], {'vale', 'coast'}, 70, density=grove)}")
+log.append(f"plains trees {scatter(['tree3', 'tree1', 'bush'], {'plains'}, 22, density=grove)}")
+log.append(f"wood edge trees {scatter(['tree1', 'tree2'], {'wood'}, 40)}")
+log.append(f"forest crowns {scatter(['oak', 'tree2', 'tree1'], {'wood', 'vale', 'plains', 'coast'}, 45, margin=1)}")
+log.append(f"haystacks {scatter(['wheat'], {'plains', 'vale'}, 14, margin=6)}")
+log.append(f"crag rocks {scatter(['rock', 'tree2', 'tree2'], {'crag'}, 14)}")
+log.append(f"ash things {scatter(['deadtree', 'vent', 'rock', 'deadtree'], {'ash'}, 30)}")
+log.append(f"snow pines {scatter(['snowpine', 'rock'], {'peaks'}, 18)}")
+log.append(f"shore rocks {scatter(['rock'], {'vale', 'coast', 'plains', 'wood'}, 8, margin=4)}")
+print('\n'.join(log))
 items.sort(key=lambda t: t[0])
 shadow = Image.new('RGBA', (W, H)); sd = ImageDraw.Draw(shadow)
-for y, im, x0, y0 in items:
-    if im in DECO['mtn1'] + DECO['mtn2'] + DECO['mtn3'] + DECO['volcano']:
-        sd.ellipse((x0 + im.width * .12, y - 8, x0 + im.width * .88, y + 6), fill=(20, 24, 16, 70))
+for y, im, x0, y0, kind in items:
+    if kind in MOUNTAIN:
+        sd.ellipse((x0 + im.width * .15, y - 6, x0 + im.width * .85, y + 4), fill=(20, 24, 16, 55))
 out = Image.alpha_composite(out, shadow)
-for y, im, x0, y0 in items: out.alpha_composite(im, (max(0, x0), max(0, y0)) if x0 >= 0 and y0 >= 0 else (0, 0)) if (x0 >= 0 and y0 >= 0) else out.paste(im, (x0, y0), im)
+for y, im, x0, y0, kind in items: out.alpha_composite(im, (x0, y0))
+PLACED = items
+# ---------- audit: report anything that breaks the placement rules ----------
+wet_road = [(x, y) for (x, y) in road_px if water_px[y, x] and not any(math.hypot(p['x'] * S - x, p['y'] * S - y) < 60 for p in PL.values())]
+print('AUDIT road pixels on open water (away from places):', len(wet_road), wet_road[:5])
+bad = 0
+for k1, (y1, im1, x1, yy1, kind1) in enumerate(items):
+    a1 = np.array(im1)[:, :, 3] > 0
+    if kind1.startswith('landmark'): continue
+    if (a1 & wet_px[yy1:yy1 + im1.height, x1:x1 + im1.width]).any(): bad += 1; print('AUDIT on water:', kind1, x1, yy1)
+    if (a1 & road_mask[yy1:yy1 + im1.height, x1:x1 + im1.width]).any(): bad += 1; print('AUDIT on road:', kind1, x1, yy1)
+print('AUDIT object problems:', bad)
 # deeper water further from shore, in two flat steps
 wat = (TER == O)
 dl = ndimage.distance_transform_edt(wat)
@@ -518,7 +644,7 @@ def ground_all(out):
         a = np.array(im)[:, :, 3] > 0
         ys, xs = y0 - by, x0 - bx
         al[max(0, ys):ys + h, max(0, xs):xs + w] = a[max(0, -ys):ch - ys, max(0, -xs):cw - xs]
-        ring = ndimage.binary_dilation(al, iterations=12) & ~ndimage.binary_erosion(al, iterations=6)
+        ring = ndimage.binary_dilation(al, iterations=7) & ~ndimage.binary_erosion(al, iterations=6)
         rows = np.arange(ch)[:, None] >= ys + h * .5
         mask = ring & rows
         key = hashlib.md5(crop.tobytes() + mask.tobytes()).hexdigest()[:12]
