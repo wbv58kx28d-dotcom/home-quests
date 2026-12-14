@@ -1,0 +1,11 @@
+status: completed
+id: ccec32e8-29da-463c-be5f-1850b7b8f518
+job_id: ccec32e8-29da-463c-be5f-1850b7b8f518
+frames: 8
+transparent: yes
+asset_id: 1040f8a8-ef28-50ea-b509-67797a72aa16
+asset_type: image
+asset_status: saved
+gallery: saved to your PixelLab gallery (pixellab.ai/create)
+charged: 1 generation
+download: https://api.pixellab.ai/mcp/images/ccec32e8-29da-463c-be5f-1850b7b8f518/download?index=0 ... ?index=7
