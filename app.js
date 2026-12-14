@@ -48,6 +48,8 @@ function save(){if(!loaded||!active)return;clearTimeout(saveT);$('sync').textCon
 function feed(t,xp){addDoc(collection(fs,'feed'),{uid:me.uid,cid:active,name:profile.name,look:profile.look,t,xp,ts:Date.now()}).catch(()=>{})}
 
 // ---------- sign-in gate ----------
+// always show Google's account chooser, so a wrong account is easy to swap
+const gProvider=()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return p};
 const gate=$('gate'),gb=$('gateBody');
 $('gateSpr').innerHTML=spr('hero',40);
 function showGate(html){$('app').hidden=true;gate.hidden=false;gb.innerHTML=html}
@@ -62,7 +64,7 @@ function signInForm(msg=''){
   </form><div class="err" id="gErr">${esc(msg)}</div>`);
  const err=t=>$('gErr').textContent=t;
  const nice=e=>({'auth/invalid-credential':'That email and password did not match.','auth/email-already-in-use':'That email already has an account. Sign in instead.','auth/weak-password':'Use at least 6 characters.','auth/popup-closed-by-user':'Sign-in window closed.','auth/too-many-requests':'Too many tries. Wait a minute.'}[e.code]||e.message);
- $('gGoogle').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')signInWithRedirect(auth,new GoogleAuthProvider());else err(nice(e))}};
+ $('gGoogle').onclick=async()=>{try{await signInWithPopup(auth,gProvider())}catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')signInWithRedirect(auth,gProvider());else err(nice(e))}};
  $('gEmail').onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$('gE').value.trim(),$('gP').value)}catch(x){err(nice(x))}};
  $('gNew').onclick=async()=>{if(!$('gEmail').reportValidity())return;try{const c=await createUserWithEmailAndPassword(auth,$('gE').value.trim(),$('gP').value);await sendEmailVerification(c.user)}catch(x){err(nice(x))}};
  $('gReset').onclick=async()=>{const e=$('gE').value.trim();if(!e){err('Type your email first.');return}try{await sendPasswordResetEmail(auth,e);err('Reset link sent. Check your email.')}catch(x){err(nice(x))}};
@@ -72,7 +74,7 @@ function verifyScreen(u){showGate(`<p>We sent a link to <b>${esc(u.email)}</b>. 
  $('gDone').onclick=async()=>{await u.reload();await u.getIdToken(true);if(u.emailVerified)start(u);else $('gErr').textContent='Not confirmed yet.'};
  $('gAgain').onclick=async()=>{try{await sendEmailVerification(u);$('gErr').textContent='Sent.'}catch(e){$('gErr').textContent='Wait a minute before sending again.'}};
  $('gOut').onclick=()=>signOut(auth)}
-function notInvited(u,code=''){showGate(`<p><b>${esc(u.email)}</b> isn't on the family list yet.</p><p class="sub">Ask whoever runs the quest board to add this email, then reload.${code?' (Code: '+esc(code)+')':''}</p><button id="gOut">Sign in with another account</button>`);$('gOut').onclick=()=>signOut(auth)}
+function notInvited(u,code=''){showGate(`<p><b>${esc(u.email)}</b> isn't on the family list yet.</p><p class="sub">Ask whoever runs the quest board to add this email, then reload.${code?' (Code: '+esc(code)+')':''}</p><button class="go" id="gOut">Sign in with another account</button>`);$('gOut').onclick=()=>signOut(auth)}
 
 if(!configured)showGate(`<p>This site isn't connected to its database yet.</p><p class="sub">Add the Firebase settings to config.js.</p>`);
 else onAuthStateChanged(auth,u=>{if(!u){loaded=false;signInForm();return}if(!u.emailVerified){verifyScreen(u);return}start(u)});
@@ -97,7 +99,7 @@ async function start(u){
    const c={name:old?.name||(u.displayName||em.split('@')[0]).split(' ')[0],email:em,look:{...DEFAULT_LOOK},iron:old?!!old.iron:isOwner,level:old?.level||1,xp:old?.xp||0,state:old?.state||fresh(),adminRev:0,at:serverTimestamp()};
    if(old?.color){const t=LOOK.tunic.find(x=>x[3]===old.color);if(t)c.look.tunic=t[0]}
    await setDoc(doc(fs,'chars',u.uid),c);chars[u.uid]=c;ownCid=u.uid;firstRun=!old}}
- catch(e){showGate(`<p>Couldn't load your character (${esc(e.code||'error')}).</p><button onclick="location.reload()">Try again</button>`);return}
+ catch(e){showGate(`<p>Couldn't load your character (${esc(e.code||'error')}).</p><div class="row"><button onclick="location.reload()">Try again</button><button class="ghost" id="gOut">Sign out</button></div>`);$('gOut').onclick=()=>signOut(auth);return}
  let want='';try{want=localStorage.getItem('hq-active')||''}catch(e){}
  loadChar(playable(chars[want])?want:ownCid);
  loaded=true;gate.hidden=true;$('app').hidden=false;$('navAdmin').hidden=!isOwner;
