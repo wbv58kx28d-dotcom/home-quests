@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Quests</title>
+<meta name="description" content="A family RPG quest board: pick quests, earn XP, level up your character and professions.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- sign-in -->
+<section id="gate" class="band" hidden><div class="wrap gatebox">
+ <div class="card"><header><span id="gateSpr"></span><h1>Home Quests</h1></header><div class="body" id="gateBody"><p class="sub">Loading…</p></div></div>
+</div></section>
+
+<div id="app" hidden>
+<section id="hero" class="band"><div class="wrap">
+ <div class="portrait"><span id="heroSpr"></span><span class="lv" id="lv">1</span></div>
+ <div class="who">
+  <h1 id="name"></h1>
+  <div class="title" id="title">Wanderer</div>
+  <div class="bar"><i id="xpbar" style="width:0"></i></div>
+  <div class="xpline"><span id="xptxt">0 / 100 XP</span><span><span id="rest"></span> <span id="sync"></span></span></div>
+ </div>
+ <div class="stats" id="stats"></div>
+</div></section>
+<nav><div class="wrap" id="nav">
+ <a href="#board">Quest board</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Character</a><a href="#creator">Quest Creator</a><a href="#log">Log</a>
+</div></nav>
+<main class="band"><div class="wrap">
+ <section class="view" id="v-board">
+  <div class="grid">
+   <div style="display:grid;gap:20px">
+    <div class="card"><header><span id="icDaily"></span><h2>Daily quests</h2><span class="badge">Resets 4 AM</span></header><div class="body" id="dailies"></div></div>
+    <div class="card" id="ironCard"><header><span id="icIron"></span><h2>Iron Path</h2><span class="badge" id="ironTier"></span></header><div class="body" id="iron"></div></div>
+   </div>
+   <div style="display:grid;gap:20px">
+    <div class="card"><header><span id="icProf"></span><h2>Your quests</h2></header><div class="body" id="profq"></div></div>
+    <div class="card"><header><span id="icHouse"></span><h2>Household board</h2><span class="badge">Everyone</span></header><div class="body" id="house"></div></div>
+    <div class="card"><header><h2>Quest offers</h2><span class="badge">Accept to start</span></header><div class="body" id="offers"></div></div>
+   </div>
+  </div>
+ </section>
+ <section class="view" id="v-family">
+  <div class="grid">
+   <div class="card"><header><h2>Party</h2></header><div class="body" id="party"></div></div>
+   <div class="card"><header><h2>Family feed</h2></header><div class="body"><ul class="log" id="feed"></ul></div></div>
+  </div>
+  <div class="card" id="adminCard" hidden style="margin-top:20px"><header><h2>Who can join</h2><span class="badge">Only you see this</span></header><div class="body">
+   <p class="sub">Only these emails can get in. Anyone else who signs in sees a "not invited" screen.</p>
+   <div id="allowList"></div>
+   <form id="allowForm" class="row" style="margin-top:10px"><label style="flex:3 1 220px">Email<input id="allowEmail" type="email" required placeholder="name@example.com"></label><button class="go">Add</button></form>
+  </div></div>
+ </section>
+ <section class="view" id="v-professions"><div class="profs" id="profs"></div></section>
+ <section class="view" id="v-character">
+  <div class="grid">
+   <div class="card"><header><h2>Stats</h2></header><div class="body"><svg class="radar" id="radar" viewBox="0 0 320 300"></svg><p class="note">Strength from strength quests, Endurance from walks and chores, Flexibility from yoga and stretching, Mind from reading and tinkering, Craft from music, tinkering and cooking, Bond from family quests.</p></div></div>
+   <div style="display:grid;gap:20px">
+    <div class="card"><header><h2>Profile</h2></header><div class="body">
+     <form id="profForm" style="display:grid;gap:12px">
+      <label>Character name<input id="pfName" maxlength="30" required></label>
+      <div><div class="sub" style="margin-bottom:6px">Tunic colour</div><div class="swatches" id="pfColors"></div></div>
+      <label class="check"><input type="checkbox" id="pfIron"> Show the Iron Path workout plan</label>
+      <div class="row"><button class="go">Save profile</button><button type="button" class="ghost" id="signOut">Sign out</button></div>
+     </form>
+    </div></div>
+    <div class="card"><header><h2>Titles</h2></header><div class="body"><div class="titles" id="titles"></div></div></div>
+    <div class="card"><header><h2>Real-life rewards</h2></header><div class="body">
+     <div id="rewards"></div>
+     <form id="rwForm" class="row" style="margin-top:12px"><label>At level<input id="rwLvl" type="number" min="2" max="99" value="5"></label><label style="flex:3 1 200px">Reward<input id="rwTxt" placeholder="New running shoes"></label><button class="go">Add</button></form>
+    </div></div>
+    <div class="card" id="importCard" hidden><header><h2>Bring over a save</h2></header><div class="body">
+     <p class="sub">Paste the save you copied from the prototype. This replaces your current progress here.</p>
+     <textarea id="impTxt" rows="4" placeholder='{"v":1,...}'></textarea>
+     <div class="row" style="margin-top:8px"><button class="go" id="impGo">Import save</button><span class="sub" id="impMsg"></span></div>
+    </div></div>
+   </div>
+  </div>
+ </section>
+ <section class="view" id="v-creator">
+  <div class="grid">
+   <div class="card"><header><h2>New quest</h2></header><div class="body">
+    <form id="cf" style="display:grid;gap:12px">
+     <label>Goal<input id="cfName" placeholder="Build an ESP32 plant-watering sensor" required></label>
+     <div class="row">
+      <label>Profession<select id="cfProf"></select></label>
+      <label>Type<select id="cfType"><option value="chain">Chain or epic (many steps)</option><option value="once">One-off</option><option value="repeat">Repeatable</option><option value="daily">Daily</option></select></label>
+     </div>
+     <div class="row">
+      <label>Who it's for<select id="cfScope"><option value="me">Just me</option><option value="offer">Offer to the family (each accepts their own)</option><option value="house">Household board (shared chores and activities)</option></select></label>
+      <label>Party quest?<select id="cfParty"><option value="">No</option><option value="1">Yes, done together</option></select></label>
+     </div>
+     <div id="planBox" hidden class="planbox">
+      <div class="row"><button type="button" id="cfCopy">Copy a planning prompt for Claude</button><span class="sub" id="cfCopyMsg"></span></div>
+      <label>Paste Claude's answer<textarea id="cfPaste" rows="3" placeholder='{"prof":"tink","steps":[...]}'></textarea></label>
+      <button type="button" class="ghost mini" id="cfImport">Use this plan</button>
+     </div>
+     <div><div class="sect">Steps</div><p class="sub">Each step is one sitting. Minutes and difficulty (1 to 100) set the XP and skill gain. Tick Boss for the final milestone.</p>
+      <ul class="planlist" id="cfSteps"></ul>
+      <button type="button" class="ghost mini" id="cfAdd">+ Add step</button></div>
+     <button class="go">Create quest</button>
+    </form>
+   </div></div>
+   <div class="card"><header><h2>Quests you made</h2></header><div class="body" id="mine"></div></div>
+  </div>
+ </section>
+ <section class="view" id="v-log"><div class="card"><header><h2>Adventure log</h2><span class="badge" id="logSum"></span></header><div class="body"><ul class="log" id="logList"></ul></div></div></section>
+ <p class="note">Placeholder pixel art for now.</p>
+</div></main>
+</div>
+<div id="ov"><div id="mo"></div></div>
+<div id="toast"></div>
+<script src="data.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
