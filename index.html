@@ -29,7 +29,7 @@
  <div class="stats" id="stats"></div>
 </div></section>
 <nav><div class="wrap" id="nav">
- <a href="#board">Quest board</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Character</a><a href="#creator">Quest Creator</a><a href="#log">Log</a><a href="#admin" id="navAdmin" hidden>Admin</a>
+ <a href="#board">Quest board</a><a href="#map">Map</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Character</a><a href="#creator">Quest Creator</a><a href="#log">Log</a><a href="#admin" id="navAdmin" hidden>Admin</a>
 </div></nav>
 <main class="band"><div class="wrap">
  <section class="view" id="v-board">
@@ -43,6 +43,12 @@
     <div class="card"><header><span id="icHouse"></span><h2>Household board</h2><span class="badge">Everyone</span></header><div class="body" id="house"></div></div>
     <div class="card"><header><h2>Quest offers</h2><span class="badge">Accept to start</span></header><div class="body" id="offers"></div></div>
    </div>
+  </div>
+ </section>
+ <section class="view" id="v-map">
+  <div class="mapwrap">
+   <div class="card mapcard"><header><h2>The Hearthlands</h2><span class="badge">Tap a place</span></header><svg id="worldMap" viewBox="0 0 1000 640" role="img" aria-label="World map"></svg></div>
+   <div id="mapPanel" style="display:grid;gap:20px;align-content:start"></div>
   </div>
  </section>
  <section class="view" id="v-family">
@@ -74,6 +80,7 @@
     <div class="card"><header><h2>Game settings</h2></header><div class="body">
      <form id="aSettings" style="display:grid;gap:12px">
       <div class="row"><label>Daily quests reset at<select id="aReset"></select></label><label>Party bonus (%)<input id="aParty" type="number" min="0" max="100" step="5"></label></div>
+      <label>Road quest counts as (steps)<input id="aRoad" type="number" min="500" max="50000" step="500"></label>
       <label class="check"><input type="checkbox" id="aRested"> Rested bonus: double XP after 3 days away</label>
       <label class="check"><input type="checkbox" id="aUnlock"> Unlock every look for everyone</label>
       <button class="go">Save settings</button>
@@ -148,6 +155,7 @@
 <div id="toast"></div>
 <script src="data.js"></script>
 <script src="look.js"></script>
+<script src="map.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

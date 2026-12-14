@@ -8,7 +8,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-let settings={resetHour:4,rested:true,partyPct:25,unlockAll:false,hideStarters:[]};
+let settings={resetHour:4,rested:true,partyPct:25,unlockAll:false,hideStarters:[],roadSteps:5000};
 const shift=()=>(+settings.resetHour||0)*3600e3;
 const gameDay=()=>dkey(new Date(Date.now()-shift()));
 const weekStart=()=>{const d=new Date(Date.now()-shift());d.setDate(d.getDate()-((d.getDay()+6)%7));return dkey(d)};
@@ -25,7 +25,7 @@ if(configured){const app=initializeApp(firebaseConfig);auth=getAuth(app);fs=getF
 
 // ---------- state ----------
 const fresh=()=>({v:1,xp:0,statXP:{STR:0,END:0,FLX:0,INT:0,CRE:0,CHA:0},skill:{bard:1,tink:1,cook:1,hearth:1,lore:1,fellow:1},cap:{bard:25,tink:25,cook:25,hearth:25,lore:25,fellow:25},
- iron:{tier:1,ch:0,done:[]},prog:{},reps:{},daily:{day:'',done:[]},days:{},walkGoal:1.5,books:[],rewards:[],log:[],last:0,cacheWk:'',accepted:[]});
+ iron:{tier:1,ch:0,done:[]},prog:{},reps:{},daily:{day:'',done:[]},days:{},walkGoal:1.5,books:[],rewards:[],log:[],last:0,cacheWk:'',accepted:[],map:{at:'hearth',to:'',prog:0,bank:0,visited:['hearth'],steps:{}}});
 function merge(s){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k])?{...f[k],...s[k]}:s[k];return f}
 let me=null,myEmail='',profile={name:'',look:{...DEFAULT_LOOK},iron:false},state=fresh(),quests={},chars={},active='',ownCid='',revSeen=0,allow={emails:[],owner:''},isOwner=false,loaded=false;
 const shown=q=>!(settings.hideStarters||[]).includes(q.id);
@@ -111,6 +111,7 @@ async function start(u){
  unsubs.push(onSnapshot(doc(fs,'meta','settings'),s=>{if(s.exists()){settings={...settings,...s.data()};render()}},()=>{}));
  if(isOwner)unsubs.push(onSnapshot(doc(fs,'meta','allow'),s=>{if(s.exists()){allow={emails:[],owner:'',...s.data()};renderAdmin()}}));
  render();if(firstRun){location.hash='character';toast('Welcome! Make your character.')}
+ takePending();
 }
 function loadChar(cid){const c=chars[cid];if(!c)return;clearTimeout(saveT);active=cid;revSeen=c.adminRev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:{...DEFAULT_LOOK,...(c.look||{})},iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}}
 
@@ -120,6 +121,7 @@ const rested=()=>settings.rested!==false&&state.last&&Date.now()-state.last>=3*8
 const partyMul=()=>1+(Number(settings.partyPct)||0)/100;
 function quote(min,o={}){let xp=o.boss?150:min*2+(o.allObj?10:0);if(o.party)xp=Math.round(xp*partyMul());if(rested())xp*=2;return xp}
 function award({xp,prof,st,diff,txt,party}){
+ const reg=REGION[PLACE[state.map.at]?.r];let rb='';if(reg&&prof&&reg.bonus===prof&&xp>0){xp=Math.round(xp*1.1);rb=' · region bonus'}
  const before=lvlFrom(state.xp).l;state.xp+=xp;state.last=Date.now();
  const stats=st?{[st]:1}:(PROF[prof]?.st||{});for(const k in stats)state.statXP[k]+=xp*stats[k];if(party)state.statXP.CHA+=Math.round(xp*(partyMul()-1));
  let sk='';if(prof&&prof!=='iron'&&diff!=null){const [,g]=color(diff,state.skill[prof]);const gain=Math.min(g,state.cap[prof]-state.skill[prof]);if(gain>0){state.skill[prof]+=gain;sk=` · ${PROF[prof].n} +${gain}`}}
@@ -127,7 +129,7 @@ function award({xp,prof,st,diff,txt,party}){
  state.days[gameDay()]=(state.days[gameDay()]||0)+1;
  const after=lvlFrom(state.xp).l;
  if(after>before){const rw=state.rewards.filter(r=>r.lvl>before&&r.lvl<=after).map(r=>r.t);toast(`Level ${after}!`+(rw.length?` Reward earned: ${rw.join(', ')}`:''));feed(`reached level ${after}`,0)}
- else toast(`+${xp} XP${sk}`);
+ else toast(`+${xp} XP${sk}${rb}`);
  feed(txt,xp);save();render();
 }
 
@@ -147,17 +149,18 @@ function render(){if(!loaded)return;
  $('title').textContent=titleFor(L.l);
  $('rest').innerHTML=rested()?'<span class="badge rest">Rested: next quest 2× XP</span>':'';
  $('stats').innerHTML=STATS.map(([k,n])=>`<div class="stat"><b>${1+Math.floor(state.statXP[k]/150)}</b><span>${k} · ${n}</span></div>`).join('');
- renderBoard();renderProfs();renderChar();renderMine();renderLog();renderFamily();renderAdmin();renderLooks();
+ renderBoard();renderProfs();renderChar();renderMine();renderLog();renderFamily();renderAdmin();renderLooks();renderMap();
 }
 const qRow=({icon,col,nm,meta,btn,cls=''})=>`<div class="q ${cls}">${spr(icon,28,col)}<div><div class="nm">${nm}</div><div class="mt">${meta}</div></div>${btn}</div>`;
 function renderBoard(){
  $('resetBadge').textContent='Resets '+hourName(+settings.resetHour||0);
  const day=gameDay();if(state.daily.day!==day)state.daily={day,done:[]};
- const dl=[...(profile.iron?DAILY:DAILY.filter(d=>!d.walk)),...[...myQuests(),...houseQuests()].filter(q=>q.type==='daily').map(q=>({id:q.id,prof:q.prof,n:q.n,min:q.steps[0]?.min||15,diff:q.steps[0]?.diff||1,party:q.party,q}))];
+ const road=state.map.to?[{id:'d-road',prof:'iron',st:'END',n:`Road quest: march toward ${PLACE[state.map.to].n}`,min:20,road:1}]:[];
+ const dl=[...road,...(profile.iron?DAILY:DAILY.filter(d=>!d.walk)),...[...myQuests(),...houseQuests()].filter(q=>q.type==='daily').map(q=>({id:q.id,prof:q.prof,n:q.n,min:q.steps[0]?.min||15,diff:q.steps[0]?.diff||1,party:q.party,q}))];
  const ws=weekStart();const wk=Object.keys(state.days).filter(d=>d>=ws).length;
  $('dailies').innerHTML=dl.map(d=>{const done=state.daily.done.includes(d.id);
-  const meta=d.walk?`Walk ${state.walkGoal} miles · ${d.min*2}+ XP · Endurance`:`${d.min} min · ${quote(d.min,{allObj:1})} XP · ${PROF[d.prof].n}`;
-  return qRow({icon:d.walk?'walk':(d.id==='d-dish'?'dish':d.prof),col:PROF[d.prof].c,nm:esc(d.n),meta,cls:done?'done':'',btn:done?'<span class="badge">Done today</span>':`<button data-daily="${esc(d.id)}">Complete</button>`})}).join('')
+  const meta=d.road?`Counts as ${(+settings.roadSteps||5000).toLocaleString()} steps on the road · ${quote(d.min,{allObj:1})} XP`:d.walk?`Walk ${state.walkGoal} miles · ${d.min*2}+ XP · Endurance`:`${d.min} min · ${quote(d.min,{allObj:1})} XP · ${PROF[d.prof].n}`;
+  return qRow({icon:d.road?'boot':d.walk?'walk':(d.id==='d-dish'?'dish':d.prof),col:PROF[d.prof].c,nm:esc(d.n),meta,cls:done?'done':'',btn:done?'<span class="badge">Done today</span>':`<button data-daily="${esc(d.id)}">Complete</button>`})}).join('')
   +`<div class="note">Weekly cache: active on ${Math.min(wk,5)} of 5 days this week${state.cacheWk===ws?' · claimed':''}. ${wk>=5&&state.cacheWk!==ws?'<button class="go mini" data-cache>Open cache +100 XP</button>':''}</div>`
   +(profile.iron?`<div class="row" style="margin-top:8px"><label style="flex:0 1 180px">Daily walk goal (miles)<input id="walkGoal" type="number" step="0.1" min="0.2" value="${state.walkGoal}"></label></div>`:'');
  $('ironCard').hidden=!profile.iron;
@@ -206,7 +209,7 @@ function renderChar(){
  let s='';[1,.66,.33].forEach(f=>s+=`<polygon points="${STATS.map((_,i)=>pt(i,R*f).join(',')).join(' ')}" fill="none" stroke="#3b3741"/>`);
  STATS.forEach((st,i)=>{const [x,y]=pt(i,R);s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#3b3741"/>`;const [lx,ly]=pt(i,R+22);s+=`<text x="${lx}" y="${ly+5}" text-anchor="middle" fill="#efe8dd" font-family="Pixelify Sans,monospace" font-size="15">${st[0]} ${vals[i]}</text>`});
  s+=`<polygon points="${vals.map((v,i)=>pt(i,R*v/mx).join(',')).join(' ')}" fill="rgba(255,138,42,.35)" stroke="#ff8a2a" stroke-width="2"/>`;$('radar').innerHTML=s;
- const t=[...TITLES.map(t=>[`Level ${t[0]}`,t[1],L>=t[0]]),['Re-entry chapter','Iron Initiate',state.iron.ch>0||state.iron.tier>1],['First book finished','Bookworm',state.books.some(b=>b.done)],['First party quest','Good Company',state.log.some(l=>l.party)]];
+ const t=[...TITLES.map(t=>[`Level ${t[0]}`,t[1],L>=t[0]]),['Re-entry chapter','Iron Initiate',state.iron.ch>0||state.iron.tier>1],['First book finished','Bookworm',state.books.some(b=>b.done)],['First party quest','Good Company',state.log.some(l=>l.party)],['Visit 5 places','Wayfarer',state.map.visited.length>=5],['Visit every place','Cartographer',state.map.visited.length>=PLACES.length]];
  $('titles').innerHTML=t.map(x=>`<span class="${x[2]?'got':''}" title="${esc(x[0])}">${esc(x[1])}</span>`).join('');
  $('rewards').innerHTML=state.rewards.length?state.rewards.slice().sort((a,b)=>a.lvl-b.lvl).map(r=>`<div class="q"><span class="badge">Lv ${r.lvl}</span><div class="nm">${esc(r.t)}</div>${L>=r.lvl?'<span class="badge" style="color:var(--gold)">Earned</span>':`<button class="ghost mini" data-rwdel="${esc(r.id)}">Remove</button>`}</div>`).join(''):'<p class="empty">Set treats for yourself at level milestones. You\'ll be told when you earn one.</p>';
  if(document.activeElement?.id!=='pfName')$('pfName').value=profile.name;
@@ -247,6 +250,9 @@ document.addEventListener('click',async e=>{
  else if(D.ironboss!==undefined){const ch=IRONCH[state.iron.ch];
   openQuest({title:'Boss: '+ch.boss.n,icon:'boss',col:'#e05656',sections:[['Objectives',ch.boss.obj.map(o=>[o])]],min:ch.boss.min,boss:1,onDone:r=>{state.iron.ch++;state.iron.done=[];award({xp:r.xp,prof:'iron',st:'STR',txt:`Boss defeated: ${ch.boss.n}`})}})}
  else if(D.ironnext!==undefined){state.iron={tier:state.iron.tier+1,ch:0,done:[]};toast(`Iron Path ${ROMAN[state.iron.tier-1]} begins. Go a little heavier.`);save();render()}
+ else if(D.daily==='d-road'){const dest=PLACE[state.map.to];if(!dest)return;
+  openQuest({title:'Road quest: march toward '+dest.n,icon:'boot',col:'#e3b35b',sections:[['Objective',[['Spend 20 minutes moving: a walk, a hike, the treadmill or active chores','20 min','Without a step tracker, this is how you travel.']]]],min:20,
+   onDone:r=>{state.daily.done.push('d-road');award({xp:r.xp,prof:'iron',st:'END',txt:'Road quest: marched toward '+dest.n,party:r.p});travel(+settings.roadSteps||5000)}})}
  else if(D.daily){const base=DAILY.find(x=>x.id===D.daily);const q=base?null:findQuest(D.daily);const d=base||{id:q.id,prof:q.prof,n:q.n,min:q.steps[0].min,diff:q.steps[0].diff};
   openQuest({title:d.n,icon:d.walk?'walk':d.id==='d-dish'?'dish':d.prof,col:PROF[d.prof].c,sections:[['Objective',[[d.walk?`Walk ${state.walkGoal} miles`:d.n,d.min+' min']]]],min:d.min,askMiles:d.walk,
    onDone:r=>{state.daily.done.push(d.id);const txt=d.walk?`Daily walk: ${+($('moMiles')?.value||0)} mi`:d.n;award({xp:r.xp,prof:d.prof,st:d.st,diff:d.diff,txt,party:r.p})}})}
@@ -343,7 +349,7 @@ function renderAdmin(){if(!isOwner||!loaded)return;
   <div style="display:grid;gap:6px"><button class="ghost mini" data-agone="${esc(q.id)}">${q.gone?'Restore':'Retire'}</button>${armed==='qdel:'+q.id?`<button class="mini danger" data-aqdel="${esc(q.id)}">Confirm delete</button>`:`<button class="ghost mini" data-aqdel="${esc(q.id)}">Delete</button>`}</div></div>`).join(''):'<p class="empty">No custom quests yet.</p>';
  $('aStarters').innerHTML=STARTER.map(q=>`<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q)?'checked':''}> ${esc(q.n)} <span class="sub">· ${q.type==='repeat'?'household':'offer'}</span></label>`).join('');
  if(document.activeElement?.closest('#aSettings'))return;
- $('aReset').value=settings.resetHour;$('aRested').checked=settings.rested!==false;$('aParty').value=settings.partyPct;$('aUnlock').checked=!!settings.unlockAll;
+ $('aReset').value=settings.resetHour;$('aRested').checked=settings.rested!==false;$('aParty').value=settings.partyPct;$('aUnlock').checked=!!settings.unlockAll;$('aRoad').value=settings.roadSteps||5000;
 }
 function adminEdit(id){const c=chars[id];if(!c)return;aDraft={...DEFAULT_LOOK,...(c.look||{})};armed='';
  mo.innerHTML=`<header>${heroSvg(c.look,32)}<h2>Edit ${esc(c.name)}</h2><button class="ghost" data-close>Close</button></header><div class="body" style="display:grid;gap:14px">
@@ -377,7 +383,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 document.addEventListener('change',e=>{const t=e.target;if(!isOwner)return;
  if(t.dataset.ascope)updateDoc(doc(fs,'quests',t.dataset.ascope),{scope:t.value}).then(()=>toast('Updated')).catch(err=>toast('Could not change: '+(err.code||'error')));
  if(t.dataset.astarter){const id=t.dataset.astarter;const h=new Set(settings.hideStarters||[]);t.checked?h.delete(id):h.add(id);setDoc(doc(fs,'meta','settings'),{...settings,hideStarters:[...h]}).catch(err=>toast('Could not save: '+(err.code||'error')))}});
-$('aSettings').onsubmit=e=>{e.preventDefault();const ns={...settings,resetHour:Math.max(0,Math.min(23,+$('aReset').value||0)),rested:$('aRested').checked,partyPct:Math.max(0,Math.min(100,+$('aParty').value||0)),unlockAll:$('aUnlock').checked};
+$('aSettings').onsubmit=e=>{e.preventDefault();const ns={...settings,resetHour:Math.max(0,Math.min(23,+$('aReset').value||0)),rested:$('aRested').checked,partyPct:Math.max(0,Math.min(100,+$('aParty').value||0)),unlockAll:$('aUnlock').checked,roadSteps:Math.max(500,Math.min(50000,+$('aRoad').value||5000))};
  setDoc(doc(fs,'meta','settings'),ns).then(()=>toast('Settings saved')).catch(err=>toast('Could not save: '+(err.code||'error')))};
 $('aNew').onsubmit=async e=>{e.preventDefault();const n=$('anName').value.trim();const em=$('anEmail').value.trim().toLowerCase();if(!n)return;
  if(em&&Object.values(chars).some(v=>v.email===em)){toast('A character already uses that email');return}
@@ -391,8 +397,75 @@ const siteUrl=location.origin+location.pathname;$('invLink').value=siteUrl;
 $('invCopy').onclick=async()=>{const t=`Join our family quest board! Open ${siteUrl} and sign in with Google, or create an account with your email. Use the email I added for you. Then pick your character's look on the Character tab and start a quest.`;
  try{await navigator.clipboard.writeText(t);$('invMsg').textContent='Copied. Paste it into a text or email.'}catch(e){$('invLink').value=t;$('invLink').select();$('invMsg').textContent='Copy the text in the box.'}};
 
+// ---------- world map & travel ----------
+let selPlace='';
+const myLevel=()=>lvlFrom(state.xp).l;
+const canEnter=id=>myLevel()>=REGION[PLACE[id].r].lv;
+function setOut(dest){const m=state.map;if(m.to){toast('Finish your current journey first');return}
+ const len=roadLen(m.at,dest);if(!len)return;if(!canEnter(dest)){toast(`${REGION[PLACE[dest].r].n} opens at level ${REGION[PLACE[dest].r].lv}`);return}
+ m.to=dest;m.prog=0;const use=Math.min(m.bank,len);m.bank-=use;m.prog=use;toast(`You set out for ${PLACE[dest].n}`+(use?` (${use.toLocaleString()} banked steps used)`:''));
+ if(m.prog>=len)arrive();else{save();render()}}
+function travel(n){const m=state.map;if(!n)return;if(!m.to){m.bank=Math.min(20000,m.bank+n);toast(`${n.toLocaleString()} steps banked for your next journey`);save();render();return}
+ m.prog+=n;if(m.prog>=roadLen(m.at,m.to))arrive();else{save();render()}}
+function arrive(){const m=state.map,len=roadLen(m.at,m.to),p=PLACE[m.to];m.bank=Math.min(20000,m.bank+Math.max(0,m.prog-len));m.at=m.to;m.to='';m.prog=0;selPlace='';
+ if(!m.visited.includes(p.id)){m.visited.push(p.id);award({xp:DISCOVER_XP[p.k],prof:null,st:'END',txt:`Discovered ${p.n}`})}
+ else award({xp:15,prof:null,st:'END',txt:`Arrived at ${p.n}`})}
+function logSteps(total){total=Math.max(0,Math.round(total));const day=gameDay(),m=state.map;const prev=m.steps[day]||0;
+ if(total<=prev){toast(`Today's ${prev.toLocaleString()} steps are already counted`);return}
+ m.steps[day]=total;const ks=Object.keys(m.steps).sort();if(ks.length>60)delete m.steps[ks[0]];
+ const xp=Math.min(100,Math.floor(total/200))-Math.min(100,Math.floor(prev/200));
+ if(xp>0)award({xp,prof:null,st:'END',txt:`Walked ${(total-prev).toLocaleString()} steps`});
+ travel(total-prev)}
+function takePending(){if(pendingSteps!=null){const n=pendingSteps;pendingSteps=null;logSteps(n)}}
+const pxg=(svgStr,x,y)=>`<g transform="translate(${x},${y})">${svgStr}</g>`;
+function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
+ const here=PLACE[m.at],to=PLACE[m.to];
+ let s=`<defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#173f52"/><stop offset="1" stop-color="#0d2633"/></linearGradient></defs><rect width="1000" height="640" fill="url(#sea)"/>`;
+ REGIONS.forEach(r=>{const lock=lv<r.lv;s+=`<path d="${r.shape}" fill="${r.c}" fill-opacity="${lock?.35:.9}" stroke="#0b1a22" stroke-width="3"/>`});
+ ROADS.forEach(([a,b])=>{const A=PLACE[a],B=PLACE[b];const lock=!canEnter(a)||!canEnter(b);s+=`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#f3e3b5" stroke-opacity="${lock?.25:.7}" stroke-width="3" stroke-dasharray="8 7"/>`});
+ if(to){const A=here,B=to,f=Math.min(1,m.prog/roadLen(m.at,m.to));s+=`<line x1="${A.x}" y1="${A.y}" x2="${A.x+(B.x-A.x)*f}" y2="${A.y+(B.y-A.y)*f}" stroke="#f4c34f" stroke-width="5"/>`}
+ REGIONS.forEach(r=>{const ps=PLACES.filter(p=>p.r===r.id);const cx=ps.reduce((a,p)=>a+p.x,0)/ps.length,cy=Math.min(...ps.map(p=>p.y))-38;
+  s+=`<text x="${cx}" y="${cy}" text-anchor="middle" class="rlabel">${esc(r.n)}</text><text x="${cx}" y="${cy+18}" text-anchor="middle" class="rlv">Level ${r.lv}${r.max<99?'–'+r.max:'+'}${lv<r.lv?' · locked':''}</text>`});
+ PLACES.forEach(p=>{const lock=!canEnter(p.id),seen=m.visited.includes(p.id);const col=p.k==='town'?'#ff8a2a':p.k==='mark'?'#c58cff':'#e3b35b';
+  s+=`<g data-place="${p.id}" class="place${selPlace===p.id?' sel':''}" opacity="${lock?.5:1}"><circle cx="${p.x}" cy="${p.y}" r="22" fill="#0b1a22" fill-opacity=".55" stroke="${selPlace===p.id?'#f4c34f':'none'}" stroke-width="3"/>${pxg(spr(p.k,24,col),p.x-12,p.y-12)}<text x="${p.x}" y="${p.y+38}" text-anchor="middle" class="plabel">${esc(p.n)}${seen?'':' ?'}</text></g>`});
+ // family members
+ const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const P=PLACE[at];s+=pxg(heroSvg(c.look,16),P.x+14+k*12,P.y-34)});
+ // you
+ let yx=here.x,yy=here.y;if(to){const f=Math.min(1,m.prog/roadLen(m.at,m.to));yx=here.x+(to.x-here.x)*f;yy=here.y+(to.y-here.y)*f}
+ s+=pxg(heroSvg(profile.look,26),yx-13,yy-58);
+ $('worldMap').innerHTML=s;
+ // panel
+ const reg=REGION[here.r];
+ let h=`<div class="card"><header>${spr(here.k,24,'#ff8a2a')}<h2>${to?'On the road':esc(here.n)}</h2><span class="badge">${esc(reg.n)}</span></header><div class="body">`;
+ if(to){const len=roadLen(m.at,m.to);h+=`<p>From <b>${esc(here.n)}</b> to <b>${esc(to.n)}</b></p><div class="bar"><i style="width:${100*m.prog/len}%"></i></div><p class="sub" style="margin-top:6px">${m.prog.toLocaleString()} of ${len.toLocaleString()} steps · ${(len-m.prog).toLocaleString()} to go. Log steps or finish today's Road quest to move.</p>`}
+ else h+=`<p class="sub">${esc(here.d)}</p><p class="sub">Region bonus here: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP.</p>${m.bank?`<p class="sub">Banked steps: ${m.bank.toLocaleString()} (used when you set out).</p>`:''}`;
+ h+=`</div></div>`;
+ const sel=PLACE[selPlace];
+ if(sel&&sel.id!==m.at){const len=roadLen(m.at,sel.id),R2=REGION[sel.r];const seen=m.visited.includes(sel.id);
+  h+=`<div class="card"><header>${spr(sel.k,24,'#c58cff')}<h2>${esc(sel.n)}</h2><span class="badge">${{town:'Settlement',mark:'Landmark',camp:'Waypoint'}[sel.k]}</span></header><div class="body"><p class="sub">${esc(R2.n)} · level ${R2.lv}+${seen?' · visited':' · undiscovered, '+DISCOVER_XP[sel.k]+' XP for finding it'}</p><p class="sub">${esc(sel.d)}</p>
+  ${!len?'<p class="sub">No road from where you are. Travel through a neighbouring place.</p>':!canEnter(sel.id)?`<p class="sub">Opens at level ${R2.lv}.</p>`:m.to?'<p class="sub">Finish your current journey first.</p>':`<button class="go" data-setout="${sel.id}">Set out · ${len.toLocaleString()} steps</button>`}</div></div>`}
+ h+=`<div class="card"><header><h2>Roads from ${esc(here.n)}</h2></header><div class="body">${roadsFrom(m.at).map(r=>{const P=PLACE[r.to],ok=canEnter(r.to);return qRow({icon:P.k,col:ok?'#e3b35b':'#8a8790',nm:esc(P.n)+(m.visited.includes(P.id)?'':' (new)'),meta:`${r.len.toLocaleString()} steps · ${esc(REGION[P.r].n)}${ok?'':' · level '+REGION[P.r].lv}`,cls:ok?'':'lock',btn:ok&&!m.to?`<button data-setout="${P.id}">Set out</button>`:''})}).join('')}</div></div>`;
+ const today=m.steps[gameDay()]||0;
+ h+=`<div class="card"><header>${spr('boot',22,'#e3b35b')}<h2>Steps</h2></header><div class="body"><form id="stepForm" class="row"><label>Steps so far today<input id="stepIn" type="number" min="0" max="200000" value="${today||''}" placeholder="0"></label><button class="go">Log steps</button></form>
+  <p class="sub" style="margin-top:6px">Enter your total for today; only the new steps count. Every 200 steps also gives 1 XP (up to 100 a day).</p>
+  <details><summary>Send steps from an iPhone automatically</summary><ol class="howto">
+   <li>Open <b>Shortcuts</b>, tap <b>+</b>, and name it "Log quest steps".</li>
+   <li>Add <b>Find Health Samples</b>: Type is <b>Steps</b>, add the filter <b>Start Date is Today</b>.</li>
+   <li>Add <b>Calculate Statistics</b>: <b>Sum</b> of the Health Samples.</li>
+   <li>Add <b>Round Number</b> to the ones place.</li>
+   <li>Add <b>URL</b> and type <code id="stepUrl">${esc(siteUrl)}#steps-</code>, then insert the <b>Rounded Number</b> right after it.</li>
+   <li>Add <b>Open URLs</b>. Run it once and allow Health access.</li>
+   <li>Optional: in the <b>Automation</b> tab, add a daily <b>Time of Day</b> automation (say 8 PM) set to <b>Run Immediately</b> that runs this shortcut.</li>
+  </ol><p class="sub">It opens the site signed in on that phone and credits the character you're playing. Android: type your steps in above.</p></details></div></div>`;
+ $('mapPanel').innerHTML=h;
+}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-place]');if(g&&loaded){selPlace=g.dataset.place;renderMap();return}
+ const b=e.target.closest('[data-setout]');if(b&&loaded)setOut(b.dataset.setout)});
+document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDefault();logSteps(+$('stepIn').value||0)}});
+
 // ---------- routing ----------
-const VIEWS=['board','family','professions','character','creator','log','admin'];
-function route(){const h=location.hash.slice(1);let v=VIEWS.includes(h)?h:'board';if(v==='admin'&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
+const VIEWS=['board','map','family','professions','character','creator','log','admin'];
+let pendingSteps=null;
+function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if(v==='admin'&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
 addEventListener('hashchange',route);route();
 $('icDaily').innerHTML=spr('sun',24,'#f4c34f');$('icIron').innerHTML=spr('iron',24);$('icProf').innerHTML=spr('board',24,'#c58cff');$('icHouse').innerHTML=spr('hearth',24,'#e3b35b');

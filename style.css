@@ -129,3 +129,14 @@ textarea{resize:vertical}
 .lslot .sect{margin-top:8px}
 .danger{border-color:#e05656!important;color:#ff9a9a}
 @media(max-width:600px){.lookgrid{grid-template-columns:minmax(0,1fr)}.lprev{position:static}}
+
+.mapwrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:start}
+.mapcard svg{display:block;width:100%;height:auto}
+#worldMap .rlabel{font:700 22px "Pixelify Sans",monospace;fill:#f6efe2;stroke:#0b1a22;stroke-width:5px;paint-order:stroke}
+#worldMap .rlv{font:600 14px "Nunito Sans",sans-serif;fill:#f4c34f;stroke:#0b1a22;stroke-width:4px;paint-order:stroke}
+#worldMap .plabel{font:700 15px "Nunito Sans",sans-serif;fill:#fff;stroke:#0b1a22;stroke-width:4px;paint-order:stroke}
+#worldMap .place{cursor:pointer}
+#worldMap .place:hover circle{stroke:#f4c34f}
+details summary{cursor:pointer;margin-top:10px;font-weight:700;min-height:44px;display:flex;align-items:center}
+.howto{padding-left:20px;margin:6px 0}.howto li{margin:4px 0}
+@media(max-width:900px){.mapwrap{grid-template-columns:minmax(0,1fr)}}
