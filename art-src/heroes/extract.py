@@ -5,6 +5,8 @@ B=['human_heroic','orc_heroic','elf_heroic','human_chibi','orc_chibi','elf_chibi
 HEAD={'human_heroic':(17,33),'orc_heroic':(16,34),'elf_heroic':(17,34),'human_chibi':(25,52),'orc_chibi':(28,54),'elf_chibi':(28,54)}
 PARTS=['hair_short','hair_long','hair_spiky','hair_pony','hair_bun','hair_curly','hair_mohawk','hair_braids','face_stubble','face_beard','face_mustache','hat_band','hat_helm','hat_hood','hat_wizard','hat_crown']
 def hls(c): return colorsys.rgb_to_hls(*(np.asarray(c[:3])/255))
+def cmean(hd,w):
+    a=np.radians(hd); return float(np.degrees(np.arctan2((np.sin(a)*w).sum(),(np.cos(a)*w).sum()))%360)
 def load(f): return np.array(Image.open(f).convert('RGBA')).astype(int)
 meta={}
 for k in B:
@@ -26,6 +28,15 @@ for k in B:
         cand=A&(l>.55)&(h>20)&(h<36)&(s>.45)
         pal={tuple(c) for c in rgb[cand&face]}
         skin=A&np.array([[tuple(rgb[y,x]) in pal for x in range(W_)] for y in range(H_)])&(l>.55)
+        # plus the face's own shading (cheeks, ears, lips), but not the outline or the eyes
+        head=np.zeros_like(A); head[top-1:(50 if 'chibi' in k else chin-1),:]=True
+        skin|=A&head&(h>=4)&(h<=40)&(l>=.34)&(l<=.95)&(s>=.3)
+        # below the chin keep only real skin patches (hands, neck), not tunic highlights
+        low=skin.copy(); low[:chin-1,:]=False
+        lab,n=ndimage.label(low,structure=np.ones((3,3)))
+        for i in range(1,n+1):
+            m_=lab==i; ys,xs=np.nonzero(m_); bw,bh=np.ptp(xs)+1,np.ptp(ys)+1
+            if m_.sum()<5 or bw<3 or bh<3 or m_.sum()/(bw*bh)<.55: skin[m_]=False
     torso=np.zeros_like(A); torso[chin-1:pbot-1,:]=True
     warm=((h>=355)|(h<=30))
     tunic=A&torso&~skin&~pants&warm&(s>=.25)&(l>=.27)&(l<=.72)
@@ -41,8 +52,8 @@ for k in B:
     Image.fromarray(base.astype(np.uint8)).save(f'out/{k}/body.png')
     ref={}
     for name,m in (('skin',skin),('tunic',tunic),('pants',pants)):
-        ref[name]=[float(np.mean(h[m])),float(np.mean(s[m])),float(np.mean(l[m]))] if m.any() else None
-    skinpal=np.array(sorted({tuple(c) for c in rgb[skin]})) if skin.any() else np.zeros((0,3))
+        ref[name]=[cmean(h[m],s[m]+1e-3),float(np.mean(s[m])),float(np.mean(l[m]))] if m.any() else None
+    skinpal=np.array(sorted({tuple(c) for c in rgb[skin&(l>.55)]})) if (skin&(l>.55)).any() else np.zeros((0,3))
     meta[k]={'ref':ref,'layers':{}}
     for p in PARTS:
         E=load(f'layers/{p}__{k}__1.png')
@@ -64,6 +75,6 @@ for k in B:
         Image.fromarray(out.astype(np.uint8)).save(f'out/{k}/{p}.png')
         if p.startswith(('hair','face')):
             hh=np.array([hls(c) for c in E[lay][:,:3]]) if lay.any() else np.zeros((1,3))
-            meta[k]['layers'][p]=[float(hh[:,0].mean()*360),float(hh[:,2].mean()),float(hh[:,1].mean())]
+            meta[k]['layers'][p]=[cmean(hh[:,0]*360,hh[:,2]+1e-3),float(hh[:,2].mean()),float(hh[:,1].mean())]
 json.dump(meta,open('out/meta.json','w'),indent=1)
 print('ok')
