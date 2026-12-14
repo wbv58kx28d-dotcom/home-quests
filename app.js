@@ -672,11 +672,19 @@ function bars(){const e=bt&&state.enc.find(x=>x.id===bt.id);if(!e)return;
  $('bFoeHp').style.width=100*e.hp/e.max+'%';$('bFoeTxt').textContent=`${e.hp}/${e.max}`}
 function pop(who,t,cls){const el=$(who==='foe'?'bFoe':'bHero');if(!el)return;const p=document.createElement('span');p.className='bpop '+(cls||'');p.textContent=t;el.append(p);
  el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');setTimeout(()=>p.remove(),1100)}
-function nextRound(){if(!bt||bt.over)return;const tok=bt,g=MINIGAMES[bt.round%MINIGAMES.length];bt.round++;
- g($('mgBox'),state.prefs.math||'medium',win=>{if(bt===tok&&!bt.over)roundEnd(win)})}
-function roundEnd(win){const e=state.enc.find(x=>x.id===bt.id);if(!e)return closeBattle();const M=MONSTERS[e.m];
- if(win){bt.streak++;let d=Math.ceil(e.max*.25)+myLevel()+(bt.streak-1)*Math.ceil(e.max*.03);const weak=M.weak==='battle';if(weak)d=Math.round(d*1.5);d=Math.min(d,e.hp);e.hp-=d;
-  pop('foe',`−${d}`,weak?'crit':'');bars();
+// Rounds draw from a shuffled bag of every mini-game, so each one comes up before any repeats.
+// Calm focus never opens a battle and comes up at most once per fight.
+function nextGame(){if(!bt.bag||!bt.bag.length){bt.bag=mgShuffle(MINIGAMES.filter(g=>g!==mgCalm||!bt.calmed));if(bt.round===0&&bt.bag[0]===mgCalm)bt.bag.push(bt.bag.shift())}
+ const g=bt.bag.shift();if(g===mgCalm)bt.calmed=true;return g}
+function nextRound(){if(!bt||bt.over)return;const tok=bt,g=nextGame();bt.round++;
+ g($('mgBox'),state.prefs.math||'medium',(win,info)=>{if(bt===tok&&!bt.over)roundEnd(win,info)})}
+function roundEnd(win,info){const e=state.enc.find(x=>x.id===bt.id);if(!e)return closeBattle();const M=MONSTERS[e.m];
+ if(info&&info.calm){   // Calm focus heals and steadies the next strike instead of dealing damage; losing it costs nothing
+  if(win){const h=Math.min(bt.max-bt.hp,Math.ceil(bt.max*.3));bt.hp+=h;bt.focus=true;pop('hero',h?`+${h}`:'Calm','heal');bars()}
+  return setTimeout(nextRound,750)}
+ if(win){bt.streak++;let d=Math.ceil(e.max*.25)+myLevel()+(bt.streak-1)*Math.ceil(e.max*.03);const weak=M.weak==='battle';if(weak)d=Math.round(d*1.5);
+  const steady=bt.focus;if(steady){d=Math.round(d*1.5);bt.focus=false}d=Math.min(d,e.hp);e.hp-=d;
+  pop('foe',`−${d}`,weak||steady?'crit':'');bars();
   if(e.hp<=0){const t=victory(e.id,'battle');return battleEnd(true,t)}save()}
  else{bt.streak=0;bt.hp=Math.max(0,bt.hp-M.atk);pop('hero',`−${M.atk}`);bars();if(bt.hp<=0)return battleEnd(false,'')}
  setTimeout(nextRound,750)}
