@@ -66,7 +66,7 @@ function verifyScreen(u){showGate(`<p>We sent a link to <b>${esc(u.email)}</b>. 
  $('gDone').onclick=async()=>{await u.reload();await u.getIdToken(true);if(u.emailVerified)start(u);else $('gErr').textContent='Not confirmed yet.'};
  $('gAgain').onclick=async()=>{try{await sendEmailVerification(u);$('gErr').textContent='Sent.'}catch(e){$('gErr').textContent='Wait a minute before sending again.'}};
  $('gOut').onclick=()=>signOut(auth)}
-function notInvited(u){showGate(`<p><b>${esc(u.email)}</b> isn't on the family list yet.</p><p class="sub">Ask whoever runs the quest board to add this email, then reload.</p><button id="gOut">Sign in with another account</button>`);$('gOut').onclick=()=>signOut(auth)}
+function notInvited(u,code=''){showGate(`<p><b>${esc(u.email)}</b> isn't on the family list yet.</p><p class="sub">Ask whoever runs the quest board to add this email, then reload.${code?' (Code: '+esc(code)+')':''}</p><button id="gOut">Sign in with another account</button>`);$('gOut').onclick=()=>signOut(auth)}
 
 if(!configured)showGate(`<p>This site isn't connected to its database yet.</p><p class="sub">Add the Firebase settings to config.js.</p>`);
 else onAuthStateChanged(auth,u=>{if(!u){loaded=false;signInForm();return}if(!u.emailVerified){verifyScreen(u);return}start(u)});
@@ -81,7 +81,7 @@ async function start(u){
   if(a.exists()){allow={emails:[],owner:'',...a.data()};isOwner=allow.owner===em}
   else{// only the owner named in the security rules can read a missing list: first sign-in creates it
    await setDoc(doc(fs,'meta','allow'),{owner:em,emails:[em]});allow={owner:em,emails:[em]};isOwner=true}}
- catch(e){notInvited(u);return}
+ catch(e){console.error(e);notInvited(u,e.code||e.message);return}
  try{const s=await getDoc(doc(fs,'users',u.uid));
   if(s.exists()){const d=s.data();state=merge(d.state);profile={name:d.name||u.displayName||'Adventurer',color:d.color||COLORS[0],iron:!!d.iron}}
   else{state=fresh();profile={name:(u.displayName||u.email.split('@')[0]).split(' ')[0],color:COLORS[Object.keys(members).length%COLORS.length],iron:isOwner}}}
