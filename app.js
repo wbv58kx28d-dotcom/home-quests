@@ -25,8 +25,11 @@ if(configured){const app=initializeApp(firebaseConfig);auth=getAuth(app);fs=getF
 
 // ---------- state ----------
 const fresh=()=>({v:1,xp:0,statXP:{STR:0,END:0,FLX:0,INT:0,CRE:0,CHA:0},skill:{bard:1,tink:1,cook:1,hearth:1,lore:1,fellow:1},cap:{bard:25,tink:25,cook:25,hearth:25,lore:25,fellow:25},
- iron:{tier:1,ch:0,done:[]},prog:{},reps:{},daily:{day:'',done:[]},days:{},walkGoal:1.5,books:[],rewards:[],log:[],last:0,cacheWk:'',accepted:[],map:{at:'hearth',to:'',prog:0,bank:0,visited:['hearth'],steps:{}}});
-function merge(s){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k])?{...f[k],...s[k]}:s[k];return f}
+ iron:{tier:1,ch:0,done:[]},prog:{},reps:{},daily:{day:'',done:[]},days:{},walkGoal:1.5,books:[],rewards:[],log:[],last:0,cacheWk:'',accepted:[],map:{at:'hearth',to:'',prog:0,bank:0,visited:['hearth'],steps:{}},
+ gold:0,inv:[],equip:{weapon:'',offhand:'',armor:'',trinket:'',feet:''},spells:[],cast:{day:'',id:''},perks:[],looks:[]});
+function merge(s){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k])?{...f[k],...s[k]}:s[k];
+ if(!s||s.gold===undefined)f.gold=Math.floor(f.xp/GOLD_XP);   // gold arrived later: pay out what earlier quests earned
+ return f}
 let me=null,myEmail='',profile={name:'',look:{...DEFAULT_LOOK},iron:false},state=fresh(),quests={},chars={},active='',ownCid='',revSeen=0,allow={emails:[],owner:''},isOwner=false,loaded=false;
 const shown=q=>!(settings.hideStarters||[]).includes(q.id);
 const STARTER_HOUSE_ALL=STARTER.filter(q=>q.type==='repeat').map(q=>({...q,scope:'house'}));
@@ -127,15 +130,23 @@ function flushUndo(){if(!undoP)return;clearTimeout(undoP.t);const q=undoP.q;undo
 function withUndo(fn){flushUndo();const snap=JSON.stringify(state),cid=active;feedQ=[];try{fn()}finally{const q=feedQ;feedQ=null;
  undoP={q,t:setTimeout(flushUndo,7000)};const e=$('toast');toast(e.textContent||'Quest complete',['Undo',()=>{if(!undoP)return;clearTimeout(undoP.t);undoP=null;if(active!==cid)return;state=merge(JSON.parse(snap));save();render();toast('Undone. Nothing was recorded.')}])}}
 addEventListener('pagehide',flushUndo);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushUndo()});
-const rested=()=>settings.rested!==false&&state.last&&Date.now()-state.last>=3*864e5;
-const partyMul=()=>1+(Number(settings.partyPct)||0)/100;
+// gear, perks and today's spell
+const castToday=()=>state.cast&&state.cast.day===gameDay()?SPELLS[state.cast.id]:null;
+function fxSum(k){let t=0;for(const sl in state.equip){const it=ITEMS[state.equip[sl]];if(it&&it.fx[k])t+=it.fx[k]}
+ (state.perks||[]).forEach(id=>{const p=PERKS[id];if(p&&p.fx[k])t+=p.fx[k]});const sp=castToday();if(sp&&sp.fx[k])t+=sp.fx[k];return t}
+const rested=()=>settings.rested!==false&&((state.last&&Date.now()-state.last>=3*864e5)||fxSum('rested')>0);
+const partyMul=()=>1+((Number(settings.partyPct)||0)+fxSum('party'))/100;
 function quote(min,o={}){let xp=o.boss?150:min*2+(o.allObj?10:0);if(o.party)xp=Math.round(xp*partyMul());if(rested())xp*=2;return xp}
 function award({xp,prof,st,diff,txt,party}){
  const reg=REGION[PLACE[state.map.at]?.r];let rb='';if(reg&&prof&&reg.bonus===prof&&xp>0){xp=Math.round(xp*1.1);rb=' · region bonus'}
+ if(xp>0){const boss=/^Boss defeated|: reached /.test(txt);const pct=fxSum('all')+(prof?fxSum(prof):0)+(boss?fxSum('boss'):0);
+  if(pct){xp=Math.round(xp*(1+pct/100));rb+=` · boosts +${pct}%`}
+  const early=fxSum('early');if(early&&prof&&new Date().getHours()<9){xp+=early;rb+=' · early riser'}}
+ const gold=xp>0?Math.floor(xp/GOLD_XP):0;state.gold+=gold;if(gold)rb+=` · +${gold} gold`;
  const before=lvlFrom(state.xp).l;state.xp+=xp;state.last=Date.now();
  const stats=st?{[st]:1}:(PROF[prof]?.st||{});for(const k in stats)state.statXP[k]+=xp*stats[k];if(party)state.statXP.CHA+=Math.round(xp*(partyMul()-1));
  let sk='';if(prof&&prof!=='iron'&&diff!=null){const [,g]=color(diff,state.skill[prof]);const gain=Math.min(g,state.cap[prof]-state.skill[prof]);if(gain>0){state.skill[prof]+=gain;sk=` · ${PROF[prof].n} +${gain}`}}
- state.log.unshift({t:txt,xp,prof,ts:Date.now(),party:party||''});state.log=state.log.slice(0,300);
+ state.log.unshift({t:txt,xp,prof,ts:Date.now(),party:party||'',gold});state.log=state.log.slice(0,300);
  state.days[gameDay()]=(state.days[gameDay()]||0)+1;
  const after=lvlFrom(state.xp).l;
  if(after>before){const rw=state.rewards.filter(r=>r.lvl>before&&r.lvl<=after).map(r=>r.t);toast(`Level ${after}!`+(rw.length?` Reward earned: ${rw.join(', ')}`:''));feed(`reached level ${after}`,0)}
@@ -150,12 +161,12 @@ function ironObj(p){const ph=IRONCH[state.iron.ch].ph;const main=p.walk?walkPart
  return p.k==='str'?[['Warm-up',WARM],['Main · '+PHASES[ph].sets+' sets',main],['Cool-down',COOL]]:[[p.k==='walk'?'Walk':'Flow',main]]}
 
 // ---------- render ----------
-function render(){if(!loaded)return;
+function render(){if(!loaded)return;if(townId)queueMicrotask(renderTown);
  const L=lvlFrom(state.xp);
  $('heroSpr').innerHTML=heroSvg(profile.look,108,true);$('name').textContent=profile.name;
  const pl=Object.entries(chars).filter(([,c])=>playable(c));
  $('switchBox').hidden=pl.length<2;$('switchSel').innerHTML=pl.map(([id,c])=>`<option value="${esc(id)}" ${id===active?'selected':''}>${esc(c.name)}${c.email?'':' (no login)'}</option>`).join('');
- $('lv').textContent=L.l;$('xpbar').style.width=(100*L.into/L.need)+'%';$('xptxt').textContent=`${L.into} / ${L.need} XP to level ${L.l+1} · ${state.xp} total`;
+ $('lv').textContent=L.l;$('xpbar').style.width=(100*L.into/L.need)+'%';$('xptxt').textContent=`${L.into} / ${L.need} XP to level ${L.l+1} · ${state.xp} total · ${state.gold.toLocaleString()} gold`;
  $('title').textContent=titleFor(L.l);
  $('rest').innerHTML=rested()?'<span class="badge rest">Rested: next quest 2× XP</span>':'';
  $('stats').innerHTML=STATS.map(([k,n])=>`<div class="stat"><b>${1+Math.floor(state.statXP[k]/150)}</b><span>${k} · ${n}</span></div>`).join('');
@@ -214,6 +225,11 @@ function renderProfs(){
  +`<div class="card"><header><h2>Skill-up colours</h2></header><div class="body"><p class="sub" style="margin-bottom:8px">A quest's colour compares its difficulty to your skill.</p>${[['or','At or above your skill','+3 skill'],['ye','A bit below your skill','+2 skill'],['gr','Comfortable','+1 skill'],['gy','Too easy now','No skill, XP still counts']].map(r=>`<div class="mt" style="padding:4px 0"><span class="dot c-${r[0]}"></span><b>${CNAME[r[0]]}</b> · ${r[1]} · ${r[2]}</div>`).join('')}</div></div>`;
 }
 function renderChar(){
+ { const ct=castToday();let g=`<p>${coin(state.gold)} <span class="sub">Every quest pays 1 gold per ${GOLD_XP} XP. Spend it in town shops.</span></p><div class="gear">`;
+  for(const sl in SLOTS){const it=ITEMS[state.equip[sl]];g+=`<div class="gslot${it?'':' empty'}">${it?ico(it.ic,40):'<span class="gnone"></span>'}<div><span class="sub">${SLOTS[sl]}</span><b>${it?esc(it.n):'Empty'}</b>${it?`<span class="sub">${esc(fxText(it.fx))}</span>`:''}</div></div>`}
+  g+='</div>';const pk=state.perks.map(id=>PERKS[id]).filter(Boolean);
+  g+=`<p class="sub" style="margin-top:10px">${ct?`Spell today: <b>${esc(ct.n)}</b> (${esc(fxText(ct.fx))}). `:''}${pk.length?'Perks: '+pk.map(p=>esc(p.n)).join(', ')+'.':'No perks yet. The Trainer’s Hall teaches them.'}</p>`;
+  $('gearBox').innerHTML=g}
  const L=lvlFrom(state.xp).l;const vals=STATS.map(([k])=>1+Math.floor(state.statXP[k]/150));const mx=Math.max(5,...vals);
  const cx=160,cy=150,R=110;const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/6;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]};
  let s='';[1,.66,.33].forEach(f=>s+=`<polygon points="${STATS.map((_,i)=>pt(i,R*f).join(',')).join(' ')}" fill="none" stroke="#3b3741"/>`);
@@ -330,7 +346,7 @@ $('cfImport').onclick=()=>{try{const raw=$('cfPaste').value;const r=JSON.parse(r
 let draft=null,draftFor='';
 function looksHtml(look,lvl,admin){
  return LOOK_SLOTS.map(([slot,label])=>`<div class="lslot"><div class="sect">${label}</div><div class="lopts">${LOOK[slot].filter(o=>slot!=='skin'||skinOk(o,look.race||'human')).map(([id,name,need,val])=>{
-  const locked=!admin&&!settings.unlockAll&&lvl<need;const on=look[slot]===id;
+  const locked=!admin&&!settings.unlockAll&&lvl<need&&!(state.looks||[]).includes(slot+':'+id);const on=look[slot]===id;
   const sw=typeof val==='string'?`<span class="sw" style="background:${val}"></span>`:heroSvg({...look,[slot]:id},40);
   return `<button type="button" class="lopt ${on?'on':''}" ${locked?'disabled':''} data-look="${slot}:${id}" title="${esc(name)}${locked?' · unlocks at level '+need:''}">${sw}<span>${locked?'Lv '+need:esc(name)}</span></button>`}).join('')}</div></div>`).join('');
 }
@@ -416,7 +432,7 @@ function setOut(dest){const m=state.map;if(m.to){toast('Finish your current jour
  const len=roadLen(m.at,dest);if(!len)return;if(!canEnter(dest)){toast(`${REGION[PLACE[dest].r].n} opens at level ${REGION[PLACE[dest].r].lv}`);return}
  m.to=dest;m.prog=0;const use=Math.min(m.bank,len);m.bank-=use;m.prog=use;toast(`You set out for ${PLACE[dest].n}`+(use?` (${use.toLocaleString()} banked steps used)`:''));
  if(m.prog>=len)arrive();else{save();render()}}
-function travel(n){const m=state.map;if(!n)return;if(!m.to){m.bank=Math.min(20000,m.bank+n);toast(`${n.toLocaleString()} steps banked for your next journey`);save();render();return}
+function travel(n){const m=state.map;if(!n)return;const sb=fxSum('steps');if(sb)n=Math.round(n*(1+sb/100));if(!m.to){m.bank=Math.min(20000,m.bank+n);toast(`${n.toLocaleString()} steps banked for your next journey`);save();render();return}
  m.prog+=n;if(m.prog>=roadLen(m.at,m.to))arrive();else{save();render()}}
 function arrive(){const m=state.map,len=roadLen(m.at,m.to),p=PLACE[m.to];m.bank=Math.min(20000,m.bank+Math.max(0,m.prog-len));m.at=m.to;m.to='';m.prog=0;selPlace='';
  if(!m.visited.includes(p.id)){m.visited.push(p.id);award({xp:DISCOVER_XP[p.k],prof:null,st:'END',txt:`Discovered ${p.n}`})}
@@ -461,7 +477,7 @@ function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
 
  let h=`<div class="card"><header>${spr(here.k,24,'#ff8a2a')}<h2>${to?'On the road':esc(here.n)}</h2><span class="badge">${esc(reg.n)}</span></header><div class="body">`;
  if(to){const len=roadLen(m.at,m.to);h+=`<p>From <b>${esc(here.n)}</b> to <b>${esc(to.n)}</b></p><div class="bar"><i style="width:${100*m.prog/len}%"></i></div><p class="sub" style="margin-top:6px">${m.prog.toLocaleString()} of ${len.toLocaleString()} steps · ${(len-m.prog).toLocaleString()} to go. Log steps or finish today's Road quest to move.</p>`}
- else h+=`<p class="sub">${esc(here.d)}</p><p class="sub">Region bonus here: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP.</p>${m.bank?`<p class="sub">Banked steps: ${m.bank.toLocaleString()} (used when you set out).</p>`:''}`;
+ else h+=`<p class="sub">${esc(here.d)}</p><p class="sub">Region bonus here: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP.</p>${m.bank?`<p class="sub">Banked steps: ${m.bank.toLocaleString()} (used when you set out).</p>`:''}${here.k==='town'?`<button class="go" data-town="${here.id}">Enter ${esc(here.n)}</button>`:''}`;
  h+=`</div></div>`;
  const sel=PLACE[selPlace];
  if(sel&&sel.id!==m.at){const len=roadLen(m.at,sel.id),R2=REGION[sel.r];const seen=m.visited.includes(sel.id);
@@ -535,7 +551,7 @@ document.addEventListener('click',e=>{const z=e.target.closest('[data-mapzoom]')
  // Safari's own pinch gesture would zoom the whole page
  ['gesturestart','gesturechange'].forEach(t=>v.addEventListener(t,e=>e.preventDefault()));})();
 document.addEventListener('click',e=>{if(mapDragged&&e.target.closest('#mapView')){e.stopPropagation();e.preventDefault()}},true);
-function pickPlace(id){if(!loaded)return;selPlace=id;renderMap();const c=$('selCard');if(c&&innerWidth<900)c.scrollIntoView({behavior:'smooth',block:'nearest'})}
+function pickPlace(id){if(!loaded)return;if(PLACE[id]?.k==='town'){selPlace=id;renderMap();openTown(id);return}selPlace=id;renderMap();const c=$('selCard');if(c&&innerWidth<900)c.scrollIntoView({behavior:'smooth',block:'nearest'})}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-place]');if(g){if(selPlace!==g.dataset.place)pickPlace(g.dataset.place);return}
  const b=e.target.closest('[data-setout]');if(b&&loaded)setOut(b.dataset.setout)});
 document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDefault();logSteps(+$('stepIn').value||0)}});
@@ -546,3 +562,52 @@ let pendingSteps=null;
 function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if(v==='admin'&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
 addEventListener('hashchange',route);route();
 $('icDaily').innerHTML=spr('sun',24,'#f4c34f');$('icIron').innerHTML=spr('iron',24);$('icProf').innerHTML=spr('board',24,'#c58cff');$('icHouse').innerHTML=spr('hearth',24,'#e3b35b');
+
+// ---------- towns and shops ----------
+let townId='',shopKey='';
+const ico=(ic,sz=44)=>`<img class="pix" src="art/icons/${ic}.png" alt="" width="${sz}" height="${sz}">`;
+const coin=n=>`<span class="gold">${ico('coin',18)}${Number(n).toLocaleString()}</span>`;
+function openTown(id){if(!TOWNS[id])return;townId=id;shopKey='';renderTown();const t=$('town');t.hidden=false;t.scrollTop=0;document.body.classList.add('townopen')}
+function closeTown(){townId='';shopKey='';$('town').hidden=true;document.body.classList.remove('townopen')}
+function stock(kind,tier){const src=kind==='spells'?SPELLS:kind==='perks'?PERKS:ITEMS;return Object.values(src).filter(x=>x.tier<=tier)}
+function renderTown(){if(!townId||!loaded)return;const P=PLACE[townId],T=TOWNS[townId],R=REGION[P.r],m=state.map,here=m.at===townId&&!m.to;
+ const fam=Object.entries(chars).filter(([id,c])=>id!==active&&c.state?.map?.at===townId&&!c.state?.map?.to).map(([,c])=>c.name);
+ const len=roadLen(m.at,townId);
+ let h=`<div class="tw"><div class="tscene"><img class="pix" src="art/town/${townId}.png" alt="${esc(P.n)}">
+  <div class="tbar"><button class="tback" data-town-close>‹ Map</button>${coin(state.gold)}</div>
+  <div class="tname"><h2>${esc(P.n)}</h2><div>Town · ${esc(R.n)} · level ${R.lv}+</div></div></div>
+  <div class="tbody"><div class="chips"><span>${esc(PROF[R.bonus].n)} +10% XP here</span>${here?'<span>You are here</span>':''}${fam.length?`<span>${esc(fam.join(', '))} ${fam.length>1?'are':'is'} here</span>`:''}</div>
+  <p class="sub">${esc(P.d)}</p>`;
+ if(!here)h+=`<p class="tnote">${m.to===townId?'You are on the road here.':'You are not in '+esc(P.n)+'.'} Shops open when you arrive.${!m.to&&len&&canEnter(townId)?` <button class="go" data-setout="${townId}">Set out · ${len.toLocaleString()} steps</button>`:''}</p>`;
+ h+=`<h3>Shops</h3><div class="signs">${Object.entries(SHOPS).map(([k,S])=>`<button class="sign" data-shop="${k}" ${here?'':'disabled'}>${ico(S.ic,48)}<b>${esc(S.n)}</b><span>${esc(S.sub)}</span></button>`).join('')}</div></div></div>`;
+ if(shopKey&&here)h+=shopSheet();
+ const sl=$('town').querySelector('.slist'),st=sl?sl.scrollTop:0;$('town').innerHTML=h;const s2=$('town').querySelector('.slist');if(s2&&shopKey)s2.scrollTop=st}
+function shopSheet(){const S=SHOPS[shopKey],T=TOWNS[townId],lv=myLevel(),g=state.gold;
+ const row=(x,state2,btn)=>`<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${esc(fxText(x.fx))}${x.lv>lv?` · needs level ${x.lv}`:''}${x.slot?` · ${SLOTS[x.slot]}`:''}</span></div>${btn}</div>`;
+ const buyBtn=(x,act)=>x.lv>lv?`<button disabled>Lv ${x.lv}</button>`:`<button class="buy" data-buy="${act}:${x.id}" ${g<x.price?'disabled':''}>${coin(x.price)}</button>`;
+ let body='';
+ if(S.kind==='items'){S.slots.forEach(sl=>{body+=`<div class="sect">${SLOTS[sl]}</div>`+stock('items',T.tier).filter(x=>x.slot===sl).map(x=>{const own=state.inv.includes(x.id),on=state.equip[sl]===x.id;
+   return row(x,on?'on':'',own?(on?`<button data-unequip="${sl}">Equipped</button>`:`<button data-equip="${x.id}">Equip</button>`):buyBtn(x,'item'))}).join('')});
+  if(S.looks){const L=lvlFrom(state.xp).l;const opts=LOOK_SLOTS.flatMap(([slot,label])=>LOOK[slot].filter(o=>o[2]>L&&!settings.unlockAll&&!state.looks.includes(slot+':'+o[0])).map(o=>({slot,label,id:o[0],n:o[1],need:o[2]})));
+   body+=`<div class="sect">Looks early</div><p class="sub">Buy a look before its level. You can wear it from the Character tab.</p>`+(opts.length?opts.map(o=>`<div class="srow">${ico('dye')}<div class="si"><b>${esc(o.n)}</b><span>${esc(o.label)} · free at level ${o.need}</span></div><button class="buy" data-buy="look:${o.slot}:${o.id}" ${g<o.need*LOOK_PRICE?'disabled':''}>${coin(o.need*LOOK_PRICE)}</button></div>`).join(''):'<p class="sub">You own every look.</p>')}}
+ else if(S.kind==='spells'){const ct=castToday();body+=`<p class="sub">Learn a spell once, then cast one spell a day. It lasts until the daily reset.${ct?` Today: <b>${esc(ct.n)}</b>.`:''}</p>`+stock('spells',T.tier).map(x=>{const known=state.spells.includes(x.id),on=ct&&ct.id===x.id;
+   return row(x,on?'on':'',known?(on?'<button disabled>Active today</button>':`<button data-cast="${x.id}" ${ct?'disabled':''}>Cast</button>`):buyBtn(x,'spell'))}).join('')}
+ else{body+=`<p class="sub">Perks are permanent. Rank trials for your professions are on the Professions tab.</p>`+stock('perks',T.tier).map(x=>{const known=state.perks.includes(x.id);return row(x,known?'on':'',known?'<button disabled>Learned</button>':buyBtn(x,'perk'))}).join('')}
+ return `<div class="sheetdim" data-shop-close></div><div class="sheet" role="dialog" aria-label="${esc(S.n)}"><div class="grab"></div><div class="sbanner"><img class="pix" src="art/town/${S.scene}.png" alt=""><div class="stitle">${esc(T.keep[shopKey])}<span>${esc(S.n)}</span></div><button class="sclose" data-shop-close aria-label="Close shop">✕</button></div>
+  <div class="sgold">Your gold: ${coin(g)}</div><div class="slist">${body}</div></div>`}
+function buy(spec){const [kind,...rest]=spec.split(':');let price=0,name='',apply;
+ if(kind==='look'){const [slot,id]=rest;const o=LOOK[slot].find(o=>o[0]===id);if(!o)return;price=o[2]*LOOK_PRICE;name=o[1];apply=()=>state.looks.push(slot+':'+id)}
+ else{const x=(kind==='item'?ITEMS:kind==='spell'?SPELLS:PERKS)[rest[0]];if(!x||x.lv>myLevel())return;price=x.price;name=x.n;
+  apply=kind==='item'?()=>{state.inv.push(x.id);state.equip[x.slot]=x.id}:kind==='spell'?()=>state.spells.push(x.id):()=>state.perks.push(x.id)}
+ if(state.gold<price){toast('Not enough gold yet');return}
+ withUndo(()=>{state.gold-=price;apply();state.log.unshift({t:`Bought ${name}`,xp:0,prof:null,ts:Date.now(),gold:-price});toast(`Bought ${name}${kind==='item'?' and equipped it':''}`);save();render()})}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest('#town'))return;let b;
+ if(t.closest('[data-town-close]'))return closeTown();
+ if(t.closest('[data-shop-close]')){shopKey='';return renderTown()}
+ if((b=t.closest('[data-shop]'))&&!b.disabled){shopKey=b.dataset.shop;renderTown();return}
+ if((b=t.closest('[data-buy]'))&&!b.disabled)return buy(b.dataset.buy);
+ if((b=t.closest('[data-equip]'))){const x=ITEMS[b.dataset.equip];state.equip[x.slot]=x.id;save();render();return}
+ if((b=t.closest('[data-unequip]'))){state.equip[b.dataset.unequip]='';save();render();return}
+ if((b=t.closest('[data-cast]'))&&!b.disabled){const x=SPELLS[b.dataset.cast];withUndo(()=>{state.cast={day:gameDay(),id:x.id};toast(`${x.n} is active until the daily reset`);save();render()});return}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-town]');if(b)openTown(b.dataset.town)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&townId){if(shopKey){shopKey='';renderTown()}else closeTown()}});
