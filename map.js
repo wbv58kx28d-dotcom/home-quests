@@ -13,7 +13,7 @@ const REGIONS=[
 // kind: town (settlement, a safe rest), mark (landmark), camp (waypoint)
 const PLACES=[
  {id:'hearth',n:'Hearthstead',r:'vale',k:'town',x:170,y:500,d:'Your home village: warm hearths, a busy square and a board of odd jobs.'},
- {id:'mill',n:'The Old Mill',r:'vale',k:'mark',x:290,y:570,d:'A creaking waterwheel that has turned for three hundred years.'},
+ {id:'mill',n:'The Old Mill',r:'vale',k:'mark',x:282,y:530,d:'A creaking waterwheel that has turned for three hundred years.'},
  {id:'bramble',n:'Bramble Crossing',r:'vale',k:'camp',x:340,y:440,d:'Where the valley roads meet under a crooked signpost.'},
  {id:'moss',n:'Mossgate',r:'wood',k:'town',x:190,y:290,d:'A village of rope bridges and lantern-lit treehouses.'},
  {id:'moon',n:'Moonwell Ruins',r:'wood',k:'mark',x:100,y:190,d:'A silver pool in broken stone that glows on clear nights.'},
