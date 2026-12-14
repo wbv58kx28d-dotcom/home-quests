@@ -45,7 +45,9 @@ function save(){if(!loaded||!active)return;clearTimeout(saveT);$('sync').textCon
  const data={name:profile.name,look:profile.look,iron:profile.iron,level:lvlFrom(state.xp).l,xp:state.xp,state:JSON.parse(JSON.stringify(state)),at:serverTimestamp()};
  saving=saving.then(()=>updateDoc(doc(fs,'chars',cid),data)).then(()=>$('sync').textContent='Saved').catch(e=>{$('sync').textContent='Not saved: '+(e.code||'error')});
 },500)}
-function feed(t,xp){addDoc(collection(fs,'feed'),{uid:me.uid,cid:active,name:profile.name,look:profile.look,t,xp,ts:Date.now()}).catch(()=>{})}
+let feedQ=null;
+function feed(t,xp){if(feedQ){feedQ.push([t,xp]);return}postFeed(t,xp)}
+function postFeed(t,xp){addDoc(collection(fs,'feed'),{uid:me.uid,cid:active,name:profile.name,look:profile.look,t,xp,ts:Date.now()}).catch(()=>{})}
 
 // ---------- sign-in gate ----------
 // always show Google's account chooser, so a wrong account is easy to swap
@@ -118,7 +120,13 @@ async function start(u){
 function loadChar(cid){const c=chars[cid];if(!c)return;clearTimeout(saveT);active=cid;revSeen=c.adminRev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}}
 
 // ---------- XP & completion ----------
-let toastT;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),3200)}
+let toastT;function toast(t,act){const e=$('toast');e.textContent=t;if(act){const b=document.createElement('button');b.className='tundo';b.textContent=act[0];b.onclick=act[1];e.append(b)}e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),act?7000:3200)}
+// Undo: a finished quest can be taken back for a few seconds; its family feed lines wait until then.
+let undoP=null;
+function flushUndo(){if(!undoP)return;clearTimeout(undoP.t);const q=undoP.q;undoP=null;q.forEach(([t,xp])=>postFeed(t,xp))}
+function withUndo(fn){flushUndo();const snap=JSON.stringify(state),cid=active;feedQ=[];try{fn()}finally{const q=feedQ;feedQ=null;
+ undoP={q,t:setTimeout(flushUndo,7000)};const e=$('toast');toast(e.textContent||'Quest complete',['Undo',()=>{if(!undoP)return;clearTimeout(undoP.t);undoP=null;if(active!==cid)return;state=merge(JSON.parse(snap));save();render();toast('Undone. Nothing was recorded.')}])}}
+addEventListener('pagehide',flushUndo);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushUndo()});
 const rested=()=>settings.rested!==false&&state.last&&Date.now()-state.last>=3*864e5;
 const partyMul=()=>1+(Number(settings.partyPct)||0)/100;
 function quote(min,o={}){let xp=o.boss?150:min*2+(o.allObj?10:0);if(o.party)xp=Math.round(xp*partyMul());if(rested())xp*=2;return xp}
@@ -239,7 +247,7 @@ function openQuest({title,icon,col,sections,min,boss,onDone,party,askMiles,askPa
  const upd=()=>{const all=[...mo.querySelectorAll('[data-o]')].every(c=>c.checked);const p=$('moParty').value;
   const xp=askPages?Math.round(Math.max(1,+($('moPages').value||0))*3*(rested()?2:1)*(p?partyMul():1)):quote(min,{allObj:all,boss,party:p});$('moGain').textContent=`+${xp} XP${rested()?' (rested 2×)':''}`;return {xp,all,p}};
  mo.oninput=upd;upd();ov.classList.add('on');$('moDone').focus();
- $('moDone').onclick=()=>{const r=upd();ov.classList.remove('on');onDone(r)};
+ $('moDone').onclick=()=>{const r=upd();ov.classList.remove('on');withUndo(()=>onDone(r))};
 }
 ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-close]'))ov.classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')ov.classList.remove('on')});
@@ -421,37 +429,44 @@ function logSteps(total){total=Math.max(0,Math.round(total));const day=gameDay()
  travel(total-prev)}
 function takePending(){if(pendingSteps!=null){const n=pendingSteps;pendingSteps=null;logSteps(n)}}
 const pxg=(svgStr,x,y)=>`<g transform="translate(${x},${y})">${svgStr}</g>`;
+// the SVG layer over the map art: fog, route, labels, tap areas and heroes (redrawn when the zoom changes)
+const placeBox=p=>(typeof LMBOX!=='undefined'&&LMBOX[p.id])||[p.x-24,p.y-28,p.x+24,p.y+12];
+function mapLayer(art,cstyle){if(!loaded)return;if(art===undefined){const st=(()=>{try{return localStorage.getItem('hq-mapstyle')}catch(e){return null}})()||settings.mapStyle||'pixel';art=st==='pixel';cstyle=st==='classic'?'pixel':st}
+ const m=state.map,lv=myLevel(),here=PLACE[m.at],to=PLACE[m.to],inv=1/cam.s,hk=Math.max(1,.8/cam.s);
+ const P=MAPSTYLES[cstyle]||MAPSTYLES.pixel;let s='';
+ REGIONS.forEach(r=>{if(lv<r.lv)s+=art?`<image href="art/fog-${r.id}.png" x="0" y="0" width="1000" height="640" preserveAspectRatio="none" class="fog"/>`:`<path d="${r.shape}" fill="${P.fog}"/>`});
+ const along=(a,b,f)=>{const pts=roadPoints(a,b);const n=Math.max(1,Math.round(f*(pts.length-1)));return pts.slice(0,n+1)};
+ if(to){const f=Math.min(1,m.prog/roadLen(m.at,m.to));const pts=along(m.at,m.to,f);s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#f4c34f" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 6"/>`}
+ REGIONS.forEach(r=>{const ps=PLACES.filter(p=>p.r===r.id);const cx=Math.min(900,Math.max(100,ps.reduce((a,p)=>a+p.x,0)/ps.length)),cy=Math.min(...ps.map(p=>p.y))-52;
+  s+=`<text x="${cx}" y="${cy}" text-anchor="middle" class="rlabel">${esc(r.n)}</text><text x="${cx}" y="${cy+18}" text-anchor="middle" class="rlv">Level ${r.lv}${r.max<99?'–'+r.max:'+'}${lv<r.lv?' · locked':''}</text>`});
+ PLACES.forEach(p=>{const seen=m.visited.includes(p.id);
+  const [x0,y0,x1,y1]=placeBox(p),pad=Math.max(3,14*inv-(x1-x0)/2);
+  s+=`<g data-place="${p.id}" class="place${selPlace===p.id?' sel':''}${p.id===m.at?' here':''}"><rect x="${x0-pad}" y="${y0-pad}" width="${x1-x0+2*pad}" height="${y1-y0+2*pad}" rx="6" fill="transparent" stroke="${selPlace===p.id?'#f4c34f':'none'}" stroke-width="${2*inv}"/><text x="${(x0+x1)/2}" y="${y1+pad+13*inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen?'':' ?'}</text></g>`});
+ // family members
+ const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const [x0,,x1,y1]=placeBox(PLACE[at]),hw=24*hk;s+=pxg(heroSvg(c.look,hw,false),(x0+x1)/2-hw/2-k*hw*.6,y1-hw*76/48)});
+ // you
+ let yx=here.x,yy=here.y;if(to){const f=Math.min(1,m.prog/roadLen(m.at,m.to));const pts=along(m.at,m.to,f);[yx,yy]=pts[pts.length-1]}
+ const hw=24*hk;if(!to){const [x0,,x1,y1]=placeBox(here);yx=(x0+x1)/2+hw*.6;yy=y1+2}else yy+=6;
+ s+=pxg(heroSvg(profile.look,hw,false),yx-hw/2,yy-hw*76/48);
+ $('worldMap').innerHTML=s;
+}
 function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
  const here=PLACE[m.at],to=PLACE[m.to];
  const style=(()=>{try{return localStorage.getItem('hq-mapstyle')}catch(e){return null}})()||settings.mapStyle||'pixel';
  const cv=$('mapCanvas'),art=style==='pixel';$('mapImg').hidden=!art;cv.hidden=art;
  const cstyle=style==='classic'?'pixel':style;if(!art&&cv.dataset.style!==cstyle){drawWorld(cv,cstyle);cv.dataset.style=cstyle}
- applyMapZoom();
- const P=MAPSTYLES[cstyle]||MAPSTYLES.pixel;let s='';
- REGIONS.forEach(r=>{if(lv<r.lv)s+=art?`<image href="art/fog-${r.id}.png" x="0" y="0" width="1000" height="640" preserveAspectRatio="none" class="fog"/>`:`<path d="${r.shape}" fill="${P.fog}"/>`});
- const along=(a,b,f)=>{const pts=roadPoints(a,b);const n=Math.max(1,Math.round(f*(pts.length-1)));return pts.slice(0,n+1)};
- if(to){const f=Math.min(1,m.prog/roadLen(m.at,m.to));const pts=along(m.at,m.to,f);s+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#f4c34f" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 6"/>`}
- REGIONS.forEach(r=>{const ps=PLACES.filter(p=>p.r===r.id);const cx=ps.reduce((a,p)=>a+p.x,0)/ps.length,cy=Math.min(...ps.map(p=>p.y))-52;
-  s+=`<text x="${cx}" y="${cy}" text-anchor="middle" class="rlabel">${esc(r.n)}</text><text x="${cx}" y="${cy+18}" text-anchor="middle" class="rlv">Level ${r.lv}${r.max<99?'–'+r.max:'+'}${lv<r.lv?' · locked':''}</text>`});
- PLACES.forEach(p=>{const seen=m.visited.includes(p.id);
-  s+=`<g data-place="${p.id}" class="place${selPlace===p.id?' sel':''}"><rect x="${p.x-26}" y="${p.y-30}" width="52" height="48" rx="8" fill="transparent" stroke="${selPlace===p.id?'#f4c34f':'none'}" stroke-width="3"/><text x="${p.x}" y="${p.y+30}" text-anchor="middle" class="plabel">${esc(p.n)}${seen?'':' ?'}</text></g>`});
- // family members
- const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const Pl=PLACE[at];s+=pxg(heroSvg(c.look,24,false),Pl.x+14+k*14,Pl.y-57)});
- // you
- let yx=here.x,yy=here.y;if(to){const f=Math.min(1,m.prog/roadLen(m.at,m.to));const pts=along(m.at,m.to,f);[yx,yy]=pts[pts.length-1]}
- s+=pxg(heroSvg(profile.look,24,false),yx-12,yy-(to?45:69));
- $('worldMap').innerHTML=s;
- if(!mapCentered)requestAnimationFrame(()=>{mapCentered=centerOnHero()});
+ mapLayer(art,cstyle);requestAnimationFrame(camInit);
  // panel
  const reg=REGION[here.r];
+
  let h=`<div class="card"><header>${spr(here.k,24,'#ff8a2a')}<h2>${to?'On the road':esc(here.n)}</h2><span class="badge">${esc(reg.n)}</span></header><div class="body">`;
  if(to){const len=roadLen(m.at,m.to);h+=`<p>From <b>${esc(here.n)}</b> to <b>${esc(to.n)}</b></p><div class="bar"><i style="width:${100*m.prog/len}%"></i></div><p class="sub" style="margin-top:6px">${m.prog.toLocaleString()} of ${len.toLocaleString()} steps · ${(len-m.prog).toLocaleString()} to go. Log steps or finish today's Road quest to move.</p>`}
  else h+=`<p class="sub">${esc(here.d)}</p><p class="sub">Region bonus here: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP.</p>${m.bank?`<p class="sub">Banked steps: ${m.bank.toLocaleString()} (used when you set out).</p>`:''}`;
  h+=`</div></div>`;
  const sel=PLACE[selPlace];
  if(sel&&sel.id!==m.at){const len=roadLen(m.at,sel.id),R2=REGION[sel.r];const seen=m.visited.includes(sel.id);
-  h+=`<div class="card"><header>${spr(sel.k,24,'#c58cff')}<h2>${esc(sel.n)}</h2><span class="badge">${{town:'Settlement',mark:'Landmark',camp:'Waypoint'}[sel.k]}</span></header><div class="body"><p class="sub">${esc(R2.n)} · level ${R2.lv}+${seen?' · visited':' · undiscovered, '+DISCOVER_XP[sel.k]+' XP for finding it'}</p><p class="sub">${esc(sel.d)}</p>
-  ${!len?'<p class="sub">No road from where you are. Travel through a neighbouring place.</p>':!canEnter(sel.id)?`<p class="sub">Opens at level ${R2.lv}.</p>`:m.to?'<p class="sub">Finish your current journey first.</p>':`<button class="go" data-setout="${sel.id}">Set out · ${len.toLocaleString()} steps</button>`}</div></div>`}
+  const hh=h;h=`<div class="card" id="selCard"><header>${spr(sel.k,24,'#c58cff')}<h2>${esc(sel.n)}</h2><span class="badge">${{town:'Settlement',mark:'Landmark',camp:'Waypoint'}[sel.k]}</span></header><div class="body"><p class="sub">${esc(R2.n)} · level ${R2.lv}+${seen?' · visited':' · undiscovered, '+DISCOVER_XP[sel.k]+' XP for finding it'}</p><p class="sub">${esc(sel.d)}</p>
+  ${!len?'<p class="sub">No road from where you are. Travel through a neighbouring place.</p>':!canEnter(sel.id)?`<p class="sub">Opens at level ${R2.lv}.</p>`:m.to?'<p class="sub">Finish your current journey first.</p>':`<button class="go" data-setout="${sel.id}">Set out · ${len.toLocaleString()} steps</button>`}</div></div>`+hh}
  h+=`<div class="card"><header><h2>Roads from ${esc(here.n)}</h2></header><div class="body">${roadsFrom(m.at).map(r=>{const P=PLACE[r.to],ok=canEnter(r.to);return qRow({icon:P.k,col:ok?'#e3b35b':'#8a8790',nm:esc(P.n)+(m.visited.includes(P.id)?'':' (new)'),meta:`${r.len.toLocaleString()} steps · ${esc(REGION[P.r].n)}${ok?'':' · level '+REGION[P.r].lv}`,cls:ok?'':'lock',btn:ok&&!m.to?`<button data-setout="${P.id}">Set out</button>`:''})}).join('')}</div></div>`;
  const today=m.steps[gameDay()]||0;
  h+=`<div class="card"><header>${spr('boot',22,'#e3b35b')}<h2>Steps</h2></header><div class="body"><form id="stepForm" class="row"><label>Steps so far today<input id="stepIn" type="number" min="0" max="200000" value="${today||''}" placeholder="0"></label><button class="go">Log steps</button></form>
@@ -465,22 +480,54 @@ function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
    <li>Add <b>Open URLs</b>. Run it once and allow Health access.</li>
    <li>Optional: in the <b>Automation</b> tab, add a daily <b>Time of Day</b> automation (say 8 PM) set to <b>Run Immediately</b> that runs this shortcut.</li>
   </ol><p class="sub">It opens the site signed in on that phone and credits the character you're playing. Android: type your steps in above.</p></details></div></div>`;
+ const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#mapPanel')&&ae.tagName==='INPUT')return;
  $('mapPanel').innerHTML=h;
 }
-// map zoom and drag-to-pan
-let mapCentered=false,mapDrag=null,mapDragged=false;
+// map camera: drag to pan, pinch / wheel / buttons / double tap to zoom. screen = map * s + (x, y)
+const cam={s:1,x:0,y:0,ready:false};let mapDragged=false,camT=0;
 const mapZoom=()=>{try{return localStorage.getItem('hq-mapzoom')||'close'}catch(e){return 'close'}};
-function centerOnHero(){if(!loaded||mapZoom()!=='close'||!$('mapView').clientWidth)return false;const m=state.map,A=PLACE[m.at];let x=A.x,y=A.y;if(m.to){const pts=roadPoints(m.at,m.to);const f=Math.min(1,m.prog/roadLen(m.at,m.to));[x,y]=pts[Math.round(f*(pts.length-1))]}centerMapOn(x,y);return true}
-addEventListener('hashchange',()=>{if(location.hash==='#map')requestAnimationFrame(()=>{mapCentered=centerOnHero()})});
-function applyMapZoom(){const z=mapZoom();$('mapView').classList.toggle('close',z==='close');document.querySelectorAll('[data-mapzoom]').forEach(b=>b.classList.toggle('on',b.dataset.mapzoom===z))}
-function centerMapOn(x,y){const v=$('mapView'),st=$('mapStage');const k=st.clientWidth/1000;v.scrollLeft=x*k-v.clientWidth/2;v.scrollTop=y*k-v.clientHeight/2}
-document.addEventListener('click',e=>{const z=e.target.closest('[data-mapzoom]');if(!z)return;try{localStorage.setItem('hq-mapzoom',z.dataset.mapzoom)}catch(_){}
- applyMapZoom();centerOnHero()});
-$('mapView').addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;const v=$('mapView');mapDrag={x:e.clientX,y:e.clientY,l:v.scrollLeft,t:v.scrollTop};mapDragged=false});
-addEventListener('pointermove',e=>{if(!mapDrag)return;const dx=e.clientX-mapDrag.x,dy=e.clientY-mapDrag.y;if(!mapDragged&&Math.hypot(dx,dy)<6)return;mapDragged=true;const v=$('mapView');v.classList.add('drag');v.scrollLeft=mapDrag.l-dx;v.scrollTop=mapDrag.t-dy});
-addEventListener('pointerup',()=>{if(!mapDrag)return;mapDrag=null;$('mapView').classList.remove('drag');setTimeout(()=>mapDragged=false,0)});
+const CLOSE=2,MAXZ=5;
+function camFit(){const v=$('mapView');return Math.min(v.clientWidth/1000,v.clientHeight/640)}
+function camApply(redraw=true){const v=$('mapView');if(!v.clientWidth)return;const fit=camFit(),vw=v.clientWidth,vh=v.clientHeight;
+ cam.s=Math.min(MAXZ,Math.max(fit,cam.s));const W=1000*cam.s,H=640*cam.s;
+ cam.x=W<=vw?(vw-W)/2:Math.min(0,Math.max(vw-W,cam.x));cam.y=H<=vh?(vh-H)/2:Math.min(0,Math.max(vh-H,cam.y));
+ $('mapStage').style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;
+ v.style.setProperty('--inv',1/cam.s);v.classList.toggle('crisp',cam.s>=1.5);v.classList.toggle('far',cam.s<.7);v.classList.toggle('near',cam.s>=3);
+ document.querySelectorAll('[data-mapzoom=fit]').forEach(b=>b.classList.toggle('on',cam.s<=fit*1.02));
+ document.querySelectorAll('[data-mapzoom=close]').forEach(b=>b.classList.toggle('on',Math.abs(cam.s-CLOSE)<.05));
+ if(redraw){clearTimeout(camT);camT=setTimeout(()=>mapLayer(),120)}}
+function camZoomAt(f,px,py){const ns=Math.min(MAXZ,Math.max(camFit(),cam.s*f));cam.x=px-(px-cam.x)*ns/cam.s;cam.y=py-(py-cam.y)*ns/cam.s;cam.s=ns;camApply()}
+function camCenter(x,y,s){const v=$('mapView');if(s)cam.s=s;cam.x=v.clientWidth/2-x*cam.s;cam.y=v.clientHeight/2-y*cam.s;camApply()}
+function heroXY(){const m=state.map,A=PLACE[m.at];if(m.to){const pts=roadPoints(m.at,m.to);const f=Math.min(1,m.prog/roadLen(m.at,m.to));return pts[Math.round(f*(pts.length-1))]}return [A.x,A.y]}
+function camInit(){if(cam.ready||!loaded||!$('mapView').clientWidth)return;cam.ready=true;
+ if(mapZoom()==='fit'){cam.s=0;camApply()}else{const [x,y]=heroXY();camCenter(x,y,CLOSE)}}
+function centerOnHero(){if(!loaded||!$('mapView').clientWidth)return false;const [x,y]=heroXY();camCenter(x,y,Math.max(cam.s,CLOSE));return true}
+addEventListener('hashchange',()=>{if(location.hash==='#map')requestAnimationFrame(()=>{camInit();camApply()})});
+new ResizeObserver(()=>{if(!cam.ready)camInit();else camApply(false)}).observe($('mapView'));
+document.addEventListener('click',e=>{const z=e.target.closest('[data-mapzoom]');if(!z)return;const v=$('mapView'),k=z.dataset.mapzoom;
+ if(k==='in')camZoomAt(1.6,v.clientWidth/2,v.clientHeight/2);else if(k==='out')camZoomAt(1/1.6,v.clientWidth/2,v.clientHeight/2);
+ else if(k==='me')centerOnHero();
+ else{try{localStorage.setItem('hq-mapzoom',k)}catch(_){}if(k==='fit'){cam.s=0;camApply()}else{const [x,y]=heroXY();camCenter(x,y,CLOSE)}}});
+(()=>{const v=$('mapView'),ptr=new Map();let g=null,lastTap=null;
+ const pos=e=>{const r=v.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+ const start=()=>{const p=[...ptr.values()];if(p.length===1)g={pan:true,sx:p[0].x,sy:p[0].y,cx:cam.x,cy:cam.y,moved:g?.moved||false};
+  else if(p.length>=2){const [a,b]=p;g={pan:false,d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,s:cam.s,cx:cam.x,cy:cam.y,moved:true}}};
+ v.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;ptr.set(e.pointerId,pos(e));if(ptr.size===1)mapDragged=false;start()});
+ addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId)||!g)return;ptr.set(e.pointerId,pos(e));const p=[...ptr.values()];
+  if(g.pan&&p.length===1){const dx=p[0].x-g.sx,dy=p[0].y-g.sy;if(!g.moved&&Math.hypot(dx,dy)<6)return;g.moved=mapDragged=true;v.classList.add('drag');cam.x=g.cx+dx;cam.y=g.cy+dy;camApply()}
+  else if(!g.pan&&p.length>=2){const [a,b]=p,d=Math.hypot(a.x-b.x,a.y-b.y)||1,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;mapDragged=true;
+   const ns=Math.min(MAXZ,Math.max(camFit(),g.s*d/g.d)),ux=(g.mx-g.cx)/g.s,uy=(g.my-g.cy)/g.s;cam.s=ns;cam.x=mx-ux*ns;cam.y=my-uy*ns;camApply()}});
+ const end=e=>{if(!ptr.has(e.pointerId))return;const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);v.classList.remove('drag');
+  if(!ptr.size){const tap=g&&!g.moved;g=null;setTimeout(()=>{mapDragged=false},0);
+   if(tap&&e.pointerType!=='mouse'){const now=Date.now();if(lastTap&&now-lastTap.t<320&&Math.hypot(p.x-lastTap.x,p.y-lastTap.y)<30){camZoomAt(2,p.x,p.y);lastTap=null}else lastTap={t:now,x:p.x,y:p.y}}}
+  else start()};
+ addEventListener('pointerup',end);addEventListener('pointercancel',end);
+ v.addEventListener('dblclick',e=>{const p=pos(e);camZoomAt(2,p.x,p.y)});
+ v.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);camZoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),p.x,p.y)},{passive:false});
+ // Safari's own pinch gesture would zoom the whole page
+ ['gesturestart','gesturechange'].forEach(t=>v.addEventListener(t,e=>e.preventDefault()));})();
 document.addEventListener('click',e=>{if(mapDragged&&e.target.closest('#mapView')){e.stopPropagation();e.preventDefault()}},true);
-document.addEventListener('click',e=>{const g=e.target.closest('[data-place]');if(g&&loaded){selPlace=g.dataset.place;renderMap();return}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-place]');if(g&&loaded){selPlace=g.dataset.place;renderMap();const c=$('selCard');if(c&&innerWidth<900)c.scrollIntoView({behavior:'smooth',block:'nearest'});return}
  const b=e.target.closest('[data-setout]');if(b&&loaded)setOut(b.dataset.setout)});
 document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDefault();logSteps(+$('stepIn').value||0)}});
 

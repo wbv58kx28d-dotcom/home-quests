@@ -484,6 +484,10 @@ for k in ('rk1', 'rk3', 'sn1', 'sn3'):
     DECO[k] = [rough_base(im, n + len(k)) for n, im in enumerate(DECO[k])]
 PICK = dict(hearth=2, mill=1, bramble=2, moss=4, moon=1, brine=3, tide=1, cross=12, stones=2, anvil=4, tooth=1, cinder=2, rift=1, sky=1)
 LMIMG = {p: trim(load(f"{p}_{PICK[p]}")) for p in PL}
+# landmark boxes in map units (x0, y0, x1, y1) for the site's tap areas, labels and hero spots
+LMBOX = {p: [round((PL[p]['x'] * S - im.width / 2) / S, 1), round((PL[p]['y'] * S + 20 - im.height) / S, 1),
+             round((PL[p]['x'] * S + im.width / 2) / S, 1), round((PL[p]['y'] * S + 20) / S, 1)] for p, im in LMIMG.items()}
+open(ROADS_JS, 'a').write('const LMBOX=' + json.dumps(LMBOX, separators=(',', ':')) + ';\n')
 MOUNTAIN = {'rk1', 'rk2', 'rk3', 'rk4', 'sn1', 'sn2', 'sn3', 'volcano'}
 # terrain each kind may stand on (checked under its whole base)
 STAND = dict(farm={G, M}, cottage={G, M}, cottage2={G, M}, windmill={G, M}, hamlet={G, M}, chapel={G, M}, field={G, M}, lodge={G, F},
