@@ -160,6 +160,7 @@ details summary{cursor:pointer;margin-top:10px;font-weight:700;min-height:44px;d
 .mapctl button.me{font-size:13px}
 @media(max-width:700px){.mapview{height:min(62vh,120vw)}}
 #worldMap .fog{image-rendering:pixelated;pointer-events:none}
+#worldMap .place.locked .plabel{opacity:.5}
 .mapzoom{margin-left:auto;display:flex;gap:6px}
 .mapzoom button{min-height:32px;padding:4px 10px;font-size:13px}
 .mapzoom button.on{border-color:#f4c34f;color:#f4c34f}
