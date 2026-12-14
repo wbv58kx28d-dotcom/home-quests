@@ -25,8 +25,12 @@ if(configured){const app=initializeApp(firebaseConfig);auth=getAuth(app);fs=getF
 
 // ---------- state ----------
 const fresh=()=>({v:1,xp:0,statXP:{STR:0,END:0,FLX:0,INT:0,CRE:0,CHA:0},skill:{bard:1,tink:1,cook:1,hearth:1,lore:1,fellow:1},cap:{bard:25,tink:25,cook:25,hearth:25,lore:25,fellow:25},
- iron:{tier:1,ch:0,done:[]},prog:{},reps:{},daily:{day:'',done:[]},days:{},walkGoal:1.5,books:[],rewards:[],log:[],last:0,cacheWk:'',accepted:[],map:{at:'hearth',to:'',prog:0,bank:0,visited:['hearth'],steps:{}}});
-function merge(s){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k])?{...f[k],...s[k]}:s[k];return f}
+ iron:{tier:1,ch:0,done:[]},prog:{},reps:{},daily:{day:'',done:[]},days:{},walkGoal:1.5,books:[],rewards:[],log:[],last:0,cacheWk:'',accepted:[],map:{at:'hearth',to:'',prog:0,bank:0,visited:['hearth'],steps:{}},
+ gold:0,inv:[],equip:{weapon:'',offhand:'',armor:'',trinket:'',feet:''},spells:[],cast:{day:'',id:''},perks:[],looks:[],
+ enc:[],encDay:'',encTarget:'',mats:{},prefs:{math:'medium'},wins:0});
+function merge(s){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k])?{...f[k],...s[k]}:s[k];
+ if(!s||s.gold===undefined)f.gold=Math.floor(f.xp/GOLD_XP);   // gold arrived later: pay out what earlier quests earned
+ return f}
 let me=null,myEmail='',profile={name:'',look:{...DEFAULT_LOOK},iron:false},state=fresh(),quests={},chars={},active='',ownCid='',revSeen=0,allow={emails:[],owner:''},isOwner=false,loaded=false;
 const shown=q=>!(settings.hideStarters||[]).includes(q.id);
 const STARTER_HOUSE_ALL=STARTER.filter(q=>q.type==='repeat').map(q=>({...q,scope:'house'}));
@@ -120,27 +124,38 @@ async function start(u){
 function loadChar(cid){const c=chars[cid];if(!c)return;clearTimeout(saveT);active=cid;revSeen=c.adminRev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}}
 
 // ---------- XP & completion ----------
-let toastT;function toast(t,act){const e=$('toast');e.textContent=t;if(act){const b=document.createElement('button');b.className='tundo';b.textContent=act[0];b.onclick=act[1];e.append(b)}e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),act?7000:3200)}
+let toastT,toastTxt='';function toast(t,act){const e=$('toast');toastTxt=t;e.textContent=t;if(act){const b=document.createElement('button');b.className='tundo';b.textContent=act[0];b.onclick=act[1];e.append(b)}e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),act?7000:3200)}
 // Undo: a finished quest can be taken back for a few seconds; its family feed lines wait until then.
 let undoP=null;
 function flushUndo(){if(!undoP)return;clearTimeout(undoP.t);const q=undoP.q;undoP=null;q.forEach(([t,xp])=>postFeed(t,xp))}
 function withUndo(fn){flushUndo();const snap=JSON.stringify(state),cid=active;feedQ=[];try{fn()}finally{const q=feedQ;feedQ=null;
  undoP={q,t:setTimeout(flushUndo,7000)};const e=$('toast');toast(e.textContent||'Quest complete',['Undo',()=>{if(!undoP)return;clearTimeout(undoP.t);undoP=null;if(active!==cid)return;state=merge(JSON.parse(snap));save();render();toast('Undone. Nothing was recorded.')}])}}
 addEventListener('pagehide',flushUndo);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushUndo()});
-const rested=()=>settings.rested!==false&&state.last&&Date.now()-state.last>=3*864e5;
-const partyMul=()=>1+(Number(settings.partyPct)||0)/100;
+// gear, perks and today's spell
+const castToday=()=>state.cast&&state.cast.day===gameDay()?SPELLS[state.cast.id]:null;
+function fxSum(k){let t=0;for(const sl in state.equip){const it=ITEMS[state.equip[sl]];if(it&&it.fx[k])t+=it.fx[k]}
+ (state.perks||[]).forEach(id=>{const p=PERKS[id];if(p&&p.fx[k])t+=p.fx[k]});const sp=castToday();if(sp&&sp.fx[k])t+=sp.fx[k];return t}
+const rested=()=>settings.rested!==false&&((state.last&&Date.now()-state.last>=3*864e5)||fxSum('rested')>0);
+const partyMul=()=>1+((Number(settings.partyPct)||0)+fxSum('party'))/100;
 function quote(min,o={}){let xp=o.boss?150:min*2+(o.allObj?10:0);if(o.party)xp=Math.round(xp*partyMul());if(rested())xp*=2;return xp}
-function award({xp,prof,st,diff,txt,party}){
+function award({xp,prof,st,diff,txt,party,nohit,quiet}){
  const reg=REGION[PLACE[state.map.at]?.r];let rb='';if(reg&&prof&&reg.bonus===prof&&xp>0){xp=Math.round(xp*1.1);rb=' · region bonus'}
+ if(xp>0){const boss=/^Boss defeated|: reached /.test(txt);const pct=fxSum('all')+(prof?fxSum(prof):0)+(boss?fxSum('boss'):0);
+  if(pct){xp=Math.round(xp*(1+pct/100));rb+=` · boosts +${pct}%`}
+  const early=fxSum('early');if(early&&prof&&new Date().getHours()<9){xp+=early;rb+=' · early riser'}}
+ const gold=xp>0?Math.floor(xp/GOLD_XP):0;state.gold+=gold;if(gold)rb+=` · +${gold} gold`;
  const before=lvlFrom(state.xp).l;state.xp+=xp;state.last=Date.now();
  const stats=st?{[st]:1}:(PROF[prof]?.st||{});for(const k in stats)state.statXP[k]+=xp*stats[k];if(party)state.statXP.CHA+=Math.round(xp*(partyMul()-1));
  let sk='';if(prof&&prof!=='iron'&&diff!=null){const [,g]=color(diff,state.skill[prof]);const gain=Math.min(g,state.cap[prof]-state.skill[prof]);if(gain>0){state.skill[prof]+=gain;sk=` · ${PROF[prof].n} +${gain}`}}
- state.log.unshift({t:txt,xp,prof,ts:Date.now(),party:party||''});state.log=state.log.slice(0,300);
+ state.log.unshift({t:txt,xp,prof,ts:Date.now(),party:party||'',gold});state.log=state.log.slice(0,300);
  state.days[gameDay()]=(state.days[gameDay()]||0)+1;
- const after=lvlFrom(state.xp).l;
- if(after>before){const rw=state.rewards.filter(r=>r.lvl>before&&r.lvl<=after).map(r=>r.t);toast(`Level ${after}!`+(rw.length?` Reward earned: ${rw.join(', ')}`:''));feed(`reached level ${after}`,0)}
- else toast(`+${xp} XP${sk}${rb}`);
- feed(txt,xp);save();render();
+ feed(txt,xp);
+ // finished quests also wear down the monster you're targeting
+ const hit=!nohit&&xp>0?encHit(Math.round(xp/2),'quests'):'';
+ const after=lvlFrom(state.xp).l;let msg=`+${xp} XP${sk}${rb}`;
+ if(after>before&&!quiet){const rw=state.rewards.filter(r=>r.lvl>before&&r.lvl<=after).map(r=>r.t);msg=`Level ${after}!`+(rw.length?` Reward earned: ${rw.join(', ')}`:'');feed(`reached level ${after}`,0)}
+ if(hit)msg+=' · '+hit;
+ if(!quiet)toast(msg);save();render();return msg;
 }
 
 // ---------- Iron Path ----------
@@ -150,16 +165,16 @@ function ironObj(p){const ph=IRONCH[state.iron.ch].ph;const main=p.walk?walkPart
  return p.k==='str'?[['Warm-up',WARM],['Main · '+PHASES[ph].sets+' sets',main],['Cool-down',COOL]]:[[p.k==='walk'?'Walk':'Flow',main]]}
 
 // ---------- render ----------
-function render(){if(!loaded)return;
+function render(){if(!loaded)return;if(townId)queueMicrotask(renderTown);if(spawnEncounters())save();
  const L=lvlFrom(state.xp);
  $('heroSpr').innerHTML=heroSvg(profile.look,108,true);$('name').textContent=profile.name;
  const pl=Object.entries(chars).filter(([,c])=>playable(c));
  $('switchBox').hidden=pl.length<2;$('switchSel').innerHTML=pl.map(([id,c])=>`<option value="${esc(id)}" ${id===active?'selected':''}>${esc(c.name)}${c.email?'':' (no login)'}</option>`).join('');
- $('lv').textContent=L.l;$('xpbar').style.width=(100*L.into/L.need)+'%';$('xptxt').textContent=`${L.into} / ${L.need} XP to level ${L.l+1} · ${state.xp} total`;
+ $('lv').textContent=L.l;$('xpbar').style.width=(100*L.into/L.need)+'%';$('xptxt').textContent=`${L.into} / ${L.need} XP to level ${L.l+1} · ${state.xp} total · ${state.gold.toLocaleString()} gold`;
  $('title').textContent=titleFor(L.l);
  $('rest').innerHTML=rested()?'<span class="badge rest">Rested: next quest 2× XP</span>':'';
  $('stats').innerHTML=STATS.map(([k,n])=>`<div class="stat"><b>${1+Math.floor(state.statXP[k]/150)}</b><span>${k} · ${n}</span></div>`).join('');
- renderBoard();renderProfs();renderChar();renderMine();renderLog();renderFamily();renderAdmin();renderLooks();renderMap();
+ renderBoard();renderMonsters();renderProfs();renderChar();renderMine();renderLog();renderFamily();renderAdmin();renderLooks();renderMap();
 }
 const qRow=({icon,col,nm,meta,btn,cls=''})=>`<div class="q ${cls}">${spr(icon,28,col)}<div><div class="nm">${nm}</div><div class="mt">${meta}</div></div>${btn}</div>`;
 function renderBoard(){
@@ -214,6 +229,15 @@ function renderProfs(){
  +`<div class="card"><header><h2>Skill-up colours</h2></header><div class="body"><p class="sub" style="margin-bottom:8px">A quest's colour compares its difficulty to your skill.</p>${[['or','At or above your skill','+3 skill'],['ye','A bit below your skill','+2 skill'],['gr','Comfortable','+1 skill'],['gy','Too easy now','No skill, XP still counts']].map(r=>`<div class="mt" style="padding:4px 0"><span class="dot c-${r[0]}"></span><b>${CNAME[r[0]]}</b> · ${r[1]} · ${r[2]}</div>`).join('')}</div></div>`;
 }
 function renderChar(){
+ { const ct=castToday();let g=`<p>${coin(state.gold)} <span class="sub">Every quest pays 1 gold per ${GOLD_XP} XP. Spend it in town shops.</span></p><div class="gear">`;
+  for(const sl in SLOTS){const it=ITEMS[state.equip[sl]];g+=`<div class="gslot${it?'':' empty'}">${it?ico(it.ic,40):'<span class="gnone"></span>'}<div><span class="sub">${SLOTS[sl]}</span><b>${it?esc(it.n):'Empty'}</b>${it?`<span class="sub">${esc(fxText(it.fx))}</span>`:''}</div></div>`}
+  g+='</div>';const pk=state.perks.map(id=>PERKS[id]).filter(Boolean);
+  g+=`<p class="sub" style="margin-top:10px">${ct?`Spell today: <b>${esc(ct.n)}</b> (${esc(fxText(ct.fx))}). `:''}${pk.length?'Perks: '+pk.map(p=>esc(p.n)).join(', ')+'.':'No perks yet. The Trainer’s Hall teaches them.'}</p>`;
+  const pack=[...new Set(state.inv)].filter(id=>ITEMS[id]&&!Object.values(state.equip).includes(id));
+  if(pack.length)g+=`<div class="sect">Your pack</div>`+pack.map(id=>{const it=ITEMS[id];return `<div class="q">${ico(it.ic,36)}<div><div class="nm">${esc(it.n)}</div><div class="mt">${esc(SLOTS[it.slot])} · ${esc(fxText(it.fx))}</div></div><button data-pequip="${id}">Equip</button></div>`}).join('');
+  const mats=Object.entries(state.mats||{}).filter(([,n])=>n>0);
+  g+=`<div class="sect">Materials</div>`+(mats.length?`<div class="mats">${mats.map(([k,n])=>`<span title="${esc(MATS[k]||k)}">${ico(k,32)}<b>${n}</b>${esc(MATS[k]||k)}</span>`).join('')}</div>`:'<p class="sub">Defeated monsters drop materials for crafting.</p>');
+  $('gearBox').innerHTML=g}
  const L=lvlFrom(state.xp).l;const vals=STATS.map(([k])=>1+Math.floor(state.statXP[k]/150));const mx=Math.max(5,...vals);
  const cx=160,cy=150,R=110;const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/6;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]};
  let s='';[1,.66,.33].forEach(f=>s+=`<polygon points="${STATS.map((_,i)=>pt(i,R*f).join(',')).join(' ')}" fill="none" stroke="#3b3741"/>`);
@@ -330,7 +354,7 @@ $('cfImport').onclick=()=>{try{const raw=$('cfPaste').value;const r=JSON.parse(r
 let draft=null,draftFor='';
 function looksHtml(look,lvl,admin){
  return LOOK_SLOTS.map(([slot,label])=>`<div class="lslot"><div class="sect">${label}</div><div class="lopts">${LOOK[slot].filter(o=>slot!=='skin'||skinOk(o,look.race||'human')).map(([id,name,need,val])=>{
-  const locked=!admin&&!settings.unlockAll&&lvl<need;const on=look[slot]===id;
+  const locked=!admin&&!settings.unlockAll&&lvl<need&&!(state.looks||[]).includes(slot+':'+id);const on=look[slot]===id;
   const sw=typeof val==='string'?`<span class="sw" style="background:${val}"></span>`:heroSvg({...look,[slot]:id},40);
   return `<button type="button" class="lopt ${on?'on':''}" ${locked?'disabled':''} data-look="${slot}:${id}" title="${esc(name)}${locked?' · unlocks at level '+need:''}">${sw}<span>${locked?'Lv '+need:esc(name)}</span></button>`}).join('')}</div></div>`).join('');
 }
@@ -416,17 +440,18 @@ function setOut(dest){const m=state.map;if(m.to){toast('Finish your current jour
  const len=roadLen(m.at,dest);if(!len)return;if(!canEnter(dest)){toast(`${REGION[PLACE[dest].r].n} opens at level ${REGION[PLACE[dest].r].lv}`);return}
  m.to=dest;m.prog=0;const use=Math.min(m.bank,len);m.bank-=use;m.prog=use;toast(`You set out for ${PLACE[dest].n}`+(use?` (${use.toLocaleString()} banked steps used)`:''));
  if(m.prog>=len)arrive();else{save();render()}}
-function travel(n){const m=state.map;if(!n)return;if(!m.to){m.bank=Math.min(20000,m.bank+n);toast(`${n.toLocaleString()} steps banked for your next journey`);save();render();return}
+function travel(n){const m=state.map;if(!n)return;const sb=fxSum('steps');if(sb)n=Math.round(n*(1+sb/100));if(!m.to){m.bank=Math.min(20000,m.bank+n);toast(`${n.toLocaleString()} steps banked for your next journey`);save();render();return}
  m.prog+=n;if(m.prog>=roadLen(m.at,m.to))arrive();else{save();render()}}
 function arrive(){const m=state.map,len=roadLen(m.at,m.to),p=PLACE[m.to];m.bank=Math.min(20000,m.bank+Math.max(0,m.prog-len));m.at=m.to;m.to='';m.prog=0;selPlace='';
- if(!m.visited.includes(p.id)){m.visited.push(p.id);award({xp:DISCOVER_XP[p.k],prof:null,st:'END',txt:`Discovered ${p.n}`})}
- else award({xp:15,prof:null,st:'END',txt:`Arrived at ${p.n}`})}
+ if(!m.visited.includes(p.id)){m.visited.push(p.id);award({xp:DISCOVER_XP[p.k],prof:null,st:'END',txt:`Discovered ${p.n}`,nohit:true})}
+ else award({xp:15,prof:null,st:'END',txt:`Arrived at ${p.n}`,nohit:true})}
 function logSteps(total){total=Math.max(0,Math.round(total));const day=gameDay(),m=state.map;const prev=m.steps[day]||0;
  if(total<=prev){toast(`Today's ${prev.toLocaleString()} steps are already counted`);return}
  m.steps[day]=total;const ks=Object.keys(m.steps).sort();if(ks.length>60)delete m.steps[ks[0]];
  const xp=Math.min(100,Math.floor(total/200))-Math.min(100,Math.floor(prev/200));
- if(xp>0)award({xp,prof:null,st:'END',txt:`Walked ${(total-prev).toLocaleString()} steps`});
- travel(total-prev)}
+ if(xp>0)award({xp,prof:null,st:'END',txt:`Walked ${(total-prev).toLocaleString()} steps`,nohit:true});
+ travel(total-prev);
+ const hit=encHit(Math.floor((total-prev)/100*(1+.01*statPts('END'))),'steps');if(hit){toast(toastTxt+' · '+hit);save();render()}}
 function takePending(){if(pendingSteps!=null){const n=pendingSteps;pendingSteps=null;logSteps(n)}}
 const pxg=(svgStr,x,y)=>`<g transform="translate(${x},${y})">${svgStr}</g>`;
 // the SVG layer over the map art: fog, route, labels, tap areas and heroes (redrawn when the zoom changes)
@@ -442,6 +467,9 @@ function mapLayer(art,cstyle){if(!loaded)return;if(art===undefined){const st=(()
  PLACES.forEach(p=>{const seen=m.visited.includes(p.id);
   const [x0,y0,x1,y1]=placeBox(p),pad=Math.max(3,14*inv-(x1-x0)/2);
   s+=`<g data-place="${p.id}" class="place${selPlace===p.id?' sel':''}${p.id===m.at?' here':''}${lv<(REGIONS.find(r=>r.id===p.r)?.lv||0)?' locked':''}"><rect x="${x0-pad}" y="${y0-pad}" width="${x1-x0+2*pad}" height="${y1-y0+2*pad}" rx="6" fill="transparent" stroke="${selPlace===p.id?'#f4c34f':'none'}" stroke-width="${2*inv}"/><text x="${(x0+x1)/2}" y="${y1+pad+13*inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen?'':' ?'}</text></g>`});
+ // monsters waiting near places
+ const encAt={};(state.enc||[]).forEach(e=>{const P=PLACE[e.at];if(!P)return;const k=encAt[e.at]=(encAt[e.at]||0)+1;const [,y0,x1]=placeBox(P),w=18*hk;
+  s+=`<image href="art/mon/${e.m}.png" x="${x1-w*.35+(k-1)*w*.75}" y="${y0-w*.7}" width="${w}" height="${w}" class="monmk" data-enc="${e.id}"><title>${esc(MONSTERS[e.m].n)}: fight</title></image>`});
  // family members
  const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const [x0,,x1,y1]=placeBox(PLACE[at]),hw=24*hk;s+=pxg(heroSvg(c.look,hw,false),(x0+x1)/2-hw/2-k*hw*.6,y1-hw*76/48)});
  // you
@@ -461,8 +489,9 @@ function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
 
  let h=`<div class="card"><header>${spr(here.k,24,'#ff8a2a')}<h2>${to?'On the road':esc(here.n)}</h2><span class="badge">${esc(reg.n)}</span></header><div class="body">`;
  if(to){const len=roadLen(m.at,m.to);h+=`<p>From <b>${esc(here.n)}</b> to <b>${esc(to.n)}</b></p><div class="bar"><i style="width:${100*m.prog/len}%"></i></div><p class="sub" style="margin-top:6px">${m.prog.toLocaleString()} of ${len.toLocaleString()} steps · ${(len-m.prog).toLocaleString()} to go. Log steps or finish today's Road quest to move.</p>`}
- else h+=`<p class="sub">${esc(here.d)}</p><p class="sub">Region bonus here: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP.</p>${m.bank?`<p class="sub">Banked steps: ${m.bank.toLocaleString()} (used when you set out).</p>`:''}`;
+ else h+=`<p class="sub">${esc(here.d)}</p><p class="sub">Region bonus here: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP.</p>${m.bank?`<p class="sub">Banked steps: ${m.bank.toLocaleString()} (used when you set out).</p>`:''}${here.k==='town'?`<button class="go" data-town="${here.id}">Enter ${esc(here.n)}</button>`:''}`;
  h+=`</div></div>`;
+ h+=`<div class="card"><header>${ico('fang',22)}<h2>Monsters nearby</h2></header><div class="body">${monRows()}</div></div>`;
  const sel=PLACE[selPlace];
  if(sel&&sel.id!==m.at){const len=roadLen(m.at,sel.id),R2=REGION[sel.r];const seen=m.visited.includes(sel.id);
   const hh=h;h=`<div class="card" id="selCard"><header>${spr(sel.k,24,'#c58cff')}<h2>${esc(sel.n)}</h2><span class="badge">${{town:'Settlement',mark:'Landmark',camp:'Waypoint'}[sel.k]}</span></header><div class="body"><p class="sub">${esc(R2.n)} · level ${R2.lv}+${seen?' · visited':' · undiscovered, '+DISCOVER_XP[sel.k]+' XP for finding it'}</p><p class="sub">${esc(sel.d)}</p>
@@ -527,7 +556,8 @@ document.addEventListener('click',e=>{const z=e.target.closest('[data-mapzoom]')
    const ns=Math.min(MAXZ,Math.max(camFit(),g.s*d/g.d)),ux=(g.mx-g.cx)/g.s,uy=(g.my-g.cy)/g.s;cam.s=ns;cam.x=mx-ux*ns;cam.y=my-uy*ns;camApply()}});
  const end=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);v.classList.remove('drag');
   if(!ptr.size){const tap=g&&!g.moved;g=null;setTimeout(()=>{mapDragged=false},0);
-   if(tap&&e.type==='pointerup'){const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-place]');if(el)pickPlace(el.dataset.place)}}
+   if(tap&&e.type==='pointerup'){const hit=document.elementFromPoint(e.clientX,e.clientY),en=hit?.closest('[data-enc]');if(en){openBattle(en.dataset.enc);return}
+    const el=hit?.closest('[data-place]');if(el)pickPlace(el.dataset.place)}}
   else start()};
  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>v.addEventListener(t,end));
  v.addEventListener('dblclick',e=>{if(Date.now()-lastTouch<1000||e.target.closest('.mapctl'))return;const p=pos(e);camZoomAt(2,p.x,p.y)});
@@ -535,7 +565,7 @@ document.addEventListener('click',e=>{const z=e.target.closest('[data-mapzoom]')
  // Safari's own pinch gesture would zoom the whole page
  ['gesturestart','gesturechange'].forEach(t=>v.addEventListener(t,e=>e.preventDefault()));})();
 document.addEventListener('click',e=>{if(mapDragged&&e.target.closest('#mapView')){e.stopPropagation();e.preventDefault()}},true);
-function pickPlace(id){if(!loaded)return;selPlace=id;renderMap();const c=$('selCard');if(c&&innerWidth<900)c.scrollIntoView({behavior:'smooth',block:'nearest'})}
+function pickPlace(id){if(!loaded)return;if(PLACE[id]?.k==='town'){selPlace=id;renderMap();openTown(id);return}selPlace=id;renderMap();const c=$('selCard');if(c&&innerWidth<900)c.scrollIntoView({behavior:'smooth',block:'nearest'})}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-place]');if(g){if(selPlace!==g.dataset.place)pickPlace(g.dataset.place);return}
  const b=e.target.closest('[data-setout]');if(b&&loaded)setOut(b.dataset.setout)});
 document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDefault();logSteps(+$('stepIn').value||0)}});
@@ -546,3 +576,120 @@ let pendingSteps=null;
 function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if(v==='admin'&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
 addEventListener('hashchange',route);route();
 $('icDaily').innerHTML=spr('sun',24,'#f4c34f');$('icIron').innerHTML=spr('iron',24);$('icProf').innerHTML=spr('board',24,'#c58cff');$('icHouse').innerHTML=spr('hearth',24,'#e3b35b');
+
+// ---------- towns and shops ----------
+let townId='',shopKey='';
+const ico=(ic,sz=44)=>`<img class="pix" src="art/icons/${ic}.png" alt="" width="${sz}" height="${sz}">`;
+const coin=n=>`<span class="gold">${ico('coin',18)}${Number(n).toLocaleString()}</span>`;
+function openTown(id){if(!TOWNS[id])return;townId=id;shopKey='';renderTown();const t=$('town');t.hidden=false;t.scrollTop=0;document.body.classList.add('townopen')}
+function closeTown(){townId='';shopKey='';$('town').hidden=true;document.body.classList.remove('townopen')}
+function stock(kind,tier){const src=kind==='spells'?SPELLS:kind==='perks'?PERKS:ITEMS;return Object.values(src).filter(x=>x.tier<=tier)}
+function renderTown(){if(!townId||!loaded)return;const P=PLACE[townId],T=TOWNS[townId],R=REGION[P.r],m=state.map,here=m.at===townId&&!m.to;
+ const fam=Object.entries(chars).filter(([id,c])=>id!==active&&c.state?.map?.at===townId&&!c.state?.map?.to).map(([,c])=>c.name);
+ const len=roadLen(m.at,townId);
+ let h=`<div class="tw"><div class="tscene"><img class="pix" src="art/town/${townId}.png" alt="${esc(P.n)}">
+  <div class="tbar"><button class="tback" data-town-close>‹ Map</button>${coin(state.gold)}</div>
+  <div class="tname"><h2>${esc(P.n)}</h2><div>Town · ${esc(R.n)} · level ${R.lv}+</div></div></div>
+  <div class="tbody"><div class="chips"><span>${esc(PROF[R.bonus].n)} +10% XP here</span>${here?'<span>You are here</span>':''}${fam.length?`<span>${esc(fam.join(', '))} ${fam.length>1?'are':'is'} here</span>`:''}</div>
+  <p class="sub">${esc(P.d)}</p>`;
+ if(!here)h+=`<p class="tnote">${m.to===townId?'You are on the road here.':'You are not in '+esc(P.n)+'.'} Shops open when you arrive.${!m.to&&len&&canEnter(townId)?` <button class="go" data-setout="${townId}">Set out · ${len.toLocaleString()} steps</button>`:''}</p>`;
+ h+=`<h3>Shops</h3><div class="signs">${Object.entries(SHOPS).map(([k,S])=>`<button class="sign" data-shop="${k}" ${here?'':'disabled'}>${ico(S.ic,48)}<b>${esc(S.n)}</b><span>${esc(S.sub)}</span></button>`).join('')}</div></div></div>`;
+ if(shopKey&&here)h+=shopSheet();
+ const sl=$('town').querySelector('.slist'),st=sl?sl.scrollTop:0;$('town').innerHTML=h;const s2=$('town').querySelector('.slist');if(s2&&shopKey)s2.scrollTop=st}
+function shopSheet(){const S=SHOPS[shopKey],T=TOWNS[townId],lv=myLevel(),g=state.gold;
+ const row=(x,state2,btn)=>`<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${esc(fxText(x.fx))}${x.lv>lv?` · needs level ${x.lv}`:''}${x.slot?` · ${SLOTS[x.slot]}`:''}</span></div>${btn}</div>`;
+ const buyBtn=(x,act)=>x.lv>lv?`<button disabled>Lv ${x.lv}</button>`:`<button class="buy" data-buy="${act}:${x.id}" ${g<x.price?'disabled':''}>${coin(x.price)}</button>`;
+ let body='';
+ if(S.kind==='items'){S.slots.forEach(sl=>{body+=`<div class="sect">${SLOTS[sl]}</div>`+stock('items',T.tier).filter(x=>x.slot===sl).map(x=>{const own=state.inv.includes(x.id),on=state.equip[sl]===x.id;
+   return row(x,on?'on':'',own?(on?`<button data-unequip="${sl}">Equipped</button>`:`<button data-equip="${x.id}">Equip</button>`):buyBtn(x,'item'))}).join('')});
+  if(S.looks){const L=lvlFrom(state.xp).l;const opts=LOOK_SLOTS.flatMap(([slot,label])=>LOOK[slot].filter(o=>o[2]>L&&!settings.unlockAll&&!state.looks.includes(slot+':'+o[0])).map(o=>({slot,label,id:o[0],n:o[1],need:o[2]})));
+   body+=`<div class="sect">Looks early</div><p class="sub">Buy a look before its level. You can wear it from the Character tab.</p>`+(opts.length?opts.map(o=>`<div class="srow">${ico('dye')}<div class="si"><b>${esc(o.n)}</b><span>${esc(o.label)} · free at level ${o.need}</span></div><button class="buy" data-buy="look:${o.slot}:${o.id}" ${g<o.need*LOOK_PRICE?'disabled':''}>${coin(o.need*LOOK_PRICE)}</button></div>`).join(''):'<p class="sub">You own every look.</p>')}}
+ else if(S.kind==='spells'){const ct=castToday();body+=`<p class="sub">Learn a spell once, then cast one spell a day. It lasts until the daily reset.${ct?` Today: <b>${esc(ct.n)}</b>.`:''}</p>`+stock('spells',T.tier).map(x=>{const known=state.spells.includes(x.id),on=ct&&ct.id===x.id;
+   return row(x,on?'on':'',known?(on?'<button disabled>Active today</button>':`<button data-cast="${x.id}" ${ct?'disabled':''}>Cast</button>`):buyBtn(x,'spell'))}).join('')}
+ else{body+=`<p class="sub">Perks are permanent. Rank trials for your professions are on the Professions tab.</p>`+stock('perks',T.tier).map(x=>{const known=state.perks.includes(x.id);return row(x,known?'on':'',known?'<button disabled>Learned</button>':buyBtn(x,'perk'))}).join('')}
+ return `<div class="sheetdim" data-shop-close></div><div class="sheet" role="dialog" aria-label="${esc(S.n)}"><div class="grab"></div><div class="sbanner"><img class="pix" src="art/town/${S.scene}.png" alt=""><div class="stitle">${esc(T.keep[shopKey])}<span>${esc(S.n)}</span></div><button class="sclose" data-shop-close aria-label="Close shop">✕</button></div>
+  <div class="sgold">Your gold: ${coin(g)}</div><div class="slist">${body}</div></div>`}
+function buy(spec){const [kind,...rest]=spec.split(':');let price=0,name='',apply;
+ if(kind==='look'){const [slot,id]=rest;const o=LOOK[slot].find(o=>o[0]===id);if(!o)return;price=o[2]*LOOK_PRICE;name=o[1];apply=()=>state.looks.push(slot+':'+id)}
+ else{const x=(kind==='item'?ITEMS:kind==='spell'?SPELLS:PERKS)[rest[0]];if(!x||x.lv>myLevel())return;price=x.price;name=x.n;
+  apply=kind==='item'?()=>{state.inv.push(x.id);state.equip[x.slot]=x.id}:kind==='spell'?()=>state.spells.push(x.id):()=>state.perks.push(x.id)}
+ if(state.gold<price){toast('Not enough gold yet');return}
+ withUndo(()=>{state.gold-=price;apply();state.log.unshift({t:`Bought ${name}`,xp:0,prof:null,ts:Date.now(),gold:-price});toast(`Bought ${name}${kind==='item'?' and equipped it':''}`);save();render()})}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest('#town'))return;let b;
+ if(t.closest('[data-town-close]'))return closeTown();
+ if(t.closest('[data-shop-close]')){shopKey='';return renderTown()}
+ if((b=t.closest('[data-shop]'))&&!b.disabled){shopKey=b.dataset.shop;renderTown();return}
+ if((b=t.closest('[data-buy]'))&&!b.disabled)return buy(b.dataset.buy);
+ if((b=t.closest('[data-equip]'))){const x=ITEMS[b.dataset.equip];state.equip[x.slot]=x.id;save();render();return}
+ if((b=t.closest('[data-unequip]'))){state.equip[b.dataset.unequip]='';save();render();return}
+ if((b=t.closest('[data-cast]'))&&!b.disabled){const x=SPELLS[b.dataset.cast];withUndo(()=>{state.cast={day:gameDay(),id:x.id};toast(`${x.n} is active until the daily reset`);save();render()});return}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-town]');if(b)openTown(b.dataset.town)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&townId){if(shopKey){shopKey='';renderTown()}else closeTown()}});
+
+// ---------- monsters and battles ----------
+// Monsters wander in near you each day. Finished quests and steps wear down your target;
+// a battle finishes one now, one mini-game per round. Wounds stay on the monster if you flee or fall.
+const statPts=k=>1+Math.floor((state.statXP[k]||0)/150);
+const encAge=e=>Math.round((new Date(gameDay())-new Date(e.day))/864e5);
+function spawnEncounters(){const day=gameDay();if(!state.map||state.encDay===day)return false;const first=!state.encDay;state.encDay=day;
+ state.enc=(state.enc||[]).filter(e=>MONSTERS[e.m]&&encAge(e)<ENC_DAYS);
+ const near=[state.map.at,...roadsFrom(state.map.at).map(r=>r.to)].filter(id=>PLACE[id]&&canEnter(id));
+ let n=Math.min(ENC_MAX-state.enc.length,first?2:1+(Math.random()<.5?1:0));
+ while(n-->0&&near.length){const at=near[mgRand(near.length)],pool=Object.values(MONSTERS).filter(x=>x.r===PLACE[at].r);if(!pool.length)continue;
+  const M=pool[mgRand(pool.length)];state.enc.push({id:Math.random().toString(36).slice(2,9),m:M.id,at,hp:M.hp,max:M.hp,day})}
+ return true}
+const encTarget=()=>(state.enc||[]).find(x=>x.id===state.encTarget)||(state.enc||[])[0];
+function encHit(n,kind){spawnEncounters();const e=encTarget();if(!e||n<=0)return '';const M=MONSTERS[e.m];
+ if(M.weak===kind)n=Math.round(n*1.5);n=Math.min(n,e.hp);e.hp-=n;if(e.hp<=0)return victory(e.id,'passive');return `${M.n} −${n} HP`}
+function victory(id,how){const i=state.enc.findIndex(x=>x.id===id);if(i<0)return '';const e=state.enc[i],M=MONSTERS[e.m];
+ state.enc.splice(i,1);if(state.encTarget===id)state.encTarget='';
+ const got={};for(let k=1+(Math.random()<.5?1:0);k>0;k--){const mt=M.loot[mgRand(M.loot.length)];got[mt]=(got[mt]||0)+1}
+ for(const k in got)state.mats[k]=(state.mats[k]||0)+got[k];
+ let drop=null;if(Math.random()<.2){const rl=REGION[M.r].lv,pool=Object.values(ITEMS).filter(x=>!state.inv.includes(x.id)&&x.lv<=rl+4);if(pool.length){drop=pool[mgRand(pool.length)];state.inv.push(drop.id)}}
+ const bonus=Math.round(e.max/10);state.gold+=bonus;state.wins=(state.wins||0)+1;
+ const msg=award({xp:20+Math.round(e.max/3),prof:null,st:how==='battle'?'STR':'END',txt:`Defeated ${M.n}${how==='battle'?' in battle':''}`,nohit:true,quiet:true});
+ const loot=[...Object.entries(got).map(([k,v])=>`${v} ${MATS[k]}`),...(drop?[drop.n+' (in your pack)']:[]),`${bonus} bonus gold`];
+ return `Defeated ${M.n}! ${msg} · Loot: ${loot.join(', ')}`}
+function monRows(){const t=encTarget();
+ return `<p class="sub">Finished quests and steps wear down your target. Fight to finish one now.</p>`+((state.enc||[]).map(e=>{const M=MONSTERS[e.m],P=PLACE[e.at],left=ENC_DAYS-encAge(e),on=t&&t.id===e.id;
+  return `<div class="q mon${on?' tgt':''}"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${on?' <span class="badge tg">Target</span>':''}</div><div class="hp"><i style="width:${100*e.hp/e.max}%"></i></div><div class="mt">${e.hp}/${e.max} HP · near ${esc(P.n)} · weak to ${WEAK_TXT[M.weak]} · ${left>1?`leaves in ${left} days`:'leaves after today'}</div></div><div class="mbtn">${on?'':`<button class="ghost mini" data-etarget="${e.id}">Target</button>`}<button class="go" data-fight="${e.id}">Fight</button></div></div>`}).join('')||'<p class="empty">No monsters nearby. New ones wander in each day.</p>')}
+function renderMonsters(){$('monList').innerHTML=monRows();$('monBadge').textContent=state.wins?`${state.wins} defeated`:'New each day'}
+let bt=null;
+function openBattle(id){const e=(state.enc||[]).find(x=>x.id===id);if(!e)return;if(bt&&!bt.over&&bt.id===id)return;closeTown();
+ const hmax=60+3*myLevel()+2*statPts('END');bt={id,hp:hmax,max:hmax,streak:0,round:0,over:false};
+ renderBattle();const b=$('battle');b.hidden=false;b.scrollTop=0;document.body.classList.add('townopen');setTimeout(nextRound,350)}
+function closeBattle(){if(bt)bt.over=true;bt=null;const b=$('battle');b.hidden=true;b.innerHTML='';document.body.classList.remove('townopen');render()}
+function renderBattle(){const e=state.enc.find(x=>x.id===bt.id),M=MONSTERS[e.m],R=REGION[M.r];
+ $('battle').innerHTML=`<div class="bw"><div class="bscene" style="background-image:url(art/battle/${M.r}.png)">
+  <div class="tbar"><button class="tback" data-bflee>‹ Flee</button><label class="bdiff">Challenge <select id="bDiff">${['easy','medium','hard'].map(k=>`<option value="${k}" ${(state.prefs.math||'medium')===k?'selected':''}>${k[0].toUpperCase()+k.slice(1)}</option>`).join('')}</select></label></div>
+  <div class="ftr hero"><div class="fsp" id="bHero">${heroSvg(profile.look,64,false)}</div></div>
+  <div class="ftr foe"><div class="fsp" id="bFoe"><img class="pix" src="art/mon/${M.id}.png" alt="${esc(M.n)}" width="112" height="112"></div></div></div>
+  <div class="bvs"><div class="fhp hero"><b>${esc(profile.name||'You')}</b><div class="hp"><i id="bHeroHp"></i></div><span id="bHeroTxt"></span></div><span class="vs">VS</span><div class="fhp foe"><b>${esc(M.n)}</b><div class="hp"><i id="bFoeHp"></i></div><span id="bFoeTxt"></span></div></div>
+  <div class="bbody"><p class="sub bhint">${esc(R.n)} · weak to ${WEAK_TXT[M.weak]}. Win a round to strike. Lose one and it strikes you.</p><div class="mg" id="mgBox"></div></div></div>`;
+ bars()}
+function bars(){const e=bt&&state.enc.find(x=>x.id===bt.id);if(!e)return;
+ $('bHeroHp').style.width=100*bt.hp/bt.max+'%';$('bHeroTxt').textContent=`${bt.hp}/${bt.max}`;
+ $('bFoeHp').style.width=100*e.hp/e.max+'%';$('bFoeTxt').textContent=`${e.hp}/${e.max}`}
+function pop(who,t,cls){const el=$(who==='foe'?'bFoe':'bHero');if(!el)return;const p=document.createElement('span');p.className='bpop '+(cls||'');p.textContent=t;el.append(p);
+ el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');setTimeout(()=>p.remove(),1100)}
+function nextRound(){if(!bt||bt.over)return;const tok=bt,g=MINIGAMES[bt.round%MINIGAMES.length];bt.round++;
+ g($('mgBox'),state.prefs.math||'medium',win=>{if(bt===tok&&!bt.over)roundEnd(win)})}
+function roundEnd(win){const e=state.enc.find(x=>x.id===bt.id);if(!e)return closeBattle();const M=MONSTERS[e.m];
+ if(win){bt.streak++;let d=Math.ceil(e.max*.25)+myLevel()+(bt.streak-1)*Math.ceil(e.max*.03);const weak=M.weak==='battle';if(weak)d=Math.round(d*1.5);d=Math.min(d,e.hp);e.hp-=d;
+  pop('foe',`−${d}`,weak?'crit':'');bars();
+  if(e.hp<=0){const t=victory(e.id,'battle');return battleEnd(true,t)}save()}
+ else{bt.streak=0;bt.hp=Math.max(0,bt.hp-M.atk);pop('hero',`−${M.atk}`);bars();if(bt.hp<=0)return battleEnd(false,'')}
+ setTimeout(nextRound,750)}
+function battleEnd(win,t){bt.over=true;const id=bt.id,e=state.enc.find(x=>x.id===id),M=e&&MONSTERS[e.m];
+ $('mgBox').innerHTML=win?`<div class="bres win"><h3>Victory!</h3><p>${esc(t)}</p><button class="go" data-bclose>Back</button></div>`
+  :`<div class="bres"><h3>You fall back to rest</h3><p class="sub">The ${esc(M.n)} keeps its wounds (${e.hp}/${e.max} HP). Your quests and steps keep wearing it down.</p><div class="row"><button class="go" data-fight="${id}">Fight again</button><button data-bclose>Back</button></div></div>`;
+ if(win)$('bFoe').classList.add('gone');save()}
+document.addEventListener('click',e=>{let b;
+ if((b=e.target.closest('[data-fight]'))){e.preventDefault();return openBattle(b.dataset.fight)}
+ if((b=e.target.closest('[data-enc]'))&&!mapDragged)return openBattle(b.dataset.enc);
+ if((b=e.target.closest('[data-etarget]'))){state.encTarget=b.dataset.etarget;save();render();return}
+ if(e.target.closest('[data-bflee]')){const x=bt&&state.enc.find(y=>y.id===bt.id);if(x&&!bt.over)toast(`You slip away. The ${MONSTERS[x.m].n} keeps its wounds.`);return closeBattle()}
+ if(e.target.closest('[data-bclose]'))return closeBattle()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pequip]');if(!b)return;const x=ITEMS[b.dataset.pequip];if(!x)return;state.equip[x.slot]=x.id;toast(`Equipped ${x.n}`);save();render()});
+document.addEventListener('change',e=>{if(e.target.id==='bDiff'){state.prefs.math=e.target.value;save()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bt)closeBattle()});
