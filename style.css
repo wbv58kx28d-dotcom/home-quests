@@ -116,3 +116,16 @@ label.check input{width:22px;height:22px;accent-color:var(--acc)}
 .member:first-child{border-top:0}
 .member .lvb{font:700 20px "Pixelify Sans",monospace;color:var(--gold)}
 textarea{resize:vertical}
+
+.switch{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--dim)}
+.switch select{width:auto;padding:6px 10px;min-height:36px}
+.lookgrid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+.lprev{background:#141317;border:2px solid var(--line);border-radius:10px;padding:14px;display:grid;place-items:center;position:sticky;top:60px}
+.lopts{display:flex;flex-wrap:wrap;gap:6px}
+.lopt{display:grid;justify-items:center;gap:2px;min-width:64px;padding:6px;min-height:44px;font-size:12px;background:#1d1c21}
+.lopt.on{border-color:var(--acc);background:#2a2018}
+.lopt:disabled{opacity:.4}
+.lopt .sw{width:26px;height:26px;border-radius:6px;border:1px solid #0006;display:block}
+.lslot .sect{margin-top:8px}
+.danger{border-color:#e05656!important;color:#ff9a9a}
+@media(max-width:600px){.lookgrid{grid-template-columns:minmax(0,1fr)}.lprev{position:static}}

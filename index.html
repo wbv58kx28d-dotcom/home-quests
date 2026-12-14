@@ -23,18 +23,19 @@
   <h1 id="name"></h1>
   <div class="title" id="title">Wanderer</div>
   <div class="bar"><i id="xpbar" style="width:0"></i></div>
+  <label id="switchBox" class="switch" hidden>Playing as <select id="switchSel"></select></label>
   <div class="xpline"><span id="xptxt">0 / 100 XP</span><span><span id="rest"></span> <span id="sync"></span></span></div>
  </div>
  <div class="stats" id="stats"></div>
 </div></section>
 <nav><div class="wrap" id="nav">
- <a href="#board">Quest board</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Character</a><a href="#creator">Quest Creator</a><a href="#log">Log</a>
+ <a href="#board">Quest board</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Character</a><a href="#creator">Quest Creator</a><a href="#log">Log</a><a href="#admin" id="navAdmin" hidden>Admin</a>
 </div></nav>
 <main class="band"><div class="wrap">
  <section class="view" id="v-board">
   <div class="grid">
    <div style="display:grid;gap:20px">
-    <div class="card"><header><span id="icDaily"></span><h2>Daily quests</h2><span class="badge">Resets 4 AM</span></header><div class="body" id="dailies"></div></div>
+    <div class="card"><header><span id="icDaily"></span><h2>Daily quests</h2><span class="badge" id="resetBadge">Resets 4 AM</span></header><div class="body" id="dailies"></div></div>
     <div class="card" id="ironCard"><header><span id="icIron"></span><h2>Iron Path</h2><span class="badge" id="ironTier"></span></header><div class="body" id="iron"></div></div>
    </div>
    <div style="display:grid;gap:20px">
@@ -49,21 +50,52 @@
    <div class="card"><header><h2>Party</h2></header><div class="body" id="party"></div></div>
    <div class="card"><header><h2>Family feed</h2></header><div class="body"><ul class="log" id="feed"></ul></div></div>
   </div>
-  <div class="card" id="adminCard" hidden style="margin-top:20px"><header><h2>Who can join</h2><span class="badge">Only you see this</span></header><div class="body">
-   <p class="sub">Only these emails can get in. Anyone else who signs in sees a "not invited" screen.</p>
-   <div id="allowList"></div>
-   <form id="allowForm" class="row" style="margin-top:10px"><label style="flex:3 1 220px">Email<input id="allowEmail" type="email" required placeholder="name@example.com"></label><button class="go">Add</button></form>
-  </div></div>
+ </section>
+ <section class="view" id="v-admin">
+  <div class="grid">
+   <div style="display:grid;gap:20px">
+    <div class="card"><header><h2>Characters</h2></header><div class="body">
+     <div id="aChars"></div>
+     <form id="aNew" style="display:grid;gap:10px;margin-top:14px"><div class="sect">New character</div>
+      <div class="row"><label>Name<input id="anName" maxlength="30" required></label><label style="flex:2 1 220px">Login email (optional)<input id="anEmail" type="email" placeholder="Leave empty if they don't have one"></label></div>
+      <p class="sub">With an email, that person signs in and plays it. Without one, anyone in the family can play it with the "Playing as" switch.</p>
+      <button class="go">Create character</button></form>
+    </div></div>
+    <div class="card"><header><h2>Who can join</h2></header><div class="body">
+     <p class="sub">Only these emails can get in. Anyone else sees a "not invited" screen.</p>
+     <div id="allowList"></div>
+     <form id="allowForm" class="row" style="margin-top:10px"><label style="flex:3 1 220px">Email<input id="allowEmail" type="email" required placeholder="name@example.com"></label><button class="go">Add</button></form>
+     <div class="sect">Invite link</div>
+     <div class="row"><input id="invLink" readonly aria-label="Invite link"><button type="button" id="invCopy">Copy invite</button></div>
+     <p class="sub" id="invMsg">Copies the link with a short how-to-join note.</p>
+    </div></div>
+   </div>
+   <div style="display:grid;gap:20px">
+    <div class="card"><header><h2>Game settings</h2></header><div class="body">
+     <form id="aSettings" style="display:grid;gap:12px">
+      <div class="row"><label>Daily quests reset at<select id="aReset"></select></label><label>Party bonus (%)<input id="aParty" type="number" min="0" max="100" step="5"></label></div>
+      <label class="check"><input type="checkbox" id="aRested"> Rested bonus: double XP after 3 days away</label>
+      <label class="check"><input type="checkbox" id="aUnlock"> Unlock every look for everyone</label>
+      <button class="go">Save settings</button>
+     </form></div></div>
+    <div class="card"><header><h2>Quests</h2></header><div class="body"><div id="aQuests"></div>
+     <div class="sect">Built-in quests</div><p class="sub">Untick to hide a starter quest from everyone.</p><div id="aStarters" style="display:grid;gap:6px"></div></div></div>
+   </div>
+  </div>
  </section>
  <section class="view" id="v-professions"><div class="profs" id="profs"></div></section>
  <section class="view" id="v-character">
   <div class="grid">
    <div class="card"><header><h2>Stats</h2></header><div class="body"><svg class="radar" id="radar" viewBox="0 0 320 300"></svg><p class="note">Strength from strength quests, Endurance from walks and chores, Flexibility from yoga and stretching, Mind from reading and tinkering, Craft from music, tinkering and cooking, Bond from family quests.</p></div></div>
    <div style="display:grid;gap:20px">
+    <div class="card"><header><h2>Appearance</h2></header><div class="body">
+     <div class="lookgrid"><div class="lprev" id="lkPrev"></div><div id="lkOpts"></div></div>
+     <p class="sub" id="lkNext"></p>
+     <div class="row" style="margin-top:10px"><button class="go" id="lkSave">Save look</button><button class="ghost" id="lkUndo">Undo</button><button class="ghost" id="lkRandom">Surprise me</button></div>
+    </div></div>
     <div class="card"><header><h2>Profile</h2></header><div class="body">
      <form id="profForm" style="display:grid;gap:12px">
       <label>Character name<input id="pfName" maxlength="30" required></label>
-      <div><div class="sub" style="margin-bottom:6px">Tunic colour</div><div class="swatches" id="pfColors"></div></div>
       <label class="check"><input type="checkbox" id="pfIron"> Show the Iron Path workout plan</label>
       <div class="row"><button class="go">Save profile</button><button type="button" class="ghost" id="signOut">Sign out</button></div>
      </form>
@@ -115,6 +147,7 @@
 <div id="ov"><div id="mo"></div></div>
 <div id="toast"></div>
 <script src="data.js"></script>
+<script src="look.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

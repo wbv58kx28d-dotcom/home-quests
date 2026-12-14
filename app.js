@@ -2,14 +2,16 @@
 import { firebaseConfig } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit, serverTimestamp, arrayUnion, arrayRemove, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, getDocs, increment, onSnapshot, query, orderBy, limit, serverTimestamp, arrayUnion, arrayRemove, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const gameDay=()=>dkey(new Date(Date.now()-4*3600e3));
-const weekStart=()=>{const d=new Date(Date.now()-4*3600e3);d.setDate(d.getDate()-((d.getDay()+6)%7));return dkey(d)};
+let settings={resetHour:4,rested:true,partyPct:25,unlockAll:false,hideStarters:[]};
+const shift=()=>(+settings.resetHour||0)*3600e3;
+const gameDay=()=>dkey(new Date(Date.now()-shift()));
+const weekStart=()=>{const d=new Date(Date.now()-shift());d.setDate(d.getDate()-((d.getDay()+6)%7));return dkey(d)};
 const lvlFrom=xp=>{let l=1,need=100,acc=0;while(xp>=acc+need){acc+=need;l++;need=100*l}return {l,into:xp-acc,need}};
 const titleFor=l=>TITLES.filter(t=>l>=t[0]).pop()[1];
 function color(diff,skill){if(diff>=skill)return['or',3];if(diff>=skill-10)return['ye',2];if(diff>=skill-20)return['gr',1];return['gy',0]}
@@ -25,21 +27,25 @@ if(configured){const app=initializeApp(firebaseConfig);auth=getAuth(app);fs=getF
 const fresh=()=>({v:1,xp:0,statXP:{STR:0,END:0,FLX:0,INT:0,CRE:0,CHA:0},skill:{bard:1,tink:1,cook:1,hearth:1,lore:1,fellow:1},cap:{bard:25,tink:25,cook:25,hearth:25,lore:25,fellow:25},
  iron:{tier:1,ch:0,done:[]},prog:{},reps:{},daily:{day:'',done:[]},days:{},walkGoal:1.5,books:[],rewards:[],log:[],last:0,cacheWk:'',accepted:[]});
 function merge(s){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k])?{...f[k],...s[k]}:s[k];return f}
-let me=null,profile={name:'',color:COLORS[0],iron:false},state=fresh(),quests={},members={},allow={emails:[],owner:''},isOwner=false,loaded=false;
-const STARTER_HOUSE=STARTER.filter(q=>q.type==='repeat').map(q=>({...q,scope:'house'}));
-const STARTER_OFFER=STARTER.filter(q=>q.type!=='repeat').map(q=>({...q,scope:'offer'}));
+let me=null,myEmail='',profile={name:'',look:{...DEFAULT_LOOK},iron:false},state=fresh(),quests={},chars={},active='',ownCid='',revSeen=0,allow={emails:[],owner:''},isOwner=false,loaded=false;
+const shown=q=>!(settings.hideStarters||[]).includes(q.id);
+const STARTER_HOUSE_ALL=STARTER.filter(q=>q.type==='repeat').map(q=>({...q,scope:'house'}));
+const STARTER_OFFER_ALL=STARTER.filter(q=>q.type!=='repeat').map(q=>({...q,scope:'offer'}));
+const STARTER_OFFER=STARTER_OFFER_ALL;
+const playable=c=>c&&(c.email===myEmail||!c.email);
+const others=()=>Object.entries(chars).filter(([id])=>id!==active);
 const liveQuests=()=>Object.values(quests).filter(q=>!q.gone);
-const myQuests=()=>[...STARTER_OFFER.filter(q=>state.accepted.includes(q.id)),...liveQuests().filter(q=>(q.scope==='me'&&q.uid===me.uid)||(q.scope==='offer'&&state.accepted.includes(q.id)))];
-const houseQuests=()=>[...STARTER_HOUSE,...liveQuests().filter(q=>q.scope==='house')];
-const offers=()=>[...STARTER_OFFER,...liveQuests().filter(q=>q.scope==='offer')].filter(q=>!state.accepted.includes(q.id));
+const myQuests=()=>[...STARTER_OFFER.filter(q=>state.accepted.includes(q.id)),...liveQuests().filter(q=>(q.scope==='me'&&(q.cid?q.cid===active:(q.uid===me.uid&&active===ownCid)))||(q.scope==='offer'&&state.accepted.includes(q.id)))];
+const houseQuests=()=>[...STARTER_HOUSE_ALL.filter(shown),...liveQuests().filter(q=>q.scope==='house')];
+const offers=()=>[...STARTER_OFFER_ALL.filter(shown),...liveQuests().filter(q=>q.scope==='offer')].filter(q=>!state.accepted.includes(q.id));
 const findQuest=id=>[...STARTER,...liveQuests()].find(q=>q.id===id);
 
 let saveT=null,saving=Promise.resolve();
-function save(){if(!loaded)return;clearTimeout(saveT);$('sync').textContent='Saving…';saveT=setTimeout(()=>{
- const data={name:profile.name,color:profile.color,iron:profile.iron,email:me.email.toLowerCase(),level:lvlFrom(state.xp).l,xp:state.xp,state:JSON.parse(JSON.stringify(state)),at:serverTimestamp()};
- saving=saving.then(()=>setDoc(doc(fs,'users',me.uid),data)).then(()=>$('sync').textContent='Saved').catch(e=>{$('sync').textContent='Not saved: '+(e.code||'error')});
+function save(){if(!loaded||!active)return;clearTimeout(saveT);$('sync').textContent='Saving…';const cid=active;saveT=setTimeout(()=>{
+ const data={name:profile.name,look:profile.look,iron:profile.iron,level:lvlFrom(state.xp).l,xp:state.xp,state:JSON.parse(JSON.stringify(state)),at:serverTimestamp()};
+ saving=saving.then(()=>updateDoc(doc(fs,'chars',cid),data)).then(()=>$('sync').textContent='Saved').catch(e=>{$('sync').textContent='Not saved: '+(e.code||'error')});
 },500)}
-function feed(t,xp){addDoc(collection(fs,'feed'),{uid:me.uid,name:profile.name,color:profile.color,t,xp,ts:Date.now()}).catch(()=>{})}
+function feed(t,xp){addDoc(collection(fs,'feed'),{uid:me.uid,cid:active,name:profile.name,look:profile.look,t,xp,ts:Date.now()}).catch(()=>{})}
 
 // ---------- sign-in gate ----------
 const gate=$('gate'),gb=$('gateBody');
@@ -76,30 +82,46 @@ async function start(u){
  unsubs.forEach(f=>f());unsubs=[];me=u;loaded=false;
  showGate('<p class="sub">Opening your quest board…</p>');
  // the allow list doubles as the access check: the rules refuse it to anyone not on it
- const em=u.email.toLowerCase();
+ const em=u.email.toLowerCase();myEmail=em;
  try{const a=await getDoc(doc(fs,'meta','allow'));
   if(a.exists()){allow={emails:[],owner:'',...a.data()};isOwner=allow.owner===em}
   else{// only the owner named in the security rules can read a missing list: first sign-in creates it
    await setDoc(doc(fs,'meta','allow'),{owner:em,emails:[em]});allow={owner:em,emails:[em]};isOwner=true}}
  catch(e){console.error(e);notInvited(u,e.code||e.message);return}
- try{const s=await getDoc(doc(fs,'users',u.uid));
-  if(s.exists()){const d=s.data();state=merge(d.state);profile={name:d.name||u.displayName||'Adventurer',color:d.color||COLORS[0],iron:!!d.iron}}
-  else{state=fresh();profile={name:(u.displayName||u.email.split('@')[0]).split(' ')[0],color:COLORS[Object.keys(members).length%COLORS.length],iron:isOwner}}}
- catch(e){showGate(`<p>Couldn't load your save (${esc(e.code||'error')}).</p><button onclick="location.reload()">Try again</button>`);return}
- loaded=true;gate.hidden=true;$('app').hidden=false;
+ try{const st=await getDoc(doc(fs,'meta','settings'));if(st.exists())settings={...settings,...st.data()}}catch(e){}
+ let firstRun=false;
+ try{const cs=await getDocs(collection(fs,'chars'));chars={};cs.docs.forEach(d=>chars[d.id]=d.data());
+  ownCid=Object.keys(chars).find(id=>chars[id].email===em)||'';
+  if(!ownCid){// carry over a save from the first version of the site, if any
+   let old=null;try{const o=await getDoc(doc(fs,'users',u.uid));if(o.exists())old=o.data()}catch(e){}
+   const c={name:old?.name||(u.displayName||em.split('@')[0]).split(' ')[0],email:em,look:{...DEFAULT_LOOK},iron:old?!!old.iron:isOwner,level:old?.level||1,xp:old?.xp||0,state:old?.state||fresh(),adminRev:0,at:serverTimestamp()};
+   if(old?.color){const t=LOOK.tunic.find(x=>x[3]===old.color);if(t)c.look.tunic=t[0]}
+   await setDoc(doc(fs,'chars',u.uid),c);chars[u.uid]=c;ownCid=u.uid;firstRun=!old}}
+ catch(e){showGate(`<p>Couldn't load your character (${esc(e.code||'error')}).</p><button onclick="location.reload()">Try again</button>`);return}
+ let want='';try{want=localStorage.getItem('hq-active')||''}catch(e){}
+ loadChar(playable(chars[want])?want:ownCid);
+ loaded=true;gate.hidden=true;$('app').hidden=false;$('navAdmin').hidden=!isOwner;
  unsubs.push(onSnapshot(collection(fs,'quests'),s=>{quests={};s.docs.forEach(d=>quests[d.id]={...d.data(),id:d.id});render()}));
- unsubs.push(onSnapshot(collection(fs,'users'),s=>{members={};s.docs.forEach(d=>{const v=d.data();members[d.id]={name:v.name,color:v.color,level:v.level||1,xp:v.xp||0}});renderFamily()}));
+ unsubs.push(onSnapshot(collection(fs,'chars'),s=>{chars={};s.docs.forEach(d=>chars[d.id]=d.data());
+  const mine=chars[active];
+  if(!mine){toast('That character was removed.');loadChar(ownCid);render();return}
+  if((mine.adminRev||0)>revSeen){loadChar(active);toast('Your character was updated by the admin.')}
+  render()}));
  unsubs.push(onSnapshot(query(collection(fs,'feed'),orderBy('ts','desc'),limit(40)),s=>renderFeed(s.docs.map(d=>d.data()))));
+ unsubs.push(onSnapshot(doc(fs,'meta','settings'),s=>{if(s.exists()){settings={...settings,...s.data()};render()}},()=>{}));
  if(isOwner)unsubs.push(onSnapshot(doc(fs,'meta','allow'),s=>{if(s.exists()){allow={emails:[],owner:'',...s.data()};renderAdmin()}}));
- save();render();
+ render();if(firstRun){location.hash='character';toast('Welcome! Make your character.')}
 }
+function loadChar(cid){const c=chars[cid];if(!c)return;clearTimeout(saveT);active=cid;revSeen=c.adminRev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:{...DEFAULT_LOOK,...(c.look||{})},iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}}
+
 // ---------- XP & completion ----------
 let toastT;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),3200)}
-const rested=()=>state.last&&Date.now()-state.last>=3*864e5;
-function quote(min,o={}){let xp=o.boss?150:min*2+(o.allObj?10:0);if(o.party)xp=Math.round(xp*1.25);if(rested())xp*=2;return xp}
+const rested=()=>settings.rested!==false&&state.last&&Date.now()-state.last>=3*864e5;
+const partyMul=()=>1+(Number(settings.partyPct)||0)/100;
+function quote(min,o={}){let xp=o.boss?150:min*2+(o.allObj?10:0);if(o.party)xp=Math.round(xp*partyMul());if(rested())xp*=2;return xp}
 function award({xp,prof,st,diff,txt,party}){
  const before=lvlFrom(state.xp).l;state.xp+=xp;state.last=Date.now();
- const stats=st?{[st]:1}:(PROF[prof]?.st||{});for(const k in stats)state.statXP[k]+=xp*stats[k];if(party)state.statXP.CHA+=Math.round(xp*.25);
+ const stats=st?{[st]:1}:(PROF[prof]?.st||{});for(const k in stats)state.statXP[k]+=xp*stats[k];if(party)state.statXP.CHA+=Math.round(xp*(partyMul()-1));
  let sk='';if(prof&&prof!=='iron'&&diff!=null){const [,g]=color(diff,state.skill[prof]);const gain=Math.min(g,state.cap[prof]-state.skill[prof]);if(gain>0){state.skill[prof]+=gain;sk=` · ${PROF[prof].n} +${gain}`}}
  state.log.unshift({t:txt,xp,prof,ts:Date.now(),party:party||''});state.log=state.log.slice(0,300);
  state.days[gameDay()]=(state.days[gameDay()]||0)+1;
@@ -118,15 +140,18 @@ function ironObj(p){const ph=IRONCH[state.iron.ch].ph;const main=p.walk?walkPart
 // ---------- render ----------
 function render(){if(!loaded)return;
  const L=lvlFrom(state.xp);
- $('heroSpr').innerHTML=spr('hero',96,null,profile.color);$('name').textContent=profile.name;
+ $('heroSpr').innerHTML=heroSvg(profile.look,84);$('name').textContent=profile.name;
+ const pl=Object.entries(chars).filter(([,c])=>playable(c));
+ $('switchBox').hidden=pl.length<2;$('switchSel').innerHTML=pl.map(([id,c])=>`<option value="${esc(id)}" ${id===active?'selected':''}>${esc(c.name)}${c.email?'':' (no login)'}</option>`).join('');
  $('lv').textContent=L.l;$('xpbar').style.width=(100*L.into/L.need)+'%';$('xptxt').textContent=`${L.into} / ${L.need} XP to level ${L.l+1} · ${state.xp} total`;
  $('title').textContent=titleFor(L.l);
  $('rest').innerHTML=rested()?'<span class="badge rest">Rested: next quest 2× XP</span>':'';
  $('stats').innerHTML=STATS.map(([k,n])=>`<div class="stat"><b>${1+Math.floor(state.statXP[k]/150)}</b><span>${k} · ${n}</span></div>`).join('');
- renderBoard();renderProfs();renderChar();renderMine();renderLog();renderFamily();renderAdmin();
+ renderBoard();renderProfs();renderChar();renderMine();renderLog();renderFamily();renderAdmin();renderLooks();
 }
 const qRow=({icon,col,nm,meta,btn,cls=''})=>`<div class="q ${cls}">${spr(icon,28,col)}<div><div class="nm">${nm}</div><div class="mt">${meta}</div></div>${btn}</div>`;
 function renderBoard(){
+ $('resetBadge').textContent='Resets '+hourName(+settings.resetHour||0);
  const day=gameDay();if(state.daily.day!==day)state.daily={day,done:[]};
  const dl=[...(profile.iron?DAILY:DAILY.filter(d=>!d.walk)),...[...myQuests(),...houseQuests()].filter(q=>q.type==='daily').map(q=>({id:q.id,prof:q.prof,n:q.n,min:q.steps[0]?.min||15,diff:q.steps[0]?.diff||1,party:q.party,q}))];
  const ws=weekStart();const wk=Object.keys(state.days).filter(d=>d>=ws).length;
@@ -151,7 +176,7 @@ function renderBoard(){
   <div class="sect">Lore: reading</div>${bookBlock()}`;
  $('house').innerHTML=houseQuests().filter(q=>q.type!=='daily').map(q=>q.type==='repeat'?repRow(q):chainBlock(q)).join('')||'<p class="empty">No household quests yet.</p>';
  const of=offers();
- $('offers').innerHTML=of.length?of.map(q=>qRow({icon:q.prof,col:PROF[q.prof].c,nm:esc(q.n),meta:`${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length>1?'s':''}${q.uid&&members[q.uid]?' · from '+esc(members[q.uid].name):''}`,btn:`<button data-accept="${esc(q.id)}">Accept</button>`})).join(''):'<p class="empty">No new offers.</p>';
+ $('offers').innerHTML=of.length?of.map(q=>qRow({icon:q.prof,col:PROF[q.prof].c,nm:esc(q.n),meta:`${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length>1?'s':''}${q.by?' · from '+esc(q.by):''}`,btn:`<button data-accept="${esc(q.id)}">Accept</button>`})).join(''):'<p class="empty">No new offers.</p>';
 }
 function repRow(q){const st=q.steps[0];const [c]=color(st.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:PROF[q.prof].c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up"></span>${esc(q.n)}`,meta:`${PROF[q.prof].n} · ${st.min} min · ${quote(st.min,{allObj:1,party:q.party})} XP${q.party?' · party':''} · you've done it ${state.reps[q.id]||0}×`,btn:`<button data-rep="${esc(q.id)}">Complete</button>`})}
 function chainAvail(q){const d=new Set(state.prog[q.id]||[]);const open=q.steps.map((s,i)=>({s,i})).filter(x=>!d.has(x.i));const nonBoss=open.filter(x=>!x.s.boss);return {nonBoss,next:nonBoss.slice(0,3),boss:open.find(x=>x.s.boss),d}}
@@ -186,21 +211,17 @@ function renderChar(){
  $('rewards').innerHTML=state.rewards.length?state.rewards.slice().sort((a,b)=>a.lvl-b.lvl).map(r=>`<div class="q"><span class="badge">Lv ${r.lvl}</span><div class="nm">${esc(r.t)}</div>${L>=r.lvl?'<span class="badge" style="color:var(--gold)">Earned</span>':`<button class="ghost mini" data-rwdel="${esc(r.id)}">Remove</button>`}</div>`).join(''):'<p class="empty">Set treats for yourself at level milestones. You\'ll be told when you earn one.</p>';
  if(document.activeElement?.id!=='pfName')$('pfName').value=profile.name;
  $('pfIron').checked=profile.iron;
- $('pfColors').innerHTML=COLORS.map(c=>`<button type="button" data-col="${c}" class="${c===profile.color?'on':''}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
  $('importCard').hidden=state.xp>0&&!isOwner;
 }
 function renderMine(){const m=liveQuests().filter(q=>q.uid===me.uid);
  $('mine').innerHTML=m.length?m.map(q=>`<div class="q">${spr(q.prof,28,PROF[q.prof].c)}<div><div class="nm">${esc(q.n)}</div><div class="mt">${PROF[q.prof].n} · ${esc(q.type)} · ${{me:'just you',offer:'offered to family',house:'household board'}[q.scope]||''}</div></div><button class="ghost mini" data-retire="${esc(q.id)}">Retire</button></div>`).join(''):'<p class="empty">Quests you create show up here and on the Quest board.</p>';
  $('planBox').hidden=!isOwner}
-function renderLog(){const ws=weekStart();const wkXP=state.log.filter(l=>dkey(new Date(l.ts-4*3600e3))>=ws).reduce((a,l)=>a+l.xp,0);
+function renderLog(){const ws=weekStart();const wkXP=state.log.filter(l=>dkey(new Date(l.ts-shift()))>=ws).reduce((a,l)=>a+l.xp,0);
  $('logSum').textContent=`${wkXP} XP this week`;
  $('logList').innerHTML=state.log.length?state.log.slice(0,80).map(l=>{const d=new Date(l.ts);return `<li>${spr(l.prof||'board',22,PROF[l.prof]?.c)}<div><div class="nm">${esc(l.t)}</div><div class="mt">${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</div></div><span class="xp">+${l.xp}</span></li>`}).join(''):'<li><span></span><div class="empty">Your finished quests will be recorded here.</div><span></span></li>'}
-function renderFamily(){if(!loaded)return;const list=Object.entries(members).sort((a,b)=>b[1].xp-a[1].xp);
- $('party').innerHTML=list.map(([id,m])=>`<div class="member">${spr('hero',36,null,COLORS.includes(m.color)?m.color:COLORS[0])}<div><div class="nm">${esc(m.name)}${id===me.uid?' (you)':''}</div><div class="mt">${esc(titleFor(m.level))} · ${Number(m.xp)||0} XP</div></div><span class="lvb">Lv ${Number(m.level)||1}</span></div>`).join('')||'<p class="empty">No one here yet.</p>'}
-function renderFeed(items){$('feed').innerHTML=items.length?items.map(f=>{const d=new Date(f.ts);return `<li>${spr('hero',22,null,COLORS.includes(f.color)?f.color:COLORS[0])}<div><div class="nm">${esc(f.name)} ${f.xp?'finished':''} ${esc(f.t)}</div><div class="mt">${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</div></div><span class="xp">${f.xp?'+'+Number(f.xp):''}</span></li>`}).join(''):'<li><span></span><div class="empty">Family quests will show up here.</div><span></span></li>'}
-function renderAdmin(){$('adminCard').hidden=!isOwner;if(!isOwner)return;
- $('allowList').innerHTML=(allow.emails||[]).map(e=>`<div class="q"><span></span><div class="nm">${esc(e)}${e===allow.owner?' (you)':''}</div>${e===allow.owner?'':`<button class="ghost mini" data-unallow="${esc(e)}">Remove</button>`}</div>`).join('')}
-
+function renderFamily(){if(!loaded)return;const list=Object.entries(chars).sort((a,b)=>(b[1].xp||0)-(a[1].xp||0));
+ $('party').innerHTML=list.map(([id,m])=>`<div class="member">${heroSvg(m.look,30)}<div><div class="nm">${esc(m.name)}${id===active?' (playing)':''}${m.email?'':' · no login'}</div><div class="mt">${esc(titleFor(m.level))} · ${Number(m.xp)||0} XP</div></div><span class="lvb">Lv ${Number(m.level)||1}</span></div>`).join('')||'<p class="empty">No one here yet.</p>'}
+function renderFeed(items){$('feed').innerHTML=items.length?items.map(f=>{const d=new Date(f.ts);return `<li>${heroSvg(f.look,20)}<div><div class="nm">${esc(f.name)} ${f.xp?'finished':''} ${esc(f.t)}</div><div class="mt">${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</div></div><span class="xp">${f.xp?'+'+Number(f.xp):''}</span></li>`}).join(''):'<li><span></span><div class="empty">Family quests will show up here.</div><span></span></li>'}
 // ---------- quest modal ----------
 const ov=$('ov'),mo=$('mo');
 function openQuest({title,icon,col,sections,min,boss,onDone,party,askMiles,askPages}){
@@ -208,10 +229,10 @@ function openQuest({title,icon,col,sections,min,boss,onDone,party,askMiles,askPa
   ${sections.map(([h,list])=>`<div class="sect">${esc(h)}</div>${list.map(o=>`<label class="obj"><input type="checkbox" data-o><div><div><b>${esc(o[0])}</b> <span class="rx">${esc(o[1]||'')}</span></div>${o[2]?`<div class="cue">${esc(o[2])}</div>`:''}</div></label>`).join('')}`).join('')}
   ${askMiles?`<label style="margin-top:12px">Miles walked<input id="moMiles" type="number" step="0.1" min="0" value="${state.walkGoal}"></label>`:''}
   ${askPages?'<label style="margin-top:12px">Pages read this session<input id="moPages" type="number" min="1" value="20"></label>':''}
-  <label style="margin-top:12px">Who joined you? (optional, +25% XP)<select id="moParty"><option value="">Just me</option>${Object.entries(members).filter(([id])=>id!==me.uid).map(([,m])=>`<option>${esc(m.name)}</option>`).join('')}<option>Someone else</option></select></label>
+  <label style="margin-top:12px">Who joined you? (optional, +25% XP)<select id="moParty"><option value="">Just me</option>${others().map(([,m])=>`<option>${esc(m.name)}</option>`).join('')}<option>Someone else</option></select></label>
  </div><div class="foot"><span class="gain" id="moGain"></span><button class="go" id="moDone">Complete quest</button></div>`;
  const upd=()=>{const all=[...mo.querySelectorAll('[data-o]')].every(c=>c.checked);const p=$('moParty').value;
-  const xp=askPages?Math.round(Math.max(1,+($('moPages').value||0))*3*(rested()?2:1)*(p?1.25:1)):quote(min,{allObj:all,boss,party:p});$('moGain').textContent=`+${xp} XP${rested()?' (rested 2×)':''}`;return {xp,all,p}};
+  const xp=askPages?Math.round(Math.max(1,+($('moPages').value||0))*3*(rested()?2:1)*(p?partyMul():1)):quote(min,{allObj:all,boss,party:p});$('moGain').textContent=`+${xp} XP${rested()?' (rested 2×)':''}`;return {xp,all,p}};
  mo.oninput=upd;upd();ov.classList.add('on');$('moDone').focus();
  $('moDone').onclick=()=>{const r=upd();ov.classList.remove('on');onDone(r)};
 }
@@ -243,7 +264,6 @@ document.addEventListener('click',async e=>{
  else if(D.accept){state.accepted.push(D.accept);toast('Quest accepted');save();render()}
  else if(D.rwdel){state.rewards=state.rewards.filter(r=>r.id!==D.rwdel);save();render()}
  else if(D.retire){updateDoc(doc(fs,'quests',D.retire),{gone:true}).catch(err=>toast('Could not retire: '+(err.code||'error')))}
- else if(D.col){profile.color=D.col;save();render()}
  else if(D.unallow){updateDoc(doc(fs,'meta','allow'),{emails:arrayRemove(D.unallow)}).catch(err=>toast('Could not remove: '+(err.code||'error')))}
 });
 document.addEventListener('change',e=>{if(e.target.id==='walkGoal'){const v=+e.target.value;if(v>0){state.walkGoal=Math.round(v*10)/10;save();render()}}});
@@ -260,7 +280,7 @@ $('impGo').onclick=async()=>{let s;try{s=JSON.parse($('impTxt').value);if(!s||ty
  // the prototype showed every starter chain, so accept the ones with progress
  STARTER_OFFER.forEach(q=>{if((state.prog[q.id]||[]).length&&!state.accepted.includes(q.id))state.accepted.push(q.id)});
  // bring custom quests over as your own, keeping their progress
- for(const c of old){try{const ref=await addDoc(collection(fs,'quests'),{uid:me.uid,by:profile.name,prof:c.prof,type:c.type,n:String(c.n).slice(0,120),scope:'me',steps:c.steps.slice(0,12),party:c.party?1:0,gone:false,at:Date.now()});
+ for(const c of old){try{const ref=await addDoc(collection(fs,'quests'),{uid:me.uid,cid:active,by:profile.name,prof:c.prof,type:c.type,n:String(c.n).slice(0,120),scope:'me',steps:c.steps.slice(0,12),party:c.party?1:0,gone:false,at:Date.now()});
   if(state.prog[c.id]){state.prog[ref.id]=state.prog[c.id];delete state.prog[c.id]}if(state.reps[c.id]){state.reps[ref.id]=state.reps[c.id];delete state.reps[c.id]}}catch(e){}}
  $('impMsg').textContent='Imported.';$('impTxt').value='';save();render()};
 
@@ -276,7 +296,7 @@ $('cf').addEventListener('submit',async e=>{e.preventDefault();
  const type=$('cfType').value,n=$('cfName').value.trim().slice(0,120);if(!n)return;
  if(!steps.length)steps.push({n,min:20,diff:5,boss:false});
  const scope=$('cfScope').value;
- const q={uid:me.uid,by:profile.name,prof:$('cfProf').value,type,n,scope,steps:type==='chain'?steps:[steps[0]],party:$('cfParty').value?1:0,gone:false,at:Date.now()};
+ const q={uid:me.uid,cid:active,by:profile.name,prof:$('cfProf').value,type,n,scope,steps:type==='chain'?steps:[steps[0]],party:$('cfParty').value?1:0,gone:false,at:Date.now()};
  try{const ref=await addDoc(collection(fs,'quests'),q);if(scope==='me'||scope==='offer'){if(scope==='offer'){state.accepted.push(ref.id);save()}}
   $('cf').reset();setSteps([{n:'',min:20,diff:5}]);toast('Quest created: '+n);location.hash='board'}
  catch(err){toast('Could not create: '+(err.code||'error'))}});
@@ -289,8 +309,90 @@ $('cfImport').onclick=()=>{try{const raw=$('cfPaste').value;const r=JSON.parse(r
  if(PROF[r.prof]&&r.prof!=='iron')$('cfProf').value=r.prof;$('cfType').value='chain';$('cfPaste').value='';$('cfCopyMsg').textContent='Plan loaded. Edit anything, then create.'}
  catch(e){$('cfCopyMsg').textContent="Couldn't read that answer. Paste only Claude's JSON."}};
 
+// ---------- character creator ----------
+// draft look being edited: for your active character, or for another one from the admin tab
+let draft=null,draftFor='';
+function looksHtml(look,lvl,admin){
+ return LOOK_SLOTS.map(([slot,label])=>`<div class="lslot"><div class="sect">${label}</div><div class="lopts">${LOOK[slot].map(([id,name,need,val])=>{
+  const locked=!admin&&!settings.unlockAll&&lvl<need;const on=look[slot]===id;
+  const sw=typeof val==='string'?`<span class="sw" style="background:${val}"></span>`:heroSvg({...look,[slot]:id},30);
+  return `<button type="button" class="lopt ${on?'on':''}" ${locked?'disabled':''} data-look="${slot}:${id}" title="${esc(name)}${locked?' · unlocks at level '+need:''}">${sw}<span>${locked?'Lv '+need:esc(name)}</span></button>`}).join('')}</div></div>`).join('');
+}
+function renderLooks(){if(!loaded)return;if(draftFor!==active||!draft){draft={...profile.look};draftFor=active}
+ $('lkPrev').innerHTML=heroSvg(draft,120);
+ $('lkOpts').innerHTML=looksHtml(draft,lvlFrom(state.xp).l,false);
+ const changed=JSON.stringify(draft)!==JSON.stringify(profile.look);$('lkSave').disabled=!changed;$('lkUndo').disabled=!changed;
+ const next=LOOK_SLOTS.flatMap(([slot])=>LOOK[slot].filter(o=>o[2]>lvlFrom(state.xp).l)).sort((a,b)=>a[2]-b[2])[0];
+ $('lkNext').textContent=settings.unlockAll?'Everything is unlocked.':next?`Next unlock at level ${next[2]}: ${next[1]}.`:'You have unlocked every look.';}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-look]');if(!b||b.disabled)return;const [slot,id]=b.dataset.look.split(':');
+ if(b.closest('#mo')){aDraft[slot]=id;$('aPrev').innerHTML=heroSvg(aDraft,90);b.parentElement.querySelectorAll('.lopt').forEach(x=>x.classList.toggle('on',x===b));return}
+ draft[slot]=id;renderLooks()});
+$('lkSave').onclick=()=>{profile.look={...draft};save();toast('Look saved');render()};
+$('lkUndo').onclick=()=>{draft={...profile.look};renderLooks()};
+$('lkRandom').onclick=()=>{const l=lvlFrom(state.xp).l;LOOK_SLOTS.forEach(([slot])=>{const ok=LOOK[slot].filter(o=>settings.unlockAll||o[2]<=l);draft[slot]=ok[Math.floor(Math.random()*ok.length)][0]});renderLooks()};
+$('switchSel').onchange=e=>{clearTimeout(saveT);loadChar(e.target.value);draft=null;toast('Now playing as '+profile.name);render()};
+
+// ---------- admin (owner only) ----------
+let aDraft=null,armed='';
+function renderAdmin(){if(!isOwner||!loaded)return;
+ $('aChars').innerHTML=Object.entries(chars).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).map(([id,c])=>`<div class="member">${heroSvg(c.look,30)}<div><div class="nm">${esc(c.name)}</div><div class="mt">${c.email?esc(c.email):'No login: anyone in the family can play'} · Lv ${Number(c.level)||1} · ${Number(c.xp)||0} XP</div></div><button class="mini" data-aedit="${esc(id)}">Edit</button></div>`).join('');
+ $('allowList').innerHTML=(allow.emails||[]).map(e=>`<div class="q"><span></span><div class="nm">${esc(e)}${e===allow.owner?' (you)':''}</div>${e===allow.owner?'':`<button class="ghost mini" data-unallow="${esc(e)}">Remove</button>`}</div>`).join('');
+ const all=Object.values(quests);
+ $('aQuests').innerHTML=all.length?all.sort((a,b)=>(a.gone?1:0)-(b.gone?1:0)).map(q=>`<div class="q ${q.gone?'lock':''}">${spr(q.prof,24,PROF[q.prof]?.c)}<div><div class="nm">${esc(q.n)}</div><div class="mt">${esc(PROF[q.prof]?.n||'')} · ${esc(q.type)} · by ${esc(q.by||'?')}${q.gone?' · retired':''}</div>
+  <select data-ascope="${esc(q.id)}" aria-label="Who it's for" style="margin-top:6px;max-width:260px">${[['me','Just the maker'],['offer','Offer to the family'],['house','Household board']].map(([v,l])=>`<option value="${v}" ${q.scope===v?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div style="display:grid;gap:6px"><button class="ghost mini" data-agone="${esc(q.id)}">${q.gone?'Restore':'Retire'}</button>${armed==='qdel:'+q.id?`<button class="mini danger" data-aqdel="${esc(q.id)}">Confirm delete</button>`:`<button class="ghost mini" data-aqdel="${esc(q.id)}">Delete</button>`}</div></div>`).join(''):'<p class="empty">No custom quests yet.</p>';
+ $('aStarters').innerHTML=STARTER.map(q=>`<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q)?'checked':''}> ${esc(q.n)} <span class="sub">· ${q.type==='repeat'?'household':'offer'}</span></label>`).join('');
+ if(document.activeElement?.closest('#aSettings'))return;
+ $('aReset').value=settings.resetHour;$('aRested').checked=settings.rested!==false;$('aParty').value=settings.partyPct;$('aUnlock').checked=!!settings.unlockAll;
+}
+function adminEdit(id){const c=chars[id];if(!c)return;aDraft={...DEFAULT_LOOK,...(c.look||{})};armed='';
+ mo.innerHTML=`<header>${heroSvg(c.look,32)}<h2>Edit ${esc(c.name)}</h2><button class="ghost" data-close>Close</button></header><div class="body" style="display:grid;gap:14px">
+  <label>Name<input id="aeName" maxlength="30" value="${esc(c.name)}"></label>
+  <label>Login email (leave empty for a character without a login)<input id="aeEmail" type="email" value="${esc(c.email||'')}" ${c.email===myEmail?'disabled':''}></label>
+  <label class="check"><input type="checkbox" id="aeIron" ${c.iron?'checked':''}> Iron Path workouts</label>
+  <div class="row"><label>Give or take XP<input id="aeXP" type="number" value="0" step="10"></label><label style="flex:2 1 200px">Reason (shows in their log)<input id="aeWhy" placeholder="Bonus for helping out"></label></div>
+  <div><div class="sect">Look</div><div class="lookgrid"><div class="lprev" id="aPrev">${heroSvg(aDraft,90)}</div><div>${looksHtml(aDraft,99,true)}</div></div></div>
+  <div class="row"><button class="ghost" id="aeReset">Reset progress</button><button class="ghost danger" id="aeDel" ${id===ownCid?'disabled':''}>Delete character</button></div>
+  <div class="err" id="aeErr"></div>
+ </div><div class="foot"><span class="sub">Changes reach them right away.</span><button class="go" id="aeSave">Save changes</button></div>`;
+ ov.classList.add('on');
+ $('aeSave').onclick=async()=>{const st=merge(c.state);const dx=Math.round(+$('aeXP').value||0);
+  if(dx){st.xp=Math.max(0,st.xp+dx);st.log.unshift({t:($('aeWhy').value.trim()||'Adjusted by the admin'),xp:dx,prof:null,ts:Date.now()})}
+  const em=$('aeEmail').value.trim().toLowerCase();
+  if(em&&Object.entries(chars).some(([k,v])=>k!==id&&v.email===em)){$('aeErr').textContent='Another character already uses that email.';return}
+  const upd={name:$('aeName').value.trim()||c.name,iron:$('aeIron').checked,look:{...aDraft},state:JSON.parse(JSON.stringify(st)),xp:st.xp,level:lvlFrom(st.xp).l,adminRev:increment(1)};
+  if(c.email!==myEmail)upd.email=em;
+  try{await updateDoc(doc(fs,'chars',id),upd);if(em&&!(allow.emails||[]).includes(em))await updateDoc(doc(fs,'meta','allow'),{emails:arrayUnion(em)});
+   if(id===active){profile.name=upd.name;profile.iron=upd.iron;profile.look=upd.look;draft=null}ov.classList.remove('on');toast('Saved '+upd.name)}
+  catch(err){$('aeErr').textContent='Could not save: '+(err.code||'error')}};
+ const two=(btn,key,label,run)=>{btn.onclick=async()=>{if(armed!==key){armed=key;btn.textContent=label;btn.classList.add('danger');return}await run()}};
+ two($('aeReset'),'reset:'+id,'Click again to reset everything',async()=>{try{await updateDoc(doc(fs,'chars',id),{state:fresh(),xp:0,level:1,adminRev:increment(1)});ov.classList.remove('on');toast('Progress reset')}catch(err){$('aeErr').textContent='Could not reset: '+(err.code||'error')}});
+ two($('aeDel'),'del:'+id,'Click again to delete for good',async()=>{try{await deleteDoc(doc(fs,'chars',id));ov.classList.remove('on');toast('Deleted '+c.name)}catch(err){$('aeErr').textContent='Could not delete: '+(err.code||'error')}});
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!isOwner)return;const D=b.dataset;
+ if(D.aedit)adminEdit(D.aedit);
+ else if(D.agone){const q=quests[D.agone];updateDoc(doc(fs,'quests',q.id),{gone:!q.gone}).catch(err=>toast('Could not change: '+(err.code||'error')))}
+ else if(D.aqdel){if(armed!=='qdel:'+D.aqdel){armed='qdel:'+D.aqdel;renderAdmin();return}deleteDoc(doc(fs,'quests',D.aqdel)).catch(err=>toast('Could not delete: '+(err.code||'error')))}
+});
+document.addEventListener('change',e=>{const t=e.target;if(!isOwner)return;
+ if(t.dataset.ascope)updateDoc(doc(fs,'quests',t.dataset.ascope),{scope:t.value}).then(()=>toast('Updated')).catch(err=>toast('Could not change: '+(err.code||'error')));
+ if(t.dataset.astarter){const id=t.dataset.astarter;const h=new Set(settings.hideStarters||[]);t.checked?h.delete(id):h.add(id);setDoc(doc(fs,'meta','settings'),{...settings,hideStarters:[...h]}).catch(err=>toast('Could not save: '+(err.code||'error')))}});
+$('aSettings').onsubmit=e=>{e.preventDefault();const ns={...settings,resetHour:Math.max(0,Math.min(23,+$('aReset').value||0)),rested:$('aRested').checked,partyPct:Math.max(0,Math.min(100,+$('aParty').value||0)),unlockAll:$('aUnlock').checked};
+ setDoc(doc(fs,'meta','settings'),ns).then(()=>toast('Settings saved')).catch(err=>toast('Could not save: '+(err.code||'error')))};
+$('aNew').onsubmit=async e=>{e.preventDefault();const n=$('anName').value.trim();const em=$('anEmail').value.trim().toLowerCase();if(!n)return;
+ if(em&&Object.values(chars).some(v=>v.email===em)){toast('A character already uses that email');return}
+ try{await addDoc(collection(fs,'chars'),{name:n.slice(0,30),email:em,look:{...DEFAULT_LOOK},iron:false,level:1,xp:0,state:fresh(),adminRev:0,at:serverTimestamp()});
+  if(em&&!(allow.emails||[]).includes(em))await updateDoc(doc(fs,'meta','allow'),{emails:arrayUnion(em)});
+  $('aNew').reset();toast('Created '+n+(em?'. They can sign in with '+em:''))}catch(err){toast('Could not create: '+(err.code||'error'))}};
+
+const hourName=h=>h===0?'12 AM':h<12?h+' AM':h===12?'12 PM':(h-12)+' PM';
+$('aReset').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${hourName(h)}</option>`).join('');
+const siteUrl=location.origin+location.pathname;$('invLink').value=siteUrl;
+$('invCopy').onclick=async()=>{const t=`Join our family quest board! Open ${siteUrl} and sign in with Google, or create an account with your email. Use the email I added for you. Then pick your character's look on the Character tab and start a quest.`;
+ try{await navigator.clipboard.writeText(t);$('invMsg').textContent='Copied. Paste it into a text or email.'}catch(e){$('invLink').value=t;$('invLink').select();$('invMsg').textContent='Copy the text in the box.'}};
+
 // ---------- routing ----------
-const VIEWS=['board','family','professions','character','creator','log'];
-function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
+const VIEWS=['board','family','professions','character','creator','log','admin'];
+function route(){const h=location.hash.slice(1);let v=VIEWS.includes(h)?h:'board';if(v==='admin'&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
 addEventListener('hashchange',route);route();
 $('icDaily').innerHTML=spr('sun',24,'#f4c34f');$('icIron').innerHTML=spr('iron',24);$('icProf').innerHTML=spr('board',24,'#c58cff');$('icHouse').innerHTML=spr('hearth',24,'#e3b35b');
