@@ -11,7 +11,8 @@ def load(f): return np.array(Image.open(f).convert('RGBA')).astype(int)
 meta={}
 for k in B:
     os.makedirs(f'out/{k}',exist_ok=True)
-    base=load(f'bases/bald_{k}.png'); A=base[...,3]>0
+    base=load(f'eyes/bald_{k}.png'); A=base[...,3]>0
+    orig=load(f'bases/bald_{k}.png')   # layers are cut against the base Pixel Lab edited
     H_,W_=A.shape; top,chin=HEAD[k]; heroic='heroic' in k
     rgb=base[...,:3]
     hl=np.zeros((H_,W_,3))
@@ -55,15 +56,21 @@ for k in B:
         ref[name]=[cmean(h[m],s[m]+1e-3),float(np.mean(s[m])),float(np.mean(l[m]))] if m.any() else None
     skinpal=np.array(sorted({tuple(c) for c in rgb[skin&(l>.55)]})) if (skin&(l>.55)).any() else np.zeros((0,3))
     meta[k]={'ref':ref,'layers':{}}
+    rep=(np.abs(base[...,:3]-orig[...,:3]).sum(-1)>0)|(load(f'eyes/eyes_{k}.png')[...,3]>0)
+    eyezone=ndimage.binary_dilation(rep,structure=np.ones((3,3)))&skin|rep
+    ey=np.nonzero(rep.any(1))[0]; lowface=np.zeros_like(A); lowface[ey.min()-1:,:]=True
     for p in PARTS:
         E=load(f'layers/{p}__{k}__1.png')
-        dc=np.abs(E[...,:3]-base[...,:3]).sum(-1)
+        dc=np.abs(E[...,:3]-orig[...,:3]).sum(-1)
         changed=(E[...,3]>0)&((~A)|(dc>45))
         zone=np.zeros_like(A)
         extra={'hair_long':26 if heroic else 16,'hair_braids':28 if heroic else 18,'hair_curly':8 if heroic else 6,'hat_hood':12 if heroic else 6}.get(p,4 if heroic else 2)
         if p.startswith('face'): zone[(top+chin)//2:chin+(5 if heroic else 3),:]=True
         else: zone[:chin+extra,:]=True
         lay=changed&zone
+        # the eyes were repainted by hand: drop anything the edit left in and around the old eyes
+        lay&=~eyezone
+        if p.startswith('hat_') and p!='hat_hood': lay&=~(skin&lowface)
         if skinpal.size and not p.startswith('hat_hood'):
             d=np.min(np.abs(E[...,None,:3]-skinpal[None,None]).sum(-1),axis=-1)
             lay&=~((d<30)&A)          # repainted face skin is not part of the layer
