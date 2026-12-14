@@ -47,7 +47,7 @@
  </section>
  <section class="view" id="v-map">
   <div class="mapwrap">
-   <div class="card mapcard"><header><h2>The Hearthlands</h2><span class="badge">Tap a place</span></header><div class="mapstage"><canvas id="mapCanvas" width="1000" height="640" aria-hidden="true"></canvas><svg id="worldMap" viewBox="0 0 1000 640" role="img" aria-label="World map"></svg></div></div>
+   <div class="card mapcard"><header><h2>The Hearthlands</h2><span class="badge">Tap a place</span><span class="mapzoom"><button type="button" data-mapzoom="fit">Whole map</button><button type="button" data-mapzoom="close">Close up</button></span></header><div class="mapview" id="mapView"><div class="mapstage" id="mapStage"><img id="mapImg" src="art/world.webp" width="2000" height="1280" alt="" draggable="false"><canvas id="mapCanvas" width="1000" height="640" aria-hidden="true" hidden></canvas><svg id="worldMap" viewBox="0 0 1000 640" role="img" aria-label="World map"></svg></div></div></div>
    <div id="mapPanel" style="display:grid;gap:20px;align-content:start"></div>
   </div>
  </section>
@@ -80,7 +80,7 @@
     <div class="card"><header><h2>Game settings</h2></header><div class="body">
      <form id="aSettings" style="display:grid;gap:12px">
       <div class="row"><label>Daily quests reset at<select id="aReset"></select></label><label>Party bonus (%)<input id="aParty" type="number" min="0" max="100" step="5"></label></div>
-      <label>Map style<select id="aMapStyle"><option value="pixel">Classic pixel</option><option value="atlas">Parchment atlas</option><option value="night">Night realm</option></select></label>
+      <label>Map style<select id="aMapStyle"><option value="pixel">Storybook (Pixel Lab art)</option><option value="classic">Classic pixel (drawn)</option><option value="atlas">Parchment atlas</option><option value="night">Night realm</option></select></label>
       <label>Road quest counts as (steps)<input id="aRoad" type="number" min="500" max="50000" step="500"></label>
       <label class="check"><input type="checkbox" id="aRested"> Rested bonus: double XP after 3 days away</label>
       <label class="check"><input type="checkbox" id="aUnlock"> Unlock every look for everyone</label>
@@ -149,7 +149,6 @@
   </div>
  </section>
  <section class="view" id="v-log"><div class="card"><header><h2>Adventure log</h2><span class="badge" id="logSum"></span></header><div class="body"><ul class="log" id="logList"></ul></div></div></section>
- <p class="note">Placeholder pixel art for now.</p>
 </div></main>
 </div>
 <div id="ov"><div id="mo"></div></div>
@@ -157,6 +156,7 @@
 <script src="data.js"></script>
 <script src="look.js"></script>
 <script src="map.js"></script>
+<script src="roads.js"></script>
 <script src="mapart.js"></script>
 <script type="module" src="app.js"></script>
 </body>

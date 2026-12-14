@@ -69,7 +69,9 @@ function buildWorld(){
   for(let t=0;t<=n;t++){const wob=(vnoise((ax+t)/9,ay/9)-.5)*10;const px=ax+(bx-ax)*t/n+wob,py=ay+(by-ay)*t/n;const i=Math.floor(px/T),j=Math.floor(py/T);if(i>=0&&j>=0&&i<GW&&j<GH&&reg[j*GW+i]>=0)river[j*GW+i]=1}}});
  _worldCache={reg,dist,river,grid:true};return _worldCache;
 }
-function roadPoints(a,b){const A=PLACE[a],B=PLACE[b];const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1;
+function roadPoints(a,b){if(typeof ROADPATHS!=='undefined'){const p=ROADPATHS[a+'|'+b]||(ROADPATHS[b+'|'+a]||null);if(p)return ROADPATHS[a+'|'+b]?p:p.slice().reverse()}
+ return roadPointsCurve(a,b)}
+function roadPointsCurve(a,b){const A=PLACE[a],B=PLACE[b];const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1;
  const off=(hash(A.x+B.x,A.y*B.y%9973)-.5)*L*.35;const cx=mx-dy/L*off,cy=my+dx/L*off;const pts=[];const n=Math.ceil(L/3);
  for(let t=0;t<=n;t++){const u=t/n;pts.push([(1-u)*(1-u)*A.x+2*(1-u)*u*cx+u*u*B.x,(1-u)*(1-u)*A.y+2*(1-u)*u*cy+u*u*B.y])}return pts}
 function drawWorld(canvas,style){
