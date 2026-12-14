@@ -1,0 +1,11 @@
+status: completed
+id: 3cc09568-8905-4926-8451-0e9250252b6b
+job_id: 3cc09568-8905-4926-8451-0e9250252b6b
+frames: 9
+transparent: yes
+asset_id: 3258ae7e-d84c-5065-9ea1-5d41c7395e53
+asset_type: image
+asset_status: saved
+gallery: saved to your PixelLab gallery (pixellab.ai/create)
+charged: 1 generation
+download: https://api.pixellab.ai/mcp/images/3cc09568-8905-4926-8451-0e9250252b6b/download?index=0 ... ?index=8

@@ -662,11 +662,15 @@ function closeBattle(){if(bt)bt.over=true;bt=null;const b=$('battle');b.hidden=t
 function renderBattle(){const e=state.enc.find(x=>x.id===bt.id),M=MONSTERS[e.m],R=REGION[M.r];
  $('battle').innerHTML=`<div class="bw"><div class="bscene" style="background-image:url(art/battle/${M.r}.png)">
   <div class="tbar"><button class="tback" data-bflee>‹ Flee</button><label class="bdiff">Challenge <select id="bDiff">${['easy','medium','hard'].map(k=>`<option value="${k}" ${(state.prefs.math||'medium')===k?'selected':''}>${k[0].toUpperCase()+k.slice(1)}</option>`).join('')}</select></label></div>
-  <div class="ftr hero"><div class="fsp" id="bHero">${heroSvg(profile.look,64,false)}</div></div>
+  <div class="ftr hero"><div class="fsp" id="bHero">${battleHero()}</div></div>
   <div class="ftr foe"><div class="fsp" id="bFoe"><img class="pix" src="art/mon/${M.id}.png" alt="${esc(M.n)}" width="112" height="112"></div></div></div>
   <div class="bvs"><div class="fhp hero"><b>${esc(profile.name||'You')}</b><div class="hp"><i id="bHeroHp"></i></div><span id="bHeroTxt"></span></div><span class="vs">VS</span><div class="fhp foe"><b>${esc(M.n)}</b><div class="hp"><i id="bFoeHp"></i></div><span id="bFoeTxt"></span></div></div>
   <div class="bbody"><p class="sub bhint">${esc(R.n)} · weak to ${WEAK_TXT[M.weak]}. Win a round to strike. Lose one and it strikes you.</p><div class="mg" id="mgBox"></div></div></div>`;
  bars()}
+// the hero turned toward the monster with an idle loop; falls back to the standing sprite while the art loads
+function battleHero(){const w=ITEMS[state.equip.weapon]&&BATTLE_ART.weapons.includes(state.equip.weapon)?state.equip.weapon:'sword';
+ const url=heroBattleStrip(profile.look,w);return url?`<div class="bhero" style="background-image:url(${url})" role="img" aria-label="${esc(profile.name||'You')}"></div>`:heroSvg(profile.look,64,false)}
+document.addEventListener('hq-battleheroes',()=>{const h=$('bHero');if(h&&bt)h.innerHTML=battleHero()});
 function bars(){const e=bt&&state.enc.find(x=>x.id===bt.id);if(!e)return;
  $('bHeroHp').style.width=100*bt.hp/bt.max+'%';$('bHeroTxt').textContent=`${bt.hp}/${bt.max}`;
  $('bFoeHp').style.width=100*e.hp/e.max+'%';$('bFoeTxt').textContent=`${e.hp}/${e.max}`}

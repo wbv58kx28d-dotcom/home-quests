@@ -276,3 +276,9 @@ body.townopen{overflow:hidden}
 .bres .row{justify-content:center}
 @media (max-width:600px){.bscene{min-height:230px}.ftr.hero{left:5%}.ftr.foe{right:4%}.fsp img{width:96px;height:96px}.mgq{font-size:34px}.bbody{padding:12px 12px 24px}.bvs{padding:10px 12px 0}}
 @media (min-width:700px){.ftr.hero .fsp svg{width:96px;height:152px}.ftr.foe .fsp img{width:160px;height:160px}.ftr{bottom:9%}}
+
+/* battle hero: 80x80 frames in a strip, stepped through for the idle loop */
+.bhero{--z:2;width:calc(80px*var(--z));height:calc(80px*var(--z));background-size:calc(640px*var(--z)) 100%;background-repeat:no-repeat;image-rendering:pixelated;animation:bidle 1.2s steps(8) infinite;margin-bottom:calc(-3px*var(--z))}
+@keyframes bidle{to{background-position:calc(-640px*var(--z)) 0}}
+@media (min-width:700px){.bhero{--z:2.5}}
+@media (prefers-reduced-motion:reduce){.bhero{animation:none}}
