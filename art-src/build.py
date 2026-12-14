@@ -626,9 +626,9 @@ print('items', len(items))
 cellreg = reg[:-1, :-1]
 for k, rid in enumerate(RID):
     m = cellreg == k
-    a = np.zeros(m.shape + (4,), np.uint8); a[m] = (12, 14, 24, 120)
-    Image.fromarray(a, 'RGBA').save(f'../art/fog-{rid}.png', optimize=True)
-print('fog', cellreg.shape)
+    Image.fromarray((m * 255).astype(np.uint8)).save(f'fogmask/fog-{rid}.png', optimize=True)
+print('fog masks', cellreg.shape)
+exec(open('fog.py').read())   # paints the thick fog overlays from fogmask/
 
 # ---------- ground the settlements: Pixel Lab repaints a ring around each landmark's base ----------
 import base64, io, os, hashlib

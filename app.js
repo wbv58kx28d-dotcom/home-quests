@@ -441,7 +441,7 @@ function mapLayer(art,cstyle){if(!loaded)return;if(art===undefined){const st=(()
   s+=`<text x="${cx}" y="${cy}" text-anchor="middle" class="rlabel">${esc(r.n)}</text><text x="${cx}" y="${cy+18}" text-anchor="middle" class="rlv">Level ${r.lv}${r.max<99?'–'+r.max:'+'}${lv<r.lv?' · locked':''}</text>`});
  PLACES.forEach(p=>{const seen=m.visited.includes(p.id);
   const [x0,y0,x1,y1]=placeBox(p),pad=Math.max(3,14*inv-(x1-x0)/2);
-  s+=`<g data-place="${p.id}" class="place${selPlace===p.id?' sel':''}${p.id===m.at?' here':''}"><rect x="${x0-pad}" y="${y0-pad}" width="${x1-x0+2*pad}" height="${y1-y0+2*pad}" rx="6" fill="transparent" stroke="${selPlace===p.id?'#f4c34f':'none'}" stroke-width="${2*inv}"/><text x="${(x0+x1)/2}" y="${y1+pad+13*inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen?'':' ?'}</text></g>`});
+  s+=`<g data-place="${p.id}" class="place${selPlace===p.id?' sel':''}${p.id===m.at?' here':''}${lv<(REGIONS.find(r=>r.id===p.r)?.lv||0)?' locked':''}"><rect x="${x0-pad}" y="${y0-pad}" width="${x1-x0+2*pad}" height="${y1-y0+2*pad}" rx="6" fill="transparent" stroke="${selPlace===p.id?'#f4c34f':'none'}" stroke-width="${2*inv}"/><text x="${(x0+x1)/2}" y="${y1+pad+13*inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen?'':' ?'}</text></g>`});
  // family members
  const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const [x0,,x1,y1]=placeBox(PLACE[at]),hw=24*hk;s+=pxg(heroSvg(c.look,hw,false),(x0+x1)/2-hw/2-k*hw*.6,y1-hw*76/48)});
  // you
@@ -508,26 +508,35 @@ document.addEventListener('click',e=>{const z=e.target.closest('[data-mapzoom]')
  if(k==='in')camZoomAt(1.6,v.clientWidth/2,v.clientHeight/2);else if(k==='out')camZoomAt(1/1.6,v.clientWidth/2,v.clientHeight/2);
  else if(k==='me')centerOnHero();
  else{try{localStorage.setItem('hq-mapzoom',k)}catch(_){}if(k==='fit'){cam.s=0;camApply()}else{const [x,y]=heroXY();camCenter(x,y,CLOSE)}}});
-(()=>{const v=$('mapView'),ptr=new Map();let g=null,lastTap=null;
+// Map gestures: one finger (or mouse) pans, two fingers pinch-zoom. Taps pick a place.
+// Pointers are captured on the map box: the SVG layer is redrawn during zooms and family updates,
+// and a finger resting on a removed element would otherwise never report lifting (it then
+// looked like a second finger, so the next one-finger drag zoomed).
+(()=>{const v=$('mapView'),ptr=new Map();let g=null,lastTouch=0;
  const pos=e=>{const r=v.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
  const start=()=>{const p=[...ptr.values()];if(p.length===1)g={pan:true,sx:p[0].x,sy:p[0].y,cx:cam.x,cy:cam.y,moved:g?.moved||false};
   else if(p.length>=2){const [a,b]=p;g={pan:false,d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,s:cam.s,cx:cam.x,cy:cam.y,moved:true}}};
- v.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;ptr.set(e.pointerId,pos(e));if(ptr.size===1)mapDragged=false;start()});
- addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId)||!g)return;ptr.set(e.pointerId,pos(e));const p=[...ptr.values()];
-  if(g.pan&&p.length===1){const dx=p[0].x-g.sx,dy=p[0].y-g.sy;if(!g.moved&&Math.hypot(dx,dy)<6)return;g.moved=mapDragged=true;v.classList.add('drag');cam.x=g.cx+dx;cam.y=g.cy+dy;camApply()}
+ v.addEventListener('pointerdown',e=>{if(e.target.closest('.mapctl'))return;if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(e.pointerType!=='mouse')lastTouch=Date.now();
+  if(e.isPrimary)ptr.clear();            // a new touch sequence: forget anything stale
+  try{v.setPointerCapture(e.pointerId)}catch(_){}
+  ptr.set(e.pointerId,pos(e));if(ptr.size===1){mapDragged=false;g=null}start()});
+ v.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId)||!g)return;ptr.set(e.pointerId,pos(e));const p=[...ptr.values()];
+  if(g.pan&&p.length===1){const dx=p[0].x-g.sx,dy=p[0].y-g.sy;if(!g.moved&&Math.hypot(dx,dy)<8)return;g.moved=mapDragged=true;v.classList.add('drag');cam.x=g.cx+dx;cam.y=g.cy+dy;camApply(false)}
   else if(!g.pan&&p.length>=2){const [a,b]=p,d=Math.hypot(a.x-b.x,a.y-b.y)||1,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;mapDragged=true;
    const ns=Math.min(MAXZ,Math.max(camFit(),g.s*d/g.d)),ux=(g.mx-g.cx)/g.s,uy=(g.my-g.cy)/g.s;cam.s=ns;cam.x=mx-ux*ns;cam.y=my-uy*ns;camApply()}});
- const end=e=>{if(!ptr.has(e.pointerId))return;const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);v.classList.remove('drag');
+ const end=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);v.classList.remove('drag');
   if(!ptr.size){const tap=g&&!g.moved;g=null;setTimeout(()=>{mapDragged=false},0);
-   if(tap&&e.pointerType!=='mouse'){const now=Date.now();if(lastTap&&now-lastTap.t<320&&Math.hypot(p.x-lastTap.x,p.y-lastTap.y)<30){camZoomAt(2,p.x,p.y);lastTap=null}else lastTap={t:now,x:p.x,y:p.y}}}
+   if(tap&&e.type==='pointerup'){const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-place]');if(el)pickPlace(el.dataset.place)}}
   else start()};
- addEventListener('pointerup',end);addEventListener('pointercancel',end);
- v.addEventListener('dblclick',e=>{const p=pos(e);camZoomAt(2,p.x,p.y)});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(t=>v.addEventListener(t,end));
+ v.addEventListener('dblclick',e=>{if(Date.now()-lastTouch<1000||e.target.closest('.mapctl'))return;const p=pos(e);camZoomAt(2,p.x,p.y)});
  v.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);camZoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),p.x,p.y)},{passive:false});
  // Safari's own pinch gesture would zoom the whole page
  ['gesturestart','gesturechange'].forEach(t=>v.addEventListener(t,e=>e.preventDefault()));})();
 document.addEventListener('click',e=>{if(mapDragged&&e.target.closest('#mapView')){e.stopPropagation();e.preventDefault()}},true);
-document.addEventListener('click',e=>{const g=e.target.closest('[data-place]');if(g&&loaded){selPlace=g.dataset.place;renderMap();const c=$('selCard');if(c&&innerWidth<900)c.scrollIntoView({behavior:'smooth',block:'nearest'});return}
+function pickPlace(id){if(!loaded)return;selPlace=id;renderMap();const c=$('selCard');if(c&&innerWidth<900)c.scrollIntoView({behavior:'smooth',block:'nearest'})}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-place]');if(g){if(selPlace!==g.dataset.place)pickPlace(g.dataset.place);return}
  const b=e.target.closest('[data-setout]');if(b&&loaded)setOut(b.dataset.setout)});
 document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDefault();logSteps(+$('stepIn').value||0)}});
 
