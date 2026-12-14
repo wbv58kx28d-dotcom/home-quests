@@ -269,6 +269,55 @@ body.townopen{overflow:hidden}
 .mgcard .face{opacity:0;background:#141317}
 .mgcard.up .face{opacity:1}.mgcard.up .back{opacity:0}
 .mgcard.ok{border-color:#62c96d}
+.mghead b{display:flex;align-items:center;gap:8px;font:inherit}
+.mgico{image-rendering:pixelated;flex:none}
+.mgopts.txt button{font:600 17px system-ui,sans-serif;line-height:1.25;padding:12px 10px}
+.ftr.hero .bpop.heal{color:#7fe08a}
+/* Word forge */
+.mgclue{text-align:center;color:var(--dim);margin:0 0 12px;font-size:15px}
+.mgslots,.mgtiles{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.mgslots{margin-bottom:16px}
+.mgslots .slot{width:40px;min-height:48px;padding:0;font:700 24px "Pixelify Sans",monospace;background:#141317;border:1px dashed var(--line);color:var(--ink)}
+.mgslots .slot.on{border-style:solid;border-color:var(--gold)}
+.mgslots .slot.ok{background:#2f6b3a;border-color:#62c96d;color:#fff}
+.mgslots .slot.show{border-style:solid;border-color:#e05656;color:#ffb3a8}
+.mgslots.shake{animation:mgshake .4s ease}
+@keyframes mgshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.mgtiles .tile{width:46px;min-height:52px;padding:0;font:700 26px "Pixelify Sans",monospace;background:linear-gradient(#4a4350,#37313d);border-color:#5b5262;color:var(--gold);box-shadow:0 3px 0 #1a181d}
+.mgtiles .tile.used{visibility:hidden}
+/* Path puzzle */
+.mgpath{display:grid;gap:0;justify-content:center;margin:4px auto 0}
+.mgpath .pend{display:flex;align-items:center;justify-content:center}
+.ptile{padding:0;min-height:0;border-radius:0;border:0;background:url(art/mg/grass.png) center/100% 100%;image-rendering:pixelated;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.ptile img{width:100%;height:100%;display:block;image-rendering:pixelated;transition:transform .16s ease}
+.ptile.lit::after{content:"";position:absolute;inset:0;background:rgba(255,209,102,.18);box-shadow:inset 0 0 0 2px rgba(255,209,102,.55);pointer-events:none}
+.ptile:hover{filter:brightness(1.12)}
+.mgpath.won .ptile.lit::after{background:rgba(127,224,138,.3);box-shadow:inset 0 0 0 2px #7fe08a}
+.mgpath.lost{opacity:.7}
+/* Rhythm strike */
+.mglane{position:relative;height:64px;background:#141317;border:1px solid var(--line);border-radius:32px;overflow:hidden;margin:6px 0 14px}
+.mglane .ring{position:absolute;left:12px;top:8px;width:48px;height:48px;border-radius:50%;border:3px solid var(--gold);box-sizing:border-box;box-shadow:0 0 10px rgba(244,195,79,.35)}
+.mglane .note{position:absolute;left:0;top:20px;width:24px;height:24px;margin-left:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffcf8a,#ff8a2a 60%,#a8501a);box-shadow:0 0 6px rgba(255,138,42,.6);will-change:transform}
+.mglane .note.hit{background:radial-gradient(circle at 35% 35%,#d8ffd8,#62c96d 60%,#2f6b3a);opacity:0!important;transition:opacity .3s}
+.mglane .note.miss{background:#4a4350;box-shadow:none}
+.mgfb{position:absolute;left:72px;top:50%;transform:translateY(-50%);font:700 18px "Pixelify Sans",monospace;opacity:0;pointer-events:none}
+.mgfb.ok{color:#7fe08a}.mgfb.off{color:#ff9b8a}
+.mgfb.go{animation:mgfb .7s ease-out}
+@keyframes mgfb{0%{opacity:1}100%{opacity:0}}
+.mgdrumrow{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.mgdrum{display:flex;align-items:center;gap:10px;padding:10px 28px 10px 18px;min-height:84px;font:700 22px "Pixelify Sans",monospace;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.mgdrum:active{transform:translateY(2px);border-color:var(--gold)}
+.mini.mgsnd{font-size:13px}
+/* Calm focus */
+.mgcalm{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mgcalm .orb{position:relative;width:200px;height:200px;border-radius:50%;padding:0;background:radial-gradient(circle,#26303d 0%,#1b1f27 70%);border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.mgcalm .ring{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(140,190,255,.32),rgba(140,190,255,.06) 65%,transparent 70%);border:2px solid rgba(160,205,255,.55);transform:scale(.45);will-change:transform}
+.mgcalm .orb.held .ring{border-color:#bfe3ff;box-shadow:0 0 24px rgba(160,205,255,.45)}
+.mgcalm .core{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.mgcalm .cue{font:700 22px "Pixelify Sans",monospace;color:#bfe3ff;margin:8px 0 0}
+.mgcalm .sub{margin:0;text-align:center}
+/* Lore riddle */
+.mgriddle{font:600 19px/1.4 system-ui,sans-serif;text-align:center;margin:4px 6px 16px;color:var(--ink)}
 .bres{text-align:center;padding:10px 4px}
 .bres h3{font:700 28px "Pixelify Sans",monospace;color:var(--gold);margin:4px 0 10px}
 .bres.win h3{color:#7fe08a}
