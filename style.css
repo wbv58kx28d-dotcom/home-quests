@@ -37,6 +37,7 @@ nav{position:sticky;top:0;z-index:5;background:#151418;border-bottom:1px solid v
 nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(4vw,16px)}
 nav a{flex:none;color:var(--dim);text-decoration:none;padding:14px 14px 12px;border-bottom:3px solid transparent;font-family:"Pixelify Sans",monospace;font-size:17px}
 nav a.on{color:var(--ink);border-color:var(--acc)}
+@media(max-width:600px){nav .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0 6px;overflow:visible}nav a{padding:9px 2px 7px;font-size:14px;text-align:center;line-height:1.15;border-bottom-width:2px}}
 main .view{display:none}main .view.on{display:block}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
 .card{background:var(--pan);border:1px solid var(--line);border-radius:var(--rad);overflow:hidden}
@@ -85,6 +86,7 @@ main .view{display:none}main .view.on{display:block}
 .foot .gain{font:700 18px "Pixelify Sans",monospace;color:var(--gold)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#141317;border:2px solid var(--gold);color:var(--ink);padding:12px 18px;border-radius:8px;font-family:"Pixelify Sans",monospace;font-size:18px;z-index:30;display:none;max-width:calc(100% - 32px);text-align:center}
 #toast.on{display:block}
+#toast .tundo{margin-left:14px;background:transparent;border:1.5px solid var(--gold);color:var(--gold);border-radius:6px;padding:4px 12px;font:inherit;font-size:15px;cursor:pointer}
 .radar{width:100%;max-width:360px;margin:0 auto;display:block}
 .titles{display:flex;flex-wrap:wrap;gap:8px}
 .titles span{border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-family:"Pixelify Sans",monospace}
@@ -132,29 +134,33 @@ textarea{resize:vertical}
 @media(max-width:600px){.lookgrid{grid-template-columns:minmax(0,1fr)}.lprev{position:static}}
 
 .mapwrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:start}
-.mapcard svg{display:block;width:100%;height:auto}
-#worldMap .rlabel{font:700 22px "Pixelify Sans",monospace;fill:#f6efe2;stroke:#0b1a22;stroke-width:5px;paint-order:stroke}
-#worldMap .rlv{font:600 14px "Nunito Sans",sans-serif;fill:#f4c34f;stroke:#0b1a22;stroke-width:4px;paint-order:stroke}
-#worldMap .plabel{font:700 15px "Nunito Sans",sans-serif;fill:#fff;stroke:#0b1a22;stroke-width:4px;paint-order:stroke}
+#worldMap .rlabel{font:700 calc(19px * var(--inv,1)) "Pixelify Sans",monospace;fill:#f6efe2;stroke:#0b1a22;stroke-width:calc(4px * var(--inv,1));paint-order:stroke}
+#worldMap .rlv{font:600 calc(12px * var(--inv,1)) "Nunito Sans",sans-serif;fill:#f4c34f;stroke:#0b1a22;stroke-width:calc(3px * var(--inv,1));paint-order:stroke}
+#worldMap .plabel{font:700 calc(13px * var(--inv,1)) "Nunito Sans",sans-serif;fill:#fff;stroke:#0b1a22;stroke-width:calc(3.5px * var(--inv,1));paint-order:stroke}
 #worldMap .place{cursor:pointer}
 #worldMap .place:hover circle{stroke:#f4c34f}
 details summary{cursor:pointer;margin-top:10px;font-weight:700;min-height:44px;display:flex;align-items:center}
 .howto{padding-left:20px;margin:6px 0}.howto li{margin:4px 0}
 @media(max-width:900px){.mapwrap{grid-template-columns:minmax(0,1fr)}}
 
-.mapstage{position:relative;line-height:0}
-.mapstage canvas,.mapstage img{width:100%;height:auto;display:block;image-rendering:pixelated;user-select:none;-webkit-user-drag:none}
-.mapview{overflow:auto;border-radius:0 0 10px 10px;overscroll-behavior:contain;cursor:grab;touch-action:pan-x pan-y}
+/* map viewer: the stage is the map at 1000x640 CSS px, moved and scaled with a transform */
+.mapview{position:relative;overflow:hidden;height:min(70vh,720px);background:#1a4568;border-radius:0 0 10px 10px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
 .mapview.drag{cursor:grabbing}
-.mapview:not(.close) img{image-rendering:auto}
+.mapstage{position:absolute;left:0;top:0;width:1000px;height:640px;transform-origin:0 0;line-height:0}
+.mapstage>img,.mapstage>canvas{position:absolute;left:0;top:0;width:1000px;height:640px;display:block;-webkit-user-drag:none;pointer-events:none}
+.mapstage>[hidden]{display:none}
+.mapview.crisp .mapstage>img{image-rendering:pixelated}
+.mapstage>svg{position:absolute;left:0;top:0;width:1000px;height:640px;overflow:visible}
+.mapview.far #worldMap .place:not(.sel):not(.here) .plabel{display:none}
+.mapview.far #worldMap .rlv{display:none}
+.mapview.far #worldMap .rlabel{font-size:calc(14px * var(--inv,1))}
+.mapview.near #worldMap .rlabel,.mapview.near #worldMap .rlv{display:none}
+.mapctl{position:absolute;right:10px;bottom:10px;display:grid;gap:6px;z-index:2}
+.mapctl button{width:40px;height:40px;min-height:0;padding:0;font:700 20px/1 "Nunito Sans",sans-serif;background:#1d1c21e6;border-radius:8px}
+.mapctl button.me{font-size:13px}
+@media(max-width:700px){.mapview{height:min(62vh,120vw)}}
 #worldMap .fog{image-rendering:pixelated;pointer-events:none}
-.mapview.close{max-height:min(72vh,900px)}
-.mapview.close .mapstage{width:2000px}
-.mapview.close #worldMap .rlabel{font-size:12px;stroke-width:3px}
-.mapview.close #worldMap .rlv{font-size:8px;stroke-width:2.5px}
-.mapview.close #worldMap .plabel{font-size:8.5px;stroke-width:2.5px}
 .mapzoom{margin-left:auto;display:flex;gap:6px}
 .mapzoom button{min-height:32px;padding:4px 10px;font-size:13px}
 .mapzoom button.on{border-color:#f4c34f;color:#f4c34f}
-.mapstage svg{position:absolute;inset:0;width:100%;height:100%}
 @media(max-width:600px){.mapcard header{flex-wrap:wrap;gap:8px}.mapcard header .badge{display:none}}
