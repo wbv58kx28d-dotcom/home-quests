@@ -22,6 +22,7 @@ import {
   lab,
   loaded,
   myEmail,
+  onRender,
   ownCid,
   pendingGrants,
   profile,
@@ -215,6 +216,7 @@ const setArmed = x => (armed = x);
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  onRender(renderAdmin);
   document.addEventListener('click', async e => {
     const b = e.target.closest('button');
     if (!b || !isOwner) return;

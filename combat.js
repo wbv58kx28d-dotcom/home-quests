@@ -1,6 +1,6 @@
 // Home Quests: Monsters and battles.
 import { $, esc } from './util.js';
-import { award, gameDay, profile, save, state, toast } from './core.js';
+import { award, gameDay, onRender, profile, save, state, toast } from './core.js';
 import { render } from './board.js';
 import { canEnter, mapDragged, myLevel } from './travel.js';
 import { closeTown } from './town.js';
@@ -268,6 +268,7 @@ function battleEnd(win, t) {
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  onRender(renderMonsters);
   document.addEventListener('hq-battleheroes', () => {
     const h = $('bHero');
     if (h && bt) h.innerHTML = battleHero();

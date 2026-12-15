@@ -2,6 +2,7 @@
 import { fresh } from './rules.js';
 import { $, esc } from './util.js';
 import {
+  LAB_ACTS,
   active,
   applyGrants,
   chars,
@@ -14,6 +15,7 @@ import {
   loaded,
   merge,
   now,
+  onRender,
   ownCid,
   profile,
   quests,
@@ -29,7 +31,7 @@ import {
 import { render } from './board.js';
 import { draft, setDraft } from './creator.js';
 import { AP, apf, arrive, cam, earnAP, logSteps, myLevel, setSelPlace } from './travel.js';
-import { setLabAsks, shop } from './treasure.js';
+import { setLabAsks } from './treasure.js';
 import { closeTown, openTown } from './town.js';
 import { bt, closeBattle, encTarget, spawnEncounters } from './combat.js';
 
@@ -274,6 +276,7 @@ function arcPlay() {
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  onRender(renderLab);
   document.addEventListener('hq-battleheroes', () => labPreview(true));
   document.addEventListener('change', e => {
     if (e.target.id === 'pvWeapon' || e.target.id === 'pvLook') labPreview(true);
@@ -296,6 +299,7 @@ export function init() {
     }
     const a = b.dataset.labact,
       m = state.map;
+    if (LAB_ACTS[a]) return LAB_ACTS[a](labDo);
     if (a === 'start-copy') return labStart('copy');
     if (a === 'start-fresh') return labStart('fresh');
     if (a === 'exit') return labExit();
@@ -305,26 +309,6 @@ export function init() {
       render();
       return;
     }
-    if (a === 'stars10')
-      return labDo(() => {
-        state.stars = (state.stars || 0) + 10;
-      }, '+10 Stars');
-    if (a === 'stars0')
-      return labDo(() => {
-        state.stars = 0;
-      }, 'Stars cleared');
-    if (a === 'goalnear')
-      return labDo(
-        () => {
-          const it = shop[state.goal];
-          if (it) state.stars = Math.max(0, (+it.cost || 0) - 1);
-        },
-        () => (shop[state.goal] ? 'One Star short of the goal' : 'Pick a goal in the Treasure Shop first'),
-      );
-    if (a === 'asksclear')
-      return labDo(() => {
-        setLabAsks({});
-      }, 'Test requests cleared');
     if (a === 'breakq') {
       quests['labbroken'] = {
         id: 'labbroken',

@@ -19,9 +19,11 @@ import {
   award,
   castToday,
   chars,
+  chips,
   findQuest,
   fs,
   gameDay,
+  headerChip,
   houseQuests,
   ironAvail,
   ironObj,
@@ -34,11 +36,13 @@ import {
   merge,
   myQuests,
   offers,
+  onRender,
   others,
   partyMul,
   playable,
   profile,
   quote,
+  renderers,
   rested,
   save,
   setState,
@@ -54,13 +58,11 @@ import {
   weekStart,
   withUndo,
 } from './core.js';
-import { renderLooks } from './creator.js';
-import { hourName, renderAdmin } from './admin.js';
-import { AP, apf, earnAP, renderMap } from './travel.js';
-import { buyReward, renderShopAdmin, renderTreasure } from './treasure.js';
+import { hourName } from './admin.js';
+import { AP, apf, earnAP } from './travel.js';
+import { buyReward } from './treasure.js';
 import { coin, ico, renderTown, townId } from './town.js';
-import { renderMonsters, spawnEncounters } from './combat.js';
-import { renderLab } from './lab.js';
+import { spawnEncounters } from './combat.js';
 
 // ---------- render ----------
 // render() is guarded: an error shows a banner instead of silently freezing the page
@@ -90,28 +92,18 @@ function renderAll() {
     .join('');
   $('lv').textContent = L.l;
   $('xpbar').style.width = (100 * L.into) / L.need + '%';
-  $('xptxt').textContent =
-    `${L.into} / ${L.need} XP to level ${L.l + 1} · ${state.xp} total · ${state.gold.toLocaleString()} gold · ${apf(state.map.ap)} AP · ${(state.stars || 0).toLocaleString()} ★`;
+  $('xptxt').textContent = [
+    `${L.into} / ${L.need} XP to level ${L.l + 1}`,
+    `${state.xp} total`,
+    ...chips.map(c => c.text()),
+  ].join(' · ');
   $('title').textContent = titleFor(L.l);
-  $('chips').innerHTML =
-    `<span>${L.into} / ${L.need} XP</span><span class="g">◆ ${state.gold.toLocaleString()}</span><span class="a">➤ ${apf(state.map.ap)} AP</span><span class="s">★ ${(state.stars || 0).toLocaleString()}</span>`;
+  $('chips').innerHTML = `<span>${L.into} / ${L.need} XP</span>` + chips.map(c => c.chip()).join('');
   $('rest').innerHTML = rested() ? '<span class="badge rest">Rested: next quest 2× XP</span>' : '';
   $('stats').innerHTML = STATS.map(
     ([k, n]) => `<div class="stat"><b>${1 + Math.floor(state.statXP[k] / 150)}</b><span>${k} · ${n}</span></div>`,
   ).join('');
-  renderBoard();
-  renderMonsters();
-  renderProfs();
-  renderChar();
-  renderMine();
-  renderLog();
-  renderFamily();
-  renderTreasure();
-  renderAdmin();
-  renderShopAdmin();
-  renderLooks();
-  renderMap();
-  renderLab();
+  renderers.forEach(f => f());
 }
 // Background re-renders (any family member's save) skip a container while someone is typing in it,
 // and catch up when they leave the field. Returns true when the HTML was replaced.
@@ -518,6 +510,16 @@ function openQuest({ title, icon, col, sections, min, boss, onDone, party, askMi
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  headerChip(
+    () => `<span class="g">◆ ${state.gold.toLocaleString()}</span>`,
+    () => `${state.gold.toLocaleString()} gold`,
+  );
+  onRender(renderBoard);
+  onRender(renderProfs);
+  onRender(renderChar);
+  onRender(renderMine);
+  onRender(renderLog);
+  onRender(renderFamily);
   document.addEventListener('focusout', e => {
     const s = e.target.closest?.('[data-stale]');
     if (s)

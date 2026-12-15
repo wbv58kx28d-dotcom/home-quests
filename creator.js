@@ -2,7 +2,7 @@
 import { lvlFrom } from './rules.js';
 import { addDoc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { $, esc } from './util.js';
-import { active, fs, lab, loadChar, loaded, me, profile, save, settings, state, toast } from './core.js';
+import { active, fs, lab, loadChar, loaded, me, onRender, profile, save, settings, state, toast } from './core.js';
 import { render } from './board.js';
 import { aDraft, setADraft } from './admin.js';
 
@@ -63,6 +63,7 @@ const setDraft = x => (draft = x);
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  onRender(renderLooks);
   $('cfProf').innerHTML = Object.entries(PROF)
     .filter(([k]) => k !== 'iron')
     .map(([k, P]) => `<option value="${k}">${P.n}</option>`)

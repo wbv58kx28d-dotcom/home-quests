@@ -7,12 +7,15 @@ import {
   chars,
   fxSum,
   gameDay,
+  headerChip,
   lab,
   loadChar,
   loaded,
+  onRender,
   ownCid,
   profile,
   save,
+  settingDefaults,
   settings,
   state,
   toast,
@@ -557,6 +560,12 @@ const setSelPlace = x => (selPlace = x);
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  settingDefaults({ apSteps: 1000, apMin: 10, apDay: 10, roadAP: 5 });
+  headerChip(
+    () => `<span class="a">➤ ${apf(state.map.ap)} AP</span>`,
+    () => `${apf(state.map.ap)} AP`,
+  );
+  onRender(renderMap);
   addEventListener('hashchange', () => {
     if (location.hash === '#map')
       requestAnimationFrame(() => {

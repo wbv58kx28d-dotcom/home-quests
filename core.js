@@ -54,10 +54,23 @@ let settings = {
   partyPct: 25,
   unlockAll: false,
   hideStarters: [],
-  apSteps: 1000,
-  apMin: 10,
-  apDay: 10,
-  roadAP: 5,
+};
+// ---------- plug-in points ----------
+// A feature plugs in from its own module, in its init(), instead of editing a shared list:
+//   onRender(fn)              draw on every render (renderAll runs these in the order they were added)
+//   headerChip(chip, text)    a header chip (HTML) and its words in the long status line
+//   settingDefaults({...})    default values for the feature's keys in meta/settings
+//   labAct(name, labDo => …)  what a Test lab <button data-labact="name"> does
+const renderers = [];
+const onRender = fn => renderers.push(fn);
+const chips = [];
+const headerChip = (chip, text) => chips.push({ chip, text });
+const settingDefaults = o => {
+  for (const k in o) if (!(k in settings)) settings[k] = o[k];
+};
+const LAB_ACTS = {};
+const labAct = (name, fn) => {
+  LAB_ACTS[name] = fn;
 };
 const shift = () => (+settings.resetHour || 0) * 3600e3;
 // Test lab: a throwaway hero (lab) and a clock that can jump ahead (labClock, ms); both stay off for everyone else
@@ -809,6 +822,13 @@ export function init() {
 }
 
 export {
+  LAB_ACTS,
+  chips,
+  headerChip,
+  labAct,
+  onRender,
+  renderers,
+  settingDefaults,
   CNAME,
   GRANT_DAYS,
   ROMAN,

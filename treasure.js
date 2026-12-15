@@ -15,11 +15,14 @@ import {
   feed,
   fs,
   gameDay,
+  headerChip,
   isOwner,
   lab,
+  labAct,
   loaded,
   me,
   now,
+  onRender,
   profile,
   save,
   settings,
@@ -240,6 +243,36 @@ const setShopSeen = x => (shopSeen = x);
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  headerChip(
+    () => `<span class="s">★ ${(state.stars || 0).toLocaleString()}</span>`,
+    () => `${(state.stars || 0).toLocaleString()} ★`,
+  );
+  onRender(renderTreasure);
+  onRender(renderShopAdmin);
+  labAct('stars10', labDo =>
+    labDo(() => {
+      state.stars = (state.stars || 0) + 10;
+    }, '+10 Stars'),
+  );
+  labAct('stars0', labDo =>
+    labDo(() => {
+      state.stars = 0;
+    }, 'Stars cleared'),
+  );
+  labAct('goalnear', labDo =>
+    labDo(
+      () => {
+        const it = shop[state.goal];
+        if (it) state.stars = Math.max(0, (+it.cost || 0) - 1);
+      },
+      () => (shop[state.goal] ? 'One Star short of the goal' : 'Pick a goal in the Treasure Shop first'),
+    ),
+  );
+  labAct('asksclear', labDo =>
+    labDo(() => {
+      labAsks = {};
+    }, 'Test requests cleared'),
+  );
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-goal]');
     if (!b || !loaded) return;
