@@ -23,3 +23,7 @@ npm run test:rules   # firestore.rules against the Firestore emulator (needs Jav
 ```
 
 They run on every pull request (`.github/workflows/checks.yml`).
+
+## Deploying
+
+`.github/workflows/deploy.yml` publishes the site to GitHub Pages on every push to main (and after the Map editor's "Build map" run). It publishes only what the site uses (not `art-src/`, apart from the editor's sprites) and stamps every script and stylesheet URL with the commit, so browsers never mix old and new files. Pages must be set to Settings > Pages > Source: GitHub Actions.
