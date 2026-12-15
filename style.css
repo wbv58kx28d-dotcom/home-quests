@@ -51,6 +51,31 @@ nav{position:sticky;top:0;z-index:5;background:#151418;border-bottom:1px solid v
 nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(4vw,16px)}
 nav a{flex:none;color:var(--dim);text-decoration:none;padding:14px 14px 12px;border-bottom:3px solid transparent;font-family:"HQ Digits","Pixelify Sans",monospace;font-size:17px}
 nav a.on{color:var(--ink);border-color:var(--acc)}
+/* Phone layout (Josh's pick A): compact header with XP / gold / AP chips, a bottom tab bar, and More for the rest */
+.chips{display:none;gap:6px;margin-top:8px;flex-wrap:wrap}
+.chips span{font:700 14px "HQ Digits","Pixelify Sans",monospace;border:1px solid var(--line);border-radius:4px;padding:3px 8px;background:#141317;color:var(--ink)}
+.chips .g{color:var(--gold)}.chips .a{color:#7cc4ff}
+#tabbar,#moreSheet{display:none}
+@media(max-width:600px){
+ #hero .wrap{grid-template-columns:auto minmax(0,1fr);gap:14px;padding-top:12px;padding-bottom:12px}
+ .portrait{width:60px!important;height:60px!important}.portrait svg.hero{width:50px!important;height:50px!important}
+ .portrait .lv{font-size:14px;bottom:-8px;right:-8px;padding:1px 6px}
+ #hero h1{font-size:24px}.who .title{font-size:15px}
+ #hero .stats,#xptxt{display:none}
+ .chips{display:flex}
+ .xpline{margin-top:2px}.xpline:has(#rest:empty):has(#sync:empty){display:none}
+ nav:not(#tabbar){display:none}
+ #tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;top:auto;left:0;right:0;bottom:0;z-index:12;background:#151418;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+ #tabbar a,#tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;padding:6px 0 8px;background:none;border:0;border-top:3px solid transparent;border-radius:0;color:var(--dim);text-decoration:none;font:700 13px "HQ Digits","Pixelify Sans",monospace}
+ #tabbar .on{color:var(--ink);border-top-color:var(--acc)}
+ #tabbar img{width:24px;height:24px}
+ #moreSheet:not([hidden]){display:grid;position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:13;background:#1d1c21;border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 -10px 40px #000a}
+ #moreSheet a{padding:14px 12px;color:var(--ink);text-decoration:none;font:700 17px "HQ Digits","Pixelify Sans",monospace;border-radius:6px}
+ #moreSheet a.on{color:var(--acc)}
+ #moreSheet a+a{border-top:1px solid var(--line)}
+ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+ #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+}
 @media(max-width:600px){nav .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0 6px;overflow:visible}nav a{padding:9px 2px 7px;font-size:14px;text-align:center;line-height:1.15;border-bottom-width:2px}}
 main .view{display:none}main .view.on{display:block}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}

@@ -29,6 +29,7 @@
   <div class="bar"><i id="xpbar" style="width:0"></i></div>
   <label id="switchBox" class="switch" hidden>Playing as <select id="switchSel"></select></label>
   <div class="xpline"><span id="xptxt">0 / 100 XP</span><span><span id="rest"></span> <span id="sync"></span></span></div>
+  <div class="chips" id="chips"></div>
  </div>
  <div class="stats" id="stats"></div>
 </div></section>
@@ -251,6 +252,15 @@
  <section class="view" id="v-log"><div class="card"><header><h2>Adventure log</h2><span class="badge" id="logSum"></span></header><div class="body"><ul class="log" id="logList"></ul></div></div></section>
 </div></main>
 </div>
+<!-- phones: the main tabs sit in a bar at the bottom; "More" opens the rest -->
+<nav id="tabbar" aria-label="Main">
+ <a href="#board"><img class="pix" src="art/icons/scroll.png" alt="" width="24" height="24">Board</a>
+ <a href="#map"><img class="pix" src="art/icons/compass.png" alt="" width="24" height="24">Map</a>
+ <a href="#family"><img class="pix" src="art/icons/heart.png" alt="" width="24" height="24">Family</a>
+ <a href="#character"><img class="pix" src="art/icons/shield.png" alt="" width="24" height="24">Hero</a>
+ <button type="button" id="tbMore" aria-expanded="false" aria-controls="moreSheet"><img class="pix" src="art/icons/pouch.png" alt="" width="24" height="24">More</button>
+</nav>
+<div id="moreSheet" hidden></div>
 <div id="ov"><div id="mo"></div></div>
 <div id="town" hidden></div>
 <div id="battle" hidden></div>

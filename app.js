@@ -206,6 +206,7 @@ function renderAll(){if(townId)queueMicrotask(renderTown);if(spawnEncounters())s
  $('switchBox').hidden=pl.length<2||!!lab;$('switchSel').innerHTML=pl.map(([id,c])=>`<option value="${esc(id)}" ${id===active?'selected':''}>${esc(c.name)}${c.email?'':' (no login)'}</option>`).join('');
  $('lv').textContent=L.l;$('xpbar').style.width=(100*L.into/L.need)+'%';$('xptxt').textContent=`${L.into} / ${L.need} XP to level ${L.l+1} · ${state.xp} total · ${state.gold.toLocaleString()} gold · ${apf(state.map.ap)} AP`;
  $('title').textContent=titleFor(L.l);
+ $('chips').innerHTML=`<span>${L.into} / ${L.need} XP</span><span class="g">◆ ${state.gold.toLocaleString()}</span><span class="a">➤ ${apf(state.map.ap)} AP</span>`;
  $('rest').innerHTML=rested()?'<span class="badge rest">Rested: next quest 2× XP</span>':'';
  $('stats').innerHTML=STATS.map(([k,n])=>`<div class="stat"><b>${1+Math.floor(state.statXP[k]/150)}</b><span>${k} · ${n}</span></div>`).join('');
  renderBoard();renderMonsters();renderProfs();renderChar();renderMine();renderLog();renderFamily();renderAdmin();renderLooks();renderMap();renderLab();
@@ -699,7 +700,15 @@ document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDef
 // ---------- routing ----------
 const VIEWS=['board','map','family','professions','character','creator','log','admin','lab','mapedit'];
 let pendingSteps=null;
-function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if((v==='admin'||v==='lab'||v==='mapedit')&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+v;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(v==='map'&&loaded&&!mapSeen)renderMap()}
+// phones: More lists every tab that isn't in the bottom bar (the owner-only ones only for the owner)
+function moreOpen(open){const m=$('moreSheet'),b=$('tbMore');if(!m)return;
+ if(open){const cur=location.hash||'#board';m.innerHTML=[...document.querySelectorAll('#nav a')].filter(a=>!a.hidden&&!['#board','#map','#family','#character'].includes(a.getAttribute('href'))).map(a=>`<a href="${a.getAttribute('href')}" class="${a.getAttribute('href')===cur?'on':''}">${esc(a.textContent)}</a>`).join('')}
+ m.hidden=!open;b.setAttribute('aria-expanded',String(open))}
+$('tbMore').onclick=e=>{e.stopPropagation();moreOpen($('moreSheet').hidden)};
+document.addEventListener('click',e=>{if(!$('moreSheet').hidden&&!e.target.closest('#moreSheet'))moreOpen(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('moreSheet').hidden){moreOpen(false);$('tbMore').focus()}});
+function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if((v==='admin'||v==='lab'||v==='mapedit')&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a,#tabbar a').forEach(a=>{const on=a.getAttribute('href')==='#'+v;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ $('tbMore').classList.toggle('on',!['board','map','family','character'].includes(v));moreOpen(false);if(v==='map'&&loaded&&!mapSeen)renderMap()}
 addEventListener('hashchange',route);route();
 addEventListener('hashchange',()=>{if(location.hash==='#mapedit'&&loaded&&isOwner)editorShown()});
 $('icDaily').innerHTML=spr('sun',24,'#f4c34f');$('icIron').innerHTML=spr('iron',24);$('icProf').innerHTML=spr('board',24,'#c58cff');$('icHouse').innerHTML=spr('hearth',24,'#e3b35b');
