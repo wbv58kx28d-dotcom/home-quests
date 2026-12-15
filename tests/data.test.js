@@ -16,13 +16,21 @@ test('roads join known places and cost a positive whole AP amount', () => {
 });
 
 test('every place has a known region and kind, and can be reached from Hearthstead', () => {
-  const R = g('REGION'), places = g('PLACES'), from = id => g('roadsFrom')(id);
+  const R = g('REGION'),
+    places = g('PLACES'),
+    from = id => g('roadsFrom')(id);
   for (const p of places) {
     assert.ok(R[p.r], `${p.id} has unknown region ${p.r}`);
     assert.ok(['town', 'mark', 'camp'].includes(p.k), `${p.id} has unknown kind ${p.k}`);
   }
-  const seen = new Set(['hearth']), q = ['hearth'];
-  while (q.length) for (const r of from(q.shift())) if (!seen.has(r.to)) { seen.add(r.to); q.push(r.to); }
+  const seen = new Set(['hearth']),
+    q = ['hearth'];
+  while (q.length)
+    for (const r of from(q.shift()))
+      if (!seen.has(r.to)) {
+        seen.add(r.to);
+        q.push(r.to);
+      }
   for (const p of places) assert.ok(seen.has(p.id), `${p.n} can't be reached from Hearthstead`);
 });
 
@@ -32,7 +40,8 @@ test('regions give a known profession bonus', () => {
 });
 
 test('monsters live in known regions, have a known weakness and drop known materials', () => {
-  const R = g('REGION'), M = g('MATS');
+  const R = g('REGION'),
+    M = g('MATS');
   for (const m of Object.values(g('MONSTERS'))) {
     assert.ok(R[m.r], `${m.id} region`);
     assert.ok(['steps', 'quests', 'battle'].includes(m.weak), `${m.id} weakness`);
@@ -43,7 +52,11 @@ test('monsters live in known regions, have a known weakness and drop known mater
 
 test('every region has at least one monster', () => {
   const mons = Object.values(g('MONSTERS'));
-  for (const r of g('REGIONS')) assert.ok(mons.some(m => m.r === r.id), `${r.id} has no monsters`);
+  for (const r of g('REGIONS'))
+    assert.ok(
+      mons.some(m => m.r === r.id),
+      `${r.id} has no monsters`,
+    );
 });
 
 test('starter quests are well formed', () => {

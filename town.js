@@ -6,56 +6,238 @@ import { render } from './board.js';
 import { canEnter, myLevel, setOutBtn } from './travel.js';
 
 // ---------- towns and shops ----------
-let townId='',shopKey='';
-const ico=(ic,sz=44)=>`<img class="pix" src="art/icons/${ic}.png" alt="" width="${sz}" height="${sz}">`;
-const coin=n=>`<span class="gold">${ico('coin',18)}${Number(n).toLocaleString()}</span>`;
-function openTown(id){if(!TOWNS[id])return;townId=id;shopKey='';renderTown();const t=$('town');t.hidden=false;t.scrollTop=0;document.body.classList.add('townopen')}
-function closeTown(){townId='';shopKey='';$('town').hidden=true;document.body.classList.remove('townopen')}
-function stock(kind,tier){const src=kind==='spells'?SPELLS:kind==='perks'?PERKS:ITEMS;return Object.values(src).filter(x=>x.tier<=tier)}
-function renderTown(){if(!townId||!loaded)return;const P=PLACE[townId],T=TOWNS[townId],R=REGION[P.r],m=state.map,here=m.at===townId&&!m.to;
- const fam=Object.entries(chars).filter(([id,c])=>id!==active&&c.state?.map?.at===townId&&!c.state?.map?.to).map(([,c])=>c.name);
- const len=roadLen(m.at,townId);
- let h=`<div class="tw"><div class="tscene"><img class="pix" src="art/town/${T.scene||townId}.png" alt="${esc(P.n)}">
+let townId = '',
+  shopKey = '';
+const ico = (ic, sz = 44) => `<img class="pix" src="art/icons/${ic}.png" alt="" width="${sz}" height="${sz}">`;
+const coin = n => `<span class="gold">${ico('coin', 18)}${Number(n).toLocaleString()}</span>`;
+function openTown(id) {
+  if (!TOWNS[id]) return;
+  townId = id;
+  shopKey = '';
+  renderTown();
+  const t = $('town');
+  t.hidden = false;
+  t.scrollTop = 0;
+  document.body.classList.add('townopen');
+}
+function closeTown() {
+  townId = '';
+  shopKey = '';
+  $('town').hidden = true;
+  document.body.classList.remove('townopen');
+}
+function stock(kind, tier) {
+  const src = kind === 'spells' ? SPELLS : kind === 'perks' ? PERKS : ITEMS;
+  return Object.values(src).filter(x => x.tier <= tier);
+}
+function renderTown() {
+  if (!townId || !loaded) return;
+  const P = PLACE[townId],
+    T = TOWNS[townId],
+    R = REGION[P.r],
+    m = state.map,
+    here = m.at === townId && !m.to;
+  const fam = Object.entries(chars)
+    .filter(([id, c]) => id !== active && c.state?.map?.at === townId && !c.state?.map?.to)
+    .map(([, c]) => c.name);
+  const len = roadLen(m.at, townId);
+  let h = `<div class="tw"><div class="tscene"><img class="pix" src="art/town/${T.scene || townId}.png" alt="${esc(P.n)}">
   <div class="tbar"><button class="tback" data-town-close>‹ Map</button>${coin(state.gold)}</div>
   <div class="tname"><h2>${esc(P.n)}</h2><div>Town · ${esc(R.n)} · level ${R.lv}+</div></div></div>
-  <div class="tbody"><div class="chips"><span>${esc(PROF[R.bonus].n)} +10% XP here</span>${here?'<span>You are here</span>':''}${fam.length?`<span>${esc(fam.join(', '))} ${fam.length>1?'are':'is'} here</span>`:''}</div>
+  <div class="tbody"><div class="chips"><span>${esc(PROF[R.bonus].n)} +10% XP here</span>${here ? '<span>You are here</span>' : ''}${fam.length ? `<span>${esc(fam.join(', '))} ${fam.length > 1 ? 'are' : 'is'} here</span>` : ''}</div>
   <p class="sub">${esc(P.d)}</p>`;
- if(!here)h+=`<p class="tnote">${m.to===townId?'You are on the road here.':'You are not in '+esc(P.n)+'.'} Shops open when you arrive.${!m.to&&len&&canEnter(townId)?' '+setOutBtn(townId,len):''}</p>`;
- h+=`<h3>Shops</h3><div class="signs">${Object.entries(SHOPS).map(([k,S])=>`<button class="sign" data-shop="${k}" ${here?'':'disabled'}>${ico(S.ic,48)}<b>${esc(S.n)}</b><span>${esc(S.sub)}</span></button>`).join('')}</div></div></div>`;
- if(shopKey&&here)h+=shopSheet();
- const sl=$('town').querySelector('.slist'),st=sl?sl.scrollTop:0;$('town').innerHTML=h;const s2=$('town').querySelector('.slist');if(s2&&shopKey)s2.scrollTop=st}
-function shopSheet(){const S=SHOPS[shopKey],T=TOWNS[townId],lv=myLevel(),g=state.gold;
- const row=(x,state2,btn)=>`<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${esc(fxText(x.fx))}${x.lv>lv?` · needs level ${x.lv}`:''}${x.slot?` · ${SLOTS[x.slot]}`:''}</span></div>${btn}</div>`;
- const buyBtn=(x,act)=>x.lv>lv?`<button disabled>Lv ${x.lv}</button>`:`<button class="buy" data-buy="${act}:${x.id}" ${g<x.price?'disabled':''}>${coin(x.price)}</button>`;
- let body='';
- if(S.kind==='items'){S.slots.forEach(sl=>{body+=`<div class="sect">${SLOTS[sl]}</div>`+stock('items',T.tier).filter(x=>x.slot===sl).map(x=>{const own=state.inv.includes(x.id),on=state.equip[sl]===x.id;
-   return row(x,on?'on':'',own?(on?`<button data-unequip="${sl}">Equipped</button>`:`<button data-equip="${x.id}">Equip</button>`):buyBtn(x,'item'))}).join('')});
-  if(S.looks){const L=lvlFrom(state.xp).l;const opts=LOOK_SLOTS.flatMap(([slot,label])=>LOOK[slot].filter(o=>o[2]>L&&!settings.unlockAll&&!state.looks.includes(slot+':'+o[0])).map(o=>({slot,label,id:o[0],n:o[1],need:o[2]})));
-   body+=`<div class="sect">Looks early</div><p class="sub">Buy a look before its level. You can wear it from the Character tab.</p>`+(opts.length?opts.map(o=>`<div class="srow">${ico('dye')}<div class="si"><b>${esc(o.n)}</b><span>${esc(o.label)} · free at level ${o.need}</span></div><button class="buy" data-buy="look:${o.slot}:${o.id}" ${g<o.need*LOOK_PRICE?'disabled':''}>${coin(o.need*LOOK_PRICE)}</button></div>`).join(''):'<p class="sub">You own every look.</p>')}}
- else if(S.kind==='spells'){const ct=castToday();body+=`<p class="sub">Learn a spell once, then cast one spell a day. It lasts until the daily reset.${ct?` Today: <b>${esc(ct.n)}</b>.`:''}</p>`+stock('spells',T.tier).map(x=>{const known=state.spells.includes(x.id),on=ct&&ct.id===x.id;
-   return row(x,on?'on':'',known?(on?'<button disabled>Active today</button>':`<button data-cast="${x.id}" ${ct?'disabled':''}>Cast</button>`):buyBtn(x,'spell'))}).join('')}
- else{body+=`<p class="sub">Perks are permanent. Rank trials for your professions are on the Professions tab.</p>`+stock('perks',T.tier).map(x=>{const known=state.perks.includes(x.id);return row(x,known?'on':'',known?'<button disabled>Learned</button>':buyBtn(x,'perk'))}).join('')}
- return `<div class="sheetdim" data-shop-close></div><div class="sheet" role="dialog" aria-label="${esc(S.n)}"><div class="grab"></div><div class="sbanner"><img class="pix" src="art/town/${S.scene}.png" alt=""><div class="stitle">${esc(T.keep[shopKey])}<span>${esc(S.n)}</span></div><button class="sclose" data-shop-close aria-label="Close shop">✕</button></div>
-  <div class="sgold">Your gold: ${coin(g)}</div><div class="slist">${body}</div></div>`}
-function buy(spec){const [kind,...rest]=spec.split(':');let price=0,name='',apply;
- if(kind==='look'){const [slot,id]=rest;const o=LOOK[slot].find(o=>o[0]===id);if(!o)return;price=o[2]*LOOK_PRICE;name=o[1];apply=()=>state.looks.push(slot+':'+id)}
- else{const x=(kind==='item'?ITEMS:kind==='spell'?SPELLS:PERKS)[rest[0]];if(!x||x.lv>myLevel())return;price=x.price;name=x.n;
-  apply=kind==='item'?()=>{state.inv.push(x.id);state.equip[x.slot]=x.id}:kind==='spell'?()=>state.spells.push(x.id):()=>state.perks.push(x.id)}
- if(state.gold<price){toast('Not enough gold yet');return}
- withUndo(()=>{state.gold-=price;apply();state.log.unshift({t:`Bought ${name}`,xp:0,prof:null,ts:Date.now(),gold:-price});toast(`Bought ${name}${kind==='item'?' and equipped it':''}`);save();render()})}
+  if (!here)
+    h += `<p class="tnote">${m.to === townId ? 'You are on the road here.' : 'You are not in ' + esc(P.n) + '.'} Shops open when you arrive.${!m.to && len && canEnter(townId) ? ' ' + setOutBtn(townId, len) : ''}</p>`;
+  h += `<h3>Shops</h3><div class="signs">${Object.entries(SHOPS)
+    .map(
+      ([k, S]) =>
+        `<button class="sign" data-shop="${k}" ${here ? '' : 'disabled'}>${ico(S.ic, 48)}<b>${esc(S.n)}</b><span>${esc(S.sub)}</span></button>`,
+    )
+    .join('')}</div></div></div>`;
+  if (shopKey && here) h += shopSheet();
+  const sl = $('town').querySelector('.slist'),
+    st = sl ? sl.scrollTop : 0;
+  $('town').innerHTML = h;
+  const s2 = $('town').querySelector('.slist');
+  if (s2 && shopKey) s2.scrollTop = st;
+}
+function shopSheet() {
+  const S = SHOPS[shopKey],
+    T = TOWNS[townId],
+    lv = myLevel(),
+    g = state.gold;
+  const row = (x, state2, btn) =>
+    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${esc(fxText(x.fx))}${x.lv > lv ? ` · needs level ${x.lv}` : ''}${x.slot ? ` · ${SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
+  const buyBtn = (x, act) =>
+    x.lv > lv
+      ? `<button disabled>Lv ${x.lv}</button>`
+      : `<button class="buy" data-buy="${act}:${x.id}" ${g < x.price ? 'disabled' : ''}>${coin(x.price)}</button>`;
+  let body = '';
+  if (S.kind === 'items') {
+    S.slots.forEach(sl => {
+      body +=
+        `<div class="sect">${SLOTS[sl]}</div>` +
+        stock('items', T.tier)
+          .filter(x => x.slot === sl)
+          .map(x => {
+            const own = state.inv.includes(x.id),
+              on = state.equip[sl] === x.id;
+            return row(
+              x,
+              on ? 'on' : '',
+              own
+                ? on
+                  ? `<button data-unequip="${sl}">Equipped</button>`
+                  : `<button data-equip="${x.id}">Equip</button>`
+                : buyBtn(x, 'item'),
+            );
+          })
+          .join('');
+    });
+    if (S.looks) {
+      const L = lvlFrom(state.xp).l;
+      const opts = LOOK_SLOTS.flatMap(([slot, label]) =>
+        LOOK[slot]
+          .filter(o => o[2] > L && !settings.unlockAll && !state.looks.includes(slot + ':' + o[0]))
+          .map(o => ({ slot, label, id: o[0], n: o[1], need: o[2] })),
+      );
+      body +=
+        `<div class="sect">Looks early</div><p class="sub">Buy a look before its level. You can wear it from the Character tab.</p>` +
+        (opts.length
+          ? opts
+              .map(
+                o =>
+                  `<div class="srow">${ico('dye')}<div class="si"><b>${esc(o.n)}</b><span>${esc(o.label)} · free at level ${o.need}</span></div><button class="buy" data-buy="look:${o.slot}:${o.id}" ${g < o.need * LOOK_PRICE ? 'disabled' : ''}>${coin(o.need * LOOK_PRICE)}</button></div>`,
+              )
+              .join('')
+          : '<p class="sub">You own every look.</p>');
+    }
+  } else if (S.kind === 'spells') {
+    const ct = castToday();
+    body +=
+      `<p class="sub">Learn a spell once, then cast one spell a day. It lasts until the daily reset.${ct ? ` Today: <b>${esc(ct.n)}</b>.` : ''}</p>` +
+      stock('spells', T.tier)
+        .map(x => {
+          const known = state.spells.includes(x.id),
+            on = ct && ct.id === x.id;
+          return row(
+            x,
+            on ? 'on' : '',
+            known
+              ? on
+                ? '<button disabled>Active today</button>'
+                : `<button data-cast="${x.id}" ${ct ? 'disabled' : ''}>Cast</button>`
+              : buyBtn(x, 'spell'),
+          );
+        })
+        .join('');
+  } else {
+    body +=
+      `<p class="sub">Perks are permanent. Rank trials for your professions are on the Professions tab.</p>` +
+      stock('perks', T.tier)
+        .map(x => {
+          const known = state.perks.includes(x.id);
+          return row(x, known ? 'on' : '', known ? '<button disabled>Learned</button>' : buyBtn(x, 'perk'));
+        })
+        .join('');
+  }
+  return `<div class="sheetdim" data-shop-close></div><div class="sheet" role="dialog" aria-label="${esc(S.n)}"><div class="grab"></div><div class="sbanner"><img class="pix" src="art/town/${S.scene}.png" alt=""><div class="stitle">${esc(T.keep[shopKey])}<span>${esc(S.n)}</span></div><button class="sclose" data-shop-close aria-label="Close shop">✕</button></div>
+  <div class="sgold">Your gold: ${coin(g)}</div><div class="slist">${body}</div></div>`;
+}
+function buy(spec) {
+  const [kind, ...rest] = spec.split(':');
+  let price = 0,
+    name = '',
+    apply;
+  if (kind === 'look') {
+    const [slot, id] = rest;
+    const o = LOOK[slot].find(o => o[0] === id);
+    if (!o) return;
+    price = o[2] * LOOK_PRICE;
+    name = o[1];
+    apply = () => state.looks.push(slot + ':' + id);
+  } else {
+    const x = (kind === 'item' ? ITEMS : kind === 'spell' ? SPELLS : PERKS)[rest[0]];
+    if (!x || x.lv > myLevel()) return;
+    price = x.price;
+    name = x.n;
+    apply =
+      kind === 'item'
+        ? () => {
+            state.inv.push(x.id);
+            state.equip[x.slot] = x.id;
+          }
+        : kind === 'spell'
+          ? () => state.spells.push(x.id)
+          : () => state.perks.push(x.id);
+  }
+  if (state.gold < price) {
+    toast('Not enough gold yet');
+    return;
+  }
+  withUndo(() => {
+    state.gold -= price;
+    apply();
+    state.log.unshift({ t: `Bought ${name}`, xp: 0, prof: null, ts: Date.now(), gold: -price });
+    toast(`Bought ${name}${kind === 'item' ? ' and equipped it' : ''}`);
+    save();
+    render();
+  });
+}
 
 // side effects (event listeners, first draw), run by app.js in the original order
-export function init(){
- document.addEventListener('click',e=>{const t=e.target;if(!t.closest('#town'))return;let b;
-  if(t.closest('[data-town-close]'))return closeTown();
-  if(t.closest('[data-shop-close]')){shopKey='';return renderTown()}
-  if((b=t.closest('[data-shop]'))&&!b.disabled){shopKey=b.dataset.shop;renderTown();return}
-  if((b=t.closest('[data-buy]'))&&!b.disabled)return buy(b.dataset.buy);
-  if((b=t.closest('[data-equip]'))){const x=ITEMS[b.dataset.equip];state.equip[x.slot]=x.id;save();render();return}
-  if((b=t.closest('[data-unequip]'))){state.equip[b.dataset.unequip]='';save();render();return}
-  if((b=t.closest('[data-cast]'))&&!b.disabled){const x=SPELLS[b.dataset.cast];withUndo(()=>{state.cast={day:gameDay(),id:x.id};toast(`${x.n} is active until the daily reset`);save();render()});return}});
- document.addEventListener('click',e=>{const b=e.target.closest('[data-town]');if(b)openTown(b.dataset.town)});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&townId){if(shopKey){shopKey='';renderTown()}else closeTown()}});
+export function init() {
+  document.addEventListener('click', e => {
+    const t = e.target;
+    if (!t.closest('#town')) return;
+    let b;
+    if (t.closest('[data-town-close]')) return closeTown();
+    if (t.closest('[data-shop-close]')) {
+      shopKey = '';
+      return renderTown();
+    }
+    if ((b = t.closest('[data-shop]')) && !b.disabled) {
+      shopKey = b.dataset.shop;
+      renderTown();
+      return;
+    }
+    if ((b = t.closest('[data-buy]')) && !b.disabled) return buy(b.dataset.buy);
+    if ((b = t.closest('[data-equip]'))) {
+      const x = ITEMS[b.dataset.equip];
+      state.equip[x.slot] = x.id;
+      save();
+      render();
+      return;
+    }
+    if ((b = t.closest('[data-unequip]'))) {
+      state.equip[b.dataset.unequip] = '';
+      save();
+      render();
+      return;
+    }
+    if ((b = t.closest('[data-cast]')) && !b.disabled) {
+      const x = SPELLS[b.dataset.cast];
+      withUndo(() => {
+        state.cast = { day: gameDay(), id: x.id };
+        toast(`${x.n} is active until the daily reset`);
+        save();
+        render();
+      });
+      return;
+    }
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-town]');
+    if (b) openTown(b.dataset.town);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && townId) {
+      if (shopKey) {
+        shopKey = '';
+        renderTown();
+      } else closeTown();
+    }
+  });
 }
 
 export { closeTown, coin, ico, openTown, renderTown, townId };

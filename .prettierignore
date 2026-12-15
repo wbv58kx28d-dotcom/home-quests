@@ -1,0 +1,15 @@
+# Generated, or read with regular expressions by art-src/*.py: keep their layout
+map.js
+mapart.js
+roads.js
+world.js
+worldtry.js
+look.js
+art-src/
+art/
+node_modules/
+package-lock.json
+firestore-debug.log
+# Markup is left alone so inline whitespace between elements can't change what renders
+*.html
+*.md

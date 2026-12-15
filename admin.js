@@ -1,92 +1,324 @@
 // Home Quests: Admin (owner only): family, settings, Stars per quest.
 import { fresh, STAR_MAX } from './rules.js';
-import { doc, setDoc, addDoc, deleteDoc, collection, increment, serverTimestamp, arrayUnion, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {
+  doc,
+  setDoc,
+  addDoc,
+  deleteDoc,
+  collection,
+  increment,
+  serverTimestamp,
+  arrayUnion,
+  updateDoc,
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { $, esc } from './util.js';
-import { GRANT_DAYS, active, allow, chars, fs, isOwner, lab, loaded, myEmail, ownCid, pendingGrants, profile, quests, setSettings, settings, shown, stars, toast } from './core.js';
+import {
+  GRANT_DAYS,
+  active,
+  allow,
+  chars,
+  fs,
+  isOwner,
+  lab,
+  loaded,
+  myEmail,
+  ownCid,
+  pendingGrants,
+  profile,
+  quests,
+  setSettings,
+  settings,
+  shown,
+  stars,
+  toast,
+} from './core.js';
 import { mo, ov, setHTML } from './board.js';
 import { looksHtml, setDraft } from './creator.js';
 
 // ---------- admin (owner only) ----------
-let aDraft=null,armed='';
-const STAR_BUILTIN=[['d-dish','Dishes (daily)'],['d-walk','Daily walk'],['d-road','Road quest'],['iron','Iron Path workout'],['iron-boss','Iron Path boss'],['book','Reading session'],['book-done','Finishing a book (extra)'],['trial','Rank trial']];
-const starInput=(k,label,bare)=>`<span class="starin${bare?' bare':''}">★<input type="number" min="0" max="${STAR_MAX}" step="1" data-astars="${esc(k)}" value="${stars(k)}" aria-label="Stars for ${esc(label)}"></span>`;
-function renderAdmin(){if(!isOwner||!loaded)return;
- $('aChars').innerHTML=Object.entries(chars).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).map(([id,c])=>`<div class="member">${heroSvg(c.look,30)}<div><div class="nm">${esc(c.name)}</div><div class="mt">${c.email?esc(c.email):'No login: anyone in the family can play'} · Lv ${Number(c.level)||1} · ${Number(c.xp)||0} XP${(p=>p?` · ${p>0?'+':''}${p} XP waiting until they next play`:'')(pendingGrants(c))}</div></div><button class="mini" data-aedit="${esc(id)}">Edit</button></div>`).join('');
- $('allowList').innerHTML=(allow.emails||[]).map(e=>`<div class="q"><span></span><div class="nm">${esc(e)}${e===allow.owner?' (you)':''}</div>${e===allow.owner?'':`<button class="ghost mini" data-unallow="${esc(e)}">Remove</button>`}</div>`).join('');
- const all=Object.values(quests);
- setHTML('aQuests',all.length?all.sort((a,b)=>(a.gone?1:0)-(b.gone?1:0)).map(q=>`<div class="q ${q.gone||q.bad?'lock':''}">${spr(PROF[q.prof]?q.prof:'boss',24,PROF[q.prof]?.c)}<div><div class="nm">${esc(String(q.n??q.id))}</div><div class="mt">${q.bad?'<b class="danger">Broken, hidden from the board</b> · ':''}${esc(PROF[q.prof]?.n||'')} · ${esc(String(q.type??''))} · by ${esc(String(q.by||'?'))}${q.gone?' · retired':''}</div>
-  <div class="row" style="margin-top:6px;align-items:center"><select data-ascope="${esc(q.id)}" aria-label="Who it's for" style="max-width:260px">${[['me','Just the maker'],['offer','Offer to the family'],['house','Household board']].map(([v,l])=>`<option value="${v}" ${q.scope===v?'selected':''}>${l}</option>`).join('')}</select>${starInput(q.id,q.n)}</div></div>
-  <div style="display:grid;gap:6px"><button class="ghost mini" data-agone="${esc(q.id)}">${q.gone?'Restore':'Retire'}</button>${armed==='qdel:'+q.id?`<button class="mini danger" data-aqdel="${esc(q.id)}">Confirm delete</button>`:`<button class="ghost mini" data-aqdel="${esc(q.id)}">Delete</button>`}</div></div>`).join(''):'<p class="empty">No custom quests yet.</p>');
- setHTML('aStarters',STARTER.map(q=>`<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q)?'checked':''}> ${esc(q.n)} <span class="sub">· ${q.type==='repeat'?'household':'offer'}</span></label>${starInput(q.id,q.n)}`).join(''));
- if(!document.activeElement?.closest('#aStarsBuiltin'))$('aStarsBuiltin').innerHTML=STAR_BUILTIN.map(([k,l])=>`<label>${l}${starInput(k,l,1)}</label>`).join('');
- if(document.activeElement?.closest('#aSettings'))return;
- $('aReset').value=settings.resetHour;$('aRested').checked=settings.rested!==false;$('aParty').value=settings.partyPct;$('aUnlock').checked=!!settings.unlockAll;$('aRoad').value=settings.roadAP??5;$('aApSteps').value=settings.apSteps||1000;$('aApMin').value=settings.apMin||10;$('aApDay').value=settings.apDay??10;$('aMapStyle').value=settings.mapStyle||'pixel';
+let aDraft = null,
+  armed = '';
+const STAR_BUILTIN = [
+  ['d-dish', 'Dishes (daily)'],
+  ['d-walk', 'Daily walk'],
+  ['d-road', 'Road quest'],
+  ['iron', 'Iron Path workout'],
+  ['iron-boss', 'Iron Path boss'],
+  ['book', 'Reading session'],
+  ['book-done', 'Finishing a book (extra)'],
+  ['trial', 'Rank trial'],
+];
+const starInput = (k, label, bare) =>
+  `<span class="starin${bare ? ' bare' : ''}">★<input type="number" min="0" max="${STAR_MAX}" step="1" data-astars="${esc(k)}" value="${stars(k)}" aria-label="Stars for ${esc(label)}"></span>`;
+function renderAdmin() {
+  if (!isOwner || !loaded) return;
+  $('aChars').innerHTML = Object.entries(chars)
+    .sort((a, b) => (a[1].name || '').localeCompare(b[1].name || ''))
+    .map(
+      ([id, c]) =>
+        `<div class="member">${heroSvg(c.look, 30)}<div><div class="nm">${esc(c.name)}</div><div class="mt">${c.email ? esc(c.email) : 'No login: anyone in the family can play'} · Lv ${Number(c.level) || 1} · ${Number(c.xp) || 0} XP${(p => (p ? ` · ${p > 0 ? '+' : ''}${p} XP waiting until they next play` : ''))(pendingGrants(c))}</div></div><button class="mini" data-aedit="${esc(id)}">Edit</button></div>`,
+    )
+    .join('');
+  $('allowList').innerHTML = (allow.emails || [])
+    .map(
+      e =>
+        `<div class="q"><span></span><div class="nm">${esc(e)}${e === allow.owner ? ' (you)' : ''}</div>${e === allow.owner ? '' : `<button class="ghost mini" data-unallow="${esc(e)}">Remove</button>`}</div>`,
+    )
+    .join('');
+  const all = Object.values(quests);
+  setHTML(
+    'aQuests',
+    all.length
+      ? all
+          .sort((a, b) => (a.gone ? 1 : 0) - (b.gone ? 1 : 0))
+          .map(
+            q => `<div class="q ${q.gone || q.bad ? 'lock' : ''}">${spr(PROF[q.prof] ? q.prof : 'boss', 24, PROF[q.prof]?.c)}<div><div class="nm">${esc(String(q.n ?? q.id))}</div><div class="mt">${q.bad ? '<b class="danger">Broken, hidden from the board</b> · ' : ''}${esc(PROF[q.prof]?.n || '')} · ${esc(String(q.type ?? ''))} · by ${esc(String(q.by || '?'))}${q.gone ? ' · retired' : ''}</div>
+  <div class="row" style="margin-top:6px;align-items:center"><select data-ascope="${esc(q.id)}" aria-label="Who it's for" style="max-width:260px">${[
+    ['me', 'Just the maker'],
+    ['offer', 'Offer to the family'],
+    ['house', 'Household board'],
+  ]
+    .map(([v, l]) => `<option value="${v}" ${q.scope === v ? 'selected' : ''}>${l}</option>`)
+    .join('')}</select>${starInput(q.id, q.n)}</div></div>
+  <div style="display:grid;gap:6px"><button class="ghost mini" data-agone="${esc(q.id)}">${q.gone ? 'Restore' : 'Retire'}</button>${armed === 'qdel:' + q.id ? `<button class="mini danger" data-aqdel="${esc(q.id)}">Confirm delete</button>` : `<button class="ghost mini" data-aqdel="${esc(q.id)}">Delete</button>`}</div></div>`,
+          )
+          .join('')
+      : '<p class="empty">No custom quests yet.</p>',
+  );
+  setHTML(
+    'aStarters',
+    STARTER.map(
+      q =>
+        `<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q) ? 'checked' : ''}> ${esc(q.n)} <span class="sub">· ${q.type === 'repeat' ? 'household' : 'offer'}</span></label>${starInput(q.id, q.n)}`,
+    ).join(''),
+  );
+  if (!document.activeElement?.closest('#aStarsBuiltin'))
+    $('aStarsBuiltin').innerHTML = STAR_BUILTIN.map(([k, l]) => `<label>${l}${starInput(k, l, 1)}</label>`).join('');
+  if (document.activeElement?.closest('#aSettings')) return;
+  $('aReset').value = settings.resetHour;
+  $('aRested').checked = settings.rested !== false;
+  $('aParty').value = settings.partyPct;
+  $('aUnlock').checked = !!settings.unlockAll;
+  $('aRoad').value = settings.roadAP ?? 5;
+  $('aApSteps').value = settings.apSteps || 1000;
+  $('aApMin').value = settings.apMin || 10;
+  $('aApDay').value = settings.apDay ?? 10;
+  $('aMapStyle').value = settings.mapStyle || 'pixel';
 }
-function adminEdit(id){const c=chars[id];if(!c)return;aDraft=normLook(c.look);armed='';
- mo.innerHTML=`<header>${heroSvg(c.look,32)}<h2>Edit ${esc(c.name)}</h2><button class="ghost" data-close>Close</button></header><div class="body" style="display:grid;gap:14px">
+function adminEdit(id) {
+  const c = chars[id];
+  if (!c) return;
+  aDraft = normLook(c.look);
+  armed = '';
+  mo.innerHTML = `<header>${heroSvg(c.look, 32)}<h2>Edit ${esc(c.name)}</h2><button class="ghost" data-close>Close</button></header><div class="body" style="display:grid;gap:14px">
   <label>Name<input id="aeName" maxlength="30" value="${esc(c.name)}"></label>
-  <label>Login email (leave empty for a character without a login)<input id="aeEmail" type="email" value="${esc(c.email||'')}" ${c.email===myEmail?'disabled':''}></label>
-  <label class="check"><input type="checkbox" id="aeIron" ${c.iron?'checked':''}> Iron Path workouts</label>
+  <label>Login email (leave empty for a character without a login)<input id="aeEmail" type="email" value="${esc(c.email || '')}" ${c.email === myEmail ? 'disabled' : ''}></label>
+  <label class="check"><input type="checkbox" id="aeIron" ${c.iron ? 'checked' : ''}> Iron Path workouts</label>
   <div class="row"><label>Give or take XP<input id="aeXP" type="number" value="0" step="10"></label><label style="flex:2 1 200px">Reason (shows in their log)<input id="aeWhy" placeholder="Bonus for helping out"></label></div>
-  <div><div class="sect">Look</div><div class="lookgrid"><div class="lprev" id="aPrev">${heroSvg(aDraft,96,false)}</div><div id="aOpts">${looksHtml(aDraft,99,true)}</div></div></div>
-  <div class="row"><button class="ghost" id="aeReset">Reset progress</button><button class="ghost danger" id="aeDel" ${id===ownCid?'disabled':''}>Delete character</button></div>
+  <div><div class="sect">Look</div><div class="lookgrid"><div class="lprev" id="aPrev">${heroSvg(aDraft, 96, false)}</div><div id="aOpts">${looksHtml(aDraft, 99, true)}</div></div></div>
+  <div class="row"><button class="ghost" id="aeReset">Reset progress</button><button class="ghost danger" id="aeDel" ${id === ownCid ? 'disabled' : ''}>Delete character</button></div>
   <div class="err" id="aeErr"></div>
  </div><div class="foot"><span class="sub">Changes reach them right away.</span><button class="go" id="aeSave">Save changes</button></div>`;
- ov.classList.add('on');
- $('aeSave').onclick=async()=>{// re-read: the dialog may have been open while they played
-  const c=chars[id];if(!c){$('aeErr').textContent='That character was removed.';return}const dx=Math.round(+$('aeXP').value||0);
-  const em=$('aeEmail').value.trim().toLowerCase();
-  if(em&&Object.entries(chars).some(([k,v])=>k!==id&&v.email===em)){$('aeErr').textContent='Another character already uses that email.';return}
-  const upd={name:$('aeName').value.trim()||c.name,iron:$('aeIron').checked,look:{...aDraft},adminRev:increment(1)};
-  // XP changes are sent as a grant that the hero's own game applies the next time it runs (roadmap 1.2),
-  // so the admin never writes their saved progress and can't clobber a live session
-  const why=$('aeWhy').value.trim()||'Adjusted by the admin';
-  if(c.email!==myEmail)upd.email=em;
-  if(dx){const keep=(c.grants||[]).filter(g=>Date.now()-g.ts<GRANT_DAYS*864e5);upd.grants=[...keep,{id:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),xp:dx,why,ts:Date.now()}]}
-  try{const ref=doc(fs,'chars',id);
-   await updateDoc(ref,upd);if(em&&!(allow.emails||[]).includes(em))await updateDoc(doc(fs,'meta','allow'),{emails:arrayUnion(em)});
-   if(id===active&&!lab){profile.name=upd.name;profile.iron=upd.iron;profile.look=upd.look;setDraft(null)}ov.classList.remove('on');toast('Saved '+upd.name)}
-  catch(err){$('aeErr').textContent='Could not save: '+(err.code||'error')}};
- const two=(btn,key,label,run)=>{btn.onclick=async()=>{if(armed!==key){armed=key;btn.textContent=label;btn.classList.add('danger');return}await run()}};
- two($('aeReset'),'reset:'+id,'Click again to reset everything',async()=>{try{await updateDoc(doc(fs,'chars',id),{state:fresh(),xp:0,level:1,adminRev:increment(1),stateRev:increment(1),rev:increment(1)});ov.classList.remove('on');toast('Progress reset')}catch(err){$('aeErr').textContent='Could not reset: '+(err.code||'error')}});
- two($('aeDel'),'del:'+id,'Click again to delete for good',async()=>{try{await deleteDoc(doc(fs,'chars',id));ov.classList.remove('on');toast('Deleted '+c.name)}catch(err){$('aeErr').textContent='Could not delete: '+(err.code||'error')}});
+  ov.classList.add('on');
+  $('aeSave').onclick = async () => {
+    // re-read: the dialog may have been open while they played
+    const c = chars[id];
+    if (!c) {
+      $('aeErr').textContent = 'That character was removed.';
+      return;
+    }
+    const dx = Math.round(+$('aeXP').value || 0);
+    const em = $('aeEmail').value.trim().toLowerCase();
+    if (em && Object.entries(chars).some(([k, v]) => k !== id && v.email === em)) {
+      $('aeErr').textContent = 'Another character already uses that email.';
+      return;
+    }
+    const upd = {
+      name: $('aeName').value.trim() || c.name,
+      iron: $('aeIron').checked,
+      look: { ...aDraft },
+      adminRev: increment(1),
+    };
+    // XP changes are sent as a grant that the hero's own game applies the next time it runs (roadmap 1.2),
+    // so the admin never writes their saved progress and can't clobber a live session
+    const why = $('aeWhy').value.trim() || 'Adjusted by the admin';
+    if (c.email !== myEmail) upd.email = em;
+    if (dx) {
+      const keep = (c.grants || []).filter(g => Date.now() - g.ts < GRANT_DAYS * 864e5);
+      upd.grants = [
+        ...keep,
+        { id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), xp: dx, why, ts: Date.now() },
+      ];
+    }
+    try {
+      const ref = doc(fs, 'chars', id);
+      await updateDoc(ref, upd);
+      if (em && !(allow.emails || []).includes(em))
+        await updateDoc(doc(fs, 'meta', 'allow'), { emails: arrayUnion(em) });
+      if (id === active && !lab) {
+        profile.name = upd.name;
+        profile.iron = upd.iron;
+        profile.look = upd.look;
+        setDraft(null);
+      }
+      ov.classList.remove('on');
+      toast('Saved ' + upd.name);
+    } catch (err) {
+      $('aeErr').textContent = 'Could not save: ' + (err.code || 'error');
+    }
+  };
+  const two = (btn, key, label, run) => {
+    btn.onclick = async () => {
+      if (armed !== key) {
+        armed = key;
+        btn.textContent = label;
+        btn.classList.add('danger');
+        return;
+      }
+      await run();
+    };
+  };
+  two($('aeReset'), 'reset:' + id, 'Click again to reset everything', async () => {
+    try {
+      await updateDoc(doc(fs, 'chars', id), {
+        state: fresh(),
+        xp: 0,
+        level: 1,
+        adminRev: increment(1),
+        stateRev: increment(1),
+        rev: increment(1),
+      });
+      ov.classList.remove('on');
+      toast('Progress reset');
+    } catch (err) {
+      $('aeErr').textContent = 'Could not reset: ' + (err.code || 'error');
+    }
+  });
+  two($('aeDel'), 'del:' + id, 'Click again to delete for good', async () => {
+    try {
+      await deleteDoc(doc(fs, 'chars', id));
+      ov.classList.remove('on');
+      toast('Deleted ' + c.name);
+    } catch (err) {
+      $('aeErr').textContent = 'Could not delete: ' + (err.code || 'error');
+    }
+  });
 }
 
+const hourName = h => (h === 0 ? '12 AM' : h < 12 ? h + ' AM' : h === 12 ? '12 PM' : h - 12 + ' PM');
 
-
-
-
-const hourName=h=>h===0?'12 AM':h<12?h+' AM':h===12?'12 PM':(h-12)+' PM';
-
-const siteUrl=location.origin+location.pathname;
+const siteUrl = location.origin + location.pathname;
 
 // other modules change these through setters (an imported binding is read-only)
-const setADraft=x=>(aDraft=x);
-const setArmed=x=>(armed=x);
+const setADraft = x => (aDraft = x);
+const setArmed = x => (armed = x);
 
 // side effects (event listeners, first draw), run by app.js in the original order
-export function init(){
- document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!isOwner)return;const D=b.dataset;
-  if(D.aedit)adminEdit(D.aedit);
-  else if(D.agone){const q=quests[D.agone];updateDoc(doc(fs,'quests',q.id),{gone:!q.gone}).catch(err=>toast('Could not change: '+(err.code||'error')))}
-  else if(D.aqdel){if(armed!=='qdel:'+D.aqdel){armed='qdel:'+D.aqdel;renderAdmin();return}deleteDoc(doc(fs,'quests',D.aqdel)).catch(err=>toast('Could not delete: '+(err.code||'error')))}
- });
- document.addEventListener('change',e=>{const t=e.target;if(!isOwner)return;
-  if(t.dataset.ascope)updateDoc(doc(fs,'quests',t.dataset.ascope),{scope:t.value}).then(()=>toast('Updated')).catch(err=>toast('Could not change: '+(err.code||'error')));
-  if(t.dataset.astars){const k=t.dataset.astars,n=Math.max(0,Math.min(STAR_MAX,Math.round(+t.value)||0));t.value=n;
-   setSettings({...settings,stars:{...(settings.stars||{}),[k]:n}});setDoc(doc(fs,'meta','settings'),settings).then(()=>toast(`Pays ${n} ★`)).catch(err=>toast('Could not save: '+(err.code||'error')))}
-  if(t.dataset.astarter){const id=t.dataset.astarter;const h=new Set(settings.hideStarters||[]);t.checked?h.delete(id):h.add(id);setDoc(doc(fs,'meta','settings'),{...settings,hideStarters:[...h]}).catch(err=>toast('Could not save: '+(err.code||'error')))}});
- $('aSettings').onsubmit=e=>{e.preventDefault();const ns={...settings,resetHour:Math.max(0,Math.min(23,+$('aReset').value||0)),rested:$('aRested').checked,partyPct:Math.max(0,Math.min(100,+$('aParty').value||0)),unlockAll:$('aUnlock').checked,roadAP:Math.max(0,Math.min(50,+$('aRoad').value||0)),apSteps:Math.max(100,Math.min(10000,+$('aApSteps').value||1000)),apMin:Math.max(1,Math.min(120,+$('aApMin').value||10)),apDay:Math.max(0,Math.min(100,+$('aApDay').value||0)),mapStyle:$('aMapStyle').value};
-  setDoc(doc(fs,'meta','settings'),ns).then(()=>toast('Settings saved')).catch(err=>toast('Could not save: '+(err.code||'error')))};
- $('aNew').onsubmit=async e=>{e.preventDefault();const n=$('anName').value.trim();const em=$('anEmail').value.trim().toLowerCase();if(!n)return;
-  if(em&&Object.values(chars).some(v=>v.email===em)){toast('A character already uses that email');return}
-  try{await addDoc(collection(fs,'chars'),{name:n.slice(0,30),email:em,look:{...DEFAULT_LOOK},iron:false,level:1,xp:0,state:fresh(),adminRev:0,at:serverTimestamp()});
-   if(em&&!(allow.emails||[]).includes(em))await updateDoc(doc(fs,'meta','allow'),{emails:arrayUnion(em)});
-   $('aNew').reset();toast('Created '+n+(em?'. They can sign in with '+em:''))}catch(err){toast('Could not create: '+(err.code||'error'))}};
- $('aReset').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${hourName(h)}</option>`).join('');
- $('invLink').value=siteUrl;
- $('invCopy').onclick=async()=>{const t=`Join our family quest board! Open ${siteUrl} and sign in with Google, or create an account with your email. Use the email I added for you. Then pick your character's look on the Character tab and start a quest.`;
-  try{await navigator.clipboard.writeText(t);$('invMsg').textContent='Copied. Paste it into a text or email.'}catch(e){$('invLink').value=t;$('invLink').select();$('invMsg').textContent='Copy the text in the box.'}};
+export function init() {
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('button');
+    if (!b || !isOwner) return;
+    const D = b.dataset;
+    if (D.aedit) adminEdit(D.aedit);
+    else if (D.agone) {
+      const q = quests[D.agone];
+      updateDoc(doc(fs, 'quests', q.id), { gone: !q.gone }).catch(err =>
+        toast('Could not change: ' + (err.code || 'error')),
+      );
+    } else if (D.aqdel) {
+      if (armed !== 'qdel:' + D.aqdel) {
+        armed = 'qdel:' + D.aqdel;
+        renderAdmin();
+        return;
+      }
+      deleteDoc(doc(fs, 'quests', D.aqdel)).catch(err => toast('Could not delete: ' + (err.code || 'error')));
+    }
+  });
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (!isOwner) return;
+    if (t.dataset.ascope)
+      updateDoc(doc(fs, 'quests', t.dataset.ascope), { scope: t.value })
+        .then(() => toast('Updated'))
+        .catch(err => toast('Could not change: ' + (err.code || 'error')));
+    if (t.dataset.astars) {
+      const k = t.dataset.astars,
+        n = Math.max(0, Math.min(STAR_MAX, Math.round(+t.value) || 0));
+      t.value = n;
+      setSettings({ ...settings, stars: { ...(settings.stars || {}), [k]: n } });
+      setDoc(doc(fs, 'meta', 'settings'), settings)
+        .then(() => toast(`Pays ${n} ★`))
+        .catch(err => toast('Could not save: ' + (err.code || 'error')));
+    }
+    if (t.dataset.astarter) {
+      const id = t.dataset.astarter;
+      const h = new Set(settings.hideStarters || []);
+      t.checked ? h.delete(id) : h.add(id);
+      setDoc(doc(fs, 'meta', 'settings'), { ...settings, hideStarters: [...h] }).catch(err =>
+        toast('Could not save: ' + (err.code || 'error')),
+      );
+    }
+  });
+  $('aSettings').onsubmit = e => {
+    e.preventDefault();
+    const ns = {
+      ...settings,
+      resetHour: Math.max(0, Math.min(23, +$('aReset').value || 0)),
+      rested: $('aRested').checked,
+      partyPct: Math.max(0, Math.min(100, +$('aParty').value || 0)),
+      unlockAll: $('aUnlock').checked,
+      roadAP: Math.max(0, Math.min(50, +$('aRoad').value || 0)),
+      apSteps: Math.max(100, Math.min(10000, +$('aApSteps').value || 1000)),
+      apMin: Math.max(1, Math.min(120, +$('aApMin').value || 10)),
+      apDay: Math.max(0, Math.min(100, +$('aApDay').value || 0)),
+      mapStyle: $('aMapStyle').value,
+    };
+    setDoc(doc(fs, 'meta', 'settings'), ns)
+      .then(() => toast('Settings saved'))
+      .catch(err => toast('Could not save: ' + (err.code || 'error')));
+  };
+  $('aNew').onsubmit = async e => {
+    e.preventDefault();
+    const n = $('anName').value.trim();
+    const em = $('anEmail').value.trim().toLowerCase();
+    if (!n) return;
+    if (em && Object.values(chars).some(v => v.email === em)) {
+      toast('A character already uses that email');
+      return;
+    }
+    try {
+      await addDoc(collection(fs, 'chars'), {
+        name: n.slice(0, 30),
+        email: em,
+        look: { ...DEFAULT_LOOK },
+        iron: false,
+        level: 1,
+        xp: 0,
+        state: fresh(),
+        adminRev: 0,
+        at: serverTimestamp(),
+      });
+      if (em && !(allow.emails || []).includes(em))
+        await updateDoc(doc(fs, 'meta', 'allow'), { emails: arrayUnion(em) });
+      $('aNew').reset();
+      toast('Created ' + n + (em ? '. They can sign in with ' + em : ''));
+    } catch (err) {
+      toast('Could not create: ' + (err.code || 'error'));
+    }
+  };
+  $('aReset').innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${hourName(h)}</option>`).join('');
+  $('invLink').value = siteUrl;
+  $('invCopy').onclick = async () => {
+    const t = `Join our family quest board! Open ${siteUrl} and sign in with Google, or create an account with your email. Use the email I added for you. Then pick your character's look on the Character tab and start a quest.`;
+    try {
+      await navigator.clipboard.writeText(t);
+      $('invMsg').textContent = 'Copied. Paste it into a text or email.';
+    } catch (e) {
+      $('invLink').value = t;
+      $('invLink').select();
+      $('invMsg').textContent = 'Copy the text in the box.';
+    }
+  };
 }
 
 export { aDraft, armed, hourName, renderAdmin, setADraft, setArmed, siteUrl };

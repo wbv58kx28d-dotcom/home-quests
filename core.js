@@ -1,10 +1,44 @@
 // Home Quests: Shared helpers, Firebase, the session state and saves, sign-in, XP and completion, Iron Path.
 import { firebaseConfig } from './config.js';
-import { lvlFrom, titleFor as titleOf, color, quoteXP, questOk as questShape, fresh, mergeState, starsFor } from './rules.js';
+import {
+  lvlFrom,
+  titleFor as titleOf,
+  color,
+  quoteXP,
+  questOk as questShape,
+  fresh,
+  mergeState,
+  starsFor,
+} from './rules.js';
 import { initEditor, editorShown } from './editor.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, addDoc, collection, getDocs, onSnapshot, runTransaction, query, orderBy, limit, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {
+  getAuth,
+  onAuthStateChanged,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signOut,
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  addDoc,
+  collection,
+  getDocs,
+  onSnapshot,
+  runTransaction,
+  query,
+  orderBy,
+  limit,
+  serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { $, dkey, esc } from './util.js';
 import { render, renderFeed } from './board.js';
 import { setDraft } from './creator.js';
@@ -14,75 +48,201 @@ import { asks, processAsks, seedShop, setAsks, setShop, setShopSeen, shop, shopS
 import { encHit } from './combat.js';
 import { labResume, labStart, labStore } from './lab.js';
 
-let settings={resetHour:4,rested:true,partyPct:25,unlockAll:false,hideStarters:[],apSteps:1000,apMin:10,apDay:10,roadAP:5};
-const shift=()=>(+settings.resetHour||0)*3600e3;
+let settings = {
+  resetHour: 4,
+  rested: true,
+  partyPct: 25,
+  unlockAll: false,
+  hideStarters: [],
+  apSteps: 1000,
+  apMin: 10,
+  apDay: 10,
+  roadAP: 5,
+};
+const shift = () => (+settings.resetHour || 0) * 3600e3;
 // Test lab: a throwaway hero (lab) and a clock that can jump ahead (labClock, ms); both stay off for everyone else
-let lab=null,labClock=0;
-const now=()=>Date.now()+labClock;
-const gameDay=()=>dkey(new Date(now()-shift()));
-const weekStart=()=>{const d=new Date(now()-shift());d.setDate(d.getDate()-((d.getDay()+6)%7));return dkey(d)};
-const titleFor=l=>titleOf(l,TITLES);
-const CNAME={or:'Orange',ye:'Yellow',gr:'Green',gy:'Gray'};
-const ROMAN=['I','II','III','IV','V','VI','VII','VIII'];
+let lab = null,
+  labClock = 0;
+const now = () => Date.now() + labClock;
+const gameDay = () => dkey(new Date(now() - shift()));
+const weekStart = () => {
+  const d = new Date(now() - shift());
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return dkey(d);
+};
+const titleFor = l => titleOf(l, TITLES);
+const CNAME = { or: 'Orange', ye: 'Yellow', gr: 'Green', gy: 'Gray' };
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 
 // ---------- Firebase ----------
-const configured=firebaseConfig&&firebaseConfig.apiKey&&!firebaseConfig.apiKey.startsWith('PASTE');
-let auth,fs;
-
+const configured = firebaseConfig && firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('PASTE');
+let auth, fs;
 
 // ---------- state ----------
-const merge=s=>mergeState(s,{PLACE,PLACES,roadLen,GOLD_XP});
-let me=null,myEmail='',profile={name:'',look:{...DEFAULT_LOOK},iron:false},state=fresh(),quests={},chars={},active='',ownCid='',revSeen=0,stateSeen=0,revLoaded=0,saveBusy=0,allow={emails:[],owner:''},isOwner=false,loaded=false;
-const shown=q=>!(settings.hideStarters||[]).includes(q.id);
-const STARTER_HOUSE_ALL=STARTER.filter(q=>q.type==='repeat').map(q=>({...q,scope:'house'}));
-const STARTER_OFFER_ALL=STARTER.filter(q=>q.type!=='repeat').map(q=>({...q,scope:'offer'}));
-const STARTER_OFFER=STARTER_OFFER_ALL;
-const playable=c=>c&&(c.email===myEmail||!c.email);
-const others=()=>Object.entries(chars).filter(([id])=>id!==active);
-const liveQuests=()=>Object.values(quests).filter(q=>!q.gone&&!q.bad);
+const merge = s => mergeState(s, { PLACE, PLACES, roadLen, GOLD_XP });
+let me = null,
+  myEmail = '',
+  profile = { name: '', look: { ...DEFAULT_LOOK }, iron: false },
+  state = fresh(),
+  quests = {},
+  chars = {},
+  active = '',
+  ownCid = '',
+  revSeen = 0,
+  stateSeen = 0,
+  revLoaded = 0,
+  saveBusy = 0,
+  allow = { emails: [], owner: '' },
+  isOwner = false,
+  loaded = false;
+const shown = q => !(settings.hideStarters || []).includes(q.id);
+const STARTER_HOUSE_ALL = STARTER.filter(q => q.type === 'repeat').map(q => ({ ...q, scope: 'house' }));
+const STARTER_OFFER_ALL = STARTER.filter(q => q.type !== 'repeat').map(q => ({ ...q, scope: 'offer' }));
+const STARTER_OFFER = STARTER_OFFER_ALL;
+const playable = c => c && (c.email === myEmail || !c.email);
+const others = () => Object.entries(chars).filter(([id]) => id !== active);
+const liveQuests = () => Object.values(quests).filter(q => !q.gone && !q.bad);
 // a quest document from Firestore must have a known profession and well-formed steps, or it is skipped
 // (shown to the admin as broken) so one bad document can't stop the board from drawing for everyone
-const questOk=q=>questShape(q,PROF);
-const stars=k=>starsFor(k,settings.stars);   // Stars a real-life quest pays (Admin sets them)
-const starTag=k=>{const n=stars(k);return n?` · ${n} ★`:''};
-const myQuests=()=>[...STARTER_OFFER.filter(q=>state.accepted.includes(q.id)),...liveQuests().filter(q=>(q.scope==='me'&&(q.cid?q.cid===active:(q.uid===me.uid&&active===ownCid)))||(q.scope==='offer'&&state.accepted.includes(q.id)))];
-const houseQuests=()=>[...STARTER_HOUSE_ALL.filter(shown),...liveQuests().filter(q=>q.scope==='house')];
-const offers=()=>[...STARTER_OFFER_ALL.filter(shown),...liveQuests().filter(q=>q.scope==='offer')].filter(q=>!state.accepted.includes(q.id));
-const findQuest=id=>[...STARTER,...liveQuests()].find(q=>q.id===id);
+const questOk = q => questShape(q, PROF);
+const stars = k => starsFor(k, settings.stars); // Stars a real-life quest pays (Admin sets them)
+const starTag = k => {
+  const n = stars(k);
+  return n ? ` · ${n} ★` : '';
+};
+const myQuests = () => [
+  ...STARTER_OFFER.filter(q => state.accepted.includes(q.id)),
+  ...liveQuests().filter(
+    q =>
+      (q.scope === 'me' && (q.cid ? q.cid === active : q.uid === me.uid && active === ownCid)) ||
+      (q.scope === 'offer' && state.accepted.includes(q.id)),
+  ),
+];
+const houseQuests = () => [...STARTER_HOUSE_ALL.filter(shown), ...liveQuests().filter(q => q.scope === 'house')];
+const offers = () =>
+  [...STARTER_OFFER_ALL.filter(shown), ...liveQuests().filter(q => q.scope === 'offer')].filter(
+    q => !state.accepted.includes(q.id),
+  );
+const findQuest = id => [...STARTER, ...liveQuests()].find(q => q.id === id);
 
 // Saves are debounced. A pending save is flushed (written now) before anything replaces `state`
 // (switching hero, test mode) and when the page is hidden, so the last half second is never lost.
 // Each character carries a `rev` that every save raises by one. A save runs in a transaction that
 // checks the stored rev is still the one this tab loaded; if another tab or device saved in between,
 // nothing is written and this tab loads the newer save instead of overwriting it.
-let saveT=null,saveCid=null,saving=Promise.resolve();
-function save(){if(!loaded||!active)return;clearTimeout(saveT);if(lab){labStore();return}if(window.WORLD_TRY)return;$('sync').textContent='Saving…';saveCid=active;saveT=setTimeout(writeSave,500)}
-function writeSave(){clearTimeout(saveT);saveT=null;const cid=saveCid;saveCid=null;if(!cid||cid!==active||lab||window.WORLD_TRY)return;
- const data={name:profile.name,look:profile.look,iron:profile.iron,level:lvlFrom(state.xp).l,xp:state.xp,state:JSON.parse(JSON.stringify(state)),at:serverTimestamp()};
- const base=revLoaded,ref=doc(fs,'chars',cid);saveBusy++;
- saving=saving.then(()=>runTransaction(fs,async tx=>{const cur=await tx.get(ref);if(!cur.exists())throw {code:'not-found'};const c=cur.data();
-   if((c.rev||0)!==base)return {conflict:c};
-   // the admin may have renamed or re-dressed this hero since we loaded: keep theirs
-   if((c.adminRev||0)>revSeen)Object.assign(data,{name:c.name,look:c.look,iron:!!c.iron});
-   tx.update(ref,{...data,rev:base+1});return {rev:base+1}}))
-  .then(r=>{if(r.conflict){if(active===cid&&!lab){chars[cid]={...chars[cid],...r.conflict};loadChar(cid,true);render();toast('This hero was played on another device, so the newer save was loaded. Your last change here was not kept.')}$('sync').textContent='Loaded newer save'}
-   else{if(active===cid)revLoaded=Math.max(revLoaded,r.rev);$('sync').textContent='Saved'}})
-  .catch(e=>{$('sync').textContent='Not saved: '+(e.code||'error')}).finally(()=>saveBusy--);
+let saveT = null,
+  saveCid = null,
+  saving = Promise.resolve();
+function save() {
+  if (!loaded || !active) return;
+  clearTimeout(saveT);
+  if (lab) {
+    labStore();
+    return;
+  }
+  if (window.WORLD_TRY) return;
+  $('sync').textContent = 'Saving…';
+  saveCid = active;
+  saveT = setTimeout(writeSave, 500);
 }
-const flushSave=()=>{if(saveCid)writeSave()};
-const dropSave=()=>{clearTimeout(saveT);saveT=null;saveCid=null};
-let feedQ=null;
-function feed(t,xp){if(feedQ){feedQ.push([t,xp]);return}postFeed(t,xp)}
-function postFeed(t,xp){if(lab)return;addDoc(collection(fs,'feed'),{uid:me.uid,cid:active,name:profile.name,look:profile.look,t,xp,ts:Date.now()}).catch(()=>{})}
+function writeSave() {
+  clearTimeout(saveT);
+  saveT = null;
+  const cid = saveCid;
+  saveCid = null;
+  if (!cid || cid !== active || lab || window.WORLD_TRY) return;
+  const data = {
+    name: profile.name,
+    look: profile.look,
+    iron: profile.iron,
+    level: lvlFrom(state.xp).l,
+    xp: state.xp,
+    state: JSON.parse(JSON.stringify(state)),
+    at: serverTimestamp(),
+  };
+  const base = revLoaded,
+    ref = doc(fs, 'chars', cid);
+  saveBusy++;
+  saving = saving
+    .then(() =>
+      runTransaction(fs, async tx => {
+        const cur = await tx.get(ref);
+        if (!cur.exists()) throw { code: 'not-found' };
+        const c = cur.data();
+        if ((c.rev || 0) !== base) return { conflict: c };
+        // the admin may have renamed or re-dressed this hero since we loaded: keep theirs
+        if ((c.adminRev || 0) > revSeen) Object.assign(data, { name: c.name, look: c.look, iron: !!c.iron });
+        tx.update(ref, { ...data, rev: base + 1 });
+        return { rev: base + 1 };
+      }),
+    )
+    .then(r => {
+      if (r.conflict) {
+        if (active === cid && !lab) {
+          chars[cid] = { ...chars[cid], ...r.conflict };
+          loadChar(cid, true);
+          render();
+          toast(
+            'This hero was played on another device, so the newer save was loaded. Your last change here was not kept.',
+          );
+        }
+        $('sync').textContent = 'Loaded newer save';
+      } else {
+        if (active === cid) revLoaded = Math.max(revLoaded, r.rev);
+        $('sync').textContent = 'Saved';
+      }
+    })
+    .catch(e => {
+      $('sync').textContent = 'Not saved: ' + (e.code || 'error');
+    })
+    .finally(() => saveBusy--);
+}
+const flushSave = () => {
+  if (saveCid) writeSave();
+};
+const dropSave = () => {
+  clearTimeout(saveT);
+  saveT = null;
+  saveCid = null;
+};
+let feedQ = null;
+function feed(t, xp) {
+  if (feedQ) {
+    feedQ.push([t, xp]);
+    return;
+  }
+  postFeed(t, xp);
+}
+function postFeed(t, xp) {
+  if (lab) return;
+  addDoc(collection(fs, 'feed'), {
+    uid: me.uid,
+    cid: active,
+    name: profile.name,
+    look: profile.look,
+    t,
+    xp,
+    ts: Date.now(),
+  }).catch(() => {});
+}
 
 // ---------- sign-in gate ----------
 // always show Google's account chooser, so a wrong account is easy to swap
-const gProvider=()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return p};
-const gate=$('gate'),gb=$('gateBody');
+const gProvider = () => {
+  const p = new GoogleAuthProvider();
+  p.setCustomParameters({ prompt: 'select_account' });
+  return p;
+};
+const gate = $('gate'),
+  gb = $('gateBody');
 
-function showGate(html){$('app').hidden=true;gate.hidden=false;gb.innerHTML=html}
-function signInForm(msg=''){
- showGate(`<p class="sub">Sign in to join your family's quest board.</p>
+function showGate(html) {
+  $('app').hidden = true;
+  gate.hidden = false;
+  gb.innerHTML = html;
+}
+function signInForm(msg = '') {
+  showGate(`<p class="sub">Sign in to join your family's quest board.</p>
   <button class="go" id="gGoogle">Continue with Google</button>
   <div class="or">or use email</div>
   <form id="gEmail" style="display:grid;gap:10px">
@@ -90,136 +250,625 @@ function signInForm(msg=''){
    <label>Password<input id="gP" type="password" autocomplete="current-password" minlength="6" required></label>
    <div class="row"><button class="go" name="in">Sign in</button><button type="button" id="gNew">Create account</button><button type="button" class="ghost" id="gReset">Forgot password</button></div>
   </form><div class="err" id="gErr">${esc(msg)}</div>`);
- const err=t=>$('gErr').textContent=t;
- const nice=e=>({'auth/invalid-credential':'That email and password did not match.','auth/email-already-in-use':'That email already has an account. Sign in instead.','auth/weak-password':'Use at least 6 characters.','auth/popup-closed-by-user':'Sign-in window closed.','auth/too-many-requests':'Too many tries. Wait a minute.'}[e.code]||e.message);
- $('gGoogle').onclick=async()=>{try{await signInWithPopup(auth,gProvider())}catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')signInWithRedirect(auth,gProvider());else err(nice(e))}};
- $('gEmail').onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$('gE').value.trim(),$('gP').value)}catch(x){err(nice(x))}};
- $('gNew').onclick=async()=>{if(!$('gEmail').reportValidity())return;try{const c=await createUserWithEmailAndPassword(auth,$('gE').value.trim(),$('gP').value);await sendEmailVerification(c.user)}catch(x){err(nice(x))}};
- $('gReset').onclick=async()=>{const e=$('gE').value.trim();if(!e){err('Type your email first.');return}try{await sendPasswordResetEmail(auth,e);err('Reset link sent. Check your email.')}catch(x){err(nice(x))}};
+  const err = t => ($('gErr').textContent = t);
+  const nice = e =>
+    ({
+      'auth/invalid-credential': 'That email and password did not match.',
+      'auth/email-already-in-use': 'That email already has an account. Sign in instead.',
+      'auth/weak-password': 'Use at least 6 characters.',
+      'auth/popup-closed-by-user': 'Sign-in window closed.',
+      'auth/too-many-requests': 'Too many tries. Wait a minute.',
+    })[e.code] || e.message;
+  $('gGoogle').onclick = async () => {
+    try {
+      await signInWithPopup(auth, gProvider());
+    } catch (e) {
+      if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')
+        signInWithRedirect(auth, gProvider());
+      else err(nice(e));
+    }
+  };
+  $('gEmail').onsubmit = async e => {
+    e.preventDefault();
+    try {
+      await signInWithEmailAndPassword(auth, $('gE').value.trim(), $('gP').value);
+    } catch (x) {
+      err(nice(x));
+    }
+  };
+  $('gNew').onclick = async () => {
+    if (!$('gEmail').reportValidity()) return;
+    try {
+      const c = await createUserWithEmailAndPassword(auth, $('gE').value.trim(), $('gP').value);
+      await sendEmailVerification(c.user);
+    } catch (x) {
+      err(nice(x));
+    }
+  };
+  $('gReset').onclick = async () => {
+    const e = $('gE').value.trim();
+    if (!e) {
+      err('Type your email first.');
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, e);
+      err('Reset link sent. Check your email.');
+    } catch (x) {
+      err(nice(x));
+    }
+  };
 }
-function verifyScreen(u){showGate(`<p>We sent a link to <b>${esc(u.email)}</b>. Tap it to confirm your email, then come back here.</p>
+function verifyScreen(u) {
+  showGate(`<p>We sent a link to <b>${esc(u.email)}</b>. Tap it to confirm your email, then come back here.</p>
  <div class="row"><button class="go" id="gDone">I've confirmed it</button><button id="gAgain">Send it again</button><button class="ghost" id="gOut">Sign out</button></div><div class="err" id="gErr"></div>`);
- $('gDone').onclick=async()=>{await u.reload();await u.getIdToken(true);if(u.emailVerified)start(u);else $('gErr').textContent='Not confirmed yet.'};
- $('gAgain').onclick=async()=>{try{await sendEmailVerification(u);$('gErr').textContent='Sent.'}catch(e){$('gErr').textContent='Wait a minute before sending again.'}};
- $('gOut').onclick=()=>signOut(auth)}
-function notInvited(u,code=''){showGate(`<p><b>${esc(u.email)}</b> isn't on the family list yet.</p><p class="sub">Ask whoever runs the quest board to add this email, then reload.${code?' (Code: '+esc(code)+')':''}</p><button class="go" id="gOut">Sign in with another account</button>`);$('gOut').onclick=()=>signOut(auth)}
+  $('gDone').onclick = async () => {
+    await u.reload();
+    await u.getIdToken(true);
+    if (u.emailVerified) start(u);
+    else $('gErr').textContent = 'Not confirmed yet.';
+  };
+  $('gAgain').onclick = async () => {
+    try {
+      await sendEmailVerification(u);
+      $('gErr').textContent = 'Sent.';
+    } catch (e) {
+      $('gErr').textContent = 'Wait a minute before sending again.';
+    }
+  };
+  $('gOut').onclick = () => signOut(auth);
+}
+function notInvited(u, code = '') {
+  showGate(
+    `<p><b>${esc(u.email)}</b> isn't on the family list yet.</p><p class="sub">Ask whoever runs the quest board to add this email, then reload.${code ? ' (Code: ' + esc(code) + ')' : ''}</p><button class="go" id="gOut">Sign in with another account</button>`,
+  );
+  $('gOut').onclick = () => signOut(auth);
+}
 
-
-let unsubs=[];
-async function start(u){
- unsubs.forEach(f=>f());unsubs=[];me=u;loaded=false;
- showGate('<p class="sub">Opening your quest board…</p>');
- // the allow list doubles as the access check: the rules refuse it to anyone not on it
- const em=u.email.toLowerCase();myEmail=em;
- try{const a=await getDoc(doc(fs,'meta','allow'));
-  if(a.exists()){allow={emails:[],owner:'',...a.data()};isOwner=(Array.isArray(allow.owners)?allow.owners:[allow.owner]).includes(em)}
-  else{// a brand-new project has no list yet: the rules let the first verified sign-in create it as owner
-   await setDoc(doc(fs,'meta','allow'),{owner:em,emails:[em]});allow={owner:em,emails:[em]};isOwner=true}}
- catch(e){console.error(e);if(e.code==='permission-denied'){notInvited(u,e.code);return}
-  showGate(`<p>Couldn't reach the quest board (${esc(e.code||'network error')}).</p><p class="sub">Check your connection and try again.</p><div class="row"><button class="go" onclick="location.reload()">Try again</button><button class="ghost" id="gOut">Sign out</button></div>`);$('gOut').onclick=()=>signOut(auth);return}
- try{const st=await getDoc(doc(fs,'meta','settings'));if(st.exists())settings={...settings,...st.data()}}catch(e){}
- let firstRun=false;
- try{const cs=await getDocs(collection(fs,'chars'));chars={};cs.docs.forEach(d=>chars[d.id]=d.data());
-  ownCid=Object.keys(chars).find(id=>chars[id].email===em)||'';
-  if(!ownCid){// carry over a save from the first version of the site, if any
-   let old=null;try{const o=await getDoc(doc(fs,'users',u.uid));if(o.exists())old=o.data()}catch(e){}
-   const c={name:old?.name||(u.displayName||em.split('@')[0]).split(' ')[0],email:em,look:{...DEFAULT_LOOK},iron:old?!!old.iron:isOwner,level:old?.level||1,xp:old?.xp||0,state:old?.state||fresh(),adminRev:0,at:serverTimestamp()};
-   if(old?.color){const t=LOOK.tunic.find(x=>x[3]===old.color);if(t)c.look.tunic=t[0]}
-   await setDoc(doc(fs,'chars',u.uid),c);chars[u.uid]=c;ownCid=u.uid;firstRun=!old}}
- catch(e){showGate(`<p>Couldn't load your character (${esc(e.code||'error')}).</p><div class="row"><button onclick="location.reload()">Try again</button><button class="ghost" id="gOut">Sign out</button></div>`);$('gOut').onclick=()=>signOut(auth);return}
- let want='';try{want=localStorage.getItem('hq-active')||''}catch(e){}
- loadChar(playable(chars[want])?want:ownCid);
- loaded=true;gate.hidden=true;$('app').hidden=false;$('navAdmin').hidden=!isOwner;$('navLab').hidden=!isOwner;$('navEdit').hidden=!isOwner;if(isOwner){labResume();initEditor({fs:()=>fs,isOwner:()=>isOwner,toast,labStart:()=>{if(!lab)labStart('copy')}}).then(()=>{if(location.hash==='#mapedit')editorShown()})}
- const lost=what=>e=>{console.error(what,e);$('sync').textContent=e.code==='permission-denied'?'No access: reload or ask the admin':'Lost connection to '+what+'. Reload to retry.'};
- unsubs.push(onSnapshot(collection(fs,'quests'),s=>{quests={};s.docs.forEach(d=>{const q={...d.data(),id:d.id};if(!questOk(q)){q.bad=true;console.warn('Skipped a broken quest',d.id)}quests[d.id]=q});render()},lost('quests')));
- unsubs.push(onSnapshot(collection(fs,'chars'),s=>{chars={};s.docs.forEach(d=>chars[d.id]=d.data());
-  const mine=chars[active];
-  if(!mine){toast('That character was removed.');loadChar(ownCid);render();return}
-  if(!lab&&(mine.stateRev||0)>stateSeen){loadChar(active,true);toast('Your character was updated by the admin.')}
-  // another tab or device saved this hero: take its save if we have nothing unsaved (else the save's check handles it)
-  else if(!lab&&(mine.rev||0)>revLoaded&&!saveCid&&!saveBusy){loadChar(active,true)}
-  else if(!lab&&(mine.adminRev||0)>revSeen){revSeen=mine.adminRev||0;profile={name:mine.name||profile.name,look:normLook(mine.look),iron:!!mine.iron};setDraft(null)}
-  if(!lab)applyGrants(chars[active]);
-  render()},lost('characters')));
- unsubs.push(onSnapshot(collection(fs,'shop'),s=>{setShop({});s.docs.forEach(d=>{shop[d.id]={...d.data(),id:d.id}});if(!shopSeen){setShopSeen(true);seedShop()}render()},lost('the Treasure Shop')));
- unsubs.push(onSnapshot(query(collection(fs,'asks'),orderBy('at','desc'),limit(300)),s=>{setAsks({});s.docs.forEach(d=>{asks[d.id]={...d.data(),id:d.id}});if(!lab)processAsks();render()},lost('reward requests')));
- unsubs.push(onSnapshot(query(collection(fs,'feed'),orderBy('ts','desc'),limit(40)),s=>{try{renderFeed(s.docs.map(d=>d.data()))}catch(e){console.error(e)}},lost('the family feed')));
- unsubs.push(onSnapshot(doc(fs,'meta','settings'),s=>{if(s.exists()){settings={...settings,...s.data()};render()}},()=>{}));
- if(isOwner)unsubs.push(onSnapshot(doc(fs,'meta','allow'),s=>{if(s.exists()){allow={emails:[],owner:'',...s.data()};renderAdmin()}},lost('the allow list')));
- render();if(firstRun){location.hash='character';toast('Welcome! Make your character.')}
- takePending();
+let unsubs = [];
+async function start(u) {
+  unsubs.forEach(f => f());
+  unsubs = [];
+  me = u;
+  loaded = false;
+  showGate('<p class="sub">Opening your quest board…</p>');
+  // the allow list doubles as the access check: the rules refuse it to anyone not on it
+  const em = u.email.toLowerCase();
+  myEmail = em;
+  try {
+    const a = await getDoc(doc(fs, 'meta', 'allow'));
+    if (a.exists()) {
+      allow = { emails: [], owner: '', ...a.data() };
+      isOwner = (Array.isArray(allow.owners) ? allow.owners : [allow.owner]).includes(em);
+    } else {
+      // a brand-new project has no list yet: the rules let the first verified sign-in create it as owner
+      await setDoc(doc(fs, 'meta', 'allow'), { owner: em, emails: [em] });
+      allow = { owner: em, emails: [em] };
+      isOwner = true;
+    }
+  } catch (e) {
+    console.error(e);
+    if (e.code === 'permission-denied') {
+      notInvited(u, e.code);
+      return;
+    }
+    showGate(
+      `<p>Couldn't reach the quest board (${esc(e.code || 'network error')}).</p><p class="sub">Check your connection and try again.</p><div class="row"><button class="go" onclick="location.reload()">Try again</button><button class="ghost" id="gOut">Sign out</button></div>`,
+    );
+    $('gOut').onclick = () => signOut(auth);
+    return;
+  }
+  try {
+    const st = await getDoc(doc(fs, 'meta', 'settings'));
+    if (st.exists()) settings = { ...settings, ...st.data() };
+  } catch (e) {}
+  let firstRun = false;
+  try {
+    const cs = await getDocs(collection(fs, 'chars'));
+    chars = {};
+    cs.docs.forEach(d => (chars[d.id] = d.data()));
+    ownCid = Object.keys(chars).find(id => chars[id].email === em) || '';
+    if (!ownCid) {
+      // carry over a save from the first version of the site, if any
+      let old = null;
+      try {
+        const o = await getDoc(doc(fs, 'users', u.uid));
+        if (o.exists()) old = o.data();
+      } catch (e) {}
+      const c = {
+        name: old?.name || (u.displayName || em.split('@')[0]).split(' ')[0],
+        email: em,
+        look: { ...DEFAULT_LOOK },
+        iron: old ? !!old.iron : isOwner,
+        level: old?.level || 1,
+        xp: old?.xp || 0,
+        state: old?.state || fresh(),
+        adminRev: 0,
+        at: serverTimestamp(),
+      };
+      if (old?.color) {
+        const t = LOOK.tunic.find(x => x[3] === old.color);
+        if (t) c.look.tunic = t[0];
+      }
+      await setDoc(doc(fs, 'chars', u.uid), c);
+      chars[u.uid] = c;
+      ownCid = u.uid;
+      firstRun = !old;
+    }
+  } catch (e) {
+    showGate(
+      `<p>Couldn't load your character (${esc(e.code || 'error')}).</p><div class="row"><button onclick="location.reload()">Try again</button><button class="ghost" id="gOut">Sign out</button></div>`,
+    );
+    $('gOut').onclick = () => signOut(auth);
+    return;
+  }
+  let want = '';
+  try {
+    want = localStorage.getItem('hq-active') || '';
+  } catch (e) {}
+  loadChar(playable(chars[want]) ? want : ownCid);
+  loaded = true;
+  gate.hidden = true;
+  $('app').hidden = false;
+  $('navAdmin').hidden = !isOwner;
+  $('navLab').hidden = !isOwner;
+  $('navEdit').hidden = !isOwner;
+  if (isOwner) {
+    labResume();
+    initEditor({
+      fs: () => fs,
+      isOwner: () => isOwner,
+      toast,
+      labStart: () => {
+        if (!lab) labStart('copy');
+      },
+    }).then(() => {
+      if (location.hash === '#mapedit') editorShown();
+    });
+  }
+  const lost = what => e => {
+    console.error(what, e);
+    $('sync').textContent =
+      e.code === 'permission-denied'
+        ? 'No access: reload or ask the admin'
+        : 'Lost connection to ' + what + '. Reload to retry.';
+  };
+  unsubs.push(
+    onSnapshot(
+      collection(fs, 'quests'),
+      s => {
+        quests = {};
+        s.docs.forEach(d => {
+          const q = { ...d.data(), id: d.id };
+          if (!questOk(q)) {
+            q.bad = true;
+            console.warn('Skipped a broken quest', d.id);
+          }
+          quests[d.id] = q;
+        });
+        render();
+      },
+      lost('quests'),
+    ),
+  );
+  unsubs.push(
+    onSnapshot(
+      collection(fs, 'chars'),
+      s => {
+        chars = {};
+        s.docs.forEach(d => (chars[d.id] = d.data()));
+        const mine = chars[active];
+        if (!mine) {
+          toast('That character was removed.');
+          loadChar(ownCid);
+          render();
+          return;
+        }
+        if (!lab && (mine.stateRev || 0) > stateSeen) {
+          loadChar(active, true);
+          toast('Your character was updated by the admin.');
+        }
+        // another tab or device saved this hero: take its save if we have nothing unsaved (else the save's check handles it)
+        else if (!lab && (mine.rev || 0) > revLoaded && !saveCid && !saveBusy) {
+          loadChar(active, true);
+        } else if (!lab && (mine.adminRev || 0) > revSeen) {
+          revSeen = mine.adminRev || 0;
+          profile = { name: mine.name || profile.name, look: normLook(mine.look), iron: !!mine.iron };
+          setDraft(null);
+        }
+        if (!lab) applyGrants(chars[active]);
+        render();
+      },
+      lost('characters'),
+    ),
+  );
+  unsubs.push(
+    onSnapshot(
+      collection(fs, 'shop'),
+      s => {
+        setShop({});
+        s.docs.forEach(d => {
+          shop[d.id] = { ...d.data(), id: d.id };
+        });
+        if (!shopSeen) {
+          setShopSeen(true);
+          seedShop();
+        }
+        render();
+      },
+      lost('the Treasure Shop'),
+    ),
+  );
+  unsubs.push(
+    onSnapshot(
+      query(collection(fs, 'asks'), orderBy('at', 'desc'), limit(300)),
+      s => {
+        setAsks({});
+        s.docs.forEach(d => {
+          asks[d.id] = { ...d.data(), id: d.id };
+        });
+        if (!lab) processAsks();
+        render();
+      },
+      lost('reward requests'),
+    ),
+  );
+  unsubs.push(
+    onSnapshot(
+      query(collection(fs, 'feed'), orderBy('ts', 'desc'), limit(40)),
+      s => {
+        try {
+          renderFeed(s.docs.map(d => d.data()));
+        } catch (e) {
+          console.error(e);
+        }
+      },
+      lost('the family feed'),
+    ),
+  );
+  unsubs.push(
+    onSnapshot(
+      doc(fs, 'meta', 'settings'),
+      s => {
+        if (s.exists()) {
+          settings = { ...settings, ...s.data() };
+          render();
+        }
+      },
+      () => {},
+    ),
+  );
+  if (isOwner)
+    unsubs.push(
+      onSnapshot(
+        doc(fs, 'meta', 'allow'),
+        s => {
+          if (s.exists()) {
+            allow = { emails: [], owner: '', ...s.data() };
+            renderAdmin();
+          }
+        },
+        lost('the allow list'),
+      ),
+    );
+  render();
+  if (firstRun) {
+    location.hash = 'character';
+    toast('Welcome! Make your character.');
+  }
+  takePending();
 }
 // Admin grants (XP given or taken) wait on the character doc until that hero's game applies them once.
 // Grants older than GRANT_DAYS are dropped by the admin's next edit; a hero nobody plays for that long misses them.
-const GRANT_DAYS=60;
-const pendingGrants=c=>{const d=new Set(c?.state?.grantsDone||[]);return (c?.grants||[]).filter(g=>g&&!d.has(g.id)).reduce((a,g)=>a+(+g.xp||0),0)};
-function applyGrants(c,force){if((lab&&!force)||window.WORLD_TRY||!c)return;const done=new Set(state.grantsDone);const fresh=(c.grants||[]).filter(g=>g&&g.id&&!done.has(g.id)&&Number.isFinite(g.xp));if(!fresh.length)return;
- for(const g of fresh){state.xp=Math.max(0,state.xp+g.xp);state.log.unshift({t:String(g.why||'Adjusted by the admin'),xp:g.xp,prof:null,ts:g.ts||now()});state.grantsDone.push(g.id)}
- state.log=state.log.slice(0,300);const ids=new Set((c.grants||[]).map(g=>g.id));state.grantsDone=state.grantsDone.filter(id=>ids.has(id));
- const msg=fresh.map(g=>`${g.xp>0?'+':''}${g.xp} XP from the admin: ${g.why||'adjusted'}`).join(' · ');setTimeout(()=>toast(msg),0);save()}
-function loadChar(cid,drop){const c=chars[cid];if(!c)return;if(drop)dropSave();else flushSave();active=cid;revSeen=c.adminRev||0;stateSeen=c.stateRev||0;revLoaded=c.rev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}applyGrants(c);if(!lab)processAsks()}
+const GRANT_DAYS = 60;
+const pendingGrants = c => {
+  const d = new Set(c?.state?.grantsDone || []);
+  return (c?.grants || []).filter(g => g && !d.has(g.id)).reduce((a, g) => a + (+g.xp || 0), 0);
+};
+function applyGrants(c, force) {
+  if ((lab && !force) || window.WORLD_TRY || !c) return;
+  const done = new Set(state.grantsDone);
+  const fresh = (c.grants || []).filter(g => g && g.id && !done.has(g.id) && Number.isFinite(g.xp));
+  if (!fresh.length) return;
+  for (const g of fresh) {
+    state.xp = Math.max(0, state.xp + g.xp);
+    state.log.unshift({ t: String(g.why || 'Adjusted by the admin'), xp: g.xp, prof: null, ts: g.ts || now() });
+    state.grantsDone.push(g.id);
+  }
+  state.log = state.log.slice(0, 300);
+  const ids = new Set((c.grants || []).map(g => g.id));
+  state.grantsDone = state.grantsDone.filter(id => ids.has(id));
+  const msg = fresh.map(g => `${g.xp > 0 ? '+' : ''}${g.xp} XP from the admin: ${g.why || 'adjusted'}`).join(' · ');
+  setTimeout(() => toast(msg), 0);
+  save();
+}
+function loadChar(cid, drop) {
+  const c = chars[cid];
+  if (!c) return;
+  if (drop) dropSave();
+  else flushSave();
+  active = cid;
+  revSeen = c.adminRev || 0;
+  stateSeen = c.stateRev || 0;
+  revLoaded = c.rev || 0;
+  state = merge(c.state);
+  profile = { name: c.name || 'Adventurer', look: normLook(c.look), iron: !!c.iron };
+  try {
+    localStorage.setItem('hq-active', cid);
+  } catch (e) {}
+  applyGrants(c);
+  if (!lab) processAsks();
+}
 
 // ---------- XP & completion ----------
-let toastT,toastTxt='';function toast(t,act){const e=$('toast');toastTxt=t;e.textContent=t;if(act){const b=document.createElement('button');b.className='tundo';b.textContent=act[0];b.onclick=act[1];e.append(b)}e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),act?undoMs():3200)}
+let toastT,
+  toastTxt = '';
+function toast(t, act) {
+  const e = $('toast');
+  toastTxt = t;
+  e.textContent = t;
+  if (act) {
+    const b = document.createElement('button');
+    b.className = 'tundo';
+    b.textContent = act[0];
+    b.onclick = act[1];
+    e.append(b);
+  }
+  e.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => e.classList.remove('on'), act ? undoMs() : 3200);
+}
 // Undo stays up longer for people moving by keyboard (a11y.js sets HQ_KEYBOARD)
-const undoMs=()=>window.HQ_KEYBOARD?15000:7000;
+const undoMs = () => (window.HQ_KEYBOARD ? 15000 : 7000);
 // Undo: a finished quest can be taken back for a few seconds; its family feed lines wait until then.
-let undoP=null;
-function flushUndo(){if(!undoP)return;clearTimeout(undoP.t);const q=undoP.q;undoP=null;q.forEach(([t,xp])=>postFeed(t,xp))}
-function withUndo(fn){flushUndo();const snap=JSON.stringify(state),cid=active;feedQ=[];try{fn()}finally{const q=feedQ;feedQ=null;
- undoP={q,t:setTimeout(flushUndo,undoMs())};const e=$('toast');toast(e.textContent||'Quest complete',['Undo',()=>{if(!undoP)return;clearTimeout(undoP.t);undoP=null;if(active!==cid)return;state=merge(JSON.parse(snap));save();render();toast('Undone. Nothing was recorded.')}])}}
+let undoP = null;
+function flushUndo() {
+  if (!undoP) return;
+  clearTimeout(undoP.t);
+  const q = undoP.q;
+  undoP = null;
+  q.forEach(([t, xp]) => postFeed(t, xp));
+}
+function withUndo(fn) {
+  flushUndo();
+  const snap = JSON.stringify(state),
+    cid = active;
+  feedQ = [];
+  try {
+    fn();
+  } finally {
+    const q = feedQ;
+    feedQ = null;
+    undoP = { q, t: setTimeout(flushUndo, undoMs()) };
+    const e = $('toast');
+    toast(e.textContent || 'Quest complete', [
+      'Undo',
+      () => {
+        if (!undoP) return;
+        clearTimeout(undoP.t);
+        undoP = null;
+        if (active !== cid) return;
+        state = merge(JSON.parse(snap));
+        save();
+        render();
+        toast('Undone. Nothing was recorded.');
+      },
+    ]);
+  }
+}
 
 // gear, perks and today's spell
-const castToday=()=>state.cast&&state.cast.day===gameDay()?SPELLS[state.cast.id]:null;
-function fxSum(k){let t=0;for(const sl in state.equip){const it=ITEMS[state.equip[sl]];if(it&&it.fx[k])t+=it.fx[k]}
- (state.perks||[]).forEach(id=>{const p=PERKS[id];if(p&&p.fx[k])t+=p.fx[k]});const sp=castToday();if(sp&&sp.fx[k])t+=sp.fx[k];return t}
-const rested=()=>settings.rested!==false&&((state.last&&now()-state.last>=3*864e5)||fxSum('rested')>0);
-const partyMul=()=>1+((Number(settings.partyPct)||0)+fxSum('party'))/100;
-const quote=(min,o={})=>quoteXP(min,{...o,partyMul:partyMul(),rested:rested()});
-function award({xp,prof,st,diff,txt,party,nohit,quiet,boss,stars:sr}){
- const reg=REGION[PLACE[state.map.at]?.r];let rb='';if(reg&&prof&&reg.bonus===prof&&xp>0){xp=Math.round(xp*1.1);rb=' · region bonus'}
- if(xp>0){const pct=fxSum('all')+(prof?fxSum(prof):0)+(boss?fxSum('boss'):0);
-  if(pct){xp=Math.round(xp*(1+pct/100));rb+=` · boosts +${pct}%`}
-  const early=fxSum('early');if(early&&prof&&(h=>h>=(Number(settings.resetHour)||0)&&h<9)(new Date(now()).getHours())){xp+=early;rb+=' · early riser'}}
- const gold=xp>0?Math.floor(xp/GOLD_XP):0;state.gold+=gold;if(gold)rb+=` · +${gold} gold`;
- sr=Math.max(0,Math.round(+sr||0));if(sr){state.stars=(state.stars||0)+sr;rb+=` · +${sr} ★`}
- const before=lvlFrom(state.xp).l;state.xp+=xp;state.last=now();
- const stats=st?{[st]:1}:(PROF[prof]?.st||{});for(const k in stats)state.statXP[k]+=xp*stats[k];if(party)state.statXP.CHA+=Math.round(xp*(partyMul()-1));
- let sk='';if(prof&&prof!=='iron'&&diff!=null){const [,g]=color(diff,state.skill[prof]);const gain=Math.min(g,state.cap[prof]-state.skill[prof]);if(gain>0){state.skill[prof]+=gain;sk=` · ${PROF[prof].n} +${gain}`}}
- state.log.unshift({t:txt,xp,prof,ts:now(),party:party||'',gold,...(sr?{stars:sr}:{})});state.log=state.log.slice(0,300);
- state.days[gameDay()]=(state.days[gameDay()]||0)+1;
- feed(txt,xp);
- // finished quests also wear down the monster you're targeting
- const hit=!nohit&&xp>0?encHit(Math.round(xp/2),'quests'):'';
- const after=lvlFrom(state.xp).l;let msg=`+${xp} XP${sk}${rb}`;
- if(after>before&&!quiet){const rw=state.rewards.filter(r=>r.lvl>before&&r.lvl<=after).map(r=>r.t);msg=`Level ${after}!`+(rw.length?` Reward earned: ${rw.join(', ')}`:'');feed(`reached level ${after}`,0)}
- if(hit)msg+=' · '+hit;
- if(!quiet)toast(msg);save();render();return msg;
+const castToday = () => (state.cast && state.cast.day === gameDay() ? SPELLS[state.cast.id] : null);
+function fxSum(k) {
+  let t = 0;
+  for (const sl in state.equip) {
+    const it = ITEMS[state.equip[sl]];
+    if (it && it.fx[k]) t += it.fx[k];
+  }
+  (state.perks || []).forEach(id => {
+    const p = PERKS[id];
+    if (p && p.fx[k]) t += p.fx[k];
+  });
+  const sp = castToday();
+  if (sp && sp.fx[k]) t += sp.fx[k];
+  return t;
+}
+const rested = () =>
+  settings.rested !== false && ((state.last && now() - state.last >= 3 * 864e5) || fxSum('rested') > 0);
+const partyMul = () => 1 + ((Number(settings.partyPct) || 0) + fxSum('party')) / 100;
+const quote = (min, o = {}) => quoteXP(min, { ...o, partyMul: partyMul(), rested: rested() });
+function award({ xp, prof, st, diff, txt, party, nohit, quiet, boss, stars: sr }) {
+  const reg = REGION[PLACE[state.map.at]?.r];
+  let rb = '';
+  if (reg && prof && reg.bonus === prof && xp > 0) {
+    xp = Math.round(xp * 1.1);
+    rb = ' · region bonus';
+  }
+  if (xp > 0) {
+    const pct = fxSum('all') + (prof ? fxSum(prof) : 0) + (boss ? fxSum('boss') : 0);
+    if (pct) {
+      xp = Math.round(xp * (1 + pct / 100));
+      rb += ` · boosts +${pct}%`;
+    }
+    const early = fxSum('early');
+    if (early && prof && (h => h >= (Number(settings.resetHour) || 0) && h < 9)(new Date(now()).getHours())) {
+      xp += early;
+      rb += ' · early riser';
+    }
+  }
+  const gold = xp > 0 ? Math.floor(xp / GOLD_XP) : 0;
+  state.gold += gold;
+  if (gold) rb += ` · +${gold} gold`;
+  sr = Math.max(0, Math.round(+sr || 0));
+  if (sr) {
+    state.stars = (state.stars || 0) + sr;
+    rb += ` · +${sr} ★`;
+  }
+  const before = lvlFrom(state.xp).l;
+  state.xp += xp;
+  state.last = now();
+  const stats = st ? { [st]: 1 } : PROF[prof]?.st || {};
+  for (const k in stats) state.statXP[k] += xp * stats[k];
+  if (party) state.statXP.CHA += Math.round(xp * (partyMul() - 1));
+  let sk = '';
+  if (prof && prof !== 'iron' && diff != null) {
+    const [, g] = color(diff, state.skill[prof]);
+    const gain = Math.min(g, state.cap[prof] - state.skill[prof]);
+    if (gain > 0) {
+      state.skill[prof] += gain;
+      sk = ` · ${PROF[prof].n} +${gain}`;
+    }
+  }
+  state.log.unshift({ t: txt, xp, prof, ts: now(), party: party || '', gold, ...(sr ? { stars: sr } : {}) });
+  state.log = state.log.slice(0, 300);
+  state.days[gameDay()] = (state.days[gameDay()] || 0) + 1;
+  feed(txt, xp);
+  // finished quests also wear down the monster you're targeting
+  const hit = !nohit && xp > 0 ? encHit(Math.round(xp / 2), 'quests') : '';
+  const after = lvlFrom(state.xp).l;
+  let msg = `+${xp} XP${sk}${rb}`;
+  if (after > before && !quiet) {
+    const rw = state.rewards.filter(r => r.lvl > before && r.lvl <= after).map(r => r.t);
+    msg = `Level ${after}!` + (rw.length ? ` Reward earned: ${rw.join(', ')}` : '');
+    feed(`reached level ${after}`, 0);
+  }
+  if (hit) msg += ' · ' + hit;
+  if (!quiet) toast(msg);
+  save();
+  render();
+  return msg;
 }
 
 // ---------- Iron Path ----------
-function ironSeq(){const ch=IRONCH[state.iron.ch];return Array.from({length:ch.circ*7},(_,i)=>({i,p:PLAN[i%7],circ:Math.floor(i/7)+1}))}
-function ironAvail(){const d=new Set(state.iron.done);return ironSeq().filter(s=>!d.has(s.i)).slice(0,3)}
-function ironObj(p){const ph=IRONCH[state.iron.ch].ph;const main=p.walk?walkParts(p,ph):p.main;
- return p.k==='str'?[['Warm-up',WARM],['Main · '+PHASES[ph].sets+' sets',main],['Cool-down',COOL]]:[[p.k==='walk'?'Walk':'Flow',main]]}
-
-// other modules change these through setters (an imported binding is read-only)
-const setSettings=x=>(settings=x);
-const setLab=x=>(lab=x);
-const setLabClock=x=>(labClock=x);
-const setProfile=x=>(profile=x);
-const setState=x=>(state=x);
-const setActive=x=>(active=x);
-const setUnsubs=x=>(unsubs=x);
-
-// side effects (event listeners, first draw), run by app.js in the original order
-export function init(){
- if(configured){const app=initializeApp(firebaseConfig);auth=getAuth(app);fs=getFirestore(app)}
- $('gateSpr').innerHTML=spr('hero',40);
- if(!configured)showGate(`<p>This site isn't connected to its database yet.</p><p class="sub">Add the Firebase settings to config.js.</p>`);
- else onAuthStateChanged(auth,u=>{if(!u){loaded=false;signInForm();return}if(!u.emailVerified){verifyScreen(u);return}start(u)});
- addEventListener('pagehide',()=>{flushUndo();flushSave()});
- document.addEventListener('visibilitychange',()=>{if(document.hidden){flushUndo();flushSave()}});
+function ironSeq() {
+  const ch = IRONCH[state.iron.ch];
+  return Array.from({ length: ch.circ * 7 }, (_, i) => ({ i, p: PLAN[i % 7], circ: Math.floor(i / 7) + 1 }));
+}
+function ironAvail() {
+  const d = new Set(state.iron.done);
+  return ironSeq()
+    .filter(s => !d.has(s.i))
+    .slice(0, 3);
+}
+function ironObj(p) {
+  const ph = IRONCH[state.iron.ch].ph;
+  const main = p.walk ? walkParts(p, ph) : p.main;
+  return p.k === 'str'
+    ? [
+        ['Warm-up', WARM],
+        ['Main · ' + PHASES[ph].sets + ' sets', main],
+        ['Cool-down', COOL],
+      ]
+    : [[p.k === 'walk' ? 'Walk' : 'Flow', main]];
 }
 
-export { CNAME, GRANT_DAYS, ROMAN, STARTER_OFFER, active, allow, applyGrants, auth, award, castToday, chars, feed, findQuest, flushSave, fs, fxSum, gameDay, houseQuests, ironAvail, ironObj, ironSeq, isOwner, lab, labClock, liveQuests, loadChar, loaded, me, merge, myEmail, myQuests, now, offers, others, ownCid, partyMul, pendingGrants, playable, profile, quests, quote, rested, save, setActive, setLab, setLabClock, setProfile, setSettings, setState, setUnsubs, settings, shift, shown, starTag, stars, state, titleFor, toast, toastTxt, unsubs, weekStart, withUndo };
+// other modules change these through setters (an imported binding is read-only)
+const setSettings = x => (settings = x);
+const setLab = x => (lab = x);
+const setLabClock = x => (labClock = x);
+const setProfile = x => (profile = x);
+const setState = x => (state = x);
+const setActive = x => (active = x);
+const setUnsubs = x => (unsubs = x);
+
+// side effects (event listeners, first draw), run by app.js in the original order
+export function init() {
+  if (configured) {
+    const app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    fs = getFirestore(app);
+  }
+  $('gateSpr').innerHTML = spr('hero', 40);
+  if (!configured)
+    showGate(
+      `<p>This site isn't connected to its database yet.</p><p class="sub">Add the Firebase settings to config.js.</p>`,
+    );
+  else
+    onAuthStateChanged(auth, u => {
+      if (!u) {
+        loaded = false;
+        signInForm();
+        return;
+      }
+      if (!u.emailVerified) {
+        verifyScreen(u);
+        return;
+      }
+      start(u);
+    });
+  addEventListener('pagehide', () => {
+    flushUndo();
+    flushSave();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      flushUndo();
+      flushSave();
+    }
+  });
+}
+
+export {
+  CNAME,
+  GRANT_DAYS,
+  ROMAN,
+  STARTER_OFFER,
+  active,
+  allow,
+  applyGrants,
+  auth,
+  award,
+  castToday,
+  chars,
+  feed,
+  findQuest,
+  flushSave,
+  fs,
+  fxSum,
+  gameDay,
+  houseQuests,
+  ironAvail,
+  ironObj,
+  ironSeq,
+  isOwner,
+  lab,
+  labClock,
+  liveQuests,
+  loadChar,
+  loaded,
+  me,
+  merge,
+  myEmail,
+  myQuests,
+  now,
+  offers,
+  others,
+  ownCid,
+  partyMul,
+  pendingGrants,
+  playable,
+  profile,
+  quests,
+  quote,
+  rested,
+  save,
+  setActive,
+  setLab,
+  setLabClock,
+  setProfile,
+  setSettings,
+  setState,
+  setUnsubs,
+  settings,
+  shift,
+  shown,
+  starTag,
+  stars,
+  state,
+  titleFor,
+  toast,
+  toastTxt,
+  unsubs,
+  weekStart,
+  withUndo,
+};

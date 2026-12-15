@@ -1,86 +1,318 @@
 // Home Quests: Treasure Shop: real rewards bought with Stars, the grown-ups' inbox, savings goal.
 import { SHOP_STARTER, LIMIT_TEXT, canBuy, settleAsks, goalProgress } from './rules.js';
-import { doc, setDoc, addDoc, deleteDoc, collection, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {
+  doc,
+  setDoc,
+  addDoc,
+  deleteDoc,
+  collection,
+  updateDoc,
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { $, esc } from './util.js';
-import { active, chars, feed, fs, gameDay, isOwner, lab, loaded, me, now, profile, save, settings, shift, state, toast, weekStart } from './core.js';
+import {
+  active,
+  chars,
+  feed,
+  fs,
+  gameDay,
+  isOwner,
+  lab,
+  loaded,
+  me,
+  now,
+  profile,
+  save,
+  settings,
+  shift,
+  state,
+  toast,
+  weekStart,
+} from './core.js';
 import { armBtn, render, setHTML } from './board.js';
 import { armed, setArmed } from './admin.js';
 
 // ---------- Treasure Shop: real rewards bought with Stars (kid reward loop step 2) ----------
 // shop/{id} rewards a grown-up sets; asks/{id} requests. Buying holds the Stars (they leave state.stars at once);
 // a grown-up marks the request given (Stars spent) or not now (settleAsks gives them back on the child's game).
-let shop={},asks={},labAsks={},shopSeen=false,seeding=false;
-const dayStartMs=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getTime()+shift()};
-const sinceNow=()=>({day:dayStartMs(gameDay()),week:dayStartMs(weekStart())});
-const allAsks=()=>Object.values(lab?{...asks,...labAsks}:asks);
-const shopFor=cid=>Object.values(shop).filter(i=>i.active!==false&&(!i.for||i.for==='all'||i.for===cid)).sort((a,b)=>(+a.cost||0)-(+b.cost||0));
-const askAge=t=>{const m=Math.round((now()-(+t||0))/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
-function seedShop(){if(!isOwner||seeding||settings.shopSeeded||Object.keys(shop).length)return;seeding=true;
- Promise.all(SHOP_STARTER.map(i=>addDoc(collection(fs,'shop'),{...i,for:'all',active:true,at:Date.now()})))
-  .then(()=>setDoc(doc(fs,'meta','settings'),{...settings,shopSeeded:true})).catch(e=>console.warn('Could not seed the Treasure Shop',e)).finally(()=>{seeding=false})}
-function processAsks(){const out=settleAsks(state,allAsks(),active);if(!out.length)return;
- const back=out.filter(a=>a.status==='declined'),got=out.filter(a=>a.status==='given');
- toast([got.length?`Enjoy: ${got.map(a=>a.name).join(', ')}!`:'',back.length?`Not now: ${back.map(a=>a.name).join(', ')}. Your ${back.reduce((s,a)=>s+(+a.stars||0),0)} ★ came back.`:''].filter(Boolean).join(' '));
- save();render()}
-function buyReward(id){const it=shop[id];const c=canBuy(it,{stars:state.stars,asks:allAsks(),cid:active,since:sinceNow()});if(!c.ok){toast(c.why);return}
- const cost=Math.max(0,Math.round(+it.cost||0));const a={uid:me.uid,cid:active,by:profile.name,kind:'buy',ref:id,name:String(it.name).slice(0,80),icon:String(it.icon||'').slice(0,8),stars:cost,status:'asked',at:lab?now():Date.now()};
- state.stars-=cost;if(state.goal===id)state.goal='';save();
- if(lab){const lid='lab'+Date.now();labAsks[lid]={...a,id:lid};render();toast(`Asked for ${a.name}. ${cost} ★ are held until a grown-up answers (test mode).`);return}
- render();toast(`Asked for ${a.name}. ${cost} ★ are held until a grown-up says yes.`);feed(`asked for ${a.icon} ${a.name} (${cost} ★)`,0);
- addDoc(collection(fs,'asks'),a).catch(err=>{state.stars+=cost;save();render();toast('Could not send the request: '+(err.code||'error')+'. Your Stars are back.')})}
-function answerAsk(id,status){const a=labAsks[id]||asks[id];if(!a||a.status!=='asked'||!isOwner)return;
- if(labAsks[id]){a.status=status;processAsks();render();return}
- updateDoc(doc(fs,'asks',id),{status,answeredBy:profile.name,answeredAt:Date.now()}).then(()=>toast(status==='given'?`Marked given: ${a.name}`:`Not now: ${a.name}. ${a.by||'They'} get${a.by?'s':''} the Stars back.`)).catch(err=>toast('Could not answer: '+(err.code||'error')))}
-function goalBlock(st){const it=state.goal&&shop[state.goal];
- if(!it||it.active===false)return '<p class="sub goalhint">Tip: pick a reward in the shop and tap <b>Save for this</b> to see how close you are.</p>';
- const g=goalProgress(st,it.cost);
- return `<div class="goal"><span class="sic" aria-hidden="true">${esc(it.icon||'🎁')}</span><div><div class="nm">Saving for ${esc(it.name)}</div><div class="bar goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings goal"><i style="width:${g.pct}%"></i></div><div class="mt">★ ${Math.min(st,+it.cost||0)} of ${+it.cost||0} · ${g.ready?'<b class="cost">Ready to buy!</b>':`${g.left} more to go`}</div></div></div>`}
-function renderTreasure(){
- const st=state.stars||0,mine=allAsks().filter(a=>a.cid===active).sort((a,b)=>(+b.at||0)-(+a.at||0));
- const held=mine.filter(a=>a.status==='asked'),heldN=held.reduce((s,a)=>s+(+a.stars||0),0);
- const pend=isOwner?allAsks().filter(a=>a.status==='asked').sort((a,b)=>(+a.at||0)-(+b.at||0)):[];
- $('navTreasure').textContent=pend.length?`Treasure (${pend.length})`:'Treasure';
- $('treasureSum').innerHTML=`<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${held.length?`${heldN} ★ waiting on ${held.length} request${held.length>1?'s':''}`:'Stars to spend on real rewards'}${pend.length?` · <b>${pend.length} request${pend.length>1?'s':''} for you</b>`:''}</span></div>${goalBlock(st)}<a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
- $('shopGoal').innerHTML=goalBlock(st);
- $('shopStars').textContent=`★ ${st.toLocaleString()}`;
- const items=shopFor(active),since=sinceNow();
- setHTML('shopList',items.length?items.map(it=>{const c=canBuy(it,{stars:st,asks:allAsks(),cid:active,since});
-  return `<div class="shopit${c.ok?'':' no'}"><span class="sic" aria-hidden="true">${esc(it.icon||'🎁')}</span><div><div class="nm">${esc(it.name)}</div><div class="mt"><b class="cost">★ ${+it.cost||0}</b>${LIMIT_TEXT[it.limit||'']?' · '+LIMIT_TEXT[it.limit]:''} · ${state.goal===it.id?'<button class="linkish on" data-goal="">Your goal ✓</button>':`<button class="linkish" data-goal="${esc(it.id)}">Save for this</button>`}</div></div>${c.ok?armBtn('buy:'+it.id,'Buy','Tap again to buy'):`<span class="badge">${esc(c.why)}</span>`}</div>`}).join(''):`<p class="empty">${isOwner?'No rewards yet. Add some in Admin.':'No rewards yet. Ask a grown-up to add some.'}</p>`);
- $('myAsks').innerHTML=mine.length?mine.slice(0,12).map(a=>`<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon||'🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">★ ${+a.stars||0} · ${askAge(a.at)}</div></div><span class="badge ${a.status}">${{asked:'Waiting',given:'Given',declined:'Not now, Stars back'}[a.status]||''}</span></div>`).join(''):'<p class="empty">Rewards you buy show up here until a grown-up hands them over.</p>';
- $('inboxCard').hidden=!isOwner;
- if(isOwner)$('inbox').innerHTML=pend.length?pend.map(a=>`<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon||'🎁')}</span><div><div class="nm">${esc(a.by||'Someone')} wants ${esc(a.name)}</div><div class="mt">★ ${+a.stars||0} held · ${askAge(a.at)}${labAsks[a.id]?' · test mode':''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">Given</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not now</button></div></div>`).join(''):'<p class="empty">No requests waiting.</p>';
+let shop = {},
+  asks = {},
+  labAsks = {},
+  shopSeen = false,
+  seeding = false;
+const dayStartMs = k => {
+  const [y, m, d] = k.split('-').map(Number);
+  return new Date(y, m - 1, d).getTime() + shift();
+};
+const sinceNow = () => ({ day: dayStartMs(gameDay()), week: dayStartMs(weekStart()) });
+const allAsks = () => Object.values(lab ? { ...asks, ...labAsks } : asks);
+const shopFor = cid =>
+  Object.values(shop)
+    .filter(i => i.active !== false && (!i.for || i.for === 'all' || i.for === cid))
+    .sort((a, b) => (+a.cost || 0) - (+b.cost || 0));
+const askAge = t => {
+  const m = Math.round((now() - (+t || 0)) / 6e4);
+  return m < 1
+    ? 'just now'
+    : m < 60
+      ? m + ' min ago'
+      : m < 1440
+        ? Math.round(m / 60) + ' h ago'
+        : Math.round(m / 1440) + ' d ago';
+};
+function seedShop() {
+  if (!isOwner || seeding || settings.shopSeeded || Object.keys(shop).length) return;
+  seeding = true;
+  Promise.all(SHOP_STARTER.map(i => addDoc(collection(fs, 'shop'), { ...i, for: 'all', active: true, at: Date.now() })))
+    .then(() => setDoc(doc(fs, 'meta', 'settings'), { ...settings, shopSeeded: true }))
+    .catch(e => console.warn('Could not seed the Treasure Shop', e))
+    .finally(() => {
+      seeding = false;
+    });
 }
-
+function processAsks() {
+  const out = settleAsks(state, allAsks(), active);
+  if (!out.length) return;
+  const back = out.filter(a => a.status === 'declined'),
+    got = out.filter(a => a.status === 'given');
+  toast(
+    [
+      got.length ? `Enjoy: ${got.map(a => a.name).join(', ')}!` : '',
+      back.length
+        ? `Not now: ${back.map(a => a.name).join(', ')}. Your ${back.reduce((s, a) => s + (+a.stars || 0), 0)} ★ came back.`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
+  );
+  save();
+  render();
+}
+function buyReward(id) {
+  const it = shop[id];
+  const c = canBuy(it, { stars: state.stars, asks: allAsks(), cid: active, since: sinceNow() });
+  if (!c.ok) {
+    toast(c.why);
+    return;
+  }
+  const cost = Math.max(0, Math.round(+it.cost || 0));
+  const a = {
+    uid: me.uid,
+    cid: active,
+    by: profile.name,
+    kind: 'buy',
+    ref: id,
+    name: String(it.name).slice(0, 80),
+    icon: String(it.icon || '').slice(0, 8),
+    stars: cost,
+    status: 'asked',
+    at: lab ? now() : Date.now(),
+  };
+  state.stars -= cost;
+  if (state.goal === id) state.goal = '';
+  save();
+  if (lab) {
+    const lid = 'lab' + Date.now();
+    labAsks[lid] = { ...a, id: lid };
+    render();
+    toast(`Asked for ${a.name}. ${cost} ★ are held until a grown-up answers (test mode).`);
+    return;
+  }
+  render();
+  toast(`Asked for ${a.name}. ${cost} ★ are held until a grown-up says yes.`);
+  feed(`asked for ${a.icon} ${a.name} (${cost} ★)`, 0);
+  addDoc(collection(fs, 'asks'), a).catch(err => {
+    state.stars += cost;
+    save();
+    render();
+    toast('Could not send the request: ' + (err.code || 'error') + '. Your Stars are back.');
+  });
+}
+function answerAsk(id, status) {
+  const a = labAsks[id] || asks[id];
+  if (!a || a.status !== 'asked' || !isOwner) return;
+  if (labAsks[id]) {
+    a.status = status;
+    processAsks();
+    render();
+    return;
+  }
+  updateDoc(doc(fs, 'asks', id), { status, answeredBy: profile.name, answeredAt: Date.now() })
+    .then(() =>
+      toast(
+        status === 'given'
+          ? `Marked given: ${a.name}`
+          : `Not now: ${a.name}. ${a.by || 'They'} get${a.by ? 's' : ''} the Stars back.`,
+      ),
+    )
+    .catch(err => toast('Could not answer: ' + (err.code || 'error')));
+}
+function goalBlock(st) {
+  const it = state.goal && shop[state.goal];
+  if (!it || it.active === false)
+    return '<p class="sub goalhint">Tip: pick a reward in the shop and tap <b>Save for this</b> to see how close you are.</p>';
+  const g = goalProgress(st, it.cost);
+  return `<div class="goal"><span class="sic" aria-hidden="true">${esc(it.icon || '🎁')}</span><div><div class="nm">Saving for ${esc(it.name)}</div><div class="bar goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings goal"><i style="width:${g.pct}%"></i></div><div class="mt">★ ${Math.min(st, +it.cost || 0)} of ${+it.cost || 0} · ${g.ready ? '<b class="cost">Ready to buy!</b>' : `${g.left} more to go`}</div></div></div>`;
+}
+function renderTreasure() {
+  const st = state.stars || 0,
+    mine = allAsks()
+      .filter(a => a.cid === active)
+      .sort((a, b) => (+b.at || 0) - (+a.at || 0));
+  const held = mine.filter(a => a.status === 'asked'),
+    heldN = held.reduce((s, a) => s + (+a.stars || 0), 0);
+  const pend = isOwner
+    ? allAsks()
+        .filter(a => a.status === 'asked')
+        .sort((a, b) => (+a.at || 0) - (+b.at || 0))
+    : [];
+  $('navTreasure').textContent = pend.length ? `Treasure (${pend.length})` : 'Treasure';
+  $('treasureSum').innerHTML =
+    `<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${held.length ? `${heldN} ★ waiting on ${held.length} request${held.length > 1 ? 's' : ''}` : 'Stars to spend on real rewards'}${pend.length ? ` · <b>${pend.length} request${pend.length > 1 ? 's' : ''} for you</b>` : ''}</span></div>${goalBlock(st)}<a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
+  $('shopGoal').innerHTML = goalBlock(st);
+  $('shopStars').textContent = `★ ${st.toLocaleString()}`;
+  const items = shopFor(active),
+    since = sinceNow();
+  setHTML(
+    'shopList',
+    items.length
+      ? items
+          .map(it => {
+            const c = canBuy(it, { stars: st, asks: allAsks(), cid: active, since });
+            return `<div class="shopit${c.ok ? '' : ' no'}"><span class="sic" aria-hidden="true">${esc(it.icon || '🎁')}</span><div><div class="nm">${esc(it.name)}</div><div class="mt"><b class="cost">★ ${+it.cost || 0}</b>${LIMIT_TEXT[it.limit || ''] ? ' · ' + LIMIT_TEXT[it.limit] : ''} · ${state.goal === it.id ? '<button class="linkish on" data-goal="">Your goal ✓</button>' : `<button class="linkish" data-goal="${esc(it.id)}">Save for this</button>`}</div></div>${c.ok ? armBtn('buy:' + it.id, 'Buy', 'Tap again to buy') : `<span class="badge">${esc(c.why)}</span>`}</div>`;
+          })
+          .join('')
+      : `<p class="empty">${isOwner ? 'No rewards yet. Add some in Admin.' : 'No rewards yet. Ask a grown-up to add some.'}</p>`,
+  );
+  $('myAsks').innerHTML = mine.length
+    ? mine
+        .slice(0, 12)
+        .map(
+          a =>
+            `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} · ${askAge(a.at)}</div></div><span class="badge ${a.status}">${{ asked: 'Waiting', given: 'Given', declined: 'Not now, Stars back' }[a.status] || ''}</span></div>`,
+        )
+        .join('')
+    : '<p class="empty">Rewards you buy show up here until a grown-up hands them over.</p>';
+  $('inboxCard').hidden = !isOwner;
+  if (isOwner)
+    $('inbox').innerHTML = pend.length
+      ? pend
+          .map(
+            a =>
+              `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} wants ${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} held · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">Given</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not now</button></div></div>`,
+          )
+          .join('')
+      : '<p class="empty">No requests waiting.</p>';
+}
 
 // Admin: edit the shop
-function renderShopAdmin(){if(!isOwner)return;const opts=[['all','Everyone'],...Object.entries(chars).map(([id,c])=>[id,c.name||id])];
- setHTML('aShop',Object.values(shop).sort((a,b)=>(+a.cost||0)-(+b.cost||0)).map(it=>`<div class="shoprow${it.active===false?' lock':''}">
-  <input data-shop="${esc(it.id)}:icon" value="${esc(it.icon||'')}" maxlength="8" aria-label="Icon" class="sicin">
-  <input data-shop="${esc(it.id)}:name" value="${esc(it.name||'')}" maxlength="80" aria-label="Reward">
-  <span class="starin">★<input type="number" min="0" max="999" data-shop="${esc(it.id)}:cost" value="${+it.cost||0}" aria-label="Price in Stars"></span>
-  <div class="shopopts"><select data-shop="${esc(it.id)}:limit" aria-label="How often">${Object.entries({'':'Any time',day:'Once a day',week:'Once a week'}).map(([v,l])=>`<option value="${v}" ${(it.limit||'')===v?'selected':''}>${l}</option>`).join('')}</select>
-  <select data-shop="${esc(it.id)}:for" aria-label="For">${opts.map(([v,l])=>`<option value="${esc(v)}" ${(it.for||'all')===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
-  <label class="check"><input type="checkbox" data-shop="${esc(it.id)}:active" ${it.active===false?'':'checked'}> On sale</label>
-  ${armed==='shopdel:'+it.id?`<button class="mini danger" data-shopdel="${esc(it.id)}">Confirm</button>`:`<button class="ghost mini" data-shopdel="${esc(it.id)}">Delete</button>`}</div></div>`).join('')||'<p class="empty">No rewards yet.</p>')}
-
-// other modules change these through setters (an imported binding is read-only)
-const setShop=x=>(shop=x);
-const setAsks=x=>(asks=x);
-const setLabAsks=x=>(labAsks=x);
-const setShopSeen=x=>(shopSeen=x);
-
-// side effects (event listeners, first draw), run by app.js in the original order
-export function init(){
- document.addEventListener('click',e=>{const b=e.target.closest('[data-goal]');if(!b||!loaded)return;state.goal=b.dataset.goal;save();render();toast(state.goal?`Saving for ${shop[state.goal]?.name||'it'}. Watch the bar fill up!`:'Goal cleared')});
- document.addEventListener('click',e=>{const b=e.target.closest('[data-askgive],[data-asknot]');if(!b||!loaded)return;answerAsk(b.dataset.askgive||b.dataset.asknot,b.dataset.askgive?'given':'declined')});
- document.addEventListener('change',e=>{const t=e.target;if(!t.dataset?.shop||!isOwner)return;const [id,f]=t.dataset.shop.split(':');
-  let v=f==='active'?t.checked:f==='cost'?Math.max(0,Math.min(999,Math.round(+t.value)||0)):String(t.value).slice(0,f==='icon'?8:80);
-  if(f==='name'&&!v.trim()){toast('A reward needs a name');renderShopAdmin();return}
-  updateDoc(doc(fs,'shop',id),{[f]:v}).then(()=>toast('Saved')).catch(err=>toast('Could not save: '+(err.code||'error')))});
- document.addEventListener('click',e=>{const b=e.target.closest('[data-shopdel],#aShopAdd');if(!b||!isOwner)return;
-  if(b.id==='aShopAdd'){addDoc(collection(fs,'shop'),{icon:'🎁',name:'New reward',cost:10,limit:'',for:'all',active:true,at:Date.now()}).then(()=>toast('Added. Rename it and set its price.')).catch(err=>toast('Could not add: '+(err.code||'error')));return}
-  const id=b.dataset.shopdel;if(armed!=='shopdel:'+id){setArmed('shopdel:'+id);renderShopAdmin();return}setArmed('');
-  deleteDoc(doc(fs,'shop',id)).then(()=>toast('Reward removed')).catch(err=>toast('Could not delete: '+(err.code||'error')))});
+function renderShopAdmin() {
+  if (!isOwner) return;
+  const opts = [['all', 'Everyone'], ...Object.entries(chars).map(([id, c]) => [id, c.name || id])];
+  setHTML(
+    'aShop',
+    Object.values(shop)
+      .sort((a, b) => (+a.cost || 0) - (+b.cost || 0))
+      .map(
+        it => `<div class="shoprow${it.active === false ? ' lock' : ''}">
+  <input data-shop="${esc(it.id)}:icon" value="${esc(it.icon || '')}" maxlength="8" aria-label="Icon" class="sicin">
+  <input data-shop="${esc(it.id)}:name" value="${esc(it.name || '')}" maxlength="80" aria-label="Reward">
+  <span class="starin">★<input type="number" min="0" max="999" data-shop="${esc(it.id)}:cost" value="${+it.cost || 0}" aria-label="Price in Stars"></span>
+  <div class="shopopts"><select data-shop="${esc(it.id)}:limit" aria-label="How often">${Object.entries({
+    '': 'Any time',
+    day: 'Once a day',
+    week: 'Once a week',
+  })
+    .map(([v, l]) => `<option value="${v}" ${(it.limit || '') === v ? 'selected' : ''}>${l}</option>`)
+    .join('')}</select>
+  <select data-shop="${esc(it.id)}:for" aria-label="For">${opts.map(([v, l]) => `<option value="${esc(v)}" ${(it.for || 'all') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+  <label class="check"><input type="checkbox" data-shop="${esc(it.id)}:active" ${it.active === false ? '' : 'checked'}> On sale</label>
+  ${armed === 'shopdel:' + it.id ? `<button class="mini danger" data-shopdel="${esc(it.id)}">Confirm</button>` : `<button class="ghost mini" data-shopdel="${esc(it.id)}">Delete</button>`}</div></div>`,
+      )
+      .join('') || '<p class="empty">No rewards yet.</p>',
+  );
 }
 
-export { asks, buyReward, processAsks, renderShopAdmin, renderTreasure, seedShop, setAsks, setLabAsks, setShop, setShopSeen, shop, shopSeen };
+// other modules change these through setters (an imported binding is read-only)
+const setShop = x => (shop = x);
+const setAsks = x => (asks = x);
+const setLabAsks = x => (labAsks = x);
+const setShopSeen = x => (shopSeen = x);
+
+// side effects (event listeners, first draw), run by app.js in the original order
+export function init() {
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-goal]');
+    if (!b || !loaded) return;
+    state.goal = b.dataset.goal;
+    save();
+    render();
+    toast(state.goal ? `Saving for ${shop[state.goal]?.name || 'it'}. Watch the bar fill up!` : 'Goal cleared');
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-askgive],[data-asknot]');
+    if (!b || !loaded) return;
+    answerAsk(b.dataset.askgive || b.dataset.asknot, b.dataset.askgive ? 'given' : 'declined');
+  });
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (!t.dataset?.shop || !isOwner) return;
+    const [id, f] = t.dataset.shop.split(':');
+    let v =
+      f === 'active'
+        ? t.checked
+        : f === 'cost'
+          ? Math.max(0, Math.min(999, Math.round(+t.value) || 0))
+          : String(t.value).slice(0, f === 'icon' ? 8 : 80);
+    if (f === 'name' && !v.trim()) {
+      toast('A reward needs a name');
+      renderShopAdmin();
+      return;
+    }
+    updateDoc(doc(fs, 'shop', id), { [f]: v })
+      .then(() => toast('Saved'))
+      .catch(err => toast('Could not save: ' + (err.code || 'error')));
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-shopdel],#aShopAdd');
+    if (!b || !isOwner) return;
+    if (b.id === 'aShopAdd') {
+      addDoc(collection(fs, 'shop'), {
+        icon: '🎁',
+        name: 'New reward',
+        cost: 10,
+        limit: '',
+        for: 'all',
+        active: true,
+        at: Date.now(),
+      })
+        .then(() => toast('Added. Rename it and set its price.'))
+        .catch(err => toast('Could not add: ' + (err.code || 'error')));
+      return;
+    }
+    const id = b.dataset.shopdel;
+    if (armed !== 'shopdel:' + id) {
+      setArmed('shopdel:' + id);
+      renderShopAdmin();
+      return;
+    }
+    setArmed('');
+    deleteDoc(doc(fs, 'shop', id))
+      .then(() => toast('Reward removed'))
+      .catch(err => toast('Could not delete: ' + (err.code || 'error')));
+  });
+}
+
+export {
+  asks,
+  buyReward,
+  processAsks,
+  renderShopAdmin,
+  renderTreasure,
+  seedShop,
+  setAsks,
+  setLabAsks,
+  setShop,
+  setShopSeen,
+  shop,
+  shopSeen,
+};

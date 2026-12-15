@@ -17,7 +17,7 @@ for (const game of games) {
         w.document.body.append(el);
         game(el, lv, () => {});
         assert.ok(el.innerHTML.length > 0, 'drew nothing');
-        el.remove();   // detached timers stop themselves
+        el.remove(); // detached timers stop themselves
       }
     });
   }

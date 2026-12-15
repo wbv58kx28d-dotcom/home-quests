@@ -12,7 +12,10 @@ test('levels: level n needs 100·n XP', () => {
 });
 
 test('titles tolerate missing or zero levels', () => {
-  const T = [[1, 'Wanderer'], [5, 'Adventurer']];
+  const T = [
+    [1, 'Wanderer'],
+    [5, 'Adventurer'],
+  ];
   assert.equal(titleFor(undefined, T), 'Wanderer');
   assert.equal(titleFor(0, T), 'Wanderer');
   assert.equal(titleFor(7, T), 'Adventurer');
@@ -55,8 +58,12 @@ test('quest documents are validated', () => {
 const WORLD = (() => {
   const PLACES = [{ id: 'hearth' }, { id: 'mill' }, { id: 'far' }];
   const ROADS = [['hearth', 'mill', 3]];
-  return { PLACES, PLACE: Object.fromEntries(PLACES.map(p => [p.id, p])), GOLD_XP: 5,
-    roadLen: (a, b) => (ROADS.find(r => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a)) || [0, 0, 0])[2] };
+  return {
+    PLACES,
+    PLACE: Object.fromEntries(PLACES.map(p => [p.id, p])),
+    GOLD_XP: 5,
+    roadLen: (a, b) => (ROADS.find(r => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a)) || [0, 0, 0])[2],
+  };
 })();
 
 test('merge: an empty or missing save becomes a fresh one', () => {
@@ -80,7 +87,7 @@ test('merge migration: saves from before gold pay out 1 gold per 5 XP', () => {
 
 test('merge migration: banked steps become Action Points', () => {
   const m = mergeState({ map: { at: 'hearth', to: 'mill', prog: 2400, bank: 35000 } }, WORLD).map;
-  assert.equal(m.ap, 20);   // capped at the old pool
+  assert.equal(m.ap, 20); // capped at the old pool
   assert.equal(m.prog, 2.4);
   assert.equal(m.apv, 1);
   assert.equal(m.bank, undefined);
@@ -101,19 +108,22 @@ test('r1 rounds to one decimal', () => {
 test('starsFor: defaults, parent overrides, clamped whole numbers', () => {
   assert.equal(R.starsFor('d-dish'), 1);
   assert.equal(R.starsFor('iron-boss'), 5);
-  assert.equal(R.starsFor('custom-quest-id'), 1);       // any real-life quest pays 1 until a parent changes it
+  assert.equal(R.starsFor('custom-quest-id'), 1); // any real-life quest pays 1 until a parent changes it
   assert.equal(R.starsFor('d-dish', { 'd-dish': 3 }), 3);
   assert.equal(R.starsFor('d-dish', { 'd-dish': 0 }), 0); // 0 turns Stars off
   assert.equal(R.starsFor('x', { x: 999 }), R.STAR_MAX);
   assert.equal(R.starsFor('x', { x: -4 }), 0);
   assert.equal(R.starsFor('x', { x: 'abc' }), 0);
   assert.equal(R.starsFor('x', { x: 2.6 }), 3);
-  assert.equal(R.starsFor('toString', {}), 1);           // no prototype leaks
+  assert.equal(R.starsFor('toString', {}), 1); // no prototype leaks
 });
 
 test('fresh saves start with no Stars, and old saves gain the field', () => {
   assert.equal(R.fresh().stars, 0);
-  const old = mergeState({ xp: 50, gold: 10 }, { PLACE: { hearth: {} }, PLACES: [{ id: 'hearth' }], roadLen: () => 0, GOLD_XP: 5 });
+  const old = mergeState(
+    { xp: 50, gold: 10 },
+    { PLACE: { hearth: {} }, PLACES: [{ id: 'hearth' }], roadLen: () => 0, GOLD_XP: 5 },
+  );
   assert.equal(old.stars, 0);
 });
 
@@ -125,10 +135,13 @@ test('Treasure Shop: canBuy checks price, sale and once-a-day/week limits', () =
   assert.equal(R.canBuy({ ...it, active: false }, { stars: 9, asks: [], cid: 'k', since }).ok, false);
   const today = [{ cid: 'k', ref: 'r1', status: 'asked', at: 1200 }];
   assert.equal(R.canBuy(it, { stars: 9, asks: today, cid: 'k', since }).why, 'Already got it today');
-  assert.equal(R.canBuy(it, { stars: 9, asks: today, cid: 'other', since }).ok, true);           // per child
+  assert.equal(R.canBuy(it, { stars: 9, asks: today, cid: 'other', since }).ok, true); // per child
   assert.equal(R.canBuy(it, { stars: 9, asks: [{ ...today[0], status: 'declined' }], cid: 'k', since }).ok, true);
   assert.equal(R.canBuy(it, { stars: 9, asks: [{ ...today[0], at: 900 }], cid: 'k', since }).ok, true); // yesterday
-  assert.equal(R.canBuy({ ...it, limit: 'week' }, { stars: 9, asks: [{ ...today[0], at: 900 }], cid: 'k', since }).ok, false);
+  assert.equal(
+    R.canBuy({ ...it, limit: 'week' }, { stars: 9, asks: [{ ...today[0], at: 900 }], cid: 'k', since }).ok,
+    false,
+  );
   assert.equal(R.SHOP_STARTER.length, 8);
 });
 
@@ -138,11 +151,15 @@ test('Treasure Shop: settleAsks refunds "not now" once, and records "given" once
     { id: 'a', cid: 'k', status: 'declined', stars: 10, name: 'Ice cream' },
     { id: 'b', cid: 'k', status: 'given', stars: 5 },
     { id: 'c', cid: 'k', status: 'asked', stars: 3 },
-    { id: 'd', cid: 'x', status: 'declined', stars: 99 }];
+    { id: 'd', cid: 'x', status: 'declined', stars: 99 },
+  ];
   const out = R.settleAsks(s, asks, 'k');
-  assert.deepEqual(out.map(a => a.id), ['a', 'b']);
+  assert.deepEqual(
+    out.map(a => a.id),
+    ['a', 'b'],
+  );
   assert.equal(s.stars, 12);
-  assert.deepEqual(R.settleAsks(s, asks, 'k'), []);   // second pass changes nothing
+  assert.deepEqual(R.settleAsks(s, asks, 'k'), []); // second pass changes nothing
   assert.equal(s.stars, 12);
 });
 
