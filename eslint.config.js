@@ -15,6 +15,6 @@ const common = {
 export default [
   { ignores: ['node_modules/**', 'art-src/**', 'art/**'] },
   { files: ['*.js'], languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: globals.browser }, rules: common },
-  { files: ['app.js', 'editor.js', 'config.js', 'rules.js', 'eslint.config.js'], languageOptions: { sourceType: 'module' } },
+  { files: ['app.js', 'util.js', 'core.js', 'board.js', 'creator.js', 'admin.js', 'travel.js', 'treasure.js', 'nav.js', 'town.js', 'combat.js', 'lab.js', 'editor.js', 'config.js', 'rules.js', 'eslint.config.js'], languageOptions: { sourceType: 'module' } },
   { files: ['tests/**/*.js'], languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: globals.node }, rules: common },
 ];
