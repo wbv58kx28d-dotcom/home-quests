@@ -10,8 +10,11 @@ const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 let settings={resetHour:4,rested:true,partyPct:25,unlockAll:false,hideStarters:[],roadSteps:5000};
 const shift=()=>(+settings.resetHour||0)*3600e3;
-const gameDay=()=>dkey(new Date(Date.now()-shift()));
-const weekStart=()=>{const d=new Date(Date.now()-shift());d.setDate(d.getDate()-((d.getDay()+6)%7));return dkey(d)};
+// Test lab: a throwaway hero (lab) and a clock that can jump ahead (labClock, ms); both stay off for everyone else
+let lab=null,labClock=0;
+const now=()=>Date.now()+labClock;
+const gameDay=()=>dkey(new Date(now()-shift()));
+const weekStart=()=>{const d=new Date(now()-shift());d.setDate(d.getDate()-((d.getDay()+6)%7));return dkey(d)};
 const lvlFrom=xp=>{let l=1,need=100,acc=0;while(xp>=acc+need){acc+=need;l++;need=100*l}return {l,into:xp-acc,need}};
 const titleFor=l=>TITLES.filter(t=>l>=t[0]).pop()[1];
 function color(diff,skill){if(diff>=skill)return['or',3];if(diff>=skill-10)return['ye',2];if(diff>=skill-20)return['gr',1];return['gy',0]}
@@ -45,13 +48,13 @@ const offers=()=>[...STARTER_OFFER_ALL.filter(shown),...liveQuests().filter(q=>q
 const findQuest=id=>[...STARTER,...liveQuests()].find(q=>q.id===id);
 
 let saveT=null,saving=Promise.resolve();
-function save(){if(!loaded||!active)return;clearTimeout(saveT);$('sync').textContent='Saving…';const cid=active;saveT=setTimeout(()=>{
+function save(){if(!loaded||!active)return;clearTimeout(saveT);if(lab){labStore();return}$('sync').textContent='Saving…';const cid=active;saveT=setTimeout(()=>{
  const data={name:profile.name,look:profile.look,iron:profile.iron,level:lvlFrom(state.xp).l,xp:state.xp,state:JSON.parse(JSON.stringify(state)),at:serverTimestamp()};
  saving=saving.then(()=>updateDoc(doc(fs,'chars',cid),data)).then(()=>$('sync').textContent='Saved').catch(e=>{$('sync').textContent='Not saved: '+(e.code||'error')});
 },500)}
 let feedQ=null;
 function feed(t,xp){if(feedQ){feedQ.push([t,xp]);return}postFeed(t,xp)}
-function postFeed(t,xp){addDoc(collection(fs,'feed'),{uid:me.uid,cid:active,name:profile.name,look:profile.look,t,xp,ts:Date.now()}).catch(()=>{})}
+function postFeed(t,xp){if(lab)return;addDoc(collection(fs,'feed'),{uid:me.uid,cid:active,name:profile.name,look:profile.look,t,xp,ts:Date.now()}).catch(()=>{})}
 
 // ---------- sign-in gate ----------
 // always show Google's account chooser, so a wrong account is easy to swap
@@ -108,12 +111,12 @@ async function start(u){
  catch(e){showGate(`<p>Couldn't load your character (${esc(e.code||'error')}).</p><div class="row"><button onclick="location.reload()">Try again</button><button class="ghost" id="gOut">Sign out</button></div>`);$('gOut').onclick=()=>signOut(auth);return}
  let want='';try{want=localStorage.getItem('hq-active')||''}catch(e){}
  loadChar(playable(chars[want])?want:ownCid);
- loaded=true;gate.hidden=true;$('app').hidden=false;$('navAdmin').hidden=!isOwner;
+ loaded=true;gate.hidden=true;$('app').hidden=false;$('navAdmin').hidden=!isOwner;$('navLab').hidden=!isOwner;if(isOwner)labResume();
  unsubs.push(onSnapshot(collection(fs,'quests'),s=>{quests={};s.docs.forEach(d=>quests[d.id]={...d.data(),id:d.id});render()}));
  unsubs.push(onSnapshot(collection(fs,'chars'),s=>{chars={};s.docs.forEach(d=>chars[d.id]=d.data());
   const mine=chars[active];
   if(!mine){toast('That character was removed.');loadChar(ownCid);render();return}
-  if((mine.adminRev||0)>revSeen){loadChar(active);toast('Your character was updated by the admin.')}
+  if(!lab&&(mine.adminRev||0)>revSeen){loadChar(active);toast('Your character was updated by the admin.')}
   render()}));
  unsubs.push(onSnapshot(query(collection(fs,'feed'),orderBy('ts','desc'),limit(40)),s=>renderFeed(s.docs.map(d=>d.data()))));
  unsubs.push(onSnapshot(doc(fs,'meta','settings'),s=>{if(s.exists()){settings={...settings,...s.data()};render()}},()=>{}));
@@ -135,7 +138,7 @@ addEventListener('pagehide',flushUndo);document.addEventListener('visibilitychan
 const castToday=()=>state.cast&&state.cast.day===gameDay()?SPELLS[state.cast.id]:null;
 function fxSum(k){let t=0;for(const sl in state.equip){const it=ITEMS[state.equip[sl]];if(it&&it.fx[k])t+=it.fx[k]}
  (state.perks||[]).forEach(id=>{const p=PERKS[id];if(p&&p.fx[k])t+=p.fx[k]});const sp=castToday();if(sp&&sp.fx[k])t+=sp.fx[k];return t}
-const rested=()=>settings.rested!==false&&((state.last&&Date.now()-state.last>=3*864e5)||fxSum('rested')>0);
+const rested=()=>settings.rested!==false&&((state.last&&now()-state.last>=3*864e5)||fxSum('rested')>0);
 const partyMul=()=>1+((Number(settings.partyPct)||0)+fxSum('party'))/100;
 function quote(min,o={}){let xp=o.boss?150:min*2+(o.allObj?10:0);if(o.party)xp=Math.round(xp*partyMul());if(rested())xp*=2;return xp}
 function award({xp,prof,st,diff,txt,party,nohit,quiet}){
@@ -144,10 +147,10 @@ function award({xp,prof,st,diff,txt,party,nohit,quiet}){
   if(pct){xp=Math.round(xp*(1+pct/100));rb+=` · boosts +${pct}%`}
   const early=fxSum('early');if(early&&prof&&new Date().getHours()<9){xp+=early;rb+=' · early riser'}}
  const gold=xp>0?Math.floor(xp/GOLD_XP):0;state.gold+=gold;if(gold)rb+=` · +${gold} gold`;
- const before=lvlFrom(state.xp).l;state.xp+=xp;state.last=Date.now();
+ const before=lvlFrom(state.xp).l;state.xp+=xp;state.last=now();
  const stats=st?{[st]:1}:(PROF[prof]?.st||{});for(const k in stats)state.statXP[k]+=xp*stats[k];if(party)state.statXP.CHA+=Math.round(xp*(partyMul()-1));
  let sk='';if(prof&&prof!=='iron'&&diff!=null){const [,g]=color(diff,state.skill[prof]);const gain=Math.min(g,state.cap[prof]-state.skill[prof]);if(gain>0){state.skill[prof]+=gain;sk=` · ${PROF[prof].n} +${gain}`}}
- state.log.unshift({t:txt,xp,prof,ts:Date.now(),party:party||'',gold});state.log=state.log.slice(0,300);
+ state.log.unshift({t:txt,xp,prof,ts:now(),party:party||'',gold});state.log=state.log.slice(0,300);
  state.days[gameDay()]=(state.days[gameDay()]||0)+1;
  feed(txt,xp);
  // finished quests also wear down the monster you're targeting
@@ -169,12 +172,12 @@ function render(){if(!loaded)return;if(townId)queueMicrotask(renderTown);if(spaw
  const L=lvlFrom(state.xp);
  $('heroSpr').innerHTML=heroSvg(profile.look,108,true);$('name').textContent=profile.name;
  const pl=Object.entries(chars).filter(([,c])=>playable(c));
- $('switchBox').hidden=pl.length<2;$('switchSel').innerHTML=pl.map(([id,c])=>`<option value="${esc(id)}" ${id===active?'selected':''}>${esc(c.name)}${c.email?'':' (no login)'}</option>`).join('');
+ $('switchBox').hidden=pl.length<2||!!lab;$('switchSel').innerHTML=pl.map(([id,c])=>`<option value="${esc(id)}" ${id===active?'selected':''}>${esc(c.name)}${c.email?'':' (no login)'}</option>`).join('');
  $('lv').textContent=L.l;$('xpbar').style.width=(100*L.into/L.need)+'%';$('xptxt').textContent=`${L.into} / ${L.need} XP to level ${L.l+1} · ${state.xp} total · ${state.gold.toLocaleString()} gold`;
  $('title').textContent=titleFor(L.l);
  $('rest').innerHTML=rested()?'<span class="badge rest">Rested: next quest 2× XP</span>':'';
  $('stats').innerHTML=STATS.map(([k,n])=>`<div class="stat"><b>${1+Math.floor(state.statXP[k]/150)}</b><span>${k} · ${n}</span></div>`).join('');
- renderBoard();renderMonsters();renderProfs();renderChar();renderMine();renderLog();renderFamily();renderAdmin();renderLooks();renderMap();
+ renderBoard();renderMonsters();renderProfs();renderChar();renderMine();renderLog();renderFamily();renderAdmin();renderLooks();renderMap();renderLab();
 }
 const qRow=({icon,col,nm,meta,btn,cls=''})=>`<div class="q ${cls}">${spr(icon,28,col)}<div><div class="nm">${nm}</div><div class="mt">${meta}</div></div>${btn}</div>`;
 function renderBoard(){
@@ -315,7 +318,7 @@ document.addEventListener('submit',e=>{const f=e.target;
 });
 $('signOut').onclick=()=>{unsubs.forEach(f=>f());unsubs=[];signOut(auth)};
 $('impGo').onclick=async()=>{let s;try{s=JSON.parse($('impTxt').value);if(!s||typeof s.xp!=='number')throw 0}catch(e){$('impMsg').textContent="That doesn't look like a save.";return}
- const old=Array.isArray(s.custom)?s.custom.filter(c=>c&&!c.gone&&PROF[c.prof]&&Array.isArray(c.steps)):[];delete s.custom;
+ const old=!lab&&Array.isArray(s.custom)?s.custom.filter(c=>c&&!c.gone&&PROF[c.prof]&&Array.isArray(c.steps)):[];delete s.custom;
  state=merge(s);
  // the prototype showed every starter chain, so accept the ones with progress
  STARTER_OFFER.forEach(q=>{if((state.prog[q.id]||[]).length&&!state.accepted.includes(q.id))state.accepted.push(q.id)});
@@ -332,6 +335,7 @@ setSteps([{}].map(()=>({n:'',min:20,diff:5})));
 $('cfAdd').onclick=()=>$('cfSteps').insertAdjacentHTML('beforeend',stepLi());
 $('cfSteps').addEventListener('click',e=>{if(e.target.closest('[data-rm]')&&$('cfSteps').children.length>1)e.target.closest('li').remove()});
 $('cf').addEventListener('submit',async e=>{e.preventDefault();
+ if(lab){toast('Test mode: new quests would reach the whole family, so the Quest Creator is paused. Exit test mode to make one.');return}
  const steps=[...$('cfSteps').children].map(li=>{const i=li.querySelectorAll('input');return {n:i[0].value.trim().slice(0,120),min:Math.max(5,Math.min(240,+i[1].value||20)),diff:Math.min(100,Math.max(1,+i[2].value||5)),boss:i[3].checked}}).filter(s=>s.n);
  const type=$('cfType').value,n=$('cfName').value.trim().slice(0,120);if(!n)return;
  if(!steps.length)steps.push({n,min:20,diff:5,boss:false});
@@ -371,7 +375,7 @@ document.addEventListener('hq-heroes',()=>{if(!loaded)return;render();if(aDraft&
 $('lkSave').onclick=()=>{profile.look={...draft};save();toast('Look saved');render()};
 $('lkUndo').onclick=()=>{draft={...profile.look};renderLooks()};
 $('lkRandom').onclick=()=>{const l=lvlFrom(state.xp).l;LOOK_SLOTS.forEach(([slot])=>{const ok=LOOK[slot].filter(o=>settings.unlockAll||o[2]<=l);if(slot==='skin')ok.splice(0,ok.length,...ok.filter(o=>skinOk(o,draft.race)));draft[slot]=ok[Math.floor(Math.random()*ok.length)][0]});draft=normLook(draft);renderLooks()};
-$('switchSel').onchange=e=>{clearTimeout(saveT);loadChar(e.target.value);draft=null;toast('Now playing as '+profile.name);render()};
+$('switchSel').onchange=e=>{if(lab)return;clearTimeout(saveT);loadChar(e.target.value);draft=null;toast('Now playing as '+profile.name);render()};
 
 // ---------- admin (owner only) ----------
 let aDraft=null,armed='';
@@ -571,9 +575,9 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-place]');i
 document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDefault();logSteps(+$('stepIn').value||0)}});
 
 // ---------- routing ----------
-const VIEWS=['board','map','family','professions','character','creator','log','admin'];
+const VIEWS=['board','map','family','professions','character','creator','log','admin','lab'];
 let pendingSteps=null;
-function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if(v==='admin'&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
+function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if((v==='admin'||v==='lab')&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
 addEventListener('hashchange',route);route();
 $('icDaily').innerHTML=spr('sun',24,'#f4c34f');$('icIron').innerHTML=spr('iron',24);$('icProf').innerHTML=spr('board',24,'#c58cff');$('icHouse').innerHTML=spr('hearth',24,'#e3b35b');
 
@@ -705,3 +709,126 @@ document.addEventListener('click',e=>{let b;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pequip]');if(!b)return;const x=ITEMS[b.dataset.pequip];if(!x)return;state.equip[x.slot]=x.id;toast(`Equipped ${x.n}`);save();render()});
 document.addEventListener('change',e=>{if(e.target.id==='bDiff'){state.prefs.math=e.target.value;save()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bt)closeBattle()});
+
+// ---------- Test lab (owner only) ----------
+// Test mode swaps in a throwaway copy of a hero. The whole game works as usual, but saves go to this
+// browser only, nothing posts to the family feed, and the clock can jump ahead to test daily resets.
+const LAB_KEY='hq-lab';
+const MG_NAMES={mgDuel:'Number duel',mgRune:'Rune lock',mgPairs:'Memory pairs',mgWord:'Word forge',mgPath:'Path puzzle',mgRhythm:'Rhythm strike',mgCalm:'Calm focus',mgRiddle:'Lore riddle'};
+const xpForLevel=l=>50*l*(l-1);
+function labStore(){if(!lab)return;$('sync').textContent='Test mode: not saved';
+ try{localStorage.setItem(LAB_KEY,JSON.stringify({cid:lab.cid,from:lab.from,start:lab.start,clock:labClock,state,profile}))}catch(e){}}
+function labStart(from){if(lab||!isOwner)return;clearTimeout(saveT);
+ const st=from==='fresh'?fresh():merge(JSON.parse(JSON.stringify(state)));
+ lab={cid:active,from:from==='fresh'?'a fresh level 1 hero':'a copy of '+profile.name,start:JSON.stringify(st)};labClock=0;
+ state=st;profile={...profile,look:{...profile.look}};draft=null;labStore();render();toast('Test mode on. Nothing you do now is saved for real.')}
+function labResume(){let d=null;try{d=JSON.parse(localStorage.getItem(LAB_KEY)||'null')}catch(e){}
+ if(!d||!d.state||!chars[d.cid])return;clearTimeout(saveT);
+ lab={cid:d.cid,from:d.from||'a test hero',start:d.start||JSON.stringify(fresh())};labClock=+d.clock||0;
+ active=d.cid;state=merge(d.state);profile={name:d.profile?.name||profile.name,look:normLook(d.profile?.look),iron:!!d.profile?.iron};draft=null}
+function labExit(){if(!lab)return;const cid=lab.cid;lab=null;labClock=0;try{localStorage.removeItem(LAB_KEY)}catch(e){}
+ if(bt)closeBattle();closeTown();loadChar(chars[cid]?cid:ownCid);draft=null;selPlace='';render();$('sync').textContent='';toast('Back to your real hero. Test changes were thrown away.')}
+function labReset(){if(!lab)return;state=merge(JSON.parse(lab.start));labClock=0;if(bt)closeBattle();selPlace='';save();render();toast('Test hero reset to where you started')}
+function labDo(fn,msg){if(!lab){toast('Start test mode first');return}fn();save();render();if(typeof msg==='function')msg=msg();if(msg)toast(msg)}
+
+// the parts of the lab that change with the game; forms and the arcade are static so typing isn't lost
+let labInit=false;
+function renderLab(){if(!isOwner||!loaded)return;if(!labInit)labSetup();
+ document.body.classList.toggle('labon',!!lab);$('labBar').hidden=!lab;
+ const days=Math.round(labClock/864e5);
+ $('labBarTxt').textContent=lab?`Test mode · ${days?`clock +${days} day${days>1?'s':''} · `:''}nothing is saved or shared`:'';
+ $('labBadge').textContent=lab?'On':'Off';$('labBadge').classList.toggle('on',!!lab);
+ $('labModeBody').innerHTML=lab
+  ?`<p>You are testing with <b>${esc(lab.from)}</b>. Play anything: quests, the map, shops, battles. Changes stay in this browser and nothing reaches the family feed. The Quest Creator is paused, and the Admin tab still changes real data.</p>
+    <p class="sub">Game day: <b>${esc(gameDay())}</b>${days?` (${days} ahead of today)`:''} · Level ${myLevel()} · ${state.xp.toLocaleString()} XP · ${state.gold.toLocaleString()} gold</p>
+    <div class="row"><button class="ghost" data-labact="reset">Reset to where I started</button><button class="go" data-labact="exit">Exit test mode</button></div>`
+  :`<p>Test mode gives you a throwaway hero. Everything in the game works as usual, but nothing is saved to the family database, nothing posts to the family feed and your real progress isn't touched. Exiting throws the test hero away.</p>
+    <div class="row"><button class="go" data-labact="start-copy">Test with a copy of ${esc(profile.name)}</button><button data-labact="start-fresh">Test with a fresh level 1 hero</button></div>
+    <p class="sub">The mini-game arcade and hero preview below work without test mode.</p>`;
+ document.querySelectorAll('.labfs').forEach(f=>f.disabled=!lab);
+ // live lists
+ const here=state.map.at;
+ $('labWhere').textContent=state.map.to?`On the road from ${PLACE[here].n} to ${PLACE[state.map.to].n} (${state.map.prog.toLocaleString()} of ${roadLen(here,state.map.to).toLocaleString()} steps)`:`At ${PLACE[here].n} · ${state.map.visited.length} of ${PLACES.length} places visited · ${state.map.bank.toLocaleString()} banked steps`;
+ if(document.activeElement?.id!=='labMonAt')$('labMonAt').value=here;
+ const t=encTarget();
+ $('labEnc').innerHTML=(state.enc||[]).length?state.enc.map(e=>{const M=MONSTERS[e.m];return `<div class="q mon${t&&t.id===e.id?' tgt':''}"><img class="pix" src="art/mon/${M.id}.png" alt="" width="40" height="40"><div><div class="nm">${esc(M.n)}</div><div class="mt">${e.hp}/${e.max} HP · near ${esc(PLACE[e.at]?.n||e.at)} · weak to ${WEAK_TXT[M.weak]} · since ${esc(e.day)}</div></div>
+   <div class="labbtns"><button class="go mini" data-fight="${e.id}">Fight</button><button class="ghost mini" data-labenc="hp1:${e.id}">HP to 1</button><button class="ghost mini" data-labenc="full:${e.id}">Full HP</button><button class="ghost mini" data-labenc="rm:${e.id}">Remove</button></div></div>`}).join(''):'<p class="empty">No monsters out. Spawn one above.</p>';
+ $('labMonCount').textContent=`${(state.enc||[]).length} out · ${state.wins||0} defeated`;
+ labPreview();
+}
+function labSetup(){labInit=true;
+ const opt=(v,t,sel)=>`<option value="${esc(v)}" ${sel?'selected':''}>${esc(t)}</option>`;
+ $('labProf').innerHTML=Object.entries(PROF).filter(([k])=>k!=='iron').map(([k,P])=>opt(k,P.n)).join('');
+ $('labItem').innerHTML=Object.values(SLOTS).map((n,i)=>{const sl=Object.keys(SLOTS)[i];return `<optgroup label="${esc(n)}">${Object.values(ITEMS).filter(x=>x.slot===sl).map(x=>opt(x.id,`${x.n} (Lv ${x.lv})`)).join('')}</optgroup>`}).join('');
+ $('labPlace').innerHTML=$('labMonAt').innerHTML=REGIONS.map(r=>`<optgroup label="${esc(r.n)} · Lv ${r.lv}">${PLACES.filter(p=>p.r===r.id).map(p=>opt(p.id,p.n)).join('')}</optgroup>`).join('');
+ $('labTown').innerHTML=Object.keys(TOWNS).map(id=>opt(id,PLACE[id].n)).join('');
+ $('labMon').innerHTML=REGIONS.map(r=>`<optgroup label="${esc(r.n)}">${Object.values(MONSTERS).filter(m=>m.r===r.id).map(m=>opt(m.id,`${m.n} · ${m.hp} HP`)).join('')}</optgroup>`).join('');
+ $('labIron').innerHTML=IRONCH.map((c,i)=>opt(i,`${i+1}. ${c.n}`)).join('');
+ $('arcGame').innerHTML=opt('any','Random')+MINIGAMES.map((g,i)=>opt(i,MG_NAMES[g.name]||g.name)).join('');
+ $('pvWeapon').innerHTML=opt('','No weapon')+BATTLE_ART.weapons.map(w=>opt(w,ITEMS[w]?.n||w,w==='sword')).join('');
+}
+// hero preview: the current look on all six bodies, standing and in the battle idle
+let pvKey='';
+function labPreview(force){if(!$('pvGrid'))return;const w=$('pvWeapon').value,src=$('pvLook').value;
+ const look=src==='draft'&&draft?draft:profile.look;const key=JSON.stringify(look)+w+battleArt.ready;if(!force&&key===pvKey)return;pvKey=key;
+ $('pvGrid').innerHTML=BATTLE_ART.bases.map(b=>{const [race,build]=b.split('_');const L=normLook({...look,race,build});const url=heroBattleStrip(L,w);
+  return `<div class="pvcell"><div class="pvst">${heroSvg(L,64,false)}</div><div class="pvbt">${url?`<div class="bhero" style="--z:1.2;background-image:url(${url})"></div>`:'<span class="sub">Loading…</span>'}</div><span class="sub">${esc(lookOpt('race',race)[1])} · ${esc(lookOpt('build',build)[1])}</span></div>`}).join('')}
+document.addEventListener('hq-battleheroes',()=>labPreview(true));
+document.addEventListener('change',e=>{if(e.target.id==='pvWeapon'||e.target.id==='pvLook')labPreview(true)});
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-labact],[data-labenc]');if(!b||!loaded||!isOwner)return;
+ if(b.dataset.labenc){const [k,id]=b.dataset.labenc.split(':');const x=state.enc.find(y=>y.id===id);if(!x)return;
+  return labDo(()=>{if(k==='hp1')x.hp=1;else if(k==='full')x.hp=x.max;else{state.enc=state.enc.filter(y=>y.id!==id);if(state.encTarget===id)state.encTarget=''}})}
+ const a=b.dataset.labact,m=state.map;
+ if(a==='start-copy')return labStart('copy');
+ if(a==='start-fresh')return labStart('fresh');
+ if(a==='exit')return labExit();
+ if(a==='reset')return labReset();
+ if(a==='rested')return labDo(()=>{state.last=now()-4*864e5},'Rested: the next quest pays double XP');
+ if(a==='unrest')return labDo(()=>{state.last=now()},'Rested bonus cleared');
+ if(a==='dailies')return labDo(()=>{state.daily={day:gameDay(),done:[]};state.cacheWk=''},'Daily quests and the weekly cache are open again');
+ if(a==='allitems')return labDo(()=>{Object.keys(ITEMS).forEach(id=>{if(!state.inv.includes(id))state.inv.push(id)})},'Every item is in your pack');
+ if(a==='allspells')return labDo(()=>{state.spells=Object.keys(SPELLS)},'Every spell learned');
+ if(a==='allperks')return labDo(()=>{state.perks=Object.keys(PERKS)},'Every perk learned');
+ if(a==='alllooks')return labDo(()=>{state.looks=LOOK_SLOTS.flatMap(([sl])=>LOOK[sl].map(o=>sl+':'+o[0]))},'Every look unlocked for this hero');
+ if(a==='mats')return labDo(()=>{for(const k in MATS)state.mats[k]=(state.mats[k]||0)+10},'+10 of every material');
+ if(a==='nospell')return labDo(()=>{state.cast={day:'',id:''}},'Today’s spell cleared');
+ if(a==='strip')return labDo(()=>{state.inv=[];state.equip=fresh().equip;state.spells=[];state.perks=[];state.cast={day:'',id:''};state.mats={}},'Pack, gear, spells, perks and materials emptied');
+ if(a==='reveal')return labDo(()=>{m.visited=PLACES.map(p=>p.id)},'Every place marked as visited');
+ if(a==='unreveal')return labDo(()=>{m.visited=[m.at]},'Only where you stand is visited now');
+ if(a==='arrive')return labDo(()=>{if(m.to){m.prog=roadLen(m.at,m.to);arrive()}});
+ if(a==='town')return labDo(()=>{const id=$('labTown').value;m.at=id;m.to='';m.prog=0;if(!m.visited.includes(id))m.visited.push(id);selPlace=id;openTown(id)});
+ if(a==='wave')return labDo(()=>{state.encDay='';spawnEncounters()},'A new day’s monsters wandered in (up to 3 at once)');
+ if(a==='clearenc')return labDo(()=>{state.enc=[];state.encTarget=''},'All monsters cleared');
+ if(a==='day1'||a==='day3'||a==='week')return labDo(()=>{labClock+=({day1:1,day3:3,week:7}[a])*864e5},()=>`Clock moved ahead. Game day is now ${gameDay()}.`);
+ if(a==='today')return labDo(()=>{labClock=0},'Clock back to today');
+ if(a==='json')return labJson();
+ if(a==='jsoncopy'){const t=$('labJson');labJson();navigator.clipboard?.writeText(t.value).then(()=>toast('Save copied'),()=>{t.select();toast('Copy it from the box')});return}
+ if(a==='jsonapply'){let s;try{s=JSON.parse($('labJson').value)}catch(err){toast('That isn’t valid JSON');return}return labDo(()=>{state=merge(s)},'Applied to the test hero')}
+});
+function labJson(){$('labJson').value=JSON.stringify(state,null,1);$('labJsonInfo').textContent=`${(JSON.stringify(state).length/1024).toFixed(1)} KB · the Firestore limit for one character is 1,024 KB`}
+document.addEventListener('submit',e=>{const f=e.target,k=f.dataset?.lab;if(!k)return;e.preventDefault();if(!isOwner)return;
+ const v=+(f.elements.v?.value||0);
+ if(k==='level')return labDo(()=>{const L=Math.max(1,Math.min(99,Math.round(v)||1));state.xp=xpForLevel(L)},`Now level ${Math.max(1,Math.min(99,Math.round(v)||1))}`);
+ if(k==='xp')return labDo(()=>{state.xp=Math.max(0,state.xp+Math.round(v))},`${v>=0?'+':''}${Math.round(v)} XP`);
+ if(k==='gold')return labDo(()=>{state.gold=Math.max(0,state.gold+Math.round(v))},`${v>=0?'+':''}${Math.round(v)} gold`);
+ if(k==='stats')return labDo(()=>{const p=Math.max(1,Math.min(99,Math.round(v)||1));for(const s in state.statXP)state.statXP[s]=(p-1)*150},'Every stat set');
+ if(k==='skill'){const pr=$('labProf').value;return labDo(()=>{const sk=Math.max(1,Math.min(100,Math.round(v)||1));state.skill[pr]=sk;state.cap[pr]=Math.min(100,Math.max(25,Math.ceil(sk/25)*25))},`${PROF[pr].n} skill set`)}
+ if(k==='allskill')return labDo(()=>{const sk=Math.max(1,Math.min(100,Math.round(v)||1));for(const pr in state.skill){state.skill[pr]=sk;state.cap[pr]=Math.min(100,Math.max(25,Math.ceil(sk/25)*25))}},'Every profession skill set');
+ if(k==='iron')return labDo(()=>{state.iron={tier:Math.max(1,state.iron.tier),ch:+$('labIron').value,done:[]};profile.iron=true},'Iron Path chapter set');
+ if(k==='item'){const x=ITEMS[$('labItem').value];return labDo(()=>{if(!state.inv.includes(x.id))state.inv.push(x.id);state.equip[x.slot]=x.id},`${x.n} equipped`)}
+ if(k==='place'){const id=$('labPlace').value;return labDo(()=>{const m=state.map;m.at=id;m.to='';m.prog=0;if(!m.visited.includes(id))m.visited.push(id);selPlace='';cam.ready=false},`Moved to ${PLACE[id].n}`)}
+ if(k==='steps'){if(!lab)return toast('Start test mode first');return logSteps((state.map.steps[gameDay()]||0)+Math.max(1,Math.round(v)))}
+ if(k==='spawn'){const M=MONSTERS[$('labMon').value],at=$('labMonAt').value;
+  return labDo(()=>{state.enc.push({id:Math.random().toString(36).slice(2,9),m:M.id,at,hp:M.hp,max:M.hp,day:gameDay()});if(!state.encDay)state.encDay=gameDay()},`${M.n} appeared near ${PLACE[at].n}`)}
+});
+// mini-game arcade: any game at any difficulty, no rewards and no test mode needed
+let arcTok=0;const arcTally={};
+function arcPlay(){const pick=$('arcGame').value,lv=$('arcDiff').value;const g=pick==='any'?MINIGAMES[mgRand(MINIGAMES.length)]:MINIGAMES[+pick];const nm=MG_NAMES[g.name]||g.name;
+ const tok=++arcTok,box=$('arcBox'),t0=performance.now();box.hidden=false;$('arcRes').textContent=`Playing ${nm} on ${lv}…`;
+ g(box,lv,(win,info)=>{if(tok!==arcTok)return;const k=nm+' · '+lv,r=arcTally[k]||(arcTally[k]={w:0,l:0});win?r.w++:r.l++;
+  $('arcRes').innerHTML=`<b>${win?'Won':'Lost'}</b> ${esc(nm)} on ${lv} in ${((performance.now()-t0)/1000).toFixed(1)} s${info?' · '+esc(JSON.stringify(info)):''}`;
+  $('arcTally').innerHTML=Object.entries(arcTally).map(([k,r])=>`<span>${esc(k)}: ${r.w} won, ${r.l} lost</span>`).join('');
+  $('arcAgain').hidden=false})}
+$('arcGo').onclick=arcPlay;$('arcAgain').onclick=arcPlay;
+$('arcStop').onclick=()=>{arcTok++;$('arcBox').innerHTML='';$('arcBox').hidden=true;$('arcRes').textContent='Stopped.';$('arcAgain').hidden=true};

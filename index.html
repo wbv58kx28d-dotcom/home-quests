@@ -17,6 +17,7 @@
 </div></section>
 
 <div id="app" hidden>
+<div id="labBar" hidden><span id="labBarTxt"></span><a href="#lab">Test lab</a><button type="button" class="mini" data-labact="exit">Exit test mode</button></div>
 <section id="hero" class="band"><div class="wrap">
  <div class="portrait"><span id="heroSpr"></span><span class="lv" id="lv">1</span></div>
  <div class="who">
@@ -29,7 +30,7 @@
  <div class="stats" id="stats"></div>
 </div></section>
 <nav><div class="wrap" id="nav">
- <a href="#board">Quest board</a><a href="#map">Map</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Character</a><a href="#creator">Quest Creator</a><a href="#log">Log</a><a href="#admin" id="navAdmin" hidden>Admin</a>
+ <a href="#board">Quest board</a><a href="#map">Map</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Character</a><a href="#creator">Quest Creator</a><a href="#log">Log</a><a href="#admin" id="navAdmin" hidden>Admin</a><a href="#lab" id="navLab" hidden>Test lab</a>
 </div></nav>
 <main class="band"><div class="wrap">
  <section class="view" id="v-board">
@@ -91,6 +92,65 @@
      <div class="sect">Built-in quests</div><p class="sub">Untick to hide a starter quest from everyone.</p><div id="aStarters" style="display:grid;gap:6px"></div></div></div>
    </div>
   </div>
+ </section>
+
+ <section class="view" id="v-lab">
+  <div class="card" id="labMode"><header><h2>Test mode</h2><span class="badge labbadge" id="labBadge">Off</span></header><div class="body" id="labModeBody"></div></div>
+  <div class="grid labgrid">
+   <div style="display:grid;gap:20px;align-content:start">
+    <div class="card"><header><h2>Hero</h2></header><div class="body"><fieldset class="labfs" disabled>
+     <form novalidate data-lab="level" class="row"><label>Level<input name="v" type="number" min="1" max="99" value="5"></label><button>Set level</button></form>
+     <form novalidate data-lab="xp" class="row"><label>XP (minus takes away)<input name="v" type="number" value="100" step="10"></label><button>Give XP</button></form>
+     <form novalidate data-lab="gold" class="row"><label>Gold<input name="v" type="number" value="1000" step="100"></label><button>Give gold</button></form>
+     <form novalidate data-lab="stats" class="row"><label>Every stat to<input name="v" type="number" min="1" max="99" value="10"></label><button>Set stats</button></form>
+     <form novalidate data-lab="skill" class="row"><label>Profession<select id="labProf"></select></label><label>Skill<input name="v" type="number" min="1" max="100" value="30"></label><button>Set</button></form>
+     <form novalidate data-lab="allskill" class="row"><label>Every profession skill to<input name="v" type="number" min="1" max="100" value="25"></label><button>Set all</button></form>
+     <form novalidate data-lab="iron" class="row"><label>Iron Path chapter<select id="labIron"></select></label><button>Jump there</button></form>
+     <div class="row"><button type="button" data-labact="rested">Make rested</button><button type="button" data-labact="unrest">Clear rested</button><button type="button" data-labact="dailies">Reopen today's dailies</button></div>
+    </fieldset></div></div>
+    <div class="card"><header><h2>Gear and loot</h2></header><div class="body"><fieldset class="labfs" disabled>
+     <form novalidate data-lab="item" class="row"><label style="flex:3 1 200px">Item<select id="labItem"></select></label><button>Give and equip</button></form>
+     <div class="row"><button type="button" data-labact="allitems">Every item</button><button type="button" data-labact="allspells">Every spell</button><button type="button" data-labact="allperks">Every perk</button><button type="button" data-labact="alllooks">Every look</button><button type="button" data-labact="mats">+10 materials</button></div>
+     <div class="row"><button type="button" class="ghost" data-labact="nospell">Clear today's spell</button><button type="button" class="ghost" data-labact="strip">Empty pack, gear and materials</button></div>
+    </fieldset></div></div>
+    <div class="card"><header><h2>Clock</h2></header><div class="body"><fieldset class="labfs" disabled>
+     <p class="sub">Move the test hero's clock ahead to try daily resets, monsters leaving, the weekly cache and the rested bonus.</p>
+     <div class="row"><button type="button" data-labact="day1">+1 day</button><button type="button" data-labact="day3">+3 days</button><button type="button" data-labact="week">+7 days</button><button type="button" class="ghost" data-labact="today">Back to today</button></div>
+    </fieldset></div></div>
+   </div>
+   <div style="display:grid;gap:20px;align-content:start">
+    <div class="card"><header><h2>World</h2></header><div class="body"><fieldset class="labfs" disabled>
+     <p class="sub" id="labWhere"></p>
+     <form novalidate data-lab="place" class="row"><label style="flex:3 1 200px">Teleport to<select id="labPlace"></select></label><button>Go</button></form>
+     <form novalidate data-lab="steps" class="row"><label>Steps<input name="v" type="number" min="0" value="5000" step="500"></label><button>Walk them</button></form>
+     <div class="row"><label style="flex:3 1 200px">Town<select id="labTown"></select></label><button type="button" data-labact="town">Open its shops</button></div>
+     <div class="row"><button type="button" data-labact="arrive">Finish this journey</button><button type="button" data-labact="reveal">Visit every place</button><button type="button" class="ghost" data-labact="unreveal">Forget places</button></div>
+    </fieldset></div></div>
+    <div class="card"><header><h2>Monsters</h2><span class="badge" id="labMonCount"></span></header><div class="body"><fieldset class="labfs" disabled>
+     <form novalidate data-lab="spawn" class="row"><label style="flex:2 1 180px">Monster<select id="labMon"></select></label><label style="flex:2 1 160px">Near<select id="labMonAt"></select></label><button>Spawn</button></form>
+     <div class="row"><button type="button" data-labact="wave">New day's wave</button><button type="button" class="ghost" data-labact="clearenc">Clear all</button></div>
+     <div id="labEnc"></div>
+    </fieldset></div></div>
+   </div>
+  </div>
+  <div class="grid labgrid">
+   <div class="card"><header><h2>Mini-game arcade</h2><span class="badge">No rewards</span></header><div class="body">
+    <div class="row"><label>Game<select id="arcGame"></select></label><label>Challenge<select id="arcDiff"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label><button class="go" type="button" id="arcGo">Play</button><button class="ghost" type="button" id="arcStop">Stop</button></div>
+    <p class="sub" id="arcRes" style="margin-top:8px">Pick a game. Results are tallied below so you can check difficulty.</p>
+    <div class="mg" id="arcBox" hidden></div>
+    <button class="go mini" type="button" id="arcAgain" hidden style="margin-top:8px">Play again</button>
+    <div class="arctally" id="arcTally"></div>
+   </div></div>
+   <div class="card"><header><h2>Hero preview</h2></header><div class="body">
+    <div class="row"><label>Look<select id="pvLook"><option value="saved">Saved look</option><option value="draft">Look being edited on the Character tab</option></select></label><label>Weapon<select id="pvWeapon"></select></label></div>
+    <div class="pvgrid" id="pvGrid"></div>
+   </div></div>
+  </div>
+  <div class="card"><header><h2>Save inspector</h2></header><div class="body">
+   <p class="sub">The hero's whole save as JSON. In test mode you can edit it and apply it to the test hero.</p>
+   <div class="row"><button type="button" data-labact="json">Show save</button><button type="button" data-labact="jsoncopy">Copy</button><fieldset class="labfs" disabled style="display:inline"><button type="button" data-labact="jsonapply">Apply to test hero</button></fieldset><span class="sub" id="labJsonInfo"></span></div>
+   <textarea id="labJson" rows="12" spellcheck="false" aria-label="Save JSON" style="margin-top:10px;font:13px/1.35 ui-monospace,monospace"></textarea>
+  </div></div>
  </section>
  <section class="view" id="v-professions"><div class="profs" id="profs"></div></section>
  <section class="view" id="v-character">
