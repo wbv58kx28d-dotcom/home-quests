@@ -1,5 +1,5 @@
 // The world map: regions, places and roads. The painted map is art/world.webp (Pixel Lab, built by art-src/build.py).
-// Map units: a 1000 x 640 board. Road lengths are in steps.
+// Map units: a 1000 x 640 board. Road costs are in Action Points (AP).
 const WORLD_NAME='The Hearthlands';
 const REGIONS=[
  {id:'vale',n:'Emberhollow Vale',lv:1,max:4,c:'#5f8f4e',bonus:'hearth',shape:'M60,430 C120,380 260,370 380,400 C420,470 400,560 330,610 C230,630 110,620 60,570 Z'},
@@ -27,8 +27,8 @@ const PLACES=[
  {id:'rift',n:'The Ember Rift',r:'ash',k:'mark',x:900,y:530,d:'A glowing crack in the earth. The air tastes of iron.'},
  {id:'sky',n:'Sky Citadel',r:'peaks',k:'mark',x:520,y:80,d:'A castle above the clouds, the end of every great journey.'}
 ];
-const ROADS=[['hearth','mill',4000],['hearth','bramble',5000],['mill','bramble',4000],['bramble','moss',7000],['moss','moon',6000],['bramble','brine',8000],['brine','tide',5000],
- ['bramble','cross',9000],['brine','cross',8000],['moss','stones',8000],['stones','cross',6000],['cross','anvil',10000],['anvil','tooth',8000],['cross','cinder',12000],['cinder','rift',9000],['anvil','sky',15000],['stones','sky',14000]];
+const ROADS=[['hearth','mill',4],['hearth','bramble',5],['mill','bramble',4],['bramble','moss',7],['moss','moon',6],['bramble','brine',8],['brine','tide',5],
+ ['bramble','cross',9],['brine','cross',8],['moss','stones',8],['stones','cross',6],['cross','anvil',10],['anvil','tooth',8],['cross','cinder',12],['cinder','rift',9],['anvil','sky',15],['stones','sky',14]];
 const PLACE=Object.fromEntries(PLACES.map(p=>[p.id,p]));
 const REGION=Object.fromEntries(REGIONS.map(r=>[r.id,r]));
 const roadsFrom=id=>ROADS.filter(r=>r[0]===id||r[1]===id).map(r=>({to:r[0]===id?r[1]:r[0],len:r[2]}));

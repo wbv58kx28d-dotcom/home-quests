@@ -83,7 +83,9 @@
      <form id="aSettings" style="display:grid;gap:12px">
       <div class="row"><label>Daily quests reset at<select id="aReset"></select></label><label>Party bonus (%)<input id="aParty" type="number" min="0" max="100" step="5"></label></div>
       <label>Map style<select id="aMapStyle"><option value="pixel">Storybook (Pixel Lab art)</option><option value="classic">Classic pixel (drawn)</option><option value="atlas">Parchment atlas</option><option value="night">Night realm</option></select></label>
-      <label>Road quest counts as (steps)<input id="aRoad" type="number" min="500" max="50000" step="500"></label>
+      <div class="sect">Action Points (travel)</div>
+      <div class="row"><label>Steps per AP<input id="aApSteps" type="number" min="100" max="10000" step="100"></label><label>Quest minutes per AP<input id="aApMin" type="number" min="1" max="120"></label></div>
+      <div class="row"><label>Most quest AP a day<input id="aApDay" type="number" min="0" max="100"></label><label>Road quest gives (AP)<input id="aRoad" type="number" min="0" max="50" step="0.5"></label></div>
       <label class="check"><input type="checkbox" id="aRested"> Rested bonus: double XP after 3 days away</label>
       <label class="check"><input type="checkbox" id="aUnlock"> Unlock every look for everyone</label>
       <button class="go">Save settings</button>
@@ -123,6 +125,11 @@
      <p class="sub" id="labWhere"></p>
      <form novalidate data-lab="place" class="row"><label style="flex:3 1 200px">Teleport to<select id="labPlace"></select></label><button>Go</button></form>
      <form novalidate data-lab="steps" class="row"><label>Steps<input name="v" type="number" min="0" value="5000" step="500"></label><button>Walk them</button></form>
+     <div class="sect">Action Points</div>
+     <p class="sub" id="labAP"></p>
+     <form novalidate data-lab="ap" class="row"><label>AP<input name="v" type="number" min="0.1" value="5" step="0.5"></label><button>Give AP</button></form>
+     <div class="row"><button type="button" data-labact="apquest">Earn as a 20 min quest</button><button type="button" data-labact="apboss">…as a boss</button><button type="button" data-labact="aproad">Road quest AP</button></div>
+     <div class="row"><button type="button" data-labact="apfill">Fill pool</button><button type="button" class="ghost" data-labact="apempty">Empty pool</button><button type="button" class="ghost" data-labact="apday">Clear today’s tally</button></div>
      <div class="row"><label style="flex:3 1 200px">Town<select id="labTown"></select></label><button type="button" data-labact="town">Open its shops</button></div>
      <div class="row"><button type="button" data-labact="arrive">Finish this journey</button><button type="button" data-labact="reveal">Visit every place</button><button type="button" class="ghost" data-labact="unreveal">Forget places</button></div>
     </fieldset></div></div>
