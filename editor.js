@@ -246,7 +246,7 @@ let camT=0;
 function camApply(redraw=true){const v=$('edView');if(!v.clientWidth)return;const fit=camFit(),vw=v.clientWidth,vh=v.clientHeight;
  cam.s=Math.min(MAXZ,Math.max(fit,cam.s));const Wd=1000*cam.s,Hd=640*cam.s;
  cam.x=Wd<=vw?(vw-Wd)/2:Math.min(0,Math.max(vw-Wd,cam.x));cam.y=Hd<=vh?(vh-Hd)/2:Math.min(0,Math.max(vh-Hd,cam.y));
- $('edStage').style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;v.style.setProperty('--inv',1/cam.s);v.classList.toggle('crisp',cam.s>=S*.75);
+ $('edStage').style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;v.style.setProperty('--inv',1/cam.s);v.classList.toggle('crisp',cam.s>=S*.75);v.classList.toggle('far',cam.s<1);
  if(redraw){clearTimeout(camT);camT=setTimeout(queueDraw,80)}}
 function camZoomAt(f,px,py){const ns=Math.min(MAXZ,Math.max(camFit(),cam.s*f));cam.x=px-(px-cam.x)*ns/cam.s;cam.y=py-(py-cam.y)*ns/cam.s;cam.s=ns;camApply()}
 function gestures(){const v=$('edView'),ptr=new Map();let g=null;
@@ -352,6 +352,9 @@ export async function initEditor(c){ctx=c;if(ready)return;
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!typing){e.preventDefault();e.shiftKey?redo():undo()}
   else if((e.key==='Delete'||e.key==='Backspace')&&!typing&&sel){e.preventDefault();delSel()}
   else if(e.key==='Escape'){trailFrom='';tool='select';select(null)}});
- new ResizeObserver(()=>{if(!cam.ready&&$('edView').clientWidth){cam.ready=true;cam.s=0;camApply()}else camApply(false)}).observe($('edView'));
+ new ResizeObserver(()=>{if(!cam.ready&&$('edView').clientWidth)camStart();else camApply(false)}).observe($('edView'));
  panel();queueDraw();lastBuild();loadWater()}
-export function editorShown(){if(!ready)return;requestAnimationFrame(()=>{if(!cam.ready){cam.ready=true;cam.s=0}camApply();queueDraw()})}
+// first view: the whole map on a wide screen; on a phone, fill the box's height around Hearthstead
+function camStart(){const v=$('edView');if(!v.clientWidth)return;cam.ready=true;
+ if(v.clientWidth<700){const h=placeById('hearth')||W.places[0];cam.s=v.clientHeight/640;cam.x=v.clientWidth/2-h.x*cam.s;cam.y=0;camApply()}else{cam.s=0;camApply()}}
+export function editorShown(){if(!ready)return;requestAnimationFrame(()=>{if(!cam.ready)camStart();else camApply();queueDraw()})}

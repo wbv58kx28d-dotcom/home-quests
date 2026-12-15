@@ -424,3 +424,7 @@ button.link{background:none;border:0;padding:0;min-height:0;color:var(--gold);te
 .chipbtn{min-height:34px;padding:4px 10px;font-size:13px}
 .chipbtn.mv{border-color:#7fd3ff}
 .labtry{background:#2a2416;border:1px dashed var(--gold);border-radius:6px;padding:8px 10px}
+#worldMap .qmk{cursor:pointer}#worldMap .qbang{font-family:"Nunito Sans",sans-serif;font-weight:800;fill:#2a1a08;pointer-events:none}
+a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--gold)}
+#edView.far .edap{display:none}
+@media(max-width:700px){.edtools button{min-height:34px;padding:4px 8px;font-size:13px}.edmapcard>header h2{flex-basis:100%}.edhelp{font-size:13px;padding:6px 12px}}

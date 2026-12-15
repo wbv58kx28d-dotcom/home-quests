@@ -31,7 +31,7 @@ if(configured){const app=initializeApp(firebaseConfig);auth=getAuth(app);fs=getF
 const fresh=()=>({v:1,xp:0,statXP:{STR:0,END:0,FLX:0,INT:0,CRE:0,CHA:0},skill:{bard:1,tink:1,cook:1,hearth:1,lore:1,fellow:1},cap:{bard:25,tink:25,cook:25,hearth:25,lore:25,fellow:25},
  iron:{tier:1,ch:0,done:[]},prog:{},reps:{},daily:{day:'',done:[]},days:{},walkGoal:1.5,books:[],rewards:[],log:[],last:0,cacheWk:'',accepted:[],map:{at:'hearth',to:'',prog:0,ap:0,apv:1,apd:{day:''},visited:['hearth'],steps:{}},
  gold:0,inv:[],equip:{weapon:'',offhand:'',armor:'',trinket:'',feet:''},spells:[],cast:{day:'',id:''},perks:[],looks:[],
- enc:[],encDay:'',encTarget:'',mats:{},prefs:{math:'medium'},wins:0});
+ enc:[],encDay:'',encTarget:'',mats:{},prefs:{math:'medium'},wins:0,qm:[]});
 function merge(s){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k])?{...f[k],...s[k]}:s[k];
  if(!s||s.gold===undefined)f.gold=Math.floor(f.xp/GOLD_XP);   // gold arrived later: pay out what earlier quests earned
  const m=f.map;if(s&&s.map&&!s.map.apv){m.ap=Math.min(20,Math.round((+m.bank||0)/100)/10);m.prog=m.to?Math.round((+m.prog||0)/100)/10:0;delete m.bank;m.apv=1}   // banked steps and road progress became Action Points (1,000 steps = 1 AP)
@@ -443,7 +443,7 @@ $('invCopy').onclick=async()=>{const t=`Join our family quest board! Open ${site
  try{await navigator.clipboard.writeText(t);$('invMsg').textContent='Copied. Paste it into a text or email.'}catch(e){$('invLink').value=t;$('invLink').select();$('invMsg').textContent='Copy the text in the box.'}};
 
 // ---------- world map & travel ----------
-let selPlace='';
+let selPlace='',selQM='';
 const myLevel=()=>lvlFrom(state.xp).l;
 const canEnter=id=>myLevel()>=REGION[PLACE[id].r].lv;
 // Action Points (AP) pay for travel. Steps, quests, reading and the daily Road quest earn them.
@@ -505,9 +505,13 @@ function mapLayer(art,cstyle){if(!loaded)return;if(art===undefined){const st=(()
  // monsters waiting near places
  // overworld scale (Josh's pick B): small figures with a soft ground shadow, big invisible tap areas
  const shd=(cx,cy,w)=>`<ellipse cx="${cx}" cy="${cy}" rx="${w*.34}" ry="${w*.11}" fill="#0d1408" opacity=".4"/>`;
- const encAt={};(state.enc||[]).forEach(e=>{const P=PLACE[e.at];if(!P)return;const k=encAt[e.at]=(encAt[e.at]||0)+1;const [,y0,x1]=placeBox(P),w=16*hk;
-  const cx=x1-w*.1+(k-1)*w*.8,foot=y0+w*.9,hit=Math.max(w,30*inv);
+ const SPOT=Object.fromEntries((WORLD.spots||[]).map(s=>[s.id,s]));
+ const encAt={};(state.enc||[]).forEach(e=>{const P=PLACE[e.at];if(!P)return;const sp=SPOT[e.spot];const k=sp?1:(encAt[e.at]=(encAt[e.at]||0)+1);const [,y0,x1]=placeBox(P),w=16*hk;
+  const cx=sp?sp.x:x1-w*.1+(k-1)*w*.8,foot=sp?sp.y:y0+w*.9,hit=Math.max(w,30*inv);
   s+=`<g class="monmk" data-enc="${e.id}"><title>${esc(MONSTERS[e.m].n)}: fight</title><rect x="${cx-hit/2}" y="${foot-w/2-hit/2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(cx,foot-w*.08,w)}<image href="art/mon/${e.m}.png" x="${cx-w/2}" y="${foot-w}" width="${w}" height="${w}"/></g>`});
+ // quest markers from the Map editor (hidden under fog and once done)
+ (WORLD.marks||[]).forEach(q=>{const P=PLACE[q.at];if(!P||(state.qm||[]).includes(q.id)||lv<(REGION[P.r]?.lv||0))return;const w=14*hk,hit=Math.max(w,30*inv);
+  s+=`<g class="qmk${selQM===q.id?' sel':''}" data-qm="${q.id}"><title>${esc(q.n)}</title><rect x="${q.x-hit/2}" y="${q.y-w-hit/2+w/2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(q.x,q.y,w)}<path d="M${q.x},${q.y} l${-w*.42},${-w*.72} a${w*.48},${w*.48} 0 1,1 ${w*.84},0 z" fill="${selQM===q.id?'#ffe08a':'#f4c34f'}" stroke="#2a1a08" stroke-width="${w*.07}"/><text x="${q.x}" y="${q.y-w*.8}" text-anchor="middle" class="qbang" style="font-size:${w*.66}px">!</text></g>`});
  // family members
  const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const [x0,,x1,y1]=placeBox(PLACE[at]),hw=12*hk,cx=(x0+x1)/2-k*hw*.6;s+=shd(cx,y1,hw)+pxg(heroSvg(c.look,hw,false),cx-hw/2,y1-hw*76/48)});
  // you
@@ -539,6 +543,11 @@ function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
  else h+=`<p class="sub">${esc(here.d)}</p><p class="sub">Region bonus here: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP.</p>${here.k==='town'?`<button class="go" data-town="${here.id}">Enter ${esc(here.n)}</button>`:''}`;
  h+=`</div></div>`+apCard();
  h+=`<div class="card"><header>${ico('fang',22)}<h2>Monsters nearby</h2></header><div class="body">${monRows()}</div></div>`;
+ const QM=(WORLD.marks||[]).find(q=>q.id===selQM);
+ if(QM){const P=PLACE[QM.at],done=(state.qm||[]).includes(QM.id),there=m.at===QM.at&&!m.to;
+  h=`<div class="card" id="qmCard"><header>${ico('scroll',22)}<h2>${esc(QM.n)}</h2><span class="badge">Quest</span></header><div class="body"><p>${esc(QM.d||'')}</p>
+   <p class="sub">At ${esc(P?.n||'?')} · ${+QM.xp||0} XP${+QM.gold?` + ${+QM.gold} gold`:''}</p>
+   ${done?'<p class="sub">Done.</p>':there?`<button class="go" data-qmdone="${QM.id}">Complete quest</button>`:`<p class="sub">Travel to ${esc(P?.n||'it')} to take this on.</p>`}</div></div>`+h}
  const sel=PLACE[selPlace];
  if(sel&&sel.id!==m.at){const len=roadLen(m.at,sel.id),R2=REGION[sel.r];const seen=m.visited.includes(sel.id);
   const hh=h;h=`<div class="card" id="selCard"><header>${spr(sel.k,24,'#c58cff')}<h2>${esc(sel.n)}</h2><span class="badge">${{town:'Settlement',mark:'Landmark',camp:'Waypoint'}[sel.k]}</span></header><div class="body"><p class="sub">${esc(R2.n)} · level ${R2.lv}+${seen?' · visited':' · undiscovered, '+DISCOVER_XP[sel.k]+' XP for finding it'}</p><p class="sub">${esc(sel.d)}</p>
@@ -604,6 +613,7 @@ document.addEventListener('click',e=>{const z=e.target.closest('[data-mapzoom]')
  const end=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);v.classList.remove('drag');
   if(!ptr.size){const tap=g&&!g.moved;g=null;setTimeout(()=>{mapDragged=false},0);
    if(tap&&e.type==='pointerup'){const hit=document.elementFromPoint(e.clientX,e.clientY),en=hit?.closest('[data-enc]');if(en){openBattle(en.dataset.enc);return}
+    const qm=hit?.closest('[data-qm]');if(qm){pickQM(qm.dataset.qm);return}
     const el=hit?.closest('[data-place]');if(el)pickPlace(el.dataset.place)}}
   else start()};
  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>v.addEventListener(t,end));
@@ -612,9 +622,13 @@ document.addEventListener('click',e=>{const z=e.target.closest('[data-mapzoom]')
  // Safari's own pinch gesture would zoom the whole page
  ['gesturestart','gesturechange'].forEach(t=>v.addEventListener(t,e=>e.preventDefault()));})();
 document.addEventListener('click',e=>{if(mapDragged&&e.target.closest('#mapView')){e.stopPropagation();e.preventDefault()}},true);
-function pickPlace(id){if(!loaded)return;if(PLACE[id]?.k==='town'){selPlace=id;renderMap();openTown(id);return}selPlace=id;renderMap();const c=$('selCard');if(c&&innerWidth<900)c.scrollIntoView({behavior:'smooth',block:'nearest'})}
+function pickQM(id){if(!loaded)return;selQM=id;selPlace='';renderMap();const c=$('qmCard');if(c&&innerWidth<900)c.scrollIntoView({behavior:'smooth',block:'nearest'})}
+function pickPlace(id){if(!loaded)return;selQM='';if(PLACE[id]?.k==='town'){selPlace=id;renderMap();openTown(id);return}selPlace=id;renderMap();const c=$('selCard');if(c&&innerWidth<900)c.scrollIntoView({behavior:'smooth',block:'nearest'})}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-place]');if(g){if(selPlace!==g.dataset.place)pickPlace(g.dataset.place);return}
- const b=e.target.closest('[data-setout]');if(b&&loaded)setOut(b.dataset.setout)});
+ const b=e.target.closest('[data-setout]');if(b&&loaded)setOut(b.dataset.setout);
+ const q=e.target.closest('[data-qmdone]');if(q&&loaded)completeQM(q.dataset.qmdone)});
+function completeQM(id){const q=(WORLD.marks||[]).find(x=>x.id===id),m=state.map;if(!q||(state.qm||[]).includes(id)||m.at!==q.at||m.to)return;
+ withUndo(()=>{state.qm=[...(state.qm||[]),id];selQM='';const msg=award({xp:Math.max(0,+q.xp||0),prof:null,txt:`Quest: ${q.n}`});const g=Math.max(0,+q.gold||0);if(g){state.gold+=g;state.log[0].gold=(state.log[0].gold||0)+g;toast(msg+` · +${g} quest gold`)}save();render()})}
 document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDefault();logSteps(+$('stepIn').value||0)}});
 
 // ---------- routing ----------
@@ -683,6 +697,9 @@ function spawnEncounters(){const day=gameDay();if(!state.map||state.encDay===day
  state.enc=(state.enc||[]).filter(e=>MONSTERS[e.m]&&encAge(e)<ENC_DAYS);
  const near=[state.map.at,...roadsFrom(state.map.at).map(r=>r.to)].filter(id=>PLACE[id]&&canEnter(id));
  let n=Math.min(ENC_MAX-state.enc.length,first?2:1+(Math.random()<.5?1:0));
+ // monster spots from the Map editor near you come back each day, before any wanderers
+ (WORLD.spots||[]).forEach(sp=>{const M=MONSTERS[sp.m];if(n<=0||!M||!near.includes(sp.at)||state.enc.some(e=>e.spot===sp.id))return;n--;
+  state.enc.push({id:Math.random().toString(36).slice(2,9),m:M.id,at:sp.at,spot:sp.id,hp:M.hp,max:M.hp,day})});
  while(n-->0&&near.length){const at=near[mgRand(near.length)],pool=Object.values(MONSTERS).filter(x=>x.r===PLACE[at].r);if(!pool.length)continue;
   const M=pool[mgRand(pool.length)];state.enc.push({id:Math.random().toString(36).slice(2,9),m:M.id,at,hp:M.hp,max:M.hp,day})}
  return true}
@@ -849,6 +866,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-labact],[d
  if(a==='apquest'||a==='aproad'||a==='apboss'){if(!lab)return toast('Start test mode first');return earnAP(a==='aproad'?AP.road():20/AP.min()+(a==='apboss'?AP.boss:0),a==='aproad'?'road':'quest')}
  if(a==='arrive')return labDo(()=>{if(m.to){m.prog=roadLen(m.at,m.to);arrive()}});
  if(a==='town')return labDo(()=>{const id=$('labTown').value;m.at=id;m.to='';m.prog=0;if(!m.visited.includes(id))m.visited.push(id);selPlace=id;openTown(id)});
+ if(a==='qmreset')return labDo(()=>{state.qm=[]},'Quest markers are open again');
  if(a==='trystop'){try{localStorage.removeItem('hq-worldtry')}catch(_){}location.reload();return}
  if(a==='wave')return labDo(()=>{state.encDay='';spawnEncounters()},'A new day’s monsters wandered in (up to 3 at once)');
  if(a==='clearenc')return labDo(()=>{state.enc=[];state.encTarget=''},'All monsters cleared');
