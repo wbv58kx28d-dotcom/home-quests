@@ -1,6 +1,6 @@
 // Home Quests: family site. Game data and art live in data.js; Firebase settings in config.js.
 import { firebaseConfig } from './config.js';
-import { r1, lvlFrom, titleFor as titleOf, color, quoteXP, turnRefund as refundOf, questOk as questShape, fresh, mergeState } from './rules.js';
+import { r1, lvlFrom, titleFor as titleOf, color, quoteXP, turnRefund as refundOf, questOk as questShape, fresh, mergeState, starsFor, STAR_MAX } from './rules.js';
 import { initEditor, editorShown } from './editor.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -39,6 +39,8 @@ const liveQuests=()=>Object.values(quests).filter(q=>!q.gone&&!q.bad);
 // a quest document from Firestore must have a known profession and well-formed steps, or it is skipped
 // (shown to the admin as broken) so one bad document can't stop the board from drawing for everyone
 const questOk=q=>questShape(q,PROF);
+const stars=k=>starsFor(k,settings.stars);   // Stars a real-life quest pays (Admin sets them)
+const starTag=k=>{const n=stars(k);return n?` · ${n} ★`:''};
 const myQuests=()=>[...STARTER_OFFER.filter(q=>state.accepted.includes(q.id)),...liveQuests().filter(q=>(q.scope==='me'&&(q.cid?q.cid===active:(q.uid===me.uid&&active===ownCid)))||(q.scope==='offer'&&state.accepted.includes(q.id)))];
 const houseQuests=()=>[...STARTER_HOUSE_ALL.filter(shown),...liveQuests().filter(q=>q.scope==='house')];
 const offers=()=>[...STARTER_OFFER_ALL.filter(shown),...liveQuests().filter(q=>q.scope==='offer')].filter(q=>!state.accepted.includes(q.id));
@@ -170,16 +172,17 @@ function fxSum(k){let t=0;for(const sl in state.equip){const it=ITEMS[state.equi
 const rested=()=>settings.rested!==false&&((state.last&&now()-state.last>=3*864e5)||fxSum('rested')>0);
 const partyMul=()=>1+((Number(settings.partyPct)||0)+fxSum('party'))/100;
 const quote=(min,o={})=>quoteXP(min,{...o,partyMul:partyMul(),rested:rested()});
-function award({xp,prof,st,diff,txt,party,nohit,quiet,boss}){
+function award({xp,prof,st,diff,txt,party,nohit,quiet,boss,stars:sr}){
  const reg=REGION[PLACE[state.map.at]?.r];let rb='';if(reg&&prof&&reg.bonus===prof&&xp>0){xp=Math.round(xp*1.1);rb=' · region bonus'}
  if(xp>0){const pct=fxSum('all')+(prof?fxSum(prof):0)+(boss?fxSum('boss'):0);
   if(pct){xp=Math.round(xp*(1+pct/100));rb+=` · boosts +${pct}%`}
   const early=fxSum('early');if(early&&prof&&(h=>h>=(Number(settings.resetHour)||0)&&h<9)(new Date(now()).getHours())){xp+=early;rb+=' · early riser'}}
  const gold=xp>0?Math.floor(xp/GOLD_XP):0;state.gold+=gold;if(gold)rb+=` · +${gold} gold`;
+ sr=Math.max(0,Math.round(+sr||0));if(sr){state.stars=(state.stars||0)+sr;rb+=` · +${sr} ★`}
  const before=lvlFrom(state.xp).l;state.xp+=xp;state.last=now();
  const stats=st?{[st]:1}:(PROF[prof]?.st||{});for(const k in stats)state.statXP[k]+=xp*stats[k];if(party)state.statXP.CHA+=Math.round(xp*(partyMul()-1));
  let sk='';if(prof&&prof!=='iron'&&diff!=null){const [,g]=color(diff,state.skill[prof]);const gain=Math.min(g,state.cap[prof]-state.skill[prof]);if(gain>0){state.skill[prof]+=gain;sk=` · ${PROF[prof].n} +${gain}`}}
- state.log.unshift({t:txt,xp,prof,ts:now(),party:party||'',gold});state.log=state.log.slice(0,300);
+ state.log.unshift({t:txt,xp,prof,ts:now(),party:party||'',gold,...(sr?{stars:sr}:{})});state.log=state.log.slice(0,300);
  state.days[gameDay()]=(state.days[gameDay()]||0)+1;
  feed(txt,xp);
  // finished quests also wear down the monster you're targeting
@@ -204,9 +207,9 @@ function renderAll(){if(townId)queueMicrotask(renderTown);if(spawnEncounters())s
  $('heroSpr').innerHTML=heroSvg(profile.look,108,true);$('name').textContent=profile.name;
  const pl=Object.entries(chars).filter(([,c])=>playable(c));
  $('switchBox').hidden=pl.length<2||!!lab;$('switchSel').innerHTML=pl.map(([id,c])=>`<option value="${esc(id)}" ${id===active?'selected':''}>${esc(c.name)}${c.email?'':' (no login)'}</option>`).join('');
- $('lv').textContent=L.l;$('xpbar').style.width=(100*L.into/L.need)+'%';$('xptxt').textContent=`${L.into} / ${L.need} XP to level ${L.l+1} · ${state.xp} total · ${state.gold.toLocaleString()} gold · ${apf(state.map.ap)} AP`;
+ $('lv').textContent=L.l;$('xpbar').style.width=(100*L.into/L.need)+'%';$('xptxt').textContent=`${L.into} / ${L.need} XP to level ${L.l+1} · ${state.xp} total · ${state.gold.toLocaleString()} gold · ${apf(state.map.ap)} AP · ${(state.stars||0).toLocaleString()} ★`;
  $('title').textContent=titleFor(L.l);
- $('chips').innerHTML=`<span>${L.into} / ${L.need} XP</span><span class="g">◆ ${state.gold.toLocaleString()}</span><span class="a">➤ ${apf(state.map.ap)} AP</span>`;
+ $('chips').innerHTML=`<span>${L.into} / ${L.need} XP</span><span class="g">◆ ${state.gold.toLocaleString()}</span><span class="a">➤ ${apf(state.map.ap)} AP</span><span class="s">★ ${(state.stars||0).toLocaleString()}</span>`;
  $('rest').innerHTML=rested()?'<span class="badge rest">Rested: next quest 2× XP</span>':'';
  $('stats').innerHTML=STATS.map(([k,n])=>`<div class="stat"><b>${1+Math.floor(state.statXP[k]/150)}</b><span>${k} · ${n}</span></div>`).join('');
  renderBoard();renderMonsters();renderProfs();renderChar();renderMine();renderLog();renderFamily();renderAdmin();renderLooks();renderMap();renderLab();
@@ -226,7 +229,8 @@ function renderBoard(){
  const ws=weekStart();const wk=Object.keys(state.days).filter(d=>d>=ws).length;
  setHTML('dailies',dl.map(d=>{const done=state.daily.done.includes(d.id);
   const meta=d.road?`+${apf(AP.road())} AP on the road · ${quote(d.min,{allObj:1})} XP`:d.walk?`Walk ${state.walkGoal} miles · ${d.min*2}+ XP · Endurance`:`${d.min} min · ${quote(d.min,{allObj:1})} XP · ${PROF[d.prof].n}`;
-  return qRow({icon:d.road?'boot':d.walk?'walk':(d.id==='d-dish'?'dish':d.prof),col:PROF[d.prof].c,nm:esc(d.n),meta,cls:done?'done':'',btn:done?'<span class="badge">Done today</span>':`<button data-daily="${esc(d.id)}">Complete</button>`})}).join('')
+  const sm=starTag(d.id);
+  return qRow({icon:d.road?'boot':d.walk?'walk':(d.id==='d-dish'?'dish':d.prof),col:PROF[d.prof].c,nm:esc(d.n),meta:meta+sm,cls:done?'done':'',btn:done?'<span class="badge">Done today</span>':`<button data-daily="${esc(d.id)}">Complete</button>`})}).join('')
   +`<div class="note">Weekly cache: active on ${Math.min(wk,5)} of 5 days this week${state.cacheWk===ws?' · claimed':''}. ${wk>=5&&state.cacheWk!==ws?'<button class="go mini" data-cache>Open cache +100 XP</button>':''}</div>`
   +(profile.iron?`<div class="row" style="margin-top:8px"><label style="flex:0 1 180px">Daily walk goal (miles)<input id="walkGoal" type="number" step="0.1" min="0.2" value="${state.walkGoal}"></label></div>`:''));
  $('ironCard').hidden=!profile.iron;
@@ -235,8 +239,8 @@ function renderBoard(){
   $('iron').innerHTML=`<div class="chapters">${IRONCH.map((c,i)=>`<div class="${i===state.iron.ch?'on':i<state.iron.ch?'ok':''}">${i+1}. ${c.n}<br>${c.circ} circuit${c.circ>1?'s':''}</div>`).join('')}</div>
   <p class="sub">${ch.n}: ${PHASES[ch.ph].eff} ${done.size} of ${seq.length} quests done.</p>
   <div class="steps">${seq.map(s=>`<i class="${done.has(s.i)?'f':''}" title="${esc(s.p.t)}"></i>`).join('')}${ch.boss?'<i class="b" title="Boss"></i>':''}</div>
-  ${av.map(s=>qRow({icon:'iron',col:s.p.k==='str'?'#ff8a2a':s.p.k==='walk'?'#e3b35b':'#62c96d',nm:esc(s.p.t),meta:`${s.p.f} · ${s.p.min} min · about ${quote(s.p.min,{allObj:1})} XP · circuit ${s.circ}`,btn:`<button class="go" data-iron="${s.i}">Start</button>`})).join('')}
-  ${ch.boss?qRow({icon:'boss',col:'#e05656',nm:'Boss: '+ch.boss.n,meta:av.length?'Unlocks when every quest in this chapter is done':'150 XP · chapter finale',cls:av.length?'lock':'',btn:av.length?'':'<button class="go" data-ironboss>Face the boss</button>'}):(av.length?'':`<button class="go" data-ironnext>Finish Deload and start Iron Path ${ROMAN[Math.min(7,state.iron.tier)]}</button>`)}`}
+  ${av.map(s=>qRow({icon:'iron',col:s.p.k==='str'?'#ff8a2a':s.p.k==='walk'?'#e3b35b':'#62c96d',nm:esc(s.p.t),meta:`${s.p.f} · ${s.p.min} min · about ${quote(s.p.min,{allObj:1})} XP · circuit ${s.circ}${starTag('iron')}`,btn:`<button class="go" data-iron="${s.i}">Start</button>`})).join('')}
+  ${ch.boss?qRow({icon:'boss',col:'#e05656',nm:'Boss: '+ch.boss.n,meta:av.length?'Unlocks when every quest in this chapter is done':`150 XP · chapter finale${starTag('iron-boss')}`,cls:av.length?'lock':'',btn:av.length?'':'<button class="go" data-ironboss>Face the boss</button>'}):(av.length?'':`<button class="go" data-ironnext>Finish Deload and start Iron Path ${ROMAN[Math.min(7,state.iron.tier)]}</button>`)}`}
  const mq=myQuests().filter(q=>q.type!=='daily');
  const chains=mq.filter(q=>q.type==='chain'||q.type==='once').filter(q=>(state.prog[q.id]||[]).length<q.steps.length);
  const reps=mq.filter(q=>q.type==='repeat');
@@ -247,7 +251,7 @@ function renderBoard(){
  const of=offers();
  $('offers').innerHTML=of.length?of.map(q=>qRow({icon:q.prof,col:PROF[q.prof].c,nm:esc(q.n),meta:`${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length>1?'s':''}${q.by?' · from '+esc(q.by):''}`,btn:`<button data-accept="${esc(q.id)}">Accept</button>`})).join(''):'<p class="empty">No new offers.</p>';
 }
-function repRow(q){const st=q.steps[0];const [c]=color(st.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:PROF[q.prof].c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,meta:`${PROF[q.prof].n} · ${st.min} min · ${quote(st.min,{allObj:1,party:q.party})} XP${q.party?' · party':''} · you've done it ${state.reps[q.id]||0}×`,btn:`<button data-rep="${esc(q.id)}">Complete</button>`})}
+function repRow(q){const st=q.steps[0];const [c]=color(st.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:PROF[q.prof].c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,meta:`${PROF[q.prof].n} · ${st.min} min · ${quote(st.min,{allObj:1,party:q.party})} XP${q.party?' · party':''}${starTag(q.id)} · you've done it ${state.reps[q.id]||0}×`,btn:`<button data-rep="${esc(q.id)}">Complete</button>`})}
 function chainAvail(q){const d=new Set(state.prog[q.id]||[]);const open=q.steps.map((s,i)=>({s,i})).filter(x=>!d.has(x.i));const nonBoss=open.filter(x=>!x.s.boss);return {nonBoss,next:nonBoss.slice(0,3),boss:open.find(x=>x.s.boss),d}}
 // Two-tap buttons for things that are hard to undo (remove a book, drop a quest): the first tap arms it
 let qArm='';
@@ -256,14 +260,14 @@ const armBtn=(key,label,sure)=>`<button class="ghost mini${qArm===key?' danger':
 function chainBlock(q){const {next,boss,nonBoss,d}=chainAvail(q);const P=PROF[q.prof];const dropable=state.accepted.includes(q.id);
  return `<div class="card" style="margin:10px 0;background:#211f25"><header>${spr(q.prof,22,P.c)}<h3>${esc(q.n)}</h3><span class="badge">${P.n}</span>${dropable?armBtn('drop:'+q.id,'Drop','Tap again to drop'):''}</header><div class="body">
  <div class="steps">${q.steps.map((s,i)=>`<i class="${s.boss?'b ':''}${d.has(i)?'f':''}" title="${esc(s.n)}"></i>`).join('')}</div>
- ${next.map(x=>{const [c]=color(x.s.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:P.c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(x.s.n)}`,meta:`${x.s.min} min · ${quote(x.s.min,{allObj:1,party:q.party})} XP · difficulty ${x.s.diff}`,btn:`<button data-step="${esc(q.id)}:${x.i}">Complete</button>`})}).join('')}
- ${boss?qRow({icon:'boss',col:'#e05656',nm:'Boss: '+esc(boss.s.n),meta:nonBoss.length?'Unlocks when the other steps are done':`150 XP · ${boss.s.min} min`,cls:nonBoss.length?'lock':'',btn:nonBoss.length?'':`<button class="go" data-step="${esc(q.id)}:${boss.i}">Face the boss</button>`}):''}
+ ${next.map(x=>{const [c]=color(x.s.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:P.c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(x.s.n)}`,meta:`${x.s.min} min · ${quote(x.s.min,{allObj:1,party:q.party})} XP · difficulty ${x.s.diff}${starTag(q.id)}`,btn:`<button data-step="${esc(q.id)}:${x.i}">Complete</button>`})}).join('')}
+ ${boss?qRow({icon:'boss',col:'#e05656',nm:'Boss: '+esc(boss.s.n),meta:nonBoss.length?'Unlocks when the other steps are done':`150 XP · ${boss.s.min} min${starTag(q.id)}`,cls:nonBoss.length?'lock':'',btn:nonBoss.length?'':`<button class="go" data-step="${esc(q.id)}:${boss.i}">Face the boss</button>`}):''}
  </div></div>`}
 // finished chains stay findable, and a chain (not a one-time quest) can be run again from the start
 function doneBlock(mq){const done=mq.filter(q=>(q.type==='chain'||q.type==='once')&&(state.prog[q.id]||[]).length>=q.steps.length);if(!done.length)return '';
  return `<details class="shelf"><summary>Completed quests: ${done.length}</summary>${done.map(q=>qRow({icon:q.prof,col:PROF[q.prof].c,nm:esc(q.n),meta:`${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length>1?'s':''} done`,btn:q.type==='chain'?`<button class="mini" data-rerun="${esc(q.id)}">Run it again</button>`:''})).join('')}</details>`}
 function bookBlock(){return state.books.filter(b=>!b.done).map(b=>{const diff=Math.min(100,Math.max(1,Math.round(b.pages/5)));const [c]=color(diff,state.skill.lore);const pct=Math.round(100*b.read/b.pages);
-  return `<div class="q">${spr('lore',28,PROF.lore.c)}<div><div class="nm"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(b.t)}</div><div class="mt">${b.read} of ${b.pages} pages · ${pct}%</div><div class="bar" style="margin-top:4px;height:8px"><i style="width:${pct}%;background:${PROF.lore.c}"></i></div></div><div style="display:grid;gap:6px"><button data-book="${esc(b.id)}">Log pages</button>${armBtn('bookdel:'+b.id,'Remove','Tap again to remove')}</div></div>`}).join('')
+  return `<div class="q">${spr('lore',28,PROF.lore.c)}<div><div class="nm"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(b.t)}</div><div class="mt">${b.read} of ${b.pages} pages · ${pct}%${(n=>n?` · ${n} ★ a session`:'')(stars('book'))}</div><div class="bar" style="margin-top:4px;height:8px"><i style="width:${pct}%;background:${PROF.lore.c}"></i></div></div><div style="display:grid;gap:6px"><button data-book="${esc(b.id)}">Log pages</button>${armBtn('bookdel:'+b.id,'Remove','Tap again to remove')}</div></div>`}).join('')
  +(()=>{const shelf=state.books.filter(b=>b.done);return shelf.length?`<details class="shelf"><summary>Bookshelf: ${shelf.length} finished</summary>${shelf.map(b=>`<div class="mt" style="padding:4px 0">${esc(b.t)} · ${b.pages} pages</div>`).join('')}</details>`:''})()
  +`<form id="bookForm" class="row" style="margin-top:8px"><label style="flex:3 1 180px">Add a book<input id="bkT" placeholder="Title" required></label><label style="flex:1 1 90px">Pages<input id="bkP" type="number" min="10" value="300" required></label><button>Add book</button></form>`}
 function renderProfs(){
@@ -271,14 +275,14 @@ function renderProfs(){
   const qs=[...myQuests(),...houseQuests()].filter(q=>q.prof===k);
   return `<div class="card" style="--pc:${P.c}"><header>${spr(k,32,P.c)}<h2>${P.n}</h2><span class="badge">${RANKS[ri]}</span></header><div class="body">
    <div class="skill"><b class="px" style="font-size:22px">${sk}</b><div class="bar"><i style="width:${sk}%"></i></div><span class="sub">/ ${cap}</span></div>
-   ${atCap?qRow({icon:'boss',col:P.c,nm:'Rank trial: '+esc(P.trial[ri]),meta:`Unlocks ${RANKS[ri+1]} (cap ${cap+25}) · 150 XP`,btn:`<button class="go" data-trial="${k}">Complete trial</button>`}):`<p class="sub">Next rank trial at skill ${cap}: ${esc(P.trial[ri]||'Mastered')}</p>`}
+   ${atCap?qRow({icon:'boss',col:P.c,nm:'Rank trial: '+esc(P.trial[ri]),meta:`Unlocks ${RANKS[ri+1]} (cap ${cap+25}) · 150 XP${starTag('trial')}`,btn:`<button class="go" data-trial="${k}">Complete trial</button>`}):`<p class="sub">Next rank trial at skill ${cap}: ${esc(P.trial[ri]||'Mastered')}</p>`}
    <div class="sect">Quests</div>${qs.map(q=>{const d=(state.prog[q.id]||[]).length;const diff=q.steps[Math.min(d,q.steps.length-1)]?.diff||1;const [c]=color(diff,sk);
     return `<div class="mt" style="padding:4px 0"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)} · ${q.type==='repeat'?`done ${state.reps[q.id]||0}×`:q.type==='daily'?'daily':`${d}/${q.steps.length} steps`}</div>`}).join('')||(k==='lore'?'<p class="sub">Add books on the Quest board.</p>':'<p class="sub">No quests yet.</p>')}
   </div></div>`}).join('')
  +`<div class="card"><header><h2>Skill-up colours</h2></header><div class="body"><p class="sub" style="margin-bottom:8px">A quest's colour compares its difficulty to your skill.</p>${[['or','At or above your skill','+3 skill'],['ye','A bit below your skill','+2 skill'],['gr','Comfortable','+1 skill'],['gy','Too easy now','No skill, XP still counts']].map(r=>`<div class="mt" style="padding:4px 0"><span class="dot c-${r[0]}" role="img" aria-label="${CNAME[r[0]]} skill-up"></span><b>${CNAME[r[0]]}</b> · ${r[1]} · ${r[2]}</div>`).join('')}</div></div>`;
 }
 function renderChar(){
- { const ct=castToday();let g=`<p>${coin(state.gold)} <span class="sub">Every quest pays 1 gold per ${GOLD_XP} XP. Spend it in town shops.</span></p><div class="gear">`;
+ { const ct=castToday();let g=`<p>${coin(state.gold)} <span class="sub">Every quest pays 1 gold per ${GOLD_XP} XP. Spend it in town shops.</span></p><p class="starline"><b>★ ${(state.stars||0).toLocaleString()} Stars</b> <span class="sub">Only real-life quests pay Stars, never battles or games. Save them for real rewards.</span></p><div class="gear">`;
   for(const sl in SLOTS){const it=ITEMS[state.equip[sl]];g+=`<div class="gslot${it?'':' empty'}">${it?ico(it.ic,40):'<span class="gnone"></span>'}<div><span class="sub">${SLOTS[sl]}</span><b>${it?esc(it.n):'Empty'}</b>${it?`<span class="sub">${esc(fxText(it.fx))}</span>`:''}</div></div>`}
   g+='</div>';const pk=state.perks.map(id=>PERKS[id]).filter(Boolean);
   g+=`<p class="sub" style="margin-top:10px">${ct?`Spell today: <b>${esc(ct.n)}</b> (${esc(fxText(ct.fx))}). `:''}${pk.length?'Perks: '+pk.map(p=>esc(p.n)).join(', ')+'.':'No perks yet. The Trainer’s Hall teaches them.'}</p>`;
@@ -304,7 +308,7 @@ function renderMine(){const m=liveQuests().filter(q=>q.uid===me.uid);
  $('planBox').hidden=!isOwner}
 function renderLog(){const ws=weekStart();const wkXP=state.log.filter(l=>dkey(new Date(l.ts-shift()))>=ws).reduce((a,l)=>a+l.xp,0);
  $('logSum').textContent=`${wkXP} XP this week`;
- $('logList').innerHTML=state.log.length?state.log.slice(0,80).map(l=>{const d=new Date(l.ts);return `<li>${spr(l.prof||'board',22,PROF[l.prof]?.c)}<div><div class="nm">${esc(l.t)}</div><div class="mt">${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</div></div><span class="xp">+${l.xp}</span></li>`}).join(''):'<li><span></span><div class="empty">Your finished quests will be recorded here.</div><span></span></li>'}
+ $('logList').innerHTML=state.log.length?state.log.slice(0,80).map(l=>{const d=new Date(l.ts);return `<li>${spr(l.prof||'board',22,PROF[l.prof]?.c)}<div><div class="nm">${esc(l.t)}</div><div class="mt">${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</div></div><span class="xp">+${l.xp}${l.stars?` <span class="st">+${l.stars} ★</span>`:''}</span></li>`}).join(''):'<li><span></span><div class="empty">Your finished quests will be recorded here.</div><span></span></li>'}
 function renderFamily(){if(!loaded)return;const list=Object.entries(chars).sort((a,b)=>(b[1].xp||0)-(a[1].xp||0));
  $('party').innerHTML=list.map(([id,m])=>`<div class="member">${heroSvg(m.look,30)}<div><div class="nm">${esc(m.name)}${id===active?' (playing)':''}${m.email?'':' · no login'}</div><div class="mt">${esc(titleFor(m.level))} · ${Number(m.xp)||0} XP</div></div><span class="lvb">Lv ${Number(m.level)||1}</span></div>`).join('')||'<p class="empty">No one here yet.</p>'}
 function renderFeed(items){$('feed').innerHTML=items.length?items.map(f=>{const d=new Date(f.ts);return `<li>${heroSvg(f.look,20)}<div><div class="nm">${esc(f.name)} ${f.xp?'finished':''} ${esc(f.t)}</div><div class="mt">${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</div></div><span class="xp">${f.xp?'+'+Number(f.xp):''}</span></li>`}).join(''):'<li><span></span><div class="empty">Family quests will show up here.</div><span></span></li>'}
@@ -332,27 +336,27 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')ov.classList.remove(
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button');if(!t||!loaded)return;const D=t.dataset;
  if(D.iron!==undefined){const i=+D.iron;const p=PLAN[i%7];
-  openQuest({title:p.t,icon:'iron',col:'#ff8a2a',sections:ironObj(p),min:p.min,onDone:r=>{state.iron.done.push(i);award({xp:r.xp,prof:'iron',st:p.st,txt:`Iron Path: ${p.t}`,party:r.p})}})}
+  openQuest({title:p.t,icon:'iron',col:'#ff8a2a',sections:ironObj(p),min:p.min,onDone:r=>{state.iron.done.push(i);award({xp:r.xp,prof:'iron',st:p.st,txt:`Iron Path: ${p.t}`,party:r.p,stars:stars('iron')})}})}
  else if(D.ironboss!==undefined){const ch=IRONCH[state.iron.ch];
-  openQuest({title:'Boss: '+ch.boss.n,icon:'boss',col:'#e05656',sections:[['Objectives',ch.boss.obj.map(o=>[o])]],min:ch.boss.min,boss:1,onDone:r=>{state.iron.ch++;state.iron.done=[];award({xp:r.xp,prof:'iron',st:'STR',txt:`Boss defeated: ${ch.boss.n}`,boss:true})}})}
+  openQuest({title:'Boss: '+ch.boss.n,icon:'boss',col:'#e05656',sections:[['Objectives',ch.boss.obj.map(o=>[o])]],min:ch.boss.min,boss:1,onDone:r=>{state.iron.ch++;state.iron.done=[];award({xp:r.xp,prof:'iron',st:'STR',txt:`Boss defeated: ${ch.boss.n}`,boss:true,stars:stars('iron-boss')})}})}
  else if(D.ironnext!==undefined){state.iron={tier:state.iron.tier+1,ch:0,done:[]};toast(`Iron Path ${ROMAN[Math.min(7,state.iron.tier-1)]} begins. Go a little heavier.`);save();render()}
  else if(D.daily==='d-road'){const dest=PLACE[state.map.to];if(!dest)return;
   openQuest({title:'Road quest: march toward '+dest.n,icon:'boot',col:'#e3b35b',sections:[['Objective',[['Spend 20 minutes moving: a walk, a hike, the treadmill or active chores','20 min','Without a step tracker, this is how you travel.']]]],min:20,noAP:1,
-   onDone:r=>{state.daily.done.push('d-road');award({xp:r.xp,prof:'iron',st:'END',txt:'Road quest: marched toward '+dest.n,party:r.p});earnAP(AP.road(),'road',true)}})}
+   onDone:r=>{state.daily.done.push('d-road');award({xp:r.xp,prof:'iron',st:'END',txt:'Road quest: marched toward '+dest.n,party:r.p,stars:stars('d-road')});earnAP(AP.road(),'road',true)}})}
  else if(D.daily){const base=DAILY.find(x=>x.id===D.daily);const q=base?null:findQuest(D.daily);const d=base||{id:q.id,prof:q.prof,n:q.n,min:q.steps[0].min,diff:q.steps[0].diff};
   openQuest({title:d.n,icon:d.walk?'walk':d.id==='d-dish'?'dish':d.prof,col:PROF[d.prof].c,sections:[['Objective',[[d.walk?`Walk ${state.walkGoal} miles`:d.n,d.min+' min']]]],min:d.min,askMiles:d.walk,party:d.q?.party,
-   onDone:r=>{state.daily.done.push(d.id);const txt=d.walk?`Daily walk: ${+($('moMiles')?.value||0)} mi`:d.n;award({xp:r.xp,prof:d.prof,st:d.st,diff:d.diff,txt,party:r.p})}})}
+   onDone:r=>{state.daily.done.push(d.id);const txt=d.walk?`Daily walk: ${+($('moMiles')?.value||0)} mi`:d.n;award({xp:r.xp,prof:d.prof,st:d.st,diff:d.diff,txt,party:r.p,stars:stars(d.id)})}})}
  else if(D.cache!==undefined){state.cacheWk=weekStart();award({xp:100,prof:null,txt:'Weekly cache opened'})}
  else if(D.rep){const q=findQuest(D.rep);const st=q.steps[0];
-  openQuest({title:q.n,icon:q.prof,col:PROF[q.prof].c,sections:[['Objective',[[st.n,st.min+' min']]]],min:st.min,party:q.party,onDone:r=>{state.reps[q.id]=(state.reps[q.id]||0)+1;award({xp:r.xp,prof:q.prof,diff:st.diff,txt:q.n,party:r.p})}})}
+  openQuest({title:q.n,icon:q.prof,col:PROF[q.prof].c,sections:[['Objective',[[st.n,st.min+' min']]]],min:st.min,party:q.party,onDone:r=>{state.reps[q.id]=(state.reps[q.id]||0)+1;award({xp:r.xp,prof:q.prof,diff:st.diff,txt:q.n,party:r.p,stars:stars(q.id)})}})}
  else if(D.step){const [id,ix]=D.step.split(':');const q=findQuest(id);const st=q.steps[+ix];
   openQuest({title:(st.boss?'Boss: ':'')+st.n,icon:st.boss?'boss':q.prof,col:st.boss?'#e05656':PROF[q.prof].c,sections:[[q.n,[[st.n,st.min+' min','Difficulty '+st.diff]]]],min:st.min,boss:st.boss,party:q.party,
-   onDone:r=>{(state.prog[id]=state.prog[id]||[]).push(+ix);const fin=state.prog[id].length>=q.steps.length;award({xp:r.xp,prof:q.prof,diff:st.diff,txt:(st.boss?'Boss defeated: ':'')+st.n+(fin?` (${q.n} complete)`:''),party:r.p,boss:!!st.boss})}})}
+   onDone:r=>{(state.prog[id]=state.prog[id]||[]).push(+ix);const fin=state.prog[id].length>=q.steps.length;award({xp:r.xp,prof:q.prof,diff:st.diff,txt:(st.boss?'Boss defeated: ':'')+st.n+(fin?` (${q.n} complete)`:''),party:r.p,boss:!!st.boss,stars:stars(q.id)})}})}
  else if(D.trial){const k=D.trial,ri=Math.min(3,Math.floor((state.cap[k]-1)/25));
-  openQuest({title:'Rank trial: '+PROF[k].trial[ri],icon:'boss',col:PROF[k].c,sections:[['Trial',[[PROF[k].trial[ri]]]]],min:30,boss:1,onDone:r=>{state.cap[k]+=25;award({xp:r.xp,prof:k,txt:`${PROF[k].n}: reached ${RANKS[ri+1]}`,boss:true})}})}
+  openQuest({title:'Rank trial: '+PROF[k].trial[ri],icon:'boss',col:PROF[k].c,sections:[['Trial',[[PROF[k].trial[ri]]]]],min:30,boss:1,onDone:r=>{state.cap[k]+=25;award({xp:r.xp,prof:k,txt:`${PROF[k].n}: reached ${RANKS[ri+1]}`,boss:true,stars:stars('trial')})}})}
  else if(D.book){const b=state.books.find(x=>x.id===D.book);const diff=Math.min(100,Math.max(1,Math.round(b.pages/5)));
   openQuest({title:b.t,icon:'lore',col:PROF.lore.c,sections:[['Reading session',[['Read','','Log the pages you read below.']]]],min:0,askPages:Math.max(1,b.pages-b.read),onDone:r=>{const pg=r.pages;b.read=Math.min(b.pages,b.read+pg);let xp=r.xp,txt=`Read ${pg} pages of ${b.t}`;
-   if(b.read>=b.pages){b.done=true;xp+=150*(rested()?2:1);txt=`Boss defeated: finished ${b.t}`}award({xp,prof:'lore',diff,txt,party:r.p,boss:b.done})}})}
+   if(b.read>=b.pages){b.done=true;xp+=150*(rested()?2:1);txt=`Boss defeated: finished ${b.t}`}award({xp,prof:'lore',diff,txt,party:r.p,boss:b.done,stars:stars('book')+(b.done?stars('book-done'):0)})}})}
  else if(D.accept){state.accepted.push(D.accept);toast('Quest accepted');save();render()}
  else if(D.arm){const k=D.arm;if(qArm!==k){qArm=k;render();return}qArm='';const [kind,id]=[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];
   if(kind==='bookdel'){const b=state.books.find(x=>x.id===id);state.books=state.books.filter(x=>x.id!==id);toast(b?`Removed ${b.t}. Pages already logged keep their XP.`:'Removed')}
@@ -433,14 +437,17 @@ $('switchSel').onchange=e=>{if(lab)return;loadChar(e.target.value);draft=null;to
 
 // ---------- admin (owner only) ----------
 let aDraft=null,armed='';
+const STAR_BUILTIN=[['d-dish','Dishes (daily)'],['d-walk','Daily walk'],['d-road','Road quest'],['iron','Iron Path workout'],['iron-boss','Iron Path boss'],['book','Reading session'],['book-done','Finishing a book (extra)'],['trial','Rank trial']];
+const starInput=(k,label,bare)=>`<span class="starin${bare?' bare':''}">★<input type="number" min="0" max="${STAR_MAX}" step="1" data-astars="${esc(k)}" value="${stars(k)}" aria-label="Stars for ${esc(label)}"></span>`;
 function renderAdmin(){if(!isOwner||!loaded)return;
  $('aChars').innerHTML=Object.entries(chars).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).map(([id,c])=>`<div class="member">${heroSvg(c.look,30)}<div><div class="nm">${esc(c.name)}</div><div class="mt">${c.email?esc(c.email):'No login: anyone in the family can play'} · Lv ${Number(c.level)||1} · ${Number(c.xp)||0} XP${(p=>p?` · ${p>0?'+':''}${p} XP waiting until they next play`:'')(pendingGrants(c))}</div></div><button class="mini" data-aedit="${esc(id)}">Edit</button></div>`).join('');
  $('allowList').innerHTML=(allow.emails||[]).map(e=>`<div class="q"><span></span><div class="nm">${esc(e)}${e===allow.owner?' (you)':''}</div>${e===allow.owner?'':`<button class="ghost mini" data-unallow="${esc(e)}">Remove</button>`}</div>`).join('');
  const all=Object.values(quests);
- $('aQuests').innerHTML=all.length?all.sort((a,b)=>(a.gone?1:0)-(b.gone?1:0)).map(q=>`<div class="q ${q.gone||q.bad?'lock':''}">${spr(PROF[q.prof]?q.prof:'boss',24,PROF[q.prof]?.c)}<div><div class="nm">${esc(String(q.n??q.id))}</div><div class="mt">${q.bad?'<b class="danger">Broken, hidden from the board</b> · ':''}${esc(PROF[q.prof]?.n||'')} · ${esc(String(q.type??''))} · by ${esc(String(q.by||'?'))}${q.gone?' · retired':''}</div>
-  <select data-ascope="${esc(q.id)}" aria-label="Who it's for" style="margin-top:6px;max-width:260px">${[['me','Just the maker'],['offer','Offer to the family'],['house','Household board']].map(([v,l])=>`<option value="${v}" ${q.scope===v?'selected':''}>${l}</option>`).join('')}</select></div>
-  <div style="display:grid;gap:6px"><button class="ghost mini" data-agone="${esc(q.id)}">${q.gone?'Restore':'Retire'}</button>${armed==='qdel:'+q.id?`<button class="mini danger" data-aqdel="${esc(q.id)}">Confirm delete</button>`:`<button class="ghost mini" data-aqdel="${esc(q.id)}">Delete</button>`}</div></div>`).join(''):'<p class="empty">No custom quests yet.</p>';
- $('aStarters').innerHTML=STARTER.map(q=>`<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q)?'checked':''}> ${esc(q.n)} <span class="sub">· ${q.type==='repeat'?'household':'offer'}</span></label>`).join('');
+ setHTML('aQuests',all.length?all.sort((a,b)=>(a.gone?1:0)-(b.gone?1:0)).map(q=>`<div class="q ${q.gone||q.bad?'lock':''}">${spr(PROF[q.prof]?q.prof:'boss',24,PROF[q.prof]?.c)}<div><div class="nm">${esc(String(q.n??q.id))}</div><div class="mt">${q.bad?'<b class="danger">Broken, hidden from the board</b> · ':''}${esc(PROF[q.prof]?.n||'')} · ${esc(String(q.type??''))} · by ${esc(String(q.by||'?'))}${q.gone?' · retired':''}</div>
+  <div class="row" style="margin-top:6px;align-items:center"><select data-ascope="${esc(q.id)}" aria-label="Who it's for" style="max-width:260px">${[['me','Just the maker'],['offer','Offer to the family'],['house','Household board']].map(([v,l])=>`<option value="${v}" ${q.scope===v?'selected':''}>${l}</option>`).join('')}</select>${starInput(q.id,q.n)}</div></div>
+  <div style="display:grid;gap:6px"><button class="ghost mini" data-agone="${esc(q.id)}">${q.gone?'Restore':'Retire'}</button>${armed==='qdel:'+q.id?`<button class="mini danger" data-aqdel="${esc(q.id)}">Confirm delete</button>`:`<button class="ghost mini" data-aqdel="${esc(q.id)}">Delete</button>`}</div></div>`).join(''):'<p class="empty">No custom quests yet.</p>');
+ setHTML('aStarters',STARTER.map(q=>`<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q)?'checked':''}> ${esc(q.n)} <span class="sub">· ${q.type==='repeat'?'household':'offer'}</span></label>${starInput(q.id,q.n)}`).join(''));
+ if(!document.activeElement?.closest('#aStarsBuiltin'))$('aStarsBuiltin').innerHTML=STAR_BUILTIN.map(([k,l])=>`<label>${l}${starInput(k,l,1)}</label>`).join('');
  if(document.activeElement?.closest('#aSettings'))return;
  $('aReset').value=settings.resetHour;$('aRested').checked=settings.rested!==false;$('aParty').value=settings.partyPct;$('aUnlock').checked=!!settings.unlockAll;$('aRoad').value=settings.roadAP??5;$('aApSteps').value=settings.apSteps||1000;$('aApMin').value=settings.apMin||10;$('aApDay').value=settings.apDay??10;$('aMapStyle').value=settings.mapStyle||'pixel';
 }
@@ -480,6 +487,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 });
 document.addEventListener('change',e=>{const t=e.target;if(!isOwner)return;
  if(t.dataset.ascope)updateDoc(doc(fs,'quests',t.dataset.ascope),{scope:t.value}).then(()=>toast('Updated')).catch(err=>toast('Could not change: '+(err.code||'error')));
+ if(t.dataset.astars){const k=t.dataset.astars,n=Math.max(0,Math.min(STAR_MAX,Math.round(+t.value)||0));t.value=n;
+  settings={...settings,stars:{...(settings.stars||{}),[k]:n}};setDoc(doc(fs,'meta','settings'),settings).then(()=>toast(`Pays ${n} ★`)).catch(err=>toast('Could not save: '+(err.code||'error')))}
  if(t.dataset.astarter){const id=t.dataset.astarter;const h=new Set(settings.hideStarters||[]);t.checked?h.delete(id):h.add(id);setDoc(doc(fs,'meta','settings'),{...settings,hideStarters:[...h]}).catch(err=>toast('Could not save: '+(err.code||'error')))}});
 $('aSettings').onsubmit=e=>{e.preventDefault();const ns={...settings,resetHour:Math.max(0,Math.min(23,+$('aReset').value||0)),rested:$('aRested').checked,partyPct:Math.max(0,Math.min(100,+$('aParty').value||0)),unlockAll:$('aUnlock').checked,roadAP:Math.max(0,Math.min(50,+$('aRoad').value||0)),apSteps:Math.max(100,Math.min(10000,+$('aApSteps').value||1000)),apMin:Math.max(1,Math.min(120,+$('aApMin').value||10)),apDay:Math.max(0,Math.min(100,+$('aApDay').value||0)),mapStyle:$('aMapStyle').value};
  setDoc(doc(fs,'meta','settings'),ns).then(()=>toast('Settings saved')).catch(err=>toast('Could not save: '+(err.code||'error')))};
@@ -925,6 +934,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-labact],[d
  if(a==='exit')return labExit();
  if(a==='reset')return labReset();
  if(a==='grant'){applyGrants({grants:[{id:'lab'+Date.now(),xp:50,why:'Test lab grant',ts:now()}]},true);render();return}
+ if(a==='stars10')return labDo(()=>{state.stars=(state.stars||0)+10},'+10 Stars');
+ if(a==='stars0')return labDo(()=>{state.stars=0},'Stars cleared');
  if(a==='breakq'){quests['labbroken']={id:'labbroken',n:'Broken test quest',prof:'nope',steps:'x',scope:'house',bad:true};render();toast('A broken quest was added to this tab only: the board skips it and Admin flags it');return}
  if(a==='rested')return labDo(()=>{state.last=now()-4*864e5},'Rested: the next quest pays double XP');
  if(a==='unrest')return labDo(()=>{state.last=now()},'Rested bonus cleared');

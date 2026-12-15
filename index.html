@@ -94,6 +94,9 @@
       <label class="check"><input type="checkbox" id="aUnlock"> Unlock every look for everyone</label>
       <button class="go">Save settings</button>
      </form></div></div>
+    <div class="card"><header><h2>Stars</h2></header><div class="body">
+     <p class="sub">Stars are the real-life currency: only real quests pay them, never battles, mini-games or the map. Set how many each built-in quest pays here, and each custom quest in the list below. 0 turns Stars off for that quest.</p>
+     <div id="aStarsBuiltin" class="starset"></div></div></div>
     <div class="card"><header><h2>Quests</h2></header><div class="body"><div id="aQuests"></div>
      <div class="sect">Built-in quests</div><p class="sub">Untick to hide a starter quest from everyone.</p><div id="aStarters" style="display:grid;gap:6px"></div></div></div>
    </div>
@@ -114,6 +117,7 @@
      <form novalidate data-lab="iron" class="row"><label>Iron Path chapter<select id="labIron"></select></label><button>Jump there</button></form>
      <div class="row"><button type="button" data-labact="rested">Make rested</button><button type="button" data-labact="unrest">Clear rested</button><button type="button" data-labact="dailies">Reopen today's dailies</button></div>
      <div class="row"><button type="button" data-labact="grant">Admin grant +50 XP</button><button type="button" data-labact="breakq">Break a quest (this tab only)</button></div>
+     <div class="row"><button type="button" data-labact="stars10">+10 Stars</button><button type="button" class="ghost" data-labact="stars0">Clear Stars</button></div>
     </fieldset></div></div>
     <div class="card"><header><h2>Gear and loot</h2></header><div class="body"><fieldset class="labfs" disabled>
      <form novalidate data-lab="item" class="row"><label style="flex:3 1 200px">Item<select id="labItem"></select></label><button>Give and equip</button></form>

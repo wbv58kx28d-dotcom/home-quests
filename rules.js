@@ -11,6 +11,12 @@ export function color(diff,skill){if(diff>=skill)return['or',3];if(diff>=skill-1
 export function quoteXP(min,{boss,allObj,party,partyMul=1,rested}={}){let xp=boss?150:min*2+(allObj?10:0);if(party)xp=Math.round(xp*partyMul);if(rested)xp*=2;return xp}
 // Turn back on a journey: the AP spent on the road comes back, less 1
 export const turnRefund=prog=>r1(Math.max(0,(+prog||0)-1));
+// Stars: the effort-only currency. Real-life quests pay a flat number a parent sets in Admin
+// (meta/settings.stars, keyed by quest id or a built-in key); game play (battles, mini-games, map) never pays Stars.
+export const STAR_DEFAULTS={'d-dish':1,'d-walk':1,'d-road':1,iron:2,'iron-boss':5,book:1,'book-done':5,trial:3};
+export const STAR_MAX=50;
+const own=(o,k)=>!!o&&typeof o==='object'&&Object.prototype.hasOwnProperty.call(o,k);
+export function starsFor(key,table){const v=own(table,key)?Number(table[key]):own(STAR_DEFAULTS,key)?STAR_DEFAULTS[key]:1;return Math.max(0,Math.min(STAR_MAX,Math.round(v)||0))}
 // a quest document from Firestore must have a known profession and well-formed steps
 const num=v=>typeof v==='number'&&isFinite(v);
 export function questOk(q,profs){return !!(q&&profs[q.prof]&&typeof q.n==='string'&&Array.isArray(q.steps)&&q.steps.length&&q.steps.every(s=>s&&typeof s.n==='string'&&num(s.min)&&num(s.diff)))}
@@ -19,7 +25,7 @@ export function questOk(q,profs){return !!(q&&profs[q.prof]&&typeof q.n==='strin
 export const fresh=()=>({v:1,xp:0,statXP:{STR:0,END:0,FLX:0,INT:0,CRE:0,CHA:0},skill:{bard:1,tink:1,cook:1,hearth:1,lore:1,fellow:1},cap:{bard:25,tink:25,cook:25,hearth:25,lore:25,fellow:25},
  iron:{tier:1,ch:0,done:[]},prog:{},reps:{},daily:{day:'',done:[]},days:{},walkGoal:1.5,books:[],rewards:[],log:[],last:0,cacheWk:'',accepted:[],map:{at:'hearth',to:'',prog:0,ap:0,apv:1,apd:{day:''},visited:['hearth'],steps:{}},
  gold:0,inv:[],equip:{weapon:'',offhand:'',armor:'',trinket:'',feet:''},spells:[],cast:{day:'',id:''},perks:[],looks:[],
- enc:[],encDay:'',encTarget:'',mats:{},prefs:{math:'medium'},wins:0,qm:[],grantsDone:[]});
+ enc:[],encDay:'',encTarget:'',mats:{},prefs:{math:'medium'},wins:0,qm:[],grantsDone:[],stars:0});
 // Bring any saved state (older versions included) up to the current shape.
 // world: {PLACE, PLACES, roadLen, GOLD_XP}
 export function mergeState(s,{PLACE,PLACES,roadLen,GOLD_XP}){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k])?{...f[k],...s[k]}:s[k];
