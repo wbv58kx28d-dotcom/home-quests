@@ -11,6 +11,6 @@ All art here was generated with Pixel Lab in the "Storybook detail" style (ancho
 
 Rebuild: `cd art-src && python3 build.py` (needs numpy, scipy, Pillow). It also writes `../art/world.webp` (256 colours, lossless).
 Size and style: `S` (world px per map unit, default 4 = 4000x2560; the site's `WORLD_S` in app.js must match) and `TIDY` (default 1:
-sea-only beaches, patchwork wheat fields with their own shades, big ground textures instead of repeated tiles, forests as packed trees of mixed heights, dotted trails instead of dirt roads, calmer sea and ground, fewer scattered props).
+sea-only beaches, patchwork wheat fields with their own shades, big ground textures instead of repeated tiles, forests as packed trees of mixed heights, dotted trails instead of dirt roads, shallows and foam along the shore, river water (`raw/tex_river_1`) that fades into the sea, cliffs on the Ironcrag and Starfall plateaus and rocky coasts (`raw/cliff_3`), calmer sea and ground, fewer scattered props).
 `S=2 TIDY=0` reproduces the old 2000x1280 map. Noise, widths and prop counts scale with `S`, and place coordinates stay in map units.
 Roads use the same curve math as the site, so the SVG travel line stays on the painted road.

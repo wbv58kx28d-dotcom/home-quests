@@ -493,6 +493,80 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
         arr[wm, 0] = arr[wm, 0] * bright[k_] + warm[k_]
         arr[wm, 1] = arr[wm, 1] * bright[k_] + green[k_]
         arr[wm, 2] = arr[wm, 2] * bright[k_] - warm[k_] * .5
+    # ---------- water and height: river water, cliffs, shallows and foam ----------
+    def cpx(mask_c):     # corner-grid mask -> pixel mask (nearest corner)
+        return np.array(Image.fromarray((mask_c * 255).astype(np.uint8)).resize((NX * T, NY * T), Image.NEAREST))[T // 2:T // 2 + H, T // 2:T // 2 + W] > 0
+    rgb = arr[..., :3]
+    wetc = ndimage.binary_dilation(TER == O, iterations=1)
+    inland_c = river_c | lake_c
+    sea_c = (TER == O) & ~inland_c
+    bluepx = cpx(wetc) & (rgb[..., 2] > rgb[..., 0] + 30) & (rgb[..., 2] > rgb[..., 1] - 5)
+    bluepx = ndimage.binary_closing(bluepx, iterations=3) | cpx(ndimage.binary_erosion(TER == O, iterations=1))   # whitecaps are water too
+    rlpx = bluepx & cpx(ndimage.binary_dilation(inland_c, iterations=1)) & ~cpx(ndimage.binary_erosion(sea_c, iterations=1))
+    # rivers and lakes: their own lighter water (Pixel Lab vary/raw/tex_river_1), fading into the sea at the mouths
+    rv = np.array(Image.open('vary/raw/tex_river_1.png').convert('RGB')).astype(np.float32)
+    rv = seamless(rv, 9)
+    oc = np.array(full_tile('ocean_sand', 0).convert('RGB')).astype(np.float32).reshape(-1, 3)
+    rm, rs = rv.reshape(-1, 3).mean(0), rv.reshape(-1, 3).std(0) + 1e-3
+    rv = (rv - rm) * .6 + (oc.mean(0) * .62 + rm * .38)
+    th, tw = rv.shape[:2]
+    rvbig = np.tile(rv, (H // th + 1, W // tw + 1, 1))[:H, :W]
+    dsea = ndimage.distance_transform_edt(~cpx(sea_c))
+    wr = np.clip((dsea - 3 * K) / (28 * K), 0, 1)[..., None]
+    rgb[rlpx] = (rgb * (1 - wr) + rvbig * wr)[rlpx]
+    # cliffs: the mountain plateaus (Ironcrag, Starfall) drop to lower land, and rocky coasts drop to the sea
+    HI = [RID.index('crag'), RID.index('peaks')]; ROCKY = HI + [RID.index('ash')]
+    hipx = cpx(np.isin(reg, HI) & (TER != O)) & ~bluepx
+    rockpx = cpx(np.isin(reg, ROCKY) & (TER != O)) & ~bluepx
+    below = lambda m: np.vstack([m[1:], np.zeros((1, W), bool)])
+    edge = (hipx & ~below(hipx) & ~below(bluepx)) | (rockpx & below(bluepx))
+    edge[-1] = False
+    keep = np.zeros((H, W), bool)                 # gaps where trails pass and around places
+    for pts in ROADPATH.values():
+        for x, y in pts: keep[max(0, int(y * S) - 1):int(y * S) + 2, max(0, int(x * S) - 1):int(x * S) + 2] = True
+    keep = ndimage.binary_dilation(keep, iterations=round(9 * K))
+    for p in PL.values():
+        yy, xx = np.ogrid[0:H, 0:W]
+        keep |= (xx - p['x'] * S) ** 2 + (yy - p['y'] * S) ** 2 < (34 * K * S / 2) ** 2
+    edge &= ~keep
+    edge = ndimage.binary_opening(edge, structure=np.ones((1, 5)))         # no one-pixel slivers
+    hcol = np.round((6 + 4 * vnoise_grid(W, 1, 40 * K, 913)[0]) * K).astype(int)
+    hmax = int(hcol.max())
+    cl = np.array(Image.open('vary/raw/cliff_3.png').convert('RGB')).astype(np.float32)
+    cl = (cl - cl.reshape(-1, 3).mean(0)) * .9 + np.array(full_tile('grass_rock', 1).convert('RGB')).astype(np.float32).reshape(-1, 3).mean(0) * .95
+    face = np.zeros((H, W), np.int16); alive = edge.copy()
+    for k in range(1, hmax + 1):
+        alive = np.vstack([np.zeros((1, W), bool), alive[:-1]])     # one row further down
+        alive &= ~hipx & (k <= hcol)[None, :]
+        if not alive.any(): break
+        face[alive] = k
+    ys, xs = np.nonzero(face)
+    rowi = np.clip(((face[ys, xs] - 1) / hcol[xs] * cl.shape[0]).astype(int), 0, cl.shape[0] - 1)
+    rgb[ys, xs] = cl[rowi, xs % cl.shape[1]]
+    ey, ex = np.nonzero(edge); rgb[ey, ex] = rgb[ey, ex] * 1.18 + 6          # sunlit lip
+    bottom = (face > 0) & ~np.vstack([face[1:] > 0, np.zeros((1, W), bool)])
+    by_, bx_ = np.nonzero(bottom)
+    for dy, f in ((1, .62), (2, .75), (3, .88)):                             # shadow at the foot
+        yy = np.clip(by_ + dy, 0, H - 1); ok = face[yy, bx_] == 0
+        rgb[yy[ok], bx_[ok]] *= f
+    CLIFF = ndimage.binary_dilation(face > 0, iterations=3)
+    bluepx &= face == 0
+    # shallows and foam along the sea shore (beaches and cliff feet)
+    seapx = bluepx
+    dl = ndimage.distance_transform_edt(seapx)                 # distance to land (river mouths are not a shore)
+    ws = np.clip(1 - (dl - 1) / (22 * K), 0, 1) ** 1.2
+    bay = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - .5
+    ws = np.floor(ws * 4 + np.tile(bay, (H // 4 + 1, W // 4 + 1))[:H, :W] * .9) / 4    # banded, dithered like pixel art
+    ws = np.clip(ws, 0, 1) * seapx * np.where(rlpx, 1 - wr[..., 0], 1)     # rivers keep their own water
+    SHAL = np.array([100, 186, 192], np.float32)
+    rgb[...] = rgb * (1 - .68 * ws[..., None]) + SHAL * (.68 * ws[..., None])
+    fn = vnoise_grid(W, H, 6 * K, 917)
+    sh = seapx & ~(rlpx & (wr[..., 0] > .3))
+    foam = sh & (dl <= 1 + .9 * K) & (fn > .32)
+    foam2 = sh & (dl > 4.5 * K) & (dl <= 5.5 * K) & (fn > .62)
+    rgb[foam] = rgb[foam] * .2 + np.array([228, 242, 236]) * .8
+    rgb[foam2] = rgb[foam2] * .65 + np.array([200, 232, 230]) * .35
+    arr[..., :3] = rgb
 out = Image.fromarray(arr.clip(0, 255).astype(np.uint8))
 
 # ---------- what is where, at pixel level ----------
@@ -601,7 +675,7 @@ MOUNTAIN = {'rk1', 'rk2', 'rk3', 'rk4', 'sn1', 'sn2', 'sn3', 'volcano'}
 STAND = dict(farm={G, M}, cottage={G, M}, cottage2={G, M}, windmill={G, M}, hamlet={G, M}, chapel={G, M}, field={G, M}, lodge={G, F},
              mine={R}, tower={R, A}, tree1={G}, tree2={G, R}, tree3={G}, bush={G, M}, rock={G, R, Sd}, deadtree={R, A}, vent={A},
              wheat={M}, volcano={A, R}, snowpine={N}, rk1={R}, rk2={R}, rk3={R}, rk4={R}, sn1={N, R}, sn2={N, R}, sn3={N, R}, oak={F})
-occ = np.zeros((H, W), bool)       # everything placed so far (with a small margin)
+occ = CLIFF.copy() if TIDY else np.zeros((H, W), bool)       # everything placed so far (with a small margin); nothing on cliff faces
 occ_m = np.zeros((H, W), bool)     # mountains only
 items = []; log = []
 def footprint(im, x0, y0):
