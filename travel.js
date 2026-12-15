@@ -1,0 +1,769 @@
+// Home Quests: World map, camera and travel.
+import { r1, lvlFrom, turnRefund as refundOf } from './rules.js';
+import { $, esc } from './util.js';
+import {
+  active,
+  award,
+  chars,
+  fxSum,
+  gameDay,
+  headerChip,
+  lab,
+  loadChar,
+  loaded,
+  onRender,
+  ownCid,
+  profile,
+  save,
+  settingDefaults,
+  settings,
+  state,
+  toast,
+  toastTxt,
+  withUndo,
+} from './core.js';
+import { qRow, render, setHTML } from './board.js';
+import { setDraft } from './creator.js';
+import { siteUrl } from './admin.js';
+import { pendingSteps, setPendingSteps } from './nav.js';
+import { ico, openTown } from './town.js';
+import { encHit, monRows, openBattle, statPts } from './combat.js';
+
+// ---------- world map & travel ----------
+let selPlace = '',
+  selQM = '';
+const myLevel = () => lvlFrom(state.xp).l;
+const canEnter = id => myLevel() >= REGION[PLACE[id].r].lv;
+// Action Points (AP) pay for travel. Steps, quests, reading and the daily Road quest earn them.
+// AP go straight down the road you're on; otherwise they wait in your pool (20 AP, +0.5 per STR point).
+const apf = n => r1(n).toLocaleString();
+const AP = {
+  pages: 10,
+  boss: 3,
+  steps: () => Math.max(100, +settings.apSteps || 1000),
+  min: () => Math.max(1, +settings.apMin || 10),
+  day: () => Math.max(0, settings.apDay ?? 10),
+  road: () => r1((+settings.roadAP || 5) + 0.1 * (statPts('END') - 1)),
+  cap: () => r1(20 + 0.5 * (statPts('STR') - 1)),
+  today: () => {
+    const m = state.map;
+    if (!m.apd || m.apd.day !== gameDay()) m.apd = { day: gameDay() };
+    return m.apd;
+  },
+  questLeft: () => Math.max(0, AP.day() - (AP.today().quest || 0)),
+};
+const AP_SRC = { steps: 'steps', quest: 'quests', road: 'the Road quest', lab: 'the Test lab' };
+// join: add to the toast that's already showing (a quest's XP line)
+function earnAP(n, src, join) {
+  const m = state.map,
+    d = AP.today();
+  if (src === 'quest') n = Math.min(n, AP.questLeft());
+  if (r1(n) <= 0) {
+    if (src === 'quest') toast((join && toastTxt ? toastTxt + ' · ' : '') + 'no more quest AP today');
+    return '';
+  }
+  d[src] = r1((d[src] || 0) + n);
+  const pct = fxSum('ap');
+  if (pct && src !== 'lab') n *= 1 + pct / 100;
+  n = r1(n);
+  let t = `+${apf(n)} AP`,
+    arrived = false;
+  if (m.to) {
+    m.prog = r1(m.prog + n);
+    if (m.prog >= roadLen(m.at, m.to)) arrived = true;
+    else t += ` · ${apf(roadLen(m.at, m.to) - m.prog)} AP to ${PLACE[m.to].n}`;
+  } else {
+    const room = AP.cap() - m.ap;
+    m.ap = r1(Math.min(AP.cap(), m.ap + n));
+    t += room < n ? ` · pool full (${apf(m.ap)} AP)` : ` · ${apf(m.ap)} AP ready`;
+  }
+  toast(join && toastTxt ? toastTxt + ' · ' + t : t);
+  if (arrived) arrive(true);
+  else {
+    save();
+    render();
+  }
+  return t;
+}
+function setOut(dest) {
+  const m = state.map;
+  if (m.to) {
+    toast('Finish your current journey first');
+    return;
+  }
+  const len = roadLen(m.at, dest);
+  if (!len) return;
+  if (!canEnter(dest)) {
+    toast(`${REGION[PLACE[dest].r].n} opens at level ${REGION[PLACE[dest].r].lv}`);
+    return;
+  }
+  m.to = dest;
+  const use = r1(Math.min(m.ap, len));
+  m.ap = r1(m.ap - use);
+  m.prog = use;
+  toast(
+    use >= len
+      ? `You spend ${apf(use)} AP`
+      : `You set out for ${PLACE[dest].n}` +
+          (use ? ` (${apf(use)} AP spent, ${apf(len - use)} to go)` : ` (${apf(len)} AP to go)`),
+  );
+  if (m.prog >= len) arrive(true);
+  else {
+    save();
+    render();
+  }
+}
+// Turn back: return to where you set out; the AP spent on the road goes back to the pool, less 1
+const turnRefund = () => refundOf(state.map.prog);
+let turnArmed = false;
+const turnBtn = () =>
+  `<button class="ghost" data-turnback style="margin-top:8px">${turnArmed ? `Tap again: back to ${esc(PLACE[state.map.at].n)}, +${apf(turnRefund())} AP` : 'Turn back'}</button>`;
+function turnBack() {
+  const m = state.map;
+  if (!m.to) return;
+  if (!turnArmed) {
+    turnArmed = true;
+    renderMap();
+    return;
+  }
+  turnArmed = false;
+  const back = turnRefund(),
+    cap = AP.cap();
+  const got = r1(Math.min(back, Math.max(0, cap - m.ap)));
+  m.ap = r1(Math.min(cap, m.ap + back));
+  const from = PLACE[m.to].n;
+  m.to = '';
+  m.prog = 0;
+  selPlace = '';
+  toast(`You turned back from the road to ${from}. +${apf(got)} AP back${got < back ? ' (pool full)' : ''}`);
+  save();
+  render();
+}
+function arrive(join) {
+  const m = state.map,
+    len = roadLen(m.at, m.to),
+    p = PLACE[m.to];
+  const pre = join ? toastTxt : '';
+  m.ap = r1(Math.min(AP.cap(), m.ap + Math.max(0, m.prog - len)));
+  m.at = m.to;
+  m.to = '';
+  m.prog = 0;
+  selPlace = '';
+  const first = !m.visited.includes(p.id);
+  if (first) m.visited.push(p.id);
+  const msg = award({
+    xp: first ? DISCOVER_XP[p.k] : 15,
+    prof: null,
+    st: 'END',
+    txt: `${first ? 'Discovered' : 'Arrived at'} ${p.n}`,
+    nohit: true,
+  });
+  toast(`${pre ? pre + ' · ' : ''}${first ? 'Discovered' : 'Arrived at'} ${p.n}! ${msg}`);
+}
+function logSteps(total) {
+  total = Math.max(0, Math.round(total));
+  const day = gameDay(),
+    m = state.map;
+  const prev = m.steps[day] || 0;
+  if (total <= prev) {
+    toast(`Today's ${prev.toLocaleString()} steps are already counted`);
+    return;
+  }
+  m.steps[day] = total;
+  const ks = Object.keys(m.steps).sort();
+  if (ks.length > 60) delete m.steps[ks[0]];
+  const xp = Math.min(100, Math.floor(total / 200)) - Math.min(100, Math.floor(prev / 200));
+  if (xp > 0) award({ xp, prof: null, st: 'END', txt: `Walked ${(total - prev).toLocaleString()} steps`, nohit: true });
+  earnAP((total - prev) / AP.steps(), 'steps', xp > 0);
+  const hit = encHit(Math.floor(((total - prev) / 100) * (1 + 0.01 * statPts('END'))), 'steps');
+  if (hit) {
+    toast(toastTxt + ' · ' + hit);
+    save();
+    render();
+  }
+}
+// Shortcut steps belong to whoever is signed in on that phone, not to a shared hero they last played
+function takePending() {
+  if (pendingSteps != null) {
+    const n = pendingSteps;
+    setPendingSteps(null);
+    if (!lab && ownCid && active !== ownCid && chars[ownCid]) {
+      loadChar(ownCid);
+      setDraft(null);
+      render();
+    }
+    logSteps(n);
+  }
+}
+const pxg = (svgStr, x, y) => `<g transform="translate(${x},${y})">${svgStr}</g>`;
+// the SVG layer over the map art: fog, route, labels, tap areas and heroes (redrawn when the zoom changes)
+const placeBox = p => (typeof LMBOX !== 'undefined' && LMBOX[p.id]) || [p.x - 24, p.y - 28, p.x + 24, p.y + 12];
+function mapLayer(art, cstyle) {
+  if (!loaded) return;
+  if (art === undefined) {
+    const st =
+      (() => {
+        try {
+          return localStorage.getItem('hq-mapstyle');
+        } catch (e) {
+          return null;
+        }
+      })() ||
+      settings.mapStyle ||
+      'pixel';
+    art = st === 'pixel';
+    cstyle = st === 'classic' ? 'pixel' : st;
+  }
+  const m = state.map,
+    lv = myLevel(),
+    here = PLACE[m.at],
+    to = PLACE[m.to],
+    inv = 1 / cam.s,
+    hk = Math.max(2 / WORLD_S, 0.8 / cam.s);
+  const P = MAPSTYLES[cstyle] || MAPSTYLES.pixel;
+  let s = '';
+  REGIONS.forEach(r => {
+    if (lv < r.lv)
+      s += art
+        ? `<image href="art/fog-${r.id}.png" x="0" y="0" width="1000" height="640" preserveAspectRatio="none" class="fog"/>`
+        : `<path d="${r.shape}" fill="${P.fog}"/>`;
+  });
+  const along = (a, b, f) => {
+    const pts = roadPoints(a, b);
+    const n = Math.max(1, Math.round(f * (pts.length - 1)));
+    return pts.slice(0, n + 1);
+  };
+  if (to) {
+    const f = Math.min(1, m.prog / roadLen(m.at, m.to));
+    const pts = along(m.at, m.to, f);
+    s += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#f4c34f" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 6"/>`;
+  }
+  REGIONS.forEach(r => {
+    const ps = PLACES.filter(p => p.r === r.id);
+    const cx = Math.min(900, Math.max(100, ps.reduce((a, p) => a + p.x, 0) / ps.length)),
+      cy = Math.min(...ps.map(p => p.y)) - 52;
+    s += `<text x="${cx}" y="${cy}" text-anchor="middle" class="rlabel">${esc(r.n)}</text><text x="${cx}" y="${cy + 18}" text-anchor="middle" class="rlv">Level ${r.lv}${r.max < 99 ? '–' + r.max : '+'}${lv < r.lv ? ' · locked' : ''}</text>`;
+  });
+  PLACES.forEach(p => {
+    const seen = m.visited.includes(p.id);
+    const [x0, y0, x1, y1] = placeBox(p),
+      pad = Math.max(3, 14 * inv - (x1 - x0) / 2);
+    s += `<g data-place="${p.id}" class="place${selPlace === p.id ? ' sel' : ''}${p.id === m.at ? ' here' : ''}${lv < (REGIONS.find(r => r.id === p.r)?.lv || 0) ? ' locked' : ''}"><rect x="${x0 - pad}" y="${y0 - pad}" width="${x1 - x0 + 2 * pad}" height="${y1 - y0 + 2 * pad}" rx="6" fill="transparent" stroke="${selPlace === p.id ? '#f4c34f' : 'none'}" stroke-width="${2 * inv}"/><text x="${(x0 + x1) / 2}" y="${y1 + pad + 13 * inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen ? '' : ' ?'}</text></g>`;
+  });
+  // monsters waiting near places
+  // overworld scale (Josh's pick B): small figures with a soft ground shadow, big invisible tap areas
+  const shd = (cx, cy, w) =>
+    `<ellipse cx="${cx}" cy="${cy}" rx="${w * 0.34}" ry="${w * 0.11}" fill="#0d1408" opacity=".4"/>`;
+  const SPOT = Object.fromEntries((WORLD.spots || []).map(s => [s.id, s]));
+  const encAt = {};
+  (state.enc || []).forEach(e => {
+    const P = PLACE[e.at];
+    if (!P) return;
+    const sp = SPOT[e.spot];
+    const k = sp ? 1 : (encAt[e.at] = (encAt[e.at] || 0) + 1);
+    const [, y0, x1] = placeBox(P),
+      w = 16 * hk;
+    const cx = sp ? sp.x : x1 - w * 0.1 + (k - 1) * w * 0.8,
+      foot = sp ? sp.y : y0 + w * 0.9,
+      hit = Math.max(w, 30 * inv);
+    s += `<g class="monmk" data-enc="${e.id}"><title>${esc(MONSTERS[e.m].n)}: fight</title><rect x="${cx - hit / 2}" y="${foot - w / 2 - hit / 2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(cx, foot - w * 0.08, w)}<image href="art/mon/${e.m}.png" x="${cx - w / 2}" y="${foot - w}" width="${w}" height="${w}"/></g>`;
+  });
+  // quest markers from the Map editor (hidden under fog and once done)
+  (WORLD.marks || []).forEach(q => {
+    const P = PLACE[q.at];
+    if (!P || (state.qm || []).includes(q.id) || lv < (REGION[P.r]?.lv || 0)) return;
+    const w = 14 * hk,
+      hit = Math.max(w, 30 * inv);
+    s += `<g class="qmk${selQM === q.id ? ' sel' : ''}" data-qm="${q.id}"><title>${esc(q.n)}</title><rect x="${q.x - hit / 2}" y="${q.y - w - hit / 2 + w / 2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(q.x, q.y, w)}<path d="M${q.x},${q.y} l${-w * 0.42},${-w * 0.72} a${w * 0.48},${w * 0.48} 0 1,1 ${w * 0.84},0 z" fill="${selQM === q.id ? '#ffe08a' : '#f4c34f'}" stroke="#2a1a08" stroke-width="${w * 0.07}"/><text x="${q.x}" y="${q.y - w * 0.8}" text-anchor="middle" class="qbang" style="font-size:${w * 0.66}px">!</text></g>`;
+  });
+  // family members
+  const spots = {};
+  Object.entries(chars).forEach(([id, c]) => {
+    if (id === active) return;
+    const at = c.state?.map?.at;
+    if (!PLACE[at]) return;
+    const k = (spots[at] = (spots[at] || 0) + 1);
+    const [x0, , x1, y1] = placeBox(PLACE[at]),
+      hw = 12 * hk,
+      cx = (x0 + x1) / 2 - k * hw * 0.6;
+    s += shd(cx, y1, hw) + pxg(heroSvg(c.look, hw, false), cx - hw / 2, y1 - (hw * 76) / 48);
+  });
+  // you
+  let yx = here.x,
+    yy = here.y;
+  if (to) {
+    const f = Math.min(1, m.prog / roadLen(m.at, m.to));
+    const pts = along(m.at, m.to, f);
+    [yx, yy] = pts[pts.length - 1];
+  }
+  const hw = 12 * hk;
+  if (!to) {
+    const [x0, , x1, y1] = placeBox(here);
+    yx = (x0 + x1) / 2 + hw * 0.6;
+    yy = y1 + 2;
+  } else yy += 6;
+  s += shd(yx, yy, hw) + pxg(heroSvg(profile.look, hw, false), yx - hw / 2, yy - (hw * 76) / 48);
+  $('worldMap').innerHTML = s;
+}
+const setOutBtn = (id, len) =>
+  `<button class="go" data-setout="${id}">${state.map.ap >= len ? 'Travel now' : 'Set out'} · ${len} AP</button>`;
+function apCard() {
+  const m = state.map,
+    d = AP.today(),
+    cap = AP.cap(),
+    left = AP.questLeft();
+  const src = [
+    ['steps', 'Steps'],
+    ['quest', 'Quests'],
+    ['road', 'Road quest'],
+    ['lab', 'Test lab'],
+  ]
+    .filter(([k]) => d[k])
+    .map(([k, n]) => `${n} ${apf(d[k])}`)
+    .join(' · ');
+  return `<div class="card apcard"><header>${spr('boot', 22, '#7fd3ff')}<h2>Action Points</h2><span class="badge">${apf(m.ap)} / ${apf(cap)} AP</span></header><div class="body">
+  <div class="bar ap"><i style="width:${Math.min(100, (100 * m.ap) / cap)}%"></i></div>
+  <p class="sub" style="margin-top:6px">${m.to ? 'You are on the road, so new AP go straight into the journey.' : 'Roads cost AP. Setting out spends what you have, and AP you earn after that keep you moving.'}</p>
+  <p class="sub">Earned today: ${src || 'nothing yet'}.</p>
+  <ul class="aphow"><li><b>Steps:</b> 1 AP per ${AP.steps().toLocaleString()}</li><li><b>Quests:</b> 1 AP per ${AP.min()} minutes, +${AP.boss} for a boss, reading 1 per ${AP.pages} pages (${apf(left)} of ${AP.day()} left today)</li><li><b>Road quest:</b> ${apf(AP.road())} AP a day</li>${fxSum('ap') ? `<li><b>Gear and spells:</b> +${fxSum('ap')}% on all AP</li>` : ''}</ul>
+  <p class="sub">Your pool holds ${apf(cap)} AP (20, plus 0.5 for each Strength point above 1).</p></div></div>`;
+}
+// The painted world (2 MB, ~40 MB decoded) and its fog layer load only once the Map tab is first opened.
+let mapSeen = false;
+function renderMap() {
+  if (!loaded) return;
+  const m = state.map,
+    lv = myLevel();
+  const here = PLACE[m.at],
+    to = PLACE[m.to];
+  if (!mapSeen && $('v-map').classList.contains('on')) mapSeen = true;
+  if (mapSeen) {
+    const style =
+      (() => {
+        try {
+          return localStorage.getItem('hq-mapstyle');
+        } catch (e) {
+          return null;
+        }
+      })() ||
+      settings.mapStyle ||
+      'pixel';
+    const cv = $('mapCanvas'),
+      art = style === 'pixel';
+    $('mapImg').hidden = !art;
+    cv.hidden = art;
+    const cstyle = style === 'classic' ? 'pixel' : style;
+    if (!art && cv.dataset.style !== cstyle) {
+      drawWorld(cv, cstyle);
+      cv.dataset.style = cstyle;
+    }
+    if (art && !$('mapImg').getAttribute('src')) $('mapImg').src = $('mapImg').dataset.src;
+    mapLayer(art, cstyle);
+    requestAnimationFrame(camInit);
+  }
+  // panel
+  const reg = REGION[here.r];
+
+  let h = `<div class="card"><header>${spr(here.k, 24, '#ff8a2a')}<h2>${to ? 'On the road' : esc(here.n)}</h2><span class="badge">${esc(reg.n)}</span></header><div class="body">`;
+  if (to) {
+    const len = roadLen(m.at, m.to);
+    h += `<p>From <b>${esc(here.n)}</b> to <b>${esc(to.n)}</b></p><div class="bar"><i style="width:${(100 * m.prog) / len}%"></i></div><p class="sub" style="margin-top:6px">${apf(m.prog)} of ${len} AP · ${apf(len - m.prog)} to go. Every Action Point you earn moves you along.</p>${turnBtn()}`;
+  } else
+    h += `<p class="sub">${esc(here.d)}</p><p class="sub">Region bonus here: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP.</p>${here.k === 'town' ? `<button class="go" data-town="${here.id}">Enter ${esc(here.n)}</button>` : ''}`;
+  h += `</div></div>` + apCard();
+  h += `<div class="card"><header>${ico('fang', 22)}<h2>Monsters nearby</h2></header><div class="body">${monRows()}</div></div>`;
+  const QM = (WORLD.marks || []).find(q => q.id === selQM);
+  if (QM) {
+    const P = PLACE[QM.at],
+      done = (state.qm || []).includes(QM.id),
+      there = m.at === QM.at && !m.to;
+    h =
+      `<div class="card" id="qmCard"><header>${ico('scroll', 22)}<h2>${esc(QM.n)}</h2><span class="badge">Quest</span></header><div class="body"><p>${esc(QM.d || '')}</p>
+   <p class="sub">At ${esc(P?.n || '?')} · ${+QM.xp || 0} XP${+QM.gold ? ` + ${+QM.gold} gold` : ''}</p>
+   ${done ? '<p class="sub">Done.</p>' : there ? `<button class="go" data-qmdone="${QM.id}">Complete quest</button>` : `<p class="sub">Travel to ${esc(P?.n || 'it')} to take this on.</p>`}</div></div>` +
+      h;
+  }
+  const sel = PLACE[selPlace];
+  if (sel && sel.id !== m.at) {
+    const len = roadLen(m.at, sel.id),
+      R2 = REGION[sel.r];
+    const seen = m.visited.includes(sel.id);
+    const hh = h;
+    h =
+      `<div class="card" id="selCard"><header>${spr(sel.k, 24, '#c58cff')}<h2>${esc(sel.n)}</h2><span class="badge">${{ town: 'Settlement', mark: 'Landmark', camp: 'Waypoint' }[sel.k]}</span></header><div class="body"><p class="sub">${esc(R2.n)} · level ${R2.lv}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}</p><p class="sub">${esc(sel.d)}</p>
+  ${!len ? '<p class="sub">No road from where you are. Travel through a neighbouring place.</p>' : !canEnter(sel.id) ? `<p class="sub">Opens at level ${R2.lv}.</p>` : m.to ? '<p class="sub">Finish your current journey first.</p>' : setOutBtn(sel.id, len)}</div></div>` +
+      hh;
+  }
+  h += `<div class="card"><header><h2>Roads from ${esc(here.n)}</h2></header><div class="body">${roadsFrom(m.at)
+    .map(r => {
+      const P = PLACE[r.to],
+        ok = canEnter(r.to);
+      return qRow({
+        icon: P.k,
+        col: ok ? '#e3b35b' : '#8a8790',
+        nm: esc(P.n) + (m.visited.includes(P.id) ? '' : ' (new)'),
+        meta: `${r.len} AP · ${esc(REGION[P.r].n)}${ok ? '' : ' · level ' + REGION[P.r].lv}`,
+        cls: ok ? '' : 'lock',
+        btn: ok && !m.to ? `<button data-setout="${P.id}">Set out</button>` : '',
+      });
+    })
+    .join('')}</div></div>`;
+  const today = m.steps[gameDay()] || 0;
+  h += `<div class="card"><header>${spr('boot', 22, '#e3b35b')}<h2>Steps</h2></header><div class="body"><form id="stepForm" class="row"><label>Steps so far today<input id="stepIn" type="number" min="0" max="200000" value="${today || ''}" placeholder="0"></label><button class="go">Log steps</button></form>
+  <p class="sub" style="margin-top:6px">Enter your total for today; only the new steps count. Every ${AP.steps().toLocaleString()} steps earn 1 AP, and every 200 steps give 1 XP (up to 100 a day).</p>
+  <details><summary>Send steps from an iPhone automatically</summary><ol class="howto">
+   <li>Open <b>Shortcuts</b>, tap <b>+</b>, and name it "Log quest steps".</li>
+   <li>Add <b>Find Health Samples</b>: Type is <b>Steps</b>, add the filter <b>Start Date is Today</b>.</li>
+   <li>Add <b>Calculate Statistics</b>: <b>Sum</b> of the Health Samples.</li>
+   <li>Add <b>Round Number</b> to the ones place.</li>
+   <li>Add <b>URL</b> and type <code id="stepUrl">${esc(siteUrl)}#steps-</code>, then insert the <b>Rounded Number</b> right after it.</li>
+   <li>Add <b>Open URLs</b>. Run it once and allow Health access.</li>
+   <li>Optional: in the <b>Automation</b> tab, add a daily <b>Time of Day</b> automation (say 8 PM) set to <b>Run Immediately</b> that runs this shortcut.</li>
+  </ol><p class="sub">It opens the site signed in on that phone and credits that person's own character. Android: type your steps in above.</p></details></div></div>`;
+  const opened = [...$('mapPanel').querySelectorAll('details')].map(d => d.open);
+  if (setHTML('mapPanel', h))
+    $('mapPanel')
+      .querySelectorAll('details')
+      .forEach((d, i) => {
+        if (opened[i]) d.open = true;
+      });
+}
+// map camera: drag to pan, pinch / wheel / buttons / double tap to zoom. screen = map * s + (x, y)
+const cam = { s: 1, x: 0, y: 0, ready: false };
+let mapDragged = false,
+  camT = 0;
+const mapZoom = () => {
+  try {
+    return localStorage.getItem('hq-mapzoom') || 'close';
+  } catch (e) {
+    return 'close';
+  }
+};
+const WORLD_S = 4,
+  CLOSE = WORLD_S,
+  MAXZ = WORLD_S * 2.5; // WORLD_S = world.webp px per map unit (art-src/build.py S); Close up shows the art 1:1
+function camFit() {
+  const v = $('mapView');
+  return Math.min(v.clientWidth / 1000, v.clientHeight / 640);
+}
+function camApply(redraw = true) {
+  const v = $('mapView');
+  if (!v.clientWidth) return;
+  const fit = camFit(),
+    vw = v.clientWidth,
+    vh = v.clientHeight;
+  cam.s = Math.min(MAXZ, Math.max(fit, cam.s));
+  const W = 1000 * cam.s,
+    H = 640 * cam.s;
+  cam.x = W <= vw ? (vw - W) / 2 : Math.min(0, Math.max(vw - W, cam.x));
+  cam.y = H <= vh ? (vh - H) / 2 : Math.min(0, Math.max(vh - H, cam.y));
+  $('mapStage').style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;
+  v.style.setProperty('--inv', 1 / cam.s);
+  v.classList.toggle('crisp', cam.s >= WORLD_S * 0.75);
+  v.classList.toggle('far', cam.s < 0.7);
+  v.classList.toggle('near', cam.s >= CLOSE * 1.5);
+  document.querySelectorAll('[data-mapzoom=fit]').forEach(b => b.classList.toggle('on', cam.s <= fit * 1.02));
+  document
+    .querySelectorAll('[data-mapzoom=close]')
+    .forEach(b => b.classList.toggle('on', Math.abs(cam.s - CLOSE) < 0.05));
+  if (redraw) {
+    clearTimeout(camT);
+    camT = setTimeout(() => mapLayer(), 120);
+  }
+}
+function camZoomAt(f, px, py) {
+  const ns = Math.min(MAXZ, Math.max(camFit(), cam.s * f));
+  cam.x = px - ((px - cam.x) * ns) / cam.s;
+  cam.y = py - ((py - cam.y) * ns) / cam.s;
+  cam.s = ns;
+  camApply();
+}
+function camCenter(x, y, s) {
+  const v = $('mapView');
+  if (s) cam.s = s;
+  cam.x = v.clientWidth / 2 - x * cam.s;
+  cam.y = v.clientHeight / 2 - y * cam.s;
+  camApply();
+}
+function heroXY() {
+  const m = state.map,
+    A = PLACE[m.at];
+  if (m.to) {
+    const pts = roadPoints(m.at, m.to);
+    const f = Math.min(1, m.prog / roadLen(m.at, m.to));
+    return pts[Math.round(f * (pts.length - 1))];
+  }
+  return [A.x, A.y];
+}
+function camInit() {
+  if (cam.ready || !loaded || !$('mapView').clientWidth) return;
+  cam.ready = true;
+  if (mapZoom() === 'fit') {
+    cam.s = 0;
+    camApply();
+  } else {
+    const [x, y] = heroXY();
+    camCenter(x, y, CLOSE);
+  }
+}
+function centerOnHero() {
+  if (!loaded || !$('mapView').clientWidth) return false;
+  const [x, y] = heroXY();
+  camCenter(x, y, Math.max(cam.s, CLOSE));
+  return true;
+}
+
+function pickQM(id) {
+  if (!loaded) return;
+  selQM = id;
+  selPlace = '';
+  renderMap();
+  const c = $('qmCard');
+  if (c && innerWidth < 900) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function pickPlace(id) {
+  if (!loaded) return;
+  selQM = '';
+  if (PLACE[id]?.k === 'town') {
+    selPlace = id;
+    renderMap();
+    openTown(id);
+    return;
+  }
+  selPlace = id;
+  renderMap();
+  const c = $('selCard');
+  if (c && innerWidth < 900) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function completeQM(id) {
+  const q = (WORLD.marks || []).find(x => x.id === id),
+    m = state.map;
+  if (!q || (state.qm || []).includes(id) || m.at !== q.at || m.to) return;
+  withUndo(() => {
+    state.qm = [...(state.qm || []), id];
+    selQM = '';
+    const msg = award({ xp: Math.max(0, +q.xp || 0), prof: null, txt: `Quest: ${q.n}` });
+    const g = Math.max(0, +q.gold || 0);
+    if (g) {
+      state.gold += g;
+      state.log[0].gold = (state.log[0].gold || 0) + g;
+      toast(msg + ` · +${g} quest gold`);
+    }
+    save();
+    render();
+  });
+}
+
+// other modules change these through setters (an imported binding is read-only)
+const setSelPlace = x => (selPlace = x);
+
+// side effects (event listeners, first draw), run by app.js in the original order
+export function init() {
+  settingDefaults({ apSteps: 1000, apMin: 10, apDay: 10, roadAP: 5 });
+  headerChip(
+    () => `<span class="a">➤ ${apf(state.map.ap)} AP</span>`,
+    () => `${apf(state.map.ap)} AP`,
+  );
+  onRender(renderMap);
+  addEventListener('hashchange', () => {
+    if (location.hash === '#map')
+      requestAnimationFrame(() => {
+        camInit();
+        camApply();
+      });
+  });
+  new ResizeObserver(() => {
+    if (!cam.ready) camInit();
+    else camApply(false);
+  }).observe($('mapView'));
+  document.addEventListener('click', e => {
+    const z = e.target.closest('[data-mapzoom]');
+    if (!z) return;
+    const v = $('mapView'),
+      k = z.dataset.mapzoom;
+    if (k === 'in') camZoomAt(1.6, v.clientWidth / 2, v.clientHeight / 2);
+    else if (k === 'out') camZoomAt(1 / 1.6, v.clientWidth / 2, v.clientHeight / 2);
+    else if (k === 'me') centerOnHero();
+    else {
+      try {
+        localStorage.setItem('hq-mapzoom', k);
+      } catch (_) {}
+      if (k === 'fit') {
+        cam.s = 0;
+        camApply();
+      } else {
+        const [x, y] = heroXY();
+        camCenter(x, y, CLOSE);
+      }
+    }
+  });
+  // Map gestures: one finger (or mouse) pans, two fingers pinch-zoom. Taps pick a place.
+  // Pointers are captured on the map box: the SVG layer is redrawn during zooms and family updates,
+  // and a finger resting on a removed element would otherwise never report lifting (it then
+  // looked like a second finger, so the next one-finger drag zoomed).
+  (() => {
+    const v = $('mapView'),
+      ptr = new Map();
+    let g = null,
+      lastTouch = 0;
+    const pos = e => {
+      const r = v.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    const start = () => {
+      const p = [...ptr.values()];
+      if (p.length === 1) g = { pan: true, sx: p[0].x, sy: p[0].y, cx: cam.x, cy: cam.y, moved: g?.moved || false };
+      else if (p.length >= 2) {
+        const [a, b] = p;
+        g = {
+          pan: false,
+          d: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+          mx: (a.x + b.x) / 2,
+          my: (a.y + b.y) / 2,
+          s: cam.s,
+          cx: cam.x,
+          cy: cam.y,
+          moved: true,
+        };
+      }
+    };
+    v.addEventListener('pointerdown', e => {
+      if (e.target.closest('.mapctl')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.pointerType !== 'mouse') lastTouch = Date.now();
+      if (e.isPrimary) ptr.clear(); // a new touch sequence: forget anything stale
+      try {
+        v.setPointerCapture(e.pointerId);
+      } catch (_) {}
+      ptr.set(e.pointerId, pos(e));
+      if (ptr.size === 1) {
+        mapDragged = false;
+        g = null;
+      }
+      start();
+    });
+    v.addEventListener('pointermove', e => {
+      if (!ptr.has(e.pointerId) || !g) return;
+      ptr.set(e.pointerId, pos(e));
+      const p = [...ptr.values()];
+      if (g.pan && p.length === 1) {
+        const dx = p[0].x - g.sx,
+          dy = p[0].y - g.sy;
+        if (!g.moved && Math.hypot(dx, dy) < 8) return;
+        g.moved = mapDragged = true;
+        v.classList.add('drag');
+        cam.x = g.cx + dx;
+        cam.y = g.cy + dy;
+        camApply(false);
+      } else if (!g.pan && p.length >= 2) {
+        const [a, b] = p,
+          d = Math.hypot(a.x - b.x, a.y - b.y) || 1,
+          mx = (a.x + b.x) / 2,
+          my = (a.y + b.y) / 2;
+        mapDragged = true;
+        const ns = Math.min(MAXZ, Math.max(camFit(), (g.s * d) / g.d)),
+          ux = (g.mx - g.cx) / g.s,
+          uy = (g.my - g.cy) / g.s;
+        cam.s = ns;
+        cam.x = mx - ux * ns;
+        cam.y = my - uy * ns;
+        camApply();
+      }
+    });
+    const end = e => {
+      if (!ptr.has(e.pointerId)) return;
+      ptr.delete(e.pointerId);
+      v.classList.remove('drag');
+      if (!ptr.size) {
+        const tap = g && !g.moved;
+        g = null;
+        setTimeout(() => {
+          mapDragged = false;
+        }, 0);
+        if (tap && e.type === 'pointerup') {
+          const hit = document.elementFromPoint(e.clientX, e.clientY),
+            en = hit?.closest('[data-enc]');
+          if (en) {
+            openBattle(en.dataset.enc);
+            return;
+          }
+          const qm = hit?.closest('[data-qm]');
+          if (qm) {
+            pickQM(qm.dataset.qm);
+            return;
+          }
+          const el = hit?.closest('[data-place]');
+          if (el) pickPlace(el.dataset.place);
+        }
+      } else start();
+    };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => v.addEventListener(t, end));
+    v.addEventListener('dblclick', e => {
+      if (Date.now() - lastTouch < 1000 || e.target.closest('.mapctl')) return;
+      const p = pos(e);
+      camZoomAt(2, p.x, p.y);
+    });
+    v.addEventListener(
+      'wheel',
+      e => {
+        e.preventDefault();
+        const p = pos(e);
+        camZoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), p.x, p.y);
+      },
+      { passive: false },
+    );
+    // Safari's own pinch gesture would zoom the whole page
+    ['gesturestart', 'gesturechange'].forEach(t => v.addEventListener(t, e => e.preventDefault()));
+  })();
+  document.addEventListener(
+    'click',
+    e => {
+      if (mapDragged && e.target.closest('#mapView')) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    },
+    true,
+  );
+  document.addEventListener('click', e => {
+    const g = e.target.closest('[data-place]');
+    if (g) {
+      if (selPlace !== g.dataset.place) pickPlace(g.dataset.place);
+      return;
+    }
+    const b = e.target.closest('[data-setout]');
+    if (b && loaded) setOut(b.dataset.setout);
+    if (e.target.closest('[data-turnback]') && loaded) turnBack();
+    else if (turnArmed && loaded) {
+      turnArmed = false;
+      renderMap();
+    }
+    const q = e.target.closest('[data-qmdone]');
+    if (q && loaded) completeQM(q.dataset.qmdone);
+  });
+  document.addEventListener('submit', e => {
+    if (e.target.id === 'stepForm') {
+      e.preventDefault();
+      document.activeElement?.blur();
+      logSteps(+$('stepIn').value || 0);
+    }
+  });
+}
+
+export {
+  AP,
+  apf,
+  arrive,
+  cam,
+  canEnter,
+  earnAP,
+  logSteps,
+  mapDragged,
+  mapSeen,
+  myLevel,
+  renderMap,
+  setOutBtn,
+  setSelPlace,
+  takePending,
+};
