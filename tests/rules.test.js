@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lvlFrom, titleFor, color, quoteXP, turnRefund, questOk, fresh, mergeState, r1 } from '../rules.js';
+import * as R from '../rules.js';
 
 test('levels: level n needs 100·n XP', () => {
   assert.deepEqual(lvlFrom(0), { l: 1, into: 0, need: 100 });
@@ -95,4 +96,23 @@ test('merge: heroes on removed places or roads are put back on the map', () => {
 test('r1 rounds to one decimal', () => {
   assert.equal(r1(1.25), 1.3);
   assert.equal(r1(0.04), 0);
+});
+
+test('starsFor: defaults, parent overrides, clamped whole numbers', () => {
+  assert.equal(R.starsFor('d-dish'), 1);
+  assert.equal(R.starsFor('iron-boss'), 5);
+  assert.equal(R.starsFor('custom-quest-id'), 1);       // any real-life quest pays 1 until a parent changes it
+  assert.equal(R.starsFor('d-dish', { 'd-dish': 3 }), 3);
+  assert.equal(R.starsFor('d-dish', { 'd-dish': 0 }), 0); // 0 turns Stars off
+  assert.equal(R.starsFor('x', { x: 999 }), R.STAR_MAX);
+  assert.equal(R.starsFor('x', { x: -4 }), 0);
+  assert.equal(R.starsFor('x', { x: 'abc' }), 0);
+  assert.equal(R.starsFor('x', { x: 2.6 }), 3);
+  assert.equal(R.starsFor('toString', {}), 1);           // no prototype leaks
+});
+
+test('fresh saves start with no Stars, and old saves gain the field', () => {
+  assert.equal(R.fresh().stars, 0);
+  const old = mergeState({ xp: 50, gold: 10 }, { PLACE: { hearth: {} }, PLACES: [{ id: 'hearth' }], roadLen: () => 0, GOLD_XP: 5 });
+  assert.equal(old.stars, 0);
 });

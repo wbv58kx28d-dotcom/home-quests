@@ -54,7 +54,7 @@ nav a.on{color:var(--ink);border-color:var(--acc)}
 /* Phone layout (Josh's pick A): compact header with XP / gold / AP chips, a bottom tab bar, and More for the rest */
 .chips{display:none;gap:6px;margin-top:8px;flex-wrap:wrap}
 .chips span{font:700 14px "HQ Digits","Pixelify Sans",monospace;border:1px solid var(--line);border-radius:4px;padding:3px 8px;background:#141317;color:var(--ink)}
-.chips .g{color:var(--gold)}.chips .a{color:#7cc4ff}
+.chips .g{color:var(--gold)}.chips .a{color:#7cc4ff}.chips .s{color:#ffd95a}
 #tabbar,#moreSheet{display:none}
 @media(max-width:600px){
  #hero .wrap{grid-template-columns:auto minmax(0,1fr);gap:14px;padding-top:12px;padding-bottom:12px}
@@ -474,3 +474,12 @@ a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;c
 .edbrush.on{border-color:var(--gold);background:#3a3122;color:var(--gold)}
 .edbsize{align-items:center}.edbsize label{flex:1;min-width:140px}.edbsize input[type=range]{padding:0}
 .edprops:has(.edbrushes){max-height:none}
+
+/* Stars: the real-life currency (kid reward loop) */
+.starline b{color:#ffd95a}
+#logList .xp .st{color:#ffd95a;font-size:.85em}
+.starset{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:10px}
+.starset label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.starin{display:inline-flex;align-items:center;gap:4px;color:#ffd95a;font-weight:700}
+.starin input{width:64px}
+#aStarters{grid-template-columns:1fr auto;align-items:center}
