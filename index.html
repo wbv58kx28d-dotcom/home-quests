@@ -9,6 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/png" sizes="32x32" href="art/app/favicon-32.png">
+<link rel="apple-touch-icon" href="art/app/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b1a1e">
 </head>
 <body>
 <!-- sign-in -->
@@ -50,7 +54,7 @@
  </section>
  <section class="view" id="v-map">
   <div class="mapwrap">
-   <div class="card mapcard"><header><h2>The Hearthlands</h2><span class="badge">Drag, pinch or scroll to zoom</span><span class="mapzoom"><button type="button" data-mapzoom="fit">Whole map</button><button type="button" data-mapzoom="close">Close up</button></span></header><div class="mapview" id="mapView"><div class="mapstage" id="mapStage"><img id="mapImg" src="art/world.webp" width="4000" height="2560" alt="" draggable="false"><canvas id="mapCanvas" width="1000" height="640" aria-hidden="true" hidden></canvas><svg id="worldMap" width="1000" height="640" viewBox="0 0 1000 640" role="img" aria-label="World map"></svg></div><div class="mapctl"><button type="button" data-mapzoom="in" aria-label="Zoom in">+</button><button type="button" data-mapzoom="out" aria-label="Zoom out">&minus;</button><button type="button" class="me" data-mapzoom="me" aria-label="Center on me">Me</button></div></div></div>
+   <div class="card mapcard"><header><h2>The Hearthlands</h2><span class="badge">Drag, pinch or scroll to zoom</span><span class="mapzoom"><button type="button" data-mapzoom="fit">Whole map</button><button type="button" data-mapzoom="close">Close up</button></span></header><div class="mapview" id="mapView"><div class="mapstage" id="mapStage"><img id="mapImg" data-src="art/world.webp" width="4000" height="2560" alt="" draggable="false"><canvas id="mapCanvas" width="1000" height="640" aria-hidden="true" hidden></canvas><svg id="worldMap" width="1000" height="640" viewBox="0 0 1000 640" role="img" aria-label="World map"></svg></div><div class="mapctl"><button type="button" data-mapzoom="in" aria-label="Zoom in">+</button><button type="button" data-mapzoom="out" aria-label="Zoom out">&minus;</button><button type="button" class="me" data-mapzoom="me" aria-label="Center on me">Me</button></div></div></div>
    <div id="mapPanel" style="display:grid;gap:20px;align-content:start"></div>
   </div>
  </section>
