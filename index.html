@@ -166,7 +166,7 @@
      <span class="edtools"><button type="button" id="edUndo" title="Undo (Ctrl+Z)">Undo</button><button type="button" id="edRedo" title="Redo (Ctrl+Shift+Z)">Redo</button><button type="button" id="edRegions">Regions</button></span></header>
     <p class="edhelp" id="edHelp"></p>
     <div class="edprops" id="edPropPick" hidden></div>
-    <div class="mapview" id="edView"><div class="mapstage" id="edStage"><img src="art/world.webp" width="4000" height="2560" alt="" draggable="false"><canvas id="edPaint" class="edpaint" width="251" height="161" aria-hidden="true"></canvas><svg id="edSvg" width="1000" height="640" viewBox="0 0 1000 640" role="img" aria-label="Map being edited"></svg></div>
+    <div class="mapview" id="edView"><div class="mapstage" id="edStage"><img id="edImg" data-src="art/world.webp" width="4000" height="2560" alt="" draggable="false"><canvas id="edPaint" class="edpaint" width="251" height="161" aria-hidden="true"></canvas><svg id="edSvg" width="1000" height="640" viewBox="0 0 1000 640" role="img" aria-label="Map being edited"></svg></div>
      <div class="mapctl"><button type="button" data-edzoom="in" aria-label="Zoom in">+</button><button type="button" data-edzoom="out" aria-label="Zoom out">&minus;</button><button type="button" class="me" id="edFit" aria-label="Whole map">All</button></div></div>
     <p class="sub edlegend"><i class="lg mv"></i>changed, previewed over the old art <i class="lg old"></i>old art that publishing repaints <i class="lg tr"></i>new or changed trail</p>
    </div>

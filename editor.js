@@ -391,8 +391,11 @@ export async function initEditor(c){ctx=c;if(ready)return;
   else if((e.key==='Delete'||e.key==='Backspace')&&!typing&&sel){e.preventDefault();delSel()}
   else if(e.key==='Escape'){trailFrom='';tool='select';select(null)}});
  new ResizeObserver(()=>{if(!cam.ready&&$('edView').clientWidth)camStart();else camApply(false)}).observe($('edView'));
- panel();queueDraw();lastBuild();loadWater()}
+ panel();queueDraw();lastBuild()}
 // first view: the whole map on a wide screen; on a phone, fill the box's height around Hearthstead
 function camStart(){const v=$('edView');if(!v.clientWidth)return;cam.ready=true;
  if(v.clientWidth<700){const h=placeById('hearth')||W.places[0];cam.s=v.clientHeight/640;cam.x=v.clientWidth/2-h.x*cam.s;cam.y=0;camApply()}else{cam.s=0;camApply()}}
-export function editorShown(){if(!ready)return;requestAnimationFrame(()=>{if(!cam.ready)camStart();else camApply();queueDraw()})}
+// the 2 MB map art loads only once the editor is opened (most visitors never see it)
+let artOn=false;
+function loadArt(){if(artOn)return;artOn=true;const im=$('edImg');im.src=im.dataset.src;loadWater()}
+export function editorShown(){if(!ready)return;loadArt();requestAnimationFrame(()=>{if(!cam.ready)camStart();else camApply();queueDraw()})}
