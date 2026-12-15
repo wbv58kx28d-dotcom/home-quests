@@ -25,7 +25,7 @@ export function questOk(q,profs){return !!(q&&profs[q.prof]&&typeof q.n==='strin
 export const fresh=()=>({v:1,xp:0,statXP:{STR:0,END:0,FLX:0,INT:0,CRE:0,CHA:0},skill:{bard:1,tink:1,cook:1,hearth:1,lore:1,fellow:1},cap:{bard:25,tink:25,cook:25,hearth:25,lore:25,fellow:25},
  iron:{tier:1,ch:0,done:[]},prog:{},reps:{},daily:{day:'',done:[]},days:{},walkGoal:1.5,books:[],rewards:[],log:[],last:0,cacheWk:'',accepted:[],map:{at:'hearth',to:'',prog:0,ap:0,apv:1,apd:{day:''},visited:['hearth'],steps:{}},
  gold:0,inv:[],equip:{weapon:'',offhand:'',armor:'',trinket:'',feet:''},spells:[],cast:{day:'',id:''},perks:[],looks:[],
- enc:[],encDay:'',encTarget:'',mats:{},prefs:{math:'medium'},wins:0,qm:[],grantsDone:[],stars:0,asksDone:[]});
+ enc:[],encDay:'',encTarget:'',mats:{},prefs:{math:'medium'},wins:0,qm:[],grantsDone:[],stars:0,asksDone:[],goal:''});
 // Bring any saved state (older versions included) up to the current shape.
 // world: {PLACE, PLACES, roadLen, GOLD_XP}
 export function mergeState(s,{PLACE,PLACES,roadLen,GOLD_XP}){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k])?{...f[k],...s[k]}:s[k];
@@ -64,3 +64,6 @@ export function settleAsks(state,asks,cid){const done=new Set(state.asksDone||[]
   done.add(a.id);out.push(a)}
  if(out.length)state.asksDone=[...done].slice(-200);
  return out}
+// Savings goal: how far the Stars go toward one reward's price
+export function goalProgress(stars,cost){cost=Math.max(0,Math.round(+cost||0));const st=Math.max(0,+stars||0);
+ return {pct:cost?Math.min(100,Math.round(100*st/cost)):100,left:Math.max(0,cost-st),ready:st>=cost}}

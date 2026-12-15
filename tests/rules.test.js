@@ -145,3 +145,9 @@ test('Treasure Shop: settleAsks refunds "not now" once, and records "given" once
   assert.deepEqual(R.settleAsks(s, asks, 'k'), []);   // second pass changes nothing
   assert.equal(s.stars, 12);
 });
+
+test('savings goal progress', () => {
+  assert.deepEqual(R.goalProgress(5, 20), { pct: 25, left: 15, ready: false });
+  assert.deepEqual(R.goalProgress(25, 20), { pct: 100, left: 0, ready: true });
+  assert.equal(R.fresh().goal, '');
+});
