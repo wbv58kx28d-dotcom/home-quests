@@ -22,6 +22,8 @@ A family RPG quest board: daily quests, quest chains with bosses, professions wi
 
 ### Adding a feature
 
+Several sessions work in parallel: see `docs/PARALLEL-PLAN.md` for who owns which files.
+
 Put it in the module it belongs to, or a new one imported from `app.js`. Plug it in from that module's `init()` rather than editing shared lists (all in `core.js`):
 
 - `onRender(fn)`: draw on every render
