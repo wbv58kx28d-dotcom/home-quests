@@ -1,0 +1,52 @@
+# Publishes the site to GitHub Pages (roadmap 1.9). Needs Settings > Pages > Source: "GitHub Actions".
+# - Only the files the site uses are published: art-src/ (sources, scripts) stays out, except the
+#   sprites the Map editor previews.
+# - Every script and stylesheet URL gets ?v=<commit>, so a browser never pairs a cached old file
+#   with a new one after a deploy.
+# Runs on every push to main, and after the Map editor's "Build map" run commits new art.
+name: Deploy site
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: [Build map]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Collect the site files and stamp versions
+        run: |
+          set -euo pipefail
+          v=$(git rev-parse --short HEAD)
+          mkdir _site
+          cp index.html manifest.json *.js *.css _site/
+          rm -f _site/eslint.config.js
+          cp -r art fonts _site/
+          mkdir -p _site/art-src && cp -r art-src/sprites _site/art-src/
+          # classic scripts and the stylesheet in index.html, then ES module imports between our own files
+          perl -pi -e "s/(<script[^>]* src=\"(?!https?:)[^\"?]+\.js)\"/\$1?v=$v\"/g; s/(href=\"style\.css)\"/\$1?v=$v\"/g" _site/index.html
+          perl -pi -e "s/(from '\.\/[A-Za-z0-9_-]+\.js)'/\$1?v=$v'/g" _site/*.js
+          grep -c "?v=$v" _site/index.html
+          du -sh _site
+      - uses: actions/configure-pages@v5
+        id: pages
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
