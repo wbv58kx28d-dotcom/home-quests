@@ -113,6 +113,32 @@ if TIDY:   # stronger, broader wobble so region borders (wheat vs crag, forest v
 reg2 = reg[np.clip(cy_ + dy, 0, NY - 1), np.clip(cx_ + dx, 0, NX - 1)]
 reg = np.where(land & (reg2 >= 0), reg2, reg)
 
+# ---------- hand-painted terrain from the Map editor ----------
+# world.js paint: one letter per `cell` map units (run-length coded). ter: O sea, W lake/river, S sand, G grass, M wheat, F forest,
+# R rock, A ash, N snow, . unpainted. hi: H high ground (cliffs at its edge), L low ground (no cliffs), . automatic.
+PAINT = WORLD.get('paint') or {}
+def rle_dec(code, n):
+    out, num = [], ''
+    for ch in code:
+        if ch.isdigit(): num += ch
+        else: out.append(ch * int(num or 1)); num = ''
+    return (''.join(out) + '.' * n)[:n]
+def paint_layer(key):
+    if not PAINT.get(key) or not set(PAINT[key]) - set('0123456789.'): return None
+    pw, ph, cell = PAINT['w'], PAINT['h'], PAINT.get('cell', 4)
+    g = np.array(list(rle_dec(PAINT[key], pw * ph))).reshape(ph, pw)
+    ii = np.clip(np.round(cx_ * T / S / cell).astype(int), 0, pw - 1); jj = np.clip(np.round(cy_ * T / S / cell).astype(int), 0, ph - 1)
+    return g[jj, ii]
+PT, PH = paint_layer('ter'), paint_layer('hi')
+P_GROUND = list('SGMFRAN')
+if PT is not None:     # painted land rises from the sea (taking the nearest region), painted sea floods it
+    pl_land, pl_sea = np.isin(PT, P_GROUND) | (PT == 'W'), PT == 'O'
+    _, (iy2, ix2) = ndimage.distance_transform_edt(reg < 0, return_indices=True)
+    reg = np.where(pl_land & (reg < 0), reg[iy2, ix2], reg)
+    land = (land | pl_land) & ~pl_sea
+    reg = np.where(land, reg, -1)
+    print('painted cells', int((PT != '.').sum()))
+
 # ---------- terrain ----------
 O, Sd, G, M, F, R, A, N = 'OSGMFRAN'
 TER = np.full((NY, NX), O, dtype='<U1')
@@ -157,6 +183,7 @@ if TIDY:   # Goldmeadow: a patchwork of rectangular wheat fields with grass lane
 if not TIDY: PARCEL = np.full((NY, NX), -1); npar = 0
 PARCEL0 = np.bincount(PARCEL[PARCEL >= 0], minlength=max(npar, 1)) if npar else None
 TER[~land] = O
+if PT is not None: m_ = np.isin(PT, P_GROUND); TER[m_] = PT[m_]
 # lakes (map units: cx, cy, rx, ry)
 LAKES = [(250, 372, 34, 20), (392, 322, 24, 15), (128, 142, 9, 6)]
 lake_c = np.zeros((NY, NX), bool)
@@ -165,6 +192,7 @@ for (lx, ly, rx, ry) in LAKES:
     wob = 1 + .18 * np.sin(3 * ang + lx) + .1 * np.sin(5 * ang + ly)
     d = np.hypot((cx_ * T / S - lx) / rx, (cy_ * T / S - ly) / ry)
     TER[(d < wob) & land] = O; lake_c |= (d < wob) & land
+if PT is not None: TER[PT == 'W'] = O; lake_c |= PT == 'W'          # painted lakes and rivers
 rocky = np.isin(reg, [RID.index(x) for x in ('crag', 'ash', 'peaks')])
 # harbour towns: a cove of open sea right under the town's own little harbour (Port Brine's dock is at the bottom of its sprite)
 COVES = dict(brine=(6, 23, 17, 21))     # map units from the place: dx, dy of the cove centre, rx, ry
@@ -248,6 +276,9 @@ for p in PL.values():
     m = (d < 4.2 * K) & (TER != O)
     if TIDY: m &= np.isin(TER, [F, M])      # only open up woods and fields; no round patches on rock or ash
     TER[m] = G if TIDY else base_for(p['r'])
+if PT is not None:   # the painting wins over everything random above, except the beach the shore puts on painted grass
+    m_ = np.isin(PT, P_GROUND) & ~((TER == Sd) & np.isin(PT, [G, M, F]))
+    TER[m_] = PT[m_]; TER[(PT == 'O') | (PT == 'W')] = O
 # roads: least-cost paths over the land on an 8 px grid, preferring roads already built.
 # Water is crossed only straight across a river (never diagonally, never turning mid-stream), so a bridge fits.
 import heapq
@@ -559,8 +590,9 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
     rgb[rlpx] = (rgb * (1 - wr) + rvbig * wr)[rlpx]
     # cliffs: the mountain plateaus (Ironcrag, Starfall) drop to lower land, and rocky coasts drop to the sea
     HI = [RID.index('crag'), RID.index('peaks')]; ROCKY = HI + [RID.index('ash')]
-    hipx = cpx(np.isin(reg, HI) & (TER != O)) & ~bluepx
-    rockpx = cpx(np.isin(reg, ROCKY) & (TER != O)) & ~bluepx
+    PHH = (PH == 'H') if PH is not None else np.zeros((NY, NX), bool); PHL = (PH == 'L') if PH is not None else np.zeros((NY, NX), bool)
+    hipx = cpx((np.isin(reg, HI) | PHH) & ~PHL & (TER != O)) & ~bluepx          # painted high ground gets cliffs, low ground none
+    rockpx = cpx(np.isin(reg, ROCKY) & ~PHL & (TER != O)) & ~bluepx
     below = lambda m: np.vstack([m[1:], np.zeros((1, W), bool)])
     edge = (hipx & ~below(hipx) & ~below(bluepx)) | (rockpx & below(bluepx))
     edge[-1] = False

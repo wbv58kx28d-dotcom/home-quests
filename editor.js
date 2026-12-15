@@ -23,11 +23,18 @@ const PROPS=[['Buildings',{farm:'Farm',field:'Field',windmill:'Windmill',cottage
  ['Mountains',{rk1:'Crag',rk2:'Crag (small)',rk3:'Crag (wide)',rk4:'Spire',sn1:'Snowy peak',sn2:'Snowy peak (small)',sn3:'Snowy range',volcano:'Volcano'}]];
 const PROPN=Object.assign({},...PROPS.map(g=>g[1]));
 const propFile=(k,v)=>`${k}_${(['farm','field','windmill','cottage','cottage2','hamlet','chapel','lodge','mine','tower'].includes(k)?[11,12]:['rk1','rk2','rk3','rk4','sn1','sn2','sn3','oak'].includes(k)?[31,32]:[1,2])[v%2]}`;
-const TOOLS=[['select','Select'],['town','+ Town'],['mark','+ Landmark'],['camp','+ Camp'],['trail','Trail'],['prop','Prop'],['spot','Monster spot'],['qmark','Quest marker']];
+const TOOLS=[['select','Select'],['paint','Paint terrain'],['town','+ Town'],['mark','+ Landmark'],['camp','+ Camp'],['trail','Trail'],['prop','Prop'],['spot','Monster spot'],['qmark','Quest marker']];
 const HELP={select:'Tap something to select it, then drag it to move it. Drag empty ground to pan; pinch or scroll to zoom.',
  town:'Tap the map where the new settlement should stand.',mark:'Tap the map where the new landmark should stand.',camp:'Tap the map where the new camp should be.',
  trail:'Tap one place, then another, to draw a trail between them. Tap a trail to select it.',prop:'Pick a prop below, then tap the map to stamp it. Stamp as many as you like.',
- spot:'Tap the map where a monster should wait.',qmark:'Tap the map to drop a quest marker.'};
+ spot:'Tap the map where a monster should wait.',qmark:'Tap the map to drop a quest marker.',
+ paint:'Pick a brush, then drag with one finger or the mouse to paint. Two fingers (or the + and − buttons) move the map. The real look appears when you publish.'};
+// terrain brushes: letters build.py understands (world.js paint.ter / paint.hi, one per 4 map units)
+const BRUSHES=[['ter','O','Sea','#1f5a86'],['ter','W','Lake or river','#4fb0e0'],['ter','S','Sand','#e8d08c'],['ter','G','Grass','#79b452'],['ter','M','Wheat','#e0c24e'],
+ ['ter','F','Forest','#1f5c33'],['ter','R','Rock','#8f8e8a'],['ter','A','Ash','#5b463f'],['ter','N','Snow','#f4f7fb'],['ter','.','Erase ground',''],
+ ['hi','H','High ground','#ff8a2a'],['hi','L','Low ground','#c58cff'],['hi','.','Erase height','']];
+const PCELL=4,PW=251,PH=161;
+let brush=['ter','G'],bsize=3,showPaint=true,PT=null,PHI=null;
 
 let ctx=null,W=null,BASE=null,hist=[],fut=[],tool='select',sel=null,trailFrom='',propKind='tree1',propVar=0,ready=false,draftAt=null,saveT=0,showRegions=false,pub=null;
 const cam={s:1,x:0,y:0,ready:false};
@@ -66,12 +73,29 @@ function trailPts(a,b){const A=placeById(a),B=placeById(b);if(!A||!B)return [];
  for(let t=0;t<=20;t++){const u=t/20;pts.push([(1-u)*(1-u)*A.x+2*(1-u)*u*cx+u*u*B.x,(1-u)*(1-u)*A.y+2*(1-u)*u*cy+u*u*B.y])}return pts}
 const apFor=(a,b)=>{const A=placeById(a),B=placeById(b);return Math.max(2,Math.round(Math.hypot(A.x-B.x,A.y-B.y)/27))};
 
+// ---------- terrain paint (decoded grids; world.js keeps them run-length coded) ----------
+function rleDec(code){const a=new Uint8Array(PW*PH).fill(46);if(!code)return a;let k=0,num='';for(const ch of code){if(ch>='0'&&ch<='9'){num+=ch;continue}const n=+(num||1);num='';a.fill(ch.charCodeAt(0),k,Math.min(a.length,k+n));k+=n}return a}
+function rleEnc(a){let s='',k=0;while(k<a.length){const c=a[k];let n=1;while(k+n<a.length&&a[k+n]===c)n++;s+=(n>1?n:'')+String.fromCharCode(c);k+=n}return s}
+function loadPaint(){const p=W.paint||{};PT=rleDec(p.ter);PHI=rleDec(p.hi);drawPaint()}
+function storePaint(){const ter=rleEnc(PT),hi=rleEnc(PHI);if(/^\d*\.$/.test(ter)&&/^\d*\.$/.test(hi)){delete W.paint;return}W.paint={cell:PCELL,w:PW,h:PH,ter,hi}}
+const paintCount=()=>{if(!PT)return 0;let n=0;for(let i=0;i<PT.length;i++)if(PT[i]!==46||PHI[i]!==46)n++;return n};
+function stamp(mx,my){const [lay,ch]=brush,g=lay==='ter'?PT:PHI,c=ch.charCodeAt(0),ci=mx/PCELL,cj=my/PCELL,r=bsize-.5;let hit=false;
+ for(let j=Math.max(0,Math.floor(cj-r));j<=Math.min(PH-1,Math.ceil(cj+r));j++)for(let i=Math.max(0,Math.floor(ci-r));i<=Math.min(PW-1,Math.ceil(ci+r));i++){
+  if((i-ci)**2+(j-cj)**2>r*r)continue;const k=j*PW+i;if(g[k]!==c){g[k]=c;hit=true}}
+ if(hit)drawPaint();return hit}
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const BCOL={};BRUSHES.forEach(([l,c,,col])=>{if(col)BCOL[l+c]=hex(col)});
+function drawPaint(){const cv=$('edPaint');if(!cv||!PT)return;cv.hidden=!showPaint;const g=cv.getContext('2d'),im=g.createImageData(PW,PH),d=im.data;
+ for(let k=0;k<PT.length;k++){const t=BCOL['ter'+String.fromCharCode(PT[k])],h=BCOL['hi'+String.fromCharCode(PHI[k])];if(!t&&!h)continue;
+  const c=t&&h?t.map((v,i)=>v*.55+h[i]*.45):(t||h);d[k*4]=c[0];d[k*4+1]=c[1];d[k*4+2]=c[2];d[k*4+3]=t?200:130}
+ g.putImageData(im,0,0)}
+
 // ---------- history and saving ----------
 function snap(){hist.push(JSON.stringify(W));if(hist.length>150)hist.shift();fut=[]}
 function edit(fn,keepPanel){snap();fn();changed(keepPanel)}
 function changed(keepPanel){queueDraw();if(!keepPanel)panel();else status();scheduleSave()}
-function undo(){if(!hist.length)return;fut.push(JSON.stringify(W));W=JSON.parse(hist.pop());fixSel();changed()}
-function redo(){if(!fut.length)return;hist.push(JSON.stringify(W));W=JSON.parse(fut.pop());fixSel();changed()}
+function undo(){if(!hist.length)return;fut.push(JSON.stringify(W));W=JSON.parse(hist.pop());loadPaint();fixSel();changed()}
+function redo(){if(!fut.length)return;hist.push(JSON.stringify(W));W=JSON.parse(fut.pop());loadPaint();fixSel();changed()}
 function fixSel(){if(sel&&!getSel())sel=null}
 function scheduleSave(){clearTimeout(saveT);status('Saving draft…');saveT=setTimeout(saveDraft,1200)}
 async function saveDraft(){const db=ctx.fs();if(!db)return;
@@ -118,7 +142,7 @@ function draw(){if(!ready)return;const inv=1/cam.s;let s='';
   s+=`<g data-ed="qmark:${q.id}" class="edqm"><path d="M${q.x},${q.y} l${-w*.45},${-w*.75} a${w*.5},${w*.5} 0 1,1 ${w*.9},0 z" fill="${on?'#f4c34f':'#e3b35b'}" stroke="#2a1a08" stroke-width="${1.2*inv}"/>`+
    `<text x="${q.x}" y="${q.y-w*.82}" text-anchor="middle" class="edbang" style="font-size:${w*.72}px">!</text><title>${esc(q.n||'Quest')}</title></g>`});
  if(trailFrom&&hover){const A=placeById(trailFrom);if(A)s+=`<line x1="${A.x}" y1="${A.y}" x2="${hover[0]}" y2="${hover[1]}" stroke="#f4c34f" stroke-width="${2*inv}" stroke-dasharray="${3*inv} ${4*inv}" pointer-events="none"/>`}
- $('edSvg').innerHTML=s}
+ $('edSvg').innerHTML=s;$('edSvg').classList.toggle('painting',tool==='paint')}
 const regionMid=r=>{const n=r.shape.match(/-?\d+(\.\d+)?/g).map(Number);let x=0,y=0;for(let i=0;i<n.length;i+=2){x+=n[i];y+=n[i+1]}return {x:x/(n.length/2),y:y/(n.length/2)}};
 let hover=null;
 
@@ -127,13 +151,19 @@ function getSel(){if(!sel)return null;const {t,id}=sel;
  if(t==='place')return placeById(id);if(t==='road')return W.roads.find(r=>roadKey(r)===id);
  return (W[{prop:'props',spot:'spots',qmark:'marks'}[t]]||[]).find(x=>x.id===id)}
 function select(t,id){sel=t?{t,id}:null;trailFrom='';queueDraw();panel()}
+const brushBtn=([l,c,n,col])=>`<button type="button" class="edbrush${brush[0]===l&&brush[1]===c?' on':''}" data-brush="${l}${c}"><i style="background:${col||'repeating-linear-gradient(45deg,#555 0 4px,#333 4px 8px)'}"></i>${esc(n)}</button>`;
 const opt=(v,n,cur)=>`<option value="${esc(v)}"${String(v)===String(cur)?' selected':''}>${esc(n)}</option>`;
 const fld=(k,label,v,type='text',extra='')=>`<label>${label}<input data-f="${k}" type="${type}" value="${esc(v)}" ${extra}></label>`;
 function panel(){if(!ready)return;
  document.querySelectorAll('[data-edtool]').forEach(b=>b.classList.toggle('on',b.dataset.edtool===tool));
  $('edUndo').disabled=!hist.length;$('edRedo').disabled=!fut.length;
  $('edHelp').textContent=trailFrom?`Now tap the place to connect to ${placeById(trailFrom)?.n||''}. Tap empty ground to cancel.`:HELP[tool];
- $('edPropPick').hidden=tool!=='prop';
+ $('edPropPick').hidden=tool!=='prop'&&tool!=='paint';
+ if(tool==='paint')$('edPropPick').innerHTML=`<div class="edpgroup"><b>Ground</b><div class="edbrushes">${BRUSHES.filter(b=>b[0]==='ter').map(brushBtn).join('')}</div></div>
+  <div class="edpgroup"><b>Height</b> <span class="sub">High ground gets cliffs where it drops to lower land; low ground never does.</span><div class="edbrushes">${BRUSHES.filter(b=>b[0]==='hi').map(brushBtn).join('')}</div></div>
+  <div class="row edbsize"><label>Brush size<input type="range" id="edBsize" min="1" max="12" value="${bsize}"></label><span class="sub">${bsize*2*PCELL} map units across</span>
+  <label class="edcheck"><input type="checkbox" id="edShowPaint" ${showPaint?'checked':''}> Show paint</label></div>
+  <p class="sub"><span id="edPCount">${paintCount().toLocaleString()}</span> painted spots. Shallows, foam and beaches follow the shore on their own.</p>`;
  if(tool==='prop')$('edPropPick').innerHTML=PROPS.map(([g,ks])=>`<div class="edpgroup"><b>${g}</b><div class="edthumbs">${Object.entries(ks).map(([k,n])=>`<button type="button" class="edthumb${k===propKind?' on':''}" data-propkind="${k}" title="${esc(n)}"><img src="art-src/sprites/${propFile(k,0)}.png" alt=""><span>${esc(n)}</span></button>`).join('')}</div></div>`).join('');
  const it=getSel();let h='';
  if(!it)h=`<p class="sub">Nothing selected. ${tool==='select'?'Tap a place, trail, prop, monster spot or quest marker on the map.':''}</p>`;
@@ -192,9 +222,10 @@ function diffSummary(){const ch=[];const bp=Object.fromEntries(BASE.places.map(p
  BASE.places.forEach(b=>{if(!placeById(b.id))ch.push('removed '+b.n)});
  const rk=r=>[r[0],r[1]].sort().join('|')+':'+r[2],br=new Set(BASE.roads.map(rk)),wr=new Set(W.roads.map(rk));
  const ra=W.roads.filter(r=>!br.has(rk(r))).length,rr=BASE.roads.filter(r=>!wr.has(rk(r))).length;if(ra||rr)ch.push(`trails ${ra?'+'+ra:''}${ra&&rr?' ':''}${rr?'−'+rr:''}`);
+ if(JSON.stringify(W.paint||null)!==JSON.stringify(BASE.paint||null))ch.push('terrain painted');
  for(const [k,n] of [['props','props'],['spots','monster spots'],['marks','quest markers']])if(JSON.stringify(W[k]||[])!==JSON.stringify(BASE[k]||[]))ch.push(n+' changed');
  return ch}
-function status(msg){if(!ready)return;const ch=diffSummary(),tok=token();
+function status(msg){if(!ready)return;const pc=$('edPCount');if(pc)pc.textContent=paintCount().toLocaleString();const ch=diffSummary(),tok=token();
  $('edDraft').innerHTML=(msg?`<p class="sub">${esc(msg)}</p>`:'')+(ch.length?`<p>Draft: ${esc(ch.slice(0,8).join(', '))}${ch.length>8?` and ${ch.length-8} more`:''}.</p><p class="sub">${draftAt?'Saved '+draftAt.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Not saved yet'}. Only you can see it until you publish.</p>`:'<p class="sub">No changes from the live map.</p>');
  $('edPublish').disabled=!ch.length||!!pub?.busy;$('edDiscard').disabled=!ch.length;
  $('edTokenBox').hidden=!!tok;$('edTokenSet').hidden=!tok}
@@ -253,23 +284,25 @@ function gestures(){const v=$('edView'),ptr=new Map();let g=null;
  const pos=e=>{const r=v.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
  const toMap=p=>[(p.x-cam.x)/cam.s,(p.y-cam.y)/cam.s];
  const start=(e)=>{const p=[...ptr.values()];
+  if(p.length===1&&tool==='paint'&&e){const [mx,my]=toMap(p[0]);const snap=JSON.stringify(W);stamp(mx,my);g={paintS:true,snap,last:[mx,my],moved:true};return}
   if(p.length===1){let drag=null;const hit=e&&e.target.closest&&e.target.closest('[data-ed]');
    if(hit&&tool==='select'){const [t,id]=hit.dataset.ed.split(/:(.*)/);if(isSel(t,id)&&t!=='road'){const it=getSel();drag={it,ox:it.x,oy:it.y,snap:JSON.stringify(W)}}}
    g={pan:!drag,drag,sx:p[0].x,sy:p[0].y,cx:cam.x,cy:cam.y,moved:false}}
-  else if(p.length>=2){const [a,b]=p;if(g?.drag&&g.moved){Object.assign(g.drag.it,{x:g.drag.ox,y:g.drag.oy});queueDraw()}
+  else if(p.length>=2){const [a,b]=p;if(g?.paintS)endStroke(g);if(g?.drag&&g.moved){Object.assign(g.drag.it,{x:g.drag.ox,y:g.drag.oy});queueDraw()}
    g={pan:false,pinch:true,d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,s:cam.s,cx:cam.x,cy:cam.y,moved:true}}};
  v.addEventListener('pointerdown',e=>{if(e.target.closest('.mapctl'))return;if(e.pointerType==='mouse'&&e.button!==0)return;
   if(e.isPrimary)ptr.clear();try{v.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,pos(e));if(ptr.size===1)g=null;start(e)});
  v.addEventListener('pointermove',e=>{const pp=pos(e);if(trailFrom){hover=toMap(pp);queueDraw()}
   if(!ptr.has(e.pointerId)||!g)return;ptr.set(e.pointerId,pp);const p=[...ptr.values()];
-  if(p.length===1&&!g.pinch){const dx=p[0].x-g.sx,dy=p[0].y-g.sy;if(!g.moved&&Math.hypot(dx,dy)<6)return;g.moved=true;
+  if(g.paintS&&p.length===1){const [mx,my]=toMap(pp),[lx,ly]=g.last,n=Math.max(1,Math.ceil(Math.hypot(mx-lx,my-ly)/(PCELL*.7)));for(let t=1;t<=n;t++)stamp(lx+(mx-lx)*t/n,ly+(my-ly)*t/n);g.last=[mx,my];return}
+  if(p.length===1&&!g.pinch&&!g.paintS){const dx=p[0].x-g.sx,dy=p[0].y-g.sy;if(!g.moved&&Math.hypot(dx,dy)<6)return;g.moved=true;
    if(g.drag){g.drag.it.x=Math.round(Math.max(10,Math.min(990,g.drag.ox+dx/cam.s)));g.drag.it.y=Math.round(Math.max(10,Math.min(630,g.drag.oy+dy/cam.s)));queueDraw()}
    else{v.classList.add('drag');cam.x=g.cx+dx;cam.y=g.cy+dy;camApply(false)}}
   else if(p.length>=2&&g.pinch){const [a,b]=p,d=Math.hypot(a.x-b.x,a.y-b.y)||1,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
    const ns=Math.min(MAXZ,Math.max(camFit(),g.s*d/g.d)),ux=(g.mx-g.cx)/g.s,uy=(g.my-g.cy)/g.s;cam.s=ns;cam.x=mx-ux*ns;cam.y=my-uy*ns;camApply()}});
  const end=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);v.classList.remove('drag');
-  if(ptr.size){start(null);if(g)g.pan=true;return}
-  const gg=g;g=null;if(!gg)return;
+  if(ptr.size){if(g?.paintS)return;start(null);if(g)g.pan=true;return}
+  const gg=g;g=null;if(!gg)return;if(gg.paintS){endStroke(gg);return}
   if(gg.drag&&gg.moved){hist.push(gg.drag.snap);if(hist.length>150)hist.shift();fut=[];const it=gg.drag.it;if(sel.t==='place'&&it.r!==regionAt(it.x,it.y)){it.r=regionAt(it.x,it.y)}changed();return}
   if(gg.moved||e.type!=='pointerup')return;
   const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-ed]'),[mx,my]=toMap(pos(e));
@@ -279,6 +312,9 @@ function gestures(){const v=$('edView'),ptr=new Map();let g=null;
  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>v.addEventListener(t,end));
  v.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);camZoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),p.x,p.y)},{passive:false});
  ['gesturestart','gesturechange'].forEach(t=>v.addEventListener(t,e=>e.preventDefault()))}
+
+function endStroke(gg){if(gg.done)return;gg.done=true;const before=JSON.stringify(W.paint||null);storePaint();if(JSON.stringify(W.paint||null)===before)return;
+ hist.push(gg.snap);if(hist.length>150)hist.shift();fut=[];changed(tool==='paint')}
 
 // ---------- publishing ----------
 const token=()=>{try{return localStorage.getItem(TOKEN_KEY)||''}catch(e){return ''}};
@@ -324,12 +360,13 @@ function playTest(){try{localStorage.setItem('hq-worldtry',JSON.stringify(W))}ca
 // ---------- setup ----------
 export async function initEditor(c){ctx=c;if(ready)return;
  BASE=clone(window.WORLD_LIVE||WORLD);W=clone(BASE);
- await loadDraft();ready=true;
+ await loadDraft();ready=true;loadPaint();
  $('edTools').innerHTML=TOOLS.map(([k,n])=>`<button type="button" data-edtool="${k}">${n}</button>`).join('');
  gestures();
  document.addEventListener('click',e=>{if(!ready||!ctx.isOwner())return;const b=e.target.closest('button');if(!b||!b.closest('#v-mapedit'))return;const D=b.dataset;
-  if(D.edtool){tool=D.edtool;trailFrom='';hover=null;if(tool!=='select'&&sel&&tool!=='prop')sel=null;queueDraw();panel();return}
+  if(D.edtool){if(D.edtool==='paint'&&!showPaint){showPaint=true;drawPaint()}tool=D.edtool;trailFrom='';hover=null;if(tool!=='select'&&sel&&tool!=='prop')sel=null;queueDraw();panel();return}
   if(D.propkind){propKind=D.propkind;propVar=0;panel();return}
+  if(D.brush){brush=[D.brush.slice(0,-1),D.brush.slice(-1)];panel();return}
   if(D.art){edit(()=>{getSel().art=D.art},false);return}
   if(D.selroad){select('road',D.selroad);return}
   if(D.selplace){const p=placeById(D.selplace);tool='select';select('place',p.id);centerOn(p.x,p.y);return}
@@ -341,20 +378,24 @@ export async function initEditor(c){ctx=c;if(ready)return;
   if(b.id==='edFit'){cam.s=0;camApply();return}
   if(D.edzoom){const v=$('edView');camZoomAt(D.edzoom==='in'?1.6:1/1.6,v.clientWidth/2,v.clientHeight/2);return}
   if(b.id==='edPublish')return publish();
-  if(b.id==='edDiscard'){edit(()=>{W=clone(BASE)});sel=null;panel();ctx.toast('Draft cleared. Undo brings it back.');return}
+  if(b.id==='edDiscard'){edit(()=>{W=clone(BASE);loadPaint()});sel=null;panel();ctx.toast('Draft cleared. Undo brings it back.');return}
   if(b.id==='edTokenSave'){const t=$('edTokenIn').value.trim();if(!/^(github_pat_|ghp_)\w{20,}$/.test(t)){ctx.toast('That doesn’t look like a GitHub token');return}setToken(t);$('edTokenIn').value='';ctx.toast('Token saved on this device');return}
   if(b.id==='edTokenForget'){setToken('');ctx.toast('Token removed from this device');return}
   if(b.id==='edPlay')return playTest();
   if(b.id==='edCopy'){navigator.clipboard?.writeText(worldText(W)).then(()=>ctx.toast('world.js copied'),()=>ctx.toast('Couldn’t copy'));return}});
- document.addEventListener('input',e=>{if(e.target.closest('#edSel'))onField(e)});
+ document.addEventListener('input',e=>{if(e.target.closest('#edSel'))onField(e);if(e.target.id==='edBsize'){bsize=+e.target.value;const s=e.target.closest('.edbsize').querySelector('.sub');if(s)s.textContent=`${bsize*2*PCELL} map units across`}});
+ document.addEventListener('change',e=>{if(e.target.id==='edShowPaint'){showPaint=e.target.checked;drawPaint()}});
  document.addEventListener('change',e=>{if(e.target.closest('#edSel')){lastField='';onField(e);if(e.target.dataset.f==='n')renameId()}});
  document.addEventListener('keydown',e=>{if(!$('v-mapedit').classList.contains('on'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!typing){e.preventDefault();e.shiftKey?redo():undo()}
   else if((e.key==='Delete'||e.key==='Backspace')&&!typing&&sel){e.preventDefault();delSel()}
   else if(e.key==='Escape'){trailFrom='';tool='select';select(null)}});
  new ResizeObserver(()=>{if(!cam.ready&&$('edView').clientWidth)camStart();else camApply(false)}).observe($('edView'));
- panel();queueDraw();lastBuild();loadWater()}
+ panel();queueDraw();lastBuild()}
 // first view: the whole map on a wide screen; on a phone, fill the box's height around Hearthstead
 function camStart(){const v=$('edView');if(!v.clientWidth)return;cam.ready=true;
  if(v.clientWidth<700){const h=placeById('hearth')||W.places[0];cam.s=v.clientHeight/640;cam.x=v.clientWidth/2-h.x*cam.s;cam.y=0;camApply()}else{cam.s=0;camApply()}}
-export function editorShown(){if(!ready)return;requestAnimationFrame(()=>{if(!cam.ready)camStart();else camApply();queueDraw()})}
+// the 2 MB map art loads only once the editor is opened (most visitors never see it)
+let artOn=false;
+function loadArt(){if(artOn)return;artOn=true;const im=$('edImg');im.src=im.dataset.src;loadWater()}
+export function editorShown(){if(!ready)return;loadArt();requestAnimationFrame(()=>{if(!cam.ready)camStart();else camApply();queueDraw()})}
