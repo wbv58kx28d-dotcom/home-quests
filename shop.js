@@ -1,5 +1,5 @@
 // Towns and their shops. Gold: every quest pays 1 gold per GOLD_XP experience (Josh, Dec 14).
-// Effects (fx): a profession id, 'all', 'boss' or 'party' = percent more XP; 'steps' = percent more steps;
+// Effects (fx): a profession id, 'all', 'boss' or 'party' = percent more XP; 'ap' = percent more Action Points;
 // 'early' = flat XP for quests finished before 9 AM; 'rested' = the rested bonus applies today.
 const GOLD_XP=5;
 const SLOTS={weapon:'Weapon',offhand:'Shield',armor:'Armor',trinket:'Trinket',feet:'Boots'};
@@ -14,8 +14,8 @@ const ITEMS=Object.fromEntries([
  ['jerkin','Padded jerkin','armor','jerkin',100,1,1,{hearth:5}],
  ['chain','Chainmail shirt','armor','chain',600,8,2,{all:3}],
  ['dragon','Dragonscale mail','armor','dragon',2500,18,3,{all:6}],
- ['boots','Traveler’s boots','feet','boots',80,1,1,{steps:5}],
- ['wingboots','Winged boots','feet','wingboots',450,8,2,{steps:10}],
+ ['boots','Traveler’s boots','feet','boots',80,1,1,{ap:5}],
+ ['wingboots','Winged boots','feet','wingboots',450,8,2,{ap:10}],
  ['ring','Blue-stone ring','trinket','ring',100,1,1,{fellow:8}],
  ['pouch','Herb pouch','trinket','pouch',100,1,1,{cook:8}],
  ['lute','Golden lute charm','trinket','lute',300,4,2,{bard:10}],
@@ -26,7 +26,7 @@ const ITEMS=Object.fromEntries([
 const SPELLS=Object.fromEntries([
  ['hearthfire','Hearthfire','flame',150,1,1,{hearth:15}],
  ['kindle','Kindle','pot',150,1,1,{cook:15}],
- ['quickstep','Quickstep','feather',150,1,1,{steps:20}],
+ ['quickstep','Quickstep','feather',150,1,1,{ap:20}],
  ['muse','Muse','note',300,4,2,{bard:15}],
  ['clockwork','Clockwork Mind','gear',300,4,2,{tink:15}],
  ['lamp','Scholar’s Lamp','lamp',300,4,2,{lore:15}],
@@ -37,7 +37,7 @@ const SPELLS=Object.fromEntries([
 const PERKS=Object.fromEntries([
  ['early','Early Riser','sun',200,1,1,{early:15}],
  ['company','Good Company','mugs',250,1,1,{party:10}],
- ['pathfinder','Pathfinder','compass',200,1,1,{steps:5}],
+ ['pathfinder','Pathfinder','compass',200,1,1,{ap:5}],
  ['bookworm','Bookworm','book',400,4,2,{lore:10}],
  ['ironwill','Iron Will','fist',400,6,2,{boss:15}],
  ['veteran','Veteran','laurel',1500,12,3,{all:5}],
@@ -60,5 +60,5 @@ const TOWNS={
 const LOOK_PRICE=25;   // gold per unlock level, to buy a look option early at the Outfitter
 const FX_NAMES={iron:'Iron Path',hearth:'Hearthkeeping',cook:'Cooking',bard:'Bardcraft',tink:'Tinkering',lore:'Lore',fellow:'Fellowship'};
 function fxText(fx){return Object.entries(fx).map(([k,v])=>
- k==='all'?`+${v}% XP on everything`:k==='boss'?`+${v}% boss and rank-trial XP`:k==='party'?`+${v}% XP on party quests`:k==='steps'?`+${v}% steps on the road`:
+ k==='all'?`+${v}% XP on everything`:k==='boss'?`+${v}% boss and rank-trial XP`:k==='party'?`+${v}% XP on party quests`:k==='ap'?`+${v}% Action Points`:
  k==='early'?`+${v} XP for quests done before 9 AM`:k==='rested'?'Rested 2× XP for the rest of today':`+${v}% ${FX_NAMES[k]||k} XP`).join(' · ')}
