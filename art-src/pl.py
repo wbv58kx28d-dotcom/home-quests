@@ -1,7 +1,8 @@
 import sys, json, urllib.request, ssl, os
 # Minimal Pixel Lab MCP client. Auth: set PIXELLAB_TOKEN, or run behind a proxy that injects it.
 URL="https://api.pixellab.ai/mcp"
-ctx=ssl.create_default_context(cafile=os.path.expanduser("~/.ccr/ca-bundle.crt"))
+CA=os.path.expanduser("~/.ccr/ca-bundle.crt")
+ctx=ssl.create_default_context(cafile=CA if os.path.exists(CA) else None)
 def rpc(method, params, id=1):
     req=urllib.request.Request(URL, data=json.dumps({"jsonrpc":"2.0","id":id,"method":method,"params":params}).encode(),
         headers={"Content-Type":"application/json","Accept":"application/json, text/event-stream","Authorization":"Bearer "+os.environ.get("PIXELLAB_TOKEN","dummy")})

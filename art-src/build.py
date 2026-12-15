@@ -15,11 +15,13 @@ T = 16
 NX, NY = W // T + 1, H // T + 1   # corner grid
 rng = random.Random(42)
 
-# ---------- data from map.js ----------
+# ---------- data: regions from map.js, everything placeable from world.js ----------
 src = open('../map.js').read()
 REG = [dict(id=m[0], shape=m[1]) for m in re.findall(r"\{id:'(\w+)',n:'[^']*',lv:\d+,max:\d+,c:'[^']*',bonus:'\w+',shape:'([^']*)'\}", src)]
-PL = {m[0]: dict(id=m[0], r=m[1], k=m[2], x=int(m[3]), y=int(m[4])) for m in re.findall(r"\{id:'(\w+)',n:(?:'[^']*'|\"[^\"]*\"),r:'(\w+)',k:'(\w+)',x:(\d+),y:(\d+)", src)}
-ROADS = [(a, b) for a, b, _ in re.findall(r"\['(\w+)','(\w+)',(\d+)\]", src)]
+from world import load_world      # places, roads and props come from ../world.js (the Map editor)
+WORLD = load_world()
+PL = {p['id']: dict(id=p['id'], r=p['r'], k=p['k'], x=round(p['x']), y=round(p['y']), art=p.get('art') or 'hamlet_11') for p in WORLD['places']}
+ROADS = [(a, b) for a, b, _ in WORLD['roads'] if a in PL and b in PL]
 assert len(REG) == 7 and len(PL) == 14, (len(REG), len(PL))
 art = open('../mapart.js').read()
 ROADS_JS = '../roads.js'
@@ -168,6 +170,7 @@ rocky = np.isin(reg, [RID.index(x) for x in ('crag', 'ash', 'peaks')])
 COVES = dict(brine=(6, 23, 17, 21))     # map units from the place: dx, dy of the cove centre, rx, ry
 if TIDY:
     for pid, (cdx, cdy, crx, cry) in COVES.items():
+        if pid not in PL: continue
         px_, py_ = PL[pid]['x'] + cdx, PL[pid]['y'] + cdy
         ang = np.arctan2(cy_ * T / S - py_, cx_ * T / S - px_)
         d = np.hypot((cx_ * T / S - px_) / crx, (cy_ * T / S - py_) / cry)
@@ -704,8 +707,7 @@ def degreen(im):
 DECO['volcano'] = [degreen(im) for im in DECO['volcano']]
 for k in ('rk1', 'rk3', 'sn1', 'sn3'):
     DECO[k] = [rough_base(im, n + len(k)) for n, im in enumerate(DECO[k])]
-PICK = dict(hearth=2, mill=1, bramble=2, moss=4, moon=1, brine=3, tide=1, cross=12, stones=2, anvil=4, tooth=1, cinder=2, rift=1, sky=1)
-LMIMG = {p: trim(load(f"{p}_{PICK[p]}")) for p in PL}
+LMIMG = {p: trim(load(PL[p]['art'])) for p in PL}      # each place's sprite (sprites/<name>.png), chosen in the Map editor
 # landmark boxes in map units (x0, y0, x1, y1) for the site's tap areas, labels and hero spots
 LMBOX = {p: [round((PL[p]['x'] * S - im.width / 2) / S, 1), round((PL[p]['y'] * S + 20 - im.height) / S, 1),
              round((PL[p]['x'] * S + im.width / 2) / S, 1), round((PL[p]['y'] * S + 20) / S, 1)] for p, im in LMIMG.items()}
@@ -757,6 +759,14 @@ for p in PL.values():
     a = np.array(im)[:, :, 3] > 0; sl = (slice(y0, y0 + im.height), slice(x0, x0 + im.width))
     occ[sl] |= ndimage.binary_dilation(a, iterations=8)
     items.append((y0 + im.height, im, x0, y0, 'landmark:' + p['id']))
+# props placed by hand in the Map editor: always drawn, and everything random keeps clear of them
+for pr in WORLD.get('props', []):
+    if pr.get('k') not in DECO: continue
+    im = DECO[pr['k']][int(pr.get('v', 0)) % len(DECO[pr['k']])]
+    if pr.get('flip'): im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    x0, y0 = int(pr['x'] * S - im.width / 2), int(pr['y'] * S - im.height)
+    if 0 <= x0 and 0 <= y0 and x0 + im.width <= W and y0 + im.height <= H: commit(pr['k'], im, x0, y0, 3)
+# each random step below draws from its own seed, so an edit in one spot doesn't reshuffle the rest of the world
 # settlements spread out a little: fewer, deliberate outskirts
 SPRAWL = {
  'cross': [('farm', 3), ('field', 3), ('windmill', 1), ('cottage', 2), ('cottage2', 1), ('chapel', 1), ('hamlet', 1)],
@@ -768,6 +778,8 @@ SPRAWL = {
  'mill': [('field', 1), ('farm', 1)],
 }
 for pid, plan in SPRAWL.items():
+    if pid not in PL: continue
+    rng.seed('sprawl-' + pid)
     p = PL[pid]; px, py = p['x'] * S, p['y'] * S; half = LMIMG[pid].width / 2
     for kind, cnt in plan:
         for _ in range(cnt):
@@ -776,6 +788,7 @@ for pid, plan in SPRAWL.items():
                 if place(kind, px + math.cos(ang) * rad, py + 14 + math.sin(ang) * rad * .8, 3): break
             else: log.append(f'no room for {kind} near {pid}')
 # a few lone hamlets and farms along roads in the green lands
+rng.seed('lone farms')
 want = 4 if TIDY else 6; got = 0
 for _ in range(6000):
     if got >= want: break
@@ -791,6 +804,7 @@ if TIDY:
         return Image.fromarray(a.clip(0, 255).astype(np.uint8))
     TREEK = {k: [tone(trim(Image.open(f'vary/raw/{k}_{n}.png').convert('RGBA'))) for n in (1, 2, 3)]
              for k in ('leaf_s', 'leaf_m', 'leaf_l', 'pine_s', 'pine_m', 'pine_l')}
+    rng.seed('forest')
     fpx = px_of_cells(TER == F)
     fd = ndimage.distance_transform_edt(fpx)
     nT = fbm(NX, NY, 51)
@@ -818,6 +832,7 @@ if TIDY:
 # mountains: spaced ranges with open ground between
 def scatter(kinds, region_ids, count, tries=20000, margin=2, density=None, tidy=1):
     count = round(count * K * K * (tidy if TIDY else 1)); tries = round(tries * K * K)
+    rng.seed(repr((kinds, sorted(region_ids), count)))
     n = 0
     for _ in range(tries):
         if n >= count: break
@@ -899,6 +914,8 @@ exec(open('fog.py').read())   # paints the thick fog overlays from fogmask/
 import base64, io, os, hashlib
 GROUND = dict(vale='green meadow grass', wood='forest floor grass', coast='grass and sandy shore', plains='grass and golden wheat',
               crag='grey rocky ground', ash='scorched dark rocky ground', peaks='snow and grey rock')
+# Pixel Lab is reachable with PIXELLAB_TOKEN (GitHub Action secret) or behind the Claude proxy; without it, uncached spots stay as painted
+CAN_PL = bool(os.environ.get('PIXELLAB_TOKEN')) or os.path.exists(os.path.expanduser('~/.ccr/ca-bundle.crt'))
 def ground_all(out):
     from pl import call
     os.makedirs(GROUND_DIR, exist_ok=True)
@@ -921,6 +938,7 @@ def ground_all(out):
         if os.path.exists(cache):
             res = Image.open(cache).convert('RGB')
         else:
+            if not CAN_PL: print('not grounded (no Pixel Lab access):', p['id']); continue
             b = io.BytesIO(); crop.save(b, 'PNG'); mb = io.BytesIO(); Image.fromarray((mask * 255).astype(np.uint8)).convert('RGB').save(mb, 'PNG')
             desc = (f"Blend the bottom edge of this {p['k'] == 'town' and 'settlement' or 'landmark'} naturally into the surrounding {GROUND[p['r']]}: "
                     "soft natural ground, little bushes, worn paths, matching the map around it. No cliff edge, no raised platform, no floating island. Keep the buildings unchanged.")

@@ -385,3 +385,46 @@ body.labon .portrait{border-color:var(--gold);border-style:dashed}
 /* Action Points */
 .bar.ap i{background:repeating-linear-gradient(90deg,#7fd3ff 0 10px,#5ab4e6 10px 12px)}
 .aphow{margin:8px 0 6px;padding-left:18px;color:var(--dim);font-size:14px;display:grid;gap:3px}
+/* ---------- Map editor (owner) ---------- */
+.edwrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.edwrap{grid-template-columns:minmax(0,1fr)}}
+.edside{display:grid;gap:20px;align-content:start}
+.edmapcard>header{gap:8px}
+.edtools{display:flex;flex-wrap:wrap;gap:6px}
+.edtools button{min-height:36px;padding:6px 10px;font-size:14px}
+.edtools button.on,.edthumb.on,.chipbtn.on{border-color:var(--gold);background:#3a3122;color:var(--gold)}
+.edhelp{margin:0;padding:8px 16px;font-size:14px;color:var(--dim);background:#1d1c21;border-bottom:1px solid var(--line)}
+.edprops{padding:8px 16px;border-bottom:1px solid var(--line);display:grid;gap:6px;max-height:220px;overflow:auto}
+.edpgroup b{font-size:13px;color:var(--dim);font-weight:600}
+.edthumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.edthumb{min-height:0;padding:4px;display:grid;justify-items:center;gap:2px;width:72px;font-size:11px;line-height:1.2;color:var(--dim)}
+.edthumb img{width:56px;height:48px;object-fit:contain;image-rendering:pixelated}
+.edart .edthumb{width:64px}.edart{max-height:230px;overflow:auto}
+#edView{height:min(74vh,760px)}
+@media(max-width:700px){#edView{height:min(64vh,120vw)}}
+#edView.crisp .mapstage>img{image-rendering:pixelated}
+#edSvg image{image-rendering:pixelated}
+#edSvg [data-ed]{cursor:pointer}
+#edSvg .edlabel{font:700 calc(12px * var(--inv,1)) "Nunito Sans",sans-serif;fill:#fff;stroke:#0b1a22;stroke-width:calc(3px * var(--inv,1));paint-order:stroke;pointer-events:none}
+#edSvg .edap{font:700 calc(10px * var(--inv,1)) "Nunito Sans",sans-serif;fill:#cfe9ff;stroke:#0b1a22;stroke-width:calc(2.5px * var(--inv,1));paint-order:stroke;pointer-events:none}
+#edSvg .edreg{font:700 calc(16px * var(--inv,1)) "Pixelify Sans",monospace;fill:#fff;stroke:#0b1a22;stroke-width:calc(3px * var(--inv,1));paint-order:stroke;pointer-events:none}
+#edSvg .edbang{font-family:"Nunito Sans",sans-serif;font-weight:800;fill:#2a1a08;pointer-events:none}
+#edSvg .edold{fill:#ff5a4a22;stroke:#ff6b5e;pointer-events:none}
+.edlegend{padding:8px 16px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.lg{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.lg.mv{border:2px solid #7fd3ff}.lg.old{border:2px dashed #ff6b5e;background:#ff5a4a22}.lg.tr{border-top:2px dotted #7fd3ff;height:0}
+.edform{display:grid;gap:10px}.edform p{margin:0}
+.edform textarea{resize:vertical}
+.edcheck{display:flex;gap:8px;align-items:center;color:var(--ink)}.edcheck input{width:auto}
+.edrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px}
+button.link{background:none;border:0;padding:0;min-height:0;color:var(--gold);text-decoration:underline;font:inherit;cursor:pointer}
+.edpub{display:grid;gap:10px}.edpub p{margin:0}
+.edwarn{margin:0;padding-left:18px;font-size:14px;color:#ffcf9a}.edwarn li{margin:3px 0}
+.chiprow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chipbtn{min-height:34px;padding:4px 10px;font-size:13px}
+.chipbtn.mv{border-color:#7fd3ff}
+.labtry{background:#2a2416;border:1px dashed var(--gold);border-radius:6px;padding:8px 10px}
+#worldMap .qmk{cursor:pointer}#worldMap .qbang{font-family:"Nunito Sans",sans-serif;font-weight:800;fill:#2a1a08;pointer-events:none}
+a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--gold)}
+#edView.far .edap{display:none}
+@media(max-width:700px){.edtools button{min-height:34px;padding:4px 8px;font-size:13px}.edmapcard>header h2{flex-basis:100%}.edhelp{font-size:13px;padding:6px 12px}}

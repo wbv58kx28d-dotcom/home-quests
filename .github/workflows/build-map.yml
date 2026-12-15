@@ -1,0 +1,51 @@
+# Map editor publishing: the editor puts world.js on the map-publish branch; this re-renders the map art
+# from it (art-src/build.py) and commits world.js plus the new art to main, which GitHub Pages serves.
+name: Build map
+on:
+  push:
+    branches: [map-publish]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: build-map
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Take world.js from the editor
+        run: |
+          git fetch origin map-publish
+          git checkout origin/map-publish -- world.js
+          python3 -c "import sys; sys.path.insert(0, 'art-src'); from world import load_world; w = load_world('world.js'); print(len(w['places']), 'places,', len(w['roads']), 'trails')"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: .github/workflows/build-map.yml
+      - run: pip install numpy==2.5.3 scipy==1.18.1 pillow==13.0.0
+      - name: Paint the map
+        working-directory: art-src
+        env:
+          PIXELLAB_TOKEN: ${{ secrets.PIXELLAB_TOKEN }}
+        run: python3 build.py
+      - name: Put it live
+        run: |
+          git config user.name "Map editor"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add world.js roads.js art/world.webp art/fog-*.png art-src/fogmask art-src/grounded
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "$(git log -1 --format=%s origin/map-publish)"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
+      - name: Rebuild the site
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST repos/${{ github.repository }}/pages/builds

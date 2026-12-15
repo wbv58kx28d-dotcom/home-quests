@@ -11,7 +11,8 @@ M = {r: np.array(Image.open(f'fogmask/fog-{r}.png')) > 0 for r in LV}
 # landmark sprites that stick out past the coast (a cell is 8 map units)
 import json
 BOX = json.loads(re.search(r'const LMBOX=(\{.*?\});', open('../roads.js').read()).group(1))
-PR = dict(re.findall(r"\{id:'(\w+)',n:(?:'[^']*'|\"[^\"]*\"),r:'(\w+)'", open('../map.js').read()))
+from world import load_world
+PR = {p['id']: p['r'] for p in load_world()['places']}
 for pid, (x0, y0, x1, y1) in BOX.items():
     m = M[PR[pid]]; m[int(y0 // CELL):int(y1 // CELL) + 2, int(x0 // CELL) - 1:int(x1 // CELL) + 2] = True
 land = np.zeros_like(next(iter(M.values())))

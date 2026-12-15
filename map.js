@@ -10,25 +10,9 @@ const REGIONS=[
  {id:'ash',n:'Ashen Wastes',lv:18,max:25,c:'#8a4b3a',bonus:'iron',shape:'M680,320 C760,300 880,310 950,340 C975,420 965,530 920,590 C840,600 760,580 720,540 C700,460 680,400 680,320 Z'},
  {id:'peaks',n:'Starfall Peaks',lv:25,max:99,c:'#6b6fa8',bonus:'bard',shape:'M380,40 C450,15 600,15 660,50 C670,110 640,150 600,170 C520,180 440,175 380,150 C360,110 360,70 380,40 Z'}
 ];
-// kind: town (settlement, a safe rest), mark (landmark), camp (waypoint)
-const PLACES=[
- {id:'hearth',n:'Hearthstead',r:'vale',k:'town',x:170,y:500,d:'Your home village: warm hearths, a busy square and a board of odd jobs.'},
- {id:'mill',n:'The Old Mill',r:'vale',k:'mark',x:282,y:530,d:'A creaking waterwheel that has turned for three hundred years.'},
- {id:'bramble',n:'Bramble Crossing',r:'vale',k:'camp',x:340,y:440,d:'Where the valley roads meet under a crooked signpost.'},
- {id:'moss',n:'Mossgate',r:'wood',k:'town',x:190,y:290,d:'A village of rope bridges and lantern-lit treehouses.'},
- {id:'moon',n:'Moonwell Ruins',r:'wood',k:'mark',x:100,y:190,d:'A silver pool in broken stone that glows on clear nights.'},
- {id:'brine',n:'Port Brine',r:'coast',k:'town',x:520,y:540,d:'A salty harbor town with the best fish stew in the land.'},
- {id:'tide',n:'Tidewatch Lighthouse',r:'coast',k:'mark',x:650,y:590,d:'A lighthouse on a sea stack, reachable only at low tide.'},
- {id:'cross',n:'Crossroads Keep',r:'plains',k:'town',x:510,y:350,d:'A walled market town where every road seems to lead.'},
- {id:'stones',n:'The Standing Stones',r:'plains',k:'mark',x:420,y:250,d:'A ring of tall stones humming in the wind.'},
- {id:'anvil',n:'Anvilhold',r:'crag',k:'town',x:730,y:220,d:'A mountain hall of forges, gears and very loud workshops.'},
- {id:'tooth',n:"Dragon's Tooth",r:'crag',k:'mark',x:860,y:130,d:'A lone black spire. Something large once nested here.'},
- {id:'cinder',n:'Cinder Keep',r:'ash',k:'town',x:840,y:400,d:'A fortress of dark glass on the edge of the cooling lava fields.'},
- {id:'rift',n:'The Ember Rift',r:'ash',k:'mark',x:900,y:530,d:'A glowing crack in the earth. The air tastes of iron.'},
- {id:'sky',n:'Sky Citadel',r:'peaks',k:'mark',x:520,y:80,d:'A castle above the clouds, the end of every great journey.'}
-];
-const ROADS=[['hearth','mill',4],['hearth','bramble',5],['mill','bramble',4],['bramble','moss',7],['moss','moon',6],['bramble','brine',8],['brine','tide',5],
- ['bramble','cross',9],['brine','cross',8],['moss','stones',8],['stones','cross',6],['cross','anvil',10],['anvil','tooth',8],['cross','cinder',12],['cinder','rift',9],['anvil','sky',15],['stones','sky',14]];
+// places (kind: town = settlement, a safe rest; mark = landmark; camp = waypoint) and roads [a, b, AP] live in world.js (Map editor)
+const PLACES=WORLD.places;
+const ROADS=WORLD.roads;
 const PLACE=Object.fromEntries(PLACES.map(p=>[p.id,p]));
 const REGION=Object.fromEntries(REGIONS.map(r=>[r.id,r]));
 const roadsFrom=id=>ROADS.filter(r=>r[0]===id||r[1]===id).map(r=>({to:r[0]===id?r[1]:r[0],len:r[2]}));
