@@ -147,7 +147,7 @@ async function start(u){
 // Grants older than GRANT_DAYS are dropped by the admin's next edit; a hero nobody plays for that long misses them.
 const GRANT_DAYS=60;
 const pendingGrants=c=>{const d=new Set(c?.state?.grantsDone||[]);return (c?.grants||[]).filter(g=>g&&!d.has(g.id)).reduce((a,g)=>a+(+g.xp||0),0)};
-function applyGrants(c){if(lab||window.WORLD_TRY||!c)return;const done=new Set(state.grantsDone);const fresh=(c.grants||[]).filter(g=>g&&g.id&&!done.has(g.id)&&Number.isFinite(g.xp));if(!fresh.length)return;
+function applyGrants(c,force){if((lab&&!force)||window.WORLD_TRY||!c)return;const done=new Set(state.grantsDone);const fresh=(c.grants||[]).filter(g=>g&&g.id&&!done.has(g.id)&&Number.isFinite(g.xp));if(!fresh.length)return;
  for(const g of fresh){state.xp=Math.max(0,state.xp+g.xp);state.log.unshift({t:String(g.why||'Adjusted by the admin'),xp:g.xp,prof:null,ts:g.ts||now()});state.grantsDone.push(g.id)}
  state.log=state.log.slice(0,300);const ids=new Set((c.grants||[]).map(g=>g.id));state.grantsDone=state.grantsDone.filter(id=>ids.has(id));
  const msg=fresh.map(g=>`${g.xp>0?'+':''}${g.xp} XP from the admin: ${g.why||'adjusted'}`).join(' · ');setTimeout(()=>toast(msg),0);save()}
@@ -915,6 +915,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-labact],[d
  if(a==='start-fresh')return labStart('fresh');
  if(a==='exit')return labExit();
  if(a==='reset')return labReset();
+ if(a==='grant'){applyGrants({grants:[{id:'lab'+Date.now(),xp:50,why:'Test lab grant',ts:now()}]},true);render();return}
+ if(a==='breakq'){quests['labbroken']={id:'labbroken',n:'Broken test quest',prof:'nope',steps:'x',scope:'house',bad:true};render();toast('A broken quest was added to this tab only: the board skips it and Admin flags it');return}
  if(a==='rested')return labDo(()=>{state.last=now()-4*864e5},'Rested: the next quest pays double XP');
  if(a==='unrest')return labDo(()=>{state.last=now()},'Rested bonus cleared');
  if(a==='dailies')return labDo(()=>{state.daily={day:gameDay(),done:[]};state.cacheWk=''},'Daily quests and the weekly cache are open again');
