@@ -428,3 +428,11 @@ button.link{background:none;border:0;padding:0;min-height:0;color:var(--gold);te
 a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--gold)}
 #edView.far .edap{display:none}
 @media(max-width:700px){.edtools button{min-height:34px;padding:4px 8px;font-size:13px}.edmapcard>header h2{flex-basis:100%}.edhelp{font-size:13px;padding:6px 12px}}
+.mapstage>canvas.edpaint{left:-2px;top:-2px;width:1004px;height:644px;image-rendering:pixelated;opacity:.62}
+#edSvg.painting{pointer-events:none;opacity:.75}
+.edbrushes{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.edbrush{min-height:34px;padding:4px 10px 4px 6px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.edbrush i{width:18px;height:18px;border-radius:4px;border:1px solid #0006;display:inline-block}
+.edbrush.on{border-color:var(--gold);background:#3a3122;color:var(--gold)}
+.edbsize{align-items:center}.edbsize label{flex:1;min-width:140px}.edbsize input[type=range]{padding:0}
+.edprops:has(.edbrushes){max-height:none}

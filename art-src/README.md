@@ -18,3 +18,6 @@ Roads use the same curve math as the site, so the SVG travel line stays on the p
 Map editor publishing: the site's Map editor commits `world.js` to the `map-publish` branch; `.github/workflows/build-map.yml` runs `build.py` on it and commits
 `world.js`, `roads.js`, `art/world.webp`, the fog and the grounding cache to `main`. Grounding new spots needs the `PIXELLAB_TOKEN` repository secret; without it
 a landmark whose surroundings changed is painted without the blended ring. Every random step in `build.py` draws from its own seed, so an edit only changes its own area.
+Terrain painting: `world.js` may hold `paint` {cell, w, h, ter, hi}, run-length coded letters per `cell` map units. `ter`: O sea, W lake/river,
+S sand, G grass, M wheat, F forest, R rock, A ash, N snow. `hi`: H high ground (cliffs where it drops), L low ground (no cliffs). Painted land rises
+from the sea and joins the nearest region; the painting wins over the random terrain, except beaches the shore adds to painted grass.
