@@ -461,7 +461,7 @@ const pxg=(svgStr,x,y)=>`<g transform="translate(${x},${y})">${svgStr}</g>`;
 // the SVG layer over the map art: fog, route, labels, tap areas and heroes (redrawn when the zoom changes)
 const placeBox=p=>(typeof LMBOX!=='undefined'&&LMBOX[p.id])||[p.x-24,p.y-28,p.x+24,p.y+12];
 function mapLayer(art,cstyle){if(!loaded)return;if(art===undefined){const st=(()=>{try{return localStorage.getItem('hq-mapstyle')}catch(e){return null}})()||settings.mapStyle||'pixel';art=st==='pixel';cstyle=st==='classic'?'pixel':st}
- const m=state.map,lv=myLevel(),here=PLACE[m.at],to=PLACE[m.to],inv=1/cam.s,hk=Math.max(1,.8/cam.s);
+ const m=state.map,lv=myLevel(),here=PLACE[m.at],to=PLACE[m.to],inv=1/cam.s,hk=Math.max(2/WORLD_S,.8/cam.s);
  const P=MAPSTYLES[cstyle]||MAPSTYLES.pixel;let s='';
  REGIONS.forEach(r=>{if(lv<r.lv)s+=art?`<image href="art/fog-${r.id}.png" x="0" y="0" width="1000" height="640" preserveAspectRatio="none" class="fog"/>`:`<path d="${r.shape}" fill="${P.fog}"/>`});
  const along=(a,b,f)=>{const pts=roadPoints(a,b);const n=Math.max(1,Math.round(f*(pts.length-1)));return pts.slice(0,n+1)};
@@ -519,13 +519,13 @@ function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
 // map camera: drag to pan, pinch / wheel / buttons / double tap to zoom. screen = map * s + (x, y)
 const cam={s:1,x:0,y:0,ready:false};let mapDragged=false,camT=0;
 const mapZoom=()=>{try{return localStorage.getItem('hq-mapzoom')||'close'}catch(e){return 'close'}};
-const CLOSE=2,MAXZ=5;
+const WORLD_S=4,CLOSE=WORLD_S,MAXZ=WORLD_S*2.5;   // WORLD_S = world.webp px per map unit (art-src/build.py S); Close up shows the art 1:1
 function camFit(){const v=$('mapView');return Math.min(v.clientWidth/1000,v.clientHeight/640)}
 function camApply(redraw=true){const v=$('mapView');if(!v.clientWidth)return;const fit=camFit(),vw=v.clientWidth,vh=v.clientHeight;
  cam.s=Math.min(MAXZ,Math.max(fit,cam.s));const W=1000*cam.s,H=640*cam.s;
  cam.x=W<=vw?(vw-W)/2:Math.min(0,Math.max(vw-W,cam.x));cam.y=H<=vh?(vh-H)/2:Math.min(0,Math.max(vh-H,cam.y));
  $('mapStage').style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;
- v.style.setProperty('--inv',1/cam.s);v.classList.toggle('crisp',cam.s>=1.5);v.classList.toggle('far',cam.s<.7);v.classList.toggle('near',cam.s>=3);
+ v.style.setProperty('--inv',1/cam.s);v.classList.toggle('crisp',cam.s>=WORLD_S*.75);v.classList.toggle('far',cam.s<.7);v.classList.toggle('near',cam.s>=CLOSE*1.5);
  document.querySelectorAll('[data-mapzoom=fit]').forEach(b=>b.classList.toggle('on',cam.s<=fit*1.02));
  document.querySelectorAll('[data-mapzoom=close]').forEach(b=>b.classList.toggle('on',Math.abs(cam.s-CLOSE)<.05));
  if(redraw){clearTimeout(camT);camT=setTimeout(()=>mapLayer(),120)}}

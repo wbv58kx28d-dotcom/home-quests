@@ -1,4 +1,5 @@
-# Builds the Hearthlands world image (2000x1280) from Pixel Lab tilesets and sprites.
+# Builds the Hearthlands world image (1000x640 map units at S px each; 4000x2560 by default) from Pixel Lab tilesets and sprites.
+# Writes art-src/world.png, ../art/world.webp (256 colours, lossless), ../roads.js and ../art/fog-*.png.
 import json, math, os, random, re, sys
 if os.environ.get('PYTHONHASHSEED') != '0':     # set iteration order must not change the map between runs
     os.environ['PYTHONHASHSEED'] = '0'; os.execv(sys.executable, [sys.executable] + sys.argv)
@@ -6,7 +7,9 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-S = 2                      # world px per map unit
+S = int(os.environ.get('S', 4))   # world px per map unit (the live map is 4: 4000x2560)
+K = S / 2                  # scale relative to the original 2000x1280 build (noise, widths, counts follow it)
+TIDY = os.environ.get('TIDY', '1') == '1'   # calmer pass: sea-only beaches, calmer water, fewer scattered props
 W, H = 1000 * S, 640 * S
 T = 16
 NX, NY = W // T + 1, H // T + 1   # corner grid
@@ -54,7 +57,7 @@ def vnoise_grid(nx, ny, scale, seed):
     g = r.rand(gy, gx)
     return ndimage.zoom(g, (ny / (gy - 2) * 1.0, nx / (gx - 2) * 1.0), order=3)[:ny, :nx]
 def fbm(nx, ny, seed):
-    n = .55 * vnoise_grid(nx, ny, 10, seed) + .3 * vnoise_grid(nx, ny, 4.5, seed + 1) + .15 * vnoise_grid(nx, ny, 2, seed + 2)
+    n = .55 * vnoise_grid(nx, ny, 10 * K, seed) + .3 * vnoise_grid(nx, ny, 4.5 * K, seed + 1) + .15 * vnoise_grid(nx, ny, 2 * K, seed + 2)
     return (n - n.min()) / (n.max() - n.min())
 
 # ---------- regions ----------
@@ -77,30 +80,30 @@ reg[reg == 255] = -1
 RID = [r['id'] for r in REG]
 
 # organic continent: signed distance to the region union plus noise
-inside = ndimage.binary_closing(reg >= 0, structure=np.ones((3, 3)), iterations=6)
+inside = ndimage.binary_closing(reg >= 0, structure=np.ones((3, 3)), iterations=round(6 * K))
 din = ndimage.distance_transform_edt(inside); dout = ndimage.distance_transform_edt(~inside)
 sd = din - dout
 n0 = fbm(NX, NY, 3); n1 = fbm(NX, NY, 5)
-land = (sd + (n0 - .5) * 18 + (n1 - .5) * 6) > 0
+land = (sd + ((n0 - .5) * 18 + (n1 - .5) * 6) * K) > 0
 edge = np.minimum.reduce([cx_, cy_, NX - 1 - cx_, NY - 1 - cy_])
-land &= edge > 3 + n1 * 7 + n0 * 3
+land &= edge > (3 + n1 * 7 + n0 * 3) * K
 land = ndimage.binary_fill_holes(land)
 lab, n = ndimage.label(land)
 sizes = ndimage.sum(land, lab, range(1, n + 1))
-land = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s > 10])
+land = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s > 10 * K * K])
 _, (iy, ix) = ndimage.distance_transform_edt(reg < 0, return_indices=True)
 reg = np.where(land, reg[iy, ix], -1)
 # every place stands on land
 LANDR = dict(tide=0, brine=3)
 for p in PL.values():
-    i, j = int(round(p['x'] * S / T)), int(round(p['y'] * S / T)); rr = LANDR.get(p['id'], 6)
+    i, j = int(round(p['x'] * S / T)), int(round(p['y'] * S / T)); rr = round(LANDR.get(p['id'], 6) * K)
     for jj in range(j - rr, j + rr + 1):
         for ii in range(i - rr, i + rr + 1):
             if math.hypot(jj - j, ii - i) > rr + .5: continue
             if reg[jj, ii] < 0: land[jj, ii] = True; reg[jj, ii] = reg[iy[jj, ii], ix[jj, ii]]
 
 # region borders wobble too: reassign each land corner to the region of a noise-displaced point
-dx = ((fbm(NX, NY, 7) - .5) * 7).astype(int); dy = ((fbm(NX, NY, 8) - .5) * 7).astype(int)
+dx = ((fbm(NX, NY, 7) - .5) * 7 * K).astype(int); dy = ((fbm(NX, NY, 8) - .5) * 7 * K).astype(int)
 reg2 = reg[np.clip(cy_ + dy, 0, NY - 1), np.clip(cx_ + dx, 0, NX - 1)]
 reg = np.where(land & (reg2 >= 0), reg2, reg)
 
@@ -108,10 +111,10 @@ reg = np.where(land & (reg2 >= 0), reg2, reg)
 O, Sd, G, M, F, R, A, N = 'OSGMFRAN'
 TER = np.full((NY, NX), O, dtype='<U1')
 nF, nM, nR, nX = fbm(NX, NY, 11), fbm(NX, NY, 21), fbm(NX, NY, 31), fbm(NX, NY, 41)
-nM = .6 * nM + .4 * vnoise_grid(NX, NY, 2.5, 99)
+nM = .6 * nM + .4 * vnoise_grid(NX, NY, 2.5 * K, 99)
 for k, rid in enumerate(RID):
     m = reg == k
-    if rid == 'vale':   t = np.where(nF > .72, F, np.where(nM > .78, M, G))
+    if rid == 'vale':   t = np.where(nF > .72, F, G if TIDY else np.where(nM > .78, M, G))    # tidy: wheat only in Goldmeadow
     elif rid == 'wood': t = np.where(nF > .30, F, G)
     elif rid == 'coast': t = np.where(nF > .80, F, G)
     elif rid == 'plains': t = np.where((nM > .45) & (nX > .35), M, np.where(nF > .78, F, G))
@@ -126,21 +129,43 @@ def majority(TER, keep):
     maj = np.array(list(cats))[cnt.argmax(0)]
     return np.where(keep, TER, maj)
 for _ in range(2): TER = majority(TER, TER == O)
+if TIDY:   # Goldmeadow: a patchwork of rectangular wheat fields with grass lanes between, instead of noisy blobs
+    pr = np.random.RandomState(606)
+    plains = reg == RID.index('plains')
+    TER[plains & (TER == M)] = G
+    y = 0
+    while y < NY:
+        h = pr.randint(round(5 * K), round(10 * K) + 1); x = -pr.randint(0, round(8 * K) + 1)
+        while x < NX:
+            w = pr.randint(round(6 * K), round(14 * K) + 1)
+            cy, cx = min(NY - 1, y + h // 2), min(NX - 1, max(0, x + w // 2))
+            if nM[cy, cx] > .4 and pr.rand() < .85:
+                blk = np.zeros((NY, NX), bool); blk[y + 1:y + h, max(0, x + 1):max(0, x + w)] = True
+                TER[blk & plains & (TER == G)] = M
+            x += w
+        y += h
 TER[~land] = O
 # lakes (map units: cx, cy, rx, ry)
 LAKES = [(250, 372, 34, 20), (392, 322, 24, 15), (128, 142, 9, 6)]
+lake_c = np.zeros((NY, NX), bool)
 for (lx, ly, rx, ry) in LAKES:
     ang = np.arctan2(cy_ * T / S - ly, cx_ * T / S - lx)
     wob = 1 + .18 * np.sin(3 * ang + lx) + .1 * np.sin(5 * ang + ly)
     d = np.hypot((cx_ * T / S - lx) / rx, (cy_ * T / S - ly) / ry)
-    TER[(d < wob) & land] = O
+    TER[(d < wob) & land] = O; lake_c |= (d < wob) & land
 rocky = np.isin(reg, [RID.index(x) for x in ('crag', 'ash', 'peaks')])
 water = TER == O
 near_w = ndimage.binary_dilation(water, structure=np.ones((3, 3))) & ~water
 near_w2 = ndimage.binary_dilation(water, structure=np.ones((5, 5))) & ~water
-TER[near_w & ~rocky] = Sd
-TER[near_w2 & ~rocky & (nX > .5)] = Sd
-TER[near_w & rocky] = R
+if TIDY:                   # beaches only on the sea, one cell wide; lakes keep grassy banks
+    sea = water & ~lake_c
+    near_s = ndimage.binary_dilation(sea, structure=np.ones((3, 3)), iterations=max(1, round(K))) & ~water
+    TER[near_s & ~rocky] = Sd
+    TER[near_w & rocky] = R
+else:
+    TER[near_w & ~rocky] = Sd
+    TER[near_w2 & ~rocky & (nX > .5)] = Sd
+    TER[near_w & rocky] = R
 
 # rivers: each starts at a lake or in the hills and runs to a lake or the sea
 RIV = [[(130, 148), (160, 215), (200, 290), (236, 360)],
@@ -160,7 +185,13 @@ for ri, pts in enumerate(RIV):
             taper = min(1, u * 4, (1 - u) * 4) if 0 < t < n else 0
             x = (cx0 + nx_ * w * taper) * S / T; y = (cy0 + ny_ * w * taper) * S / T
             i, j = int(round(x)), int(round(y))
-            if 0 <= i < NX and 0 <= j < NY and land[j, i]:
+            if K > 1:          # bigger worlds: carve a round brush so the river keeps its width in map units
+                rw = .55 * K * (.6 + .4 * min(1, u * 3))
+                for jj in range(int(y - rw) - 1, int(y + rw) + 2):
+                    for ii in range(int(x - rw) - 1, int(x + rw) + 2):
+                        if 0 <= ii < NX and 0 <= jj < NY and land[jj, ii] and math.hypot(ii - x, jj - y) <= rw:
+                            TER[jj, ii] = O; river_c[jj, ii] = True
+            elif 0 <= i < NX and 0 <= j < NY and land[j, i]:
                 TER[j, i] = O; river_c[j, i] = True
                 if (x - i) > .3 and i + 1 < NX and land[j, i + 1]: TER[j, i + 1] = O; river_c[j, i + 1] = True
 # clearings around places and roads
@@ -168,8 +199,9 @@ def base_for(r): return R if r in ('crag', 'ash') else (N if r == 'peaks' else G
 for p in PL.values():
     px, py = p['x'] * S / T, p['y'] * S / T
     d = np.hypot(cx_ - px, cy_ - py)
-    m = (d < 4.2) & (TER != O)
-    TER[m] = base_for(p['r'])
+    m = (d < 4.2 * K) & (TER != O)
+    if TIDY: m &= np.isin(TER, [F, M])      # only open up woods and fields; no round patches on rock or ash
+    TER[m] = G if TIDY else base_for(p['r'])
 # roads: least-cost paths over the land on an 8 px grid, preferring roads already built.
 # Water is crossed only straight across a river (never diagonally, never turning mid-stream), so a bridge fits.
 import heapq
@@ -181,12 +213,13 @@ wetR = terR == O
 rivR = river_c[cj][:, ci]
 COST = dict(O=1, S=1.6, G=1, M=1.15, F=2.6, R=1.7, A=1.9, N=2.6)
 cost = np.vectorize(COST.get)(terR).astype(float)
-cost *= .45 + vnoise_grid(RX, RY, 7, 77) * 1.1 + vnoise_grid(RX, RY, 3, 78) * .6
-bank = ndimage.binary_dilation(wetR, iterations=2) & ~wetR
+cost *= .45 + vnoise_grid(RX, RY, 7 * K, 77) * 1.1 + vnoise_grid(RX, RY, 3 * K, 78) * .6
+bank = ndimage.binary_dilation(wetR, iterations=round(2 * K)) & ~wetR
 cost[bank] += 1.4                                     # keep roads off the riverbanks
 cost[wetR & rivR] = 9                                 # a river crossing (bridge)
 cost[wetR & ~rivR] = 400                              # lakes and sea: practically never
-used = np.zeros((RY, RX), bool)
+used = np.zeros((RY, RX), np.uint8)
+USEF = (1, .85, .6) if TIDY else (1, .72, .72)     # tidy: roads near an existing road merge into it instead of running alongside
 DIRS = ((1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,1),(-1,-1))
 def astar(a, b):
     A, B = PL[a], PL[b]
@@ -205,7 +238,7 @@ def astar(a, b):
             inw, qw = wetR[p], wetR[q]
             if (inw or qw) and dx and dy: continue          # no diagonal steps into, inside or out of water
             if inw and d != k: continue                     # keep going straight while on the water
-            c = cost[q] * (.72 if used[q] else 1) * (1.414 if dx and dy else 1)
+            c = cost[q] * USEF[used[q]] * (1.414 if dx and dy else 1)
             nst = (q, k if qw else -1)
             ng = gc + c
             if ng < best.get(nst, 1e18): best[nst] = ng; prev[nst] = st; heapq.heappush(pq, (ng + h(q), ng, nst))
@@ -236,7 +269,11 @@ ROADPATH = {}; BRIDGES = []
 order = sorted(ROADS, key=lambda r: math.hypot(PL[r[0]]['x'] - PL[r[1]]['x'], PL[r[0]]['y'] - PL[r[1]]['y']))
 for a, b in order:
     cells = astar(a, b)
-    for c in cells: used[c] = True
+    if TIDY:
+        on = np.zeros((RY, RX), bool)
+        for c in cells: on[c] = True
+        used[ndimage.binary_dilation(on, iterations=2) & (used == 0)] = 1
+    for c in cells: used[c] = 2
     # split into land stretches and straight crossings (one dry cell each side of the water)
     parts = []; i = 0; n = len(cells)
     while i < n:
@@ -391,10 +428,21 @@ out.save('world_tiles.png')
 
 # ---------- gentle light variation over the land so repeated tiles don't read as a grid ----------
 landpx = np.array(Image.fromarray(((TER != O) * 255).astype(np.uint8)).resize((NX * T, NY * T), Image.NEAREST))[:H, :W] > 0
-lv = vnoise_grid(W, H, 90, 501) * .6 + vnoise_grid(W, H, 34, 502) * .4
+lv = vnoise_grid(W, H, 90 * K, 501) * .6 + vnoise_grid(W, H, 34 * K, 502) * .4
 fac = .93 + .14 * (lv - lv.min()) / (lv.max() - lv.min())
 arr = np.array(out).astype(np.float32)
 arr[landpx, :3] *= fac[landpx][:, None]
+if TIDY:   # quieter ground texture away from terrain edges, so props, roads and places read first
+    AMT = dict(O=0, S=.3, G=.12, M=.22, F=0, R=.4, A=.7, N=.2)
+    amt_c = np.vectorize(AMT.get)(TER).astype(np.float32)
+    same = np.ones((NY, NX), bool)
+    for dj in (-1, 0, 1):
+        for di in (-1, 0, 1): same &= np.roll(np.roll(TER, dj, 0), di, 1) == TER
+    amt_c *= same
+    amt = np.array(Image.fromarray(amt_c).resize((NX * T, NY * T), Image.BILINEAR))[T // 2:T // 2 + H, T // 2:T // 2 + W]
+    mean = np.stack([ndimage.uniform_filter(arr[..., c], 25) for c in range(3)], -1)
+    arr[..., :3] = mean + (arr[..., :3] - mean) * (1 - amt)[..., None]
+    del mean
 out = Image.fromarray(arr.clip(0, 255).astype(np.uint8))
 
 # ---------- what is where, at pixel level ----------
@@ -550,20 +598,21 @@ for pid, plan in SPRAWL.items():
     for kind, cnt in plan:
         for _ in range(cnt):
             for tries in range(600):
-                ang = rng.uniform(0, 2 * math.pi); rad = rng.uniform(half + 16, half + (130 if pid == 'cross' else 95))
+                ang = rng.uniform(0, 2 * math.pi); rad = rng.uniform(half + 16 * K, half + (130 if pid == 'cross' else 95) * K)
                 if place(kind, px + math.cos(ang) * rad, py + 14 + math.sin(ang) * rad * .8, 3): break
             else: log.append(f'no room for {kind} near {pid}')
 # a few lone hamlets and farms along roads in the green lands
-want = 6; got = 0
+want = 4 if TIDY else 6; got = 0
 for _ in range(6000):
     if got >= want: break
     a, b = rng.choice(ROADS); pts = road_points(a, b); x, y = rng.choice(pts[len(pts) // 4: -(len(pts) // 4) or None])
     if min(math.hypot(q['x'] - x, q['y'] - y) for q in PL.values()) < 70: continue
-    ang = rng.uniform(0, 2 * math.pi); x, y = x * S + math.cos(ang) * 30, y * S + math.sin(ang) * 26
-    if any(math.hypot(it[2] + it[1].width / 2 - x, it[0] - y) < 140 for it in items if it[4] in ('hamlet', 'farm')): continue
+    ang = rng.uniform(0, 2 * math.pi); x, y = x * S + math.cos(ang) * 30 * K, y * S + math.sin(ang) * 26 * K
+    if any(math.hypot(it[2] + it[1].width / 2 - x, it[0] - y) < 140 * K for it in items if it[4] in ('hamlet', 'farm')): continue
     if place(rng.choice(['hamlet', 'farm']), x, y, 3): got += 1
 # mountains: spaced ranges with open ground between
-def scatter(kinds, region_ids, count, tries=20000, margin=2, density=None):
+def scatter(kinds, region_ids, count, tries=20000, margin=2, density=None, tidy=1):
+    count = round(count * K * K * (tidy if TIDY else 1)); tries = round(tries * K * K)
     n = 0
     for _ in range(tries):
         if n >= count: break
@@ -573,22 +622,24 @@ def scatter(kinds, region_ids, count, tries=20000, margin=2, density=None):
         if density is not None and rng.random() > density[j, i]: continue
         if place(rng.choice(kinds), x, y, margin): n += 1
     return n
-ridge = .3 + .7 * np.clip((nR - .35) * 2.2, 0, 1)            # mountains cluster along ridges instead of covering everything
-log.append(f"crag mountains {scatter(['rk1', 'rk3'], {'crag'}, 30, tries=40000, density=ridge)}")
-log.append(f"crag spires {scatter(['rk4'], {'crag'}, 7, density=ridge, margin=8)}")
-log.append(f"peak mountains {scatter(['sn1', 'sn3', 'sn3', 'sn1'], {'peaks'}, 26, tries=40000)}")
-log.append(f"volcanoes {scatter(['volcano'], {'ash'}, 3, margin=10)}")
+ridge = .3 + .7 * np.clip((nR - .35) * 2.2, 0, 1)
+if TIDY: ridge = np.clip((nR - .38) * 3, 0, 1) ** 1.3      # tighter ranges with open valleys between            # mountains cluster along ridges instead of covering everything
+log.append(f"crag mountains {scatter(['rk1', 'rk3'], {'crag'}, 30, tries=40000, density=ridge, tidy=.8)}")
+log.append(f"crag spires {scatter(['rk4'], {'crag'}, 7, density=ridge, margin=8, tidy=.6)}")
+log.append(f"peak mountains {scatter(['sn1', 'sn3', 'sn3', 'sn1'], {'peaks'}, 26, tries=40000, tidy=.8)}")
+log.append(f"volcanoes {scatter(['volcano'], {'ash'}, (4 if TIDY else 3) / K, margin=10)}")
 # small things, sparse and grouped by noise
 grove = np.clip((nF - .45) * 2.5, 0, 1)
-log.append(f"vale trees {scatter(['tree1', 'tree1', 'tree3', 'bush', 'tree2'], {'vale', 'coast'}, 70, density=grove)}")
-log.append(f"plains trees {scatter(['tree3', 'tree1', 'bush'], {'plains'}, 22, density=grove)}")
-log.append(f"wood edge trees {scatter(['tree1', 'tree2'], {'wood'}, 40)}")
-log.append(f"forest crowns {scatter(['oak', 'tree2', 'tree1'], {'wood', 'vale', 'plains', 'coast'}, 45, margin=1)}")
-log.append(f"haystacks {scatter(['wheat'], {'plains', 'vale'}, 14, margin=6)}")
-log.append(f"crag rocks {scatter(['rock', 'tree2', 'tree2'], {'crag'}, 14)}")
-log.append(f"ash things {scatter(['deadtree', 'vent', 'rock', 'deadtree'], {'ash'}, 30)}")
-log.append(f"snow pines {scatter(['snowpine', 'rock'], {'peaks'}, 18)}")
-log.append(f"shore rocks {scatter(['rock'], {'vale', 'coast', 'plains', 'wood'}, 8, margin=4)}")
+if TIDY: grove = np.clip((nF - .55) * 4, 0, 1)           # trees gather in a few groves, open grass between
+log.append(f"vale trees {scatter(['tree1', 'tree1', 'tree3', 'bush', 'tree2'], {'vale', 'coast'}, 70, density=grove, tidy=.65)}")
+log.append(f"plains trees {scatter(['tree3', 'tree1', 'bush'], {'plains'}, 22, density=grove, tidy=.6)}")
+log.append(f"wood edge trees {scatter(['tree1', 'tree2'], {'wood'}, 40, tidy=.6)}")
+log.append(f"forest crowns {scatter(['oak', 'tree2', 'tree1'], {'wood', 'vale', 'plains', 'coast'}, 45, margin=1, tidy=.75)}")
+log.append(f"haystacks {scatter(['wheat'], {'plains', 'vale'}, 14, margin=6, tidy=.4)}")
+log.append(f"crag rocks {scatter(['rock', 'tree2', 'tree2'], {'crag'}, 14, tidy=.5)}")
+log.append(f"ash things {scatter(['deadtree', 'vent', 'rock', 'deadtree'], {'ash'}, 30, tidy=.5)}")
+log.append(f"snow pines {scatter(['snowpine', 'rock'], {'peaks'}, 18, tidy=.6)}")
+log.append(f"shore rocks {scatter(['rock'], {'vale', 'coast', 'plains', 'wood'}, 8, margin=4, tidy=.3)}")
 print('\n'.join(log))
 items.sort(key=lambda t: t[0])
 shadow = Image.new('RGBA', (W, H)); sd = ImageDraw.Draw(shadow)
@@ -611,12 +662,21 @@ print('AUDIT object problems:', bad)
 # deeper water further from shore, in two flat steps
 wat = (TER == O)
 dl = ndimage.distance_transform_edt(wat)
-lvl = (dl > 4).astype(np.uint8) + (dl > 9).astype(np.uint8)
+lvl = (dl > 4 * K).astype(np.uint8) + (dl > 9 * K).astype(np.uint8)
 lvl_px = np.array(Image.fromarray(lvl * 100).resize((NX * T, NY * T), Image.NEAREST))[:H, :W]
 arr = np.array(out).astype(np.float32)
-for k, f in ((100, .88), (200, .76)):
-    m = lvl_px == k
-    arr[m, :3] *= f
+if TIDY:     # smooth depth instead of two flat steps, and quieter waves out at sea
+    dlp = np.array(Image.fromarray(dl.astype(np.float32)).resize((NX * T, NY * T), Image.BILINEAR))[T // 2:T // 2 + H, T // 2:T // 2 + W]
+    wm = water_px & (dlp > 1.2 * K)
+    t = np.clip((dlp - 1.2 * K) / (4 * K), 0, 1)
+    mean = np.stack([ndimage.uniform_filter(arr[..., c], 31) for c in range(3)], -1)
+    calm = mean + (arr[..., :3] - mean) * (1 - .62 * t)[..., None]
+    deep = 1 - .26 * np.clip((dlp - 2 * K) / (12 * K), 0, 1)
+    arr[wm, :3] = (calm * deep[..., None])[wm]
+else:
+    for k, f in ((100, .88), (200, .76)):
+        m = lvl_px == k
+        arr[m, :3] *= f
 out = Image.fromarray(arr.clip(0, 255).astype(np.uint8))
 out = out.convert('RGB')
 out.save('world.png', optimize=True)
@@ -686,3 +746,7 @@ if os.environ.get('GROUND') != '0':
     out = ground_all(Image.open('world.png').convert('RGB'))
     out.save('world.png', optimize=True)
     print('grounded')
+# the site's copy: 256 colours (the pixel art never needs more) keeps the 4000x2560 map under 2 MB
+q = Image.open('world.png').convert('RGB').quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
+q.save('../art/world.webp', lossless=True, method=4, quality=100)
+print('world.webp', os.path.getsize('../art/world.webp') // 1024, 'KB')
