@@ -244,7 +244,7 @@ function renderChar(){
  const L=lvlFrom(state.xp).l;const vals=STATS.map(([k])=>1+Math.floor(state.statXP[k]/150));const mx=Math.max(5,...vals);
  const cx=160,cy=150,R=110;const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/6;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]};
  let s='';[1,.66,.33].forEach(f=>s+=`<polygon points="${STATS.map((_,i)=>pt(i,R*f).join(',')).join(' ')}" fill="none" stroke="#3b3741"/>`);
- STATS.forEach((st,i)=>{const [x,y]=pt(i,R);s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#3b3741"/>`;const [lx,ly]=pt(i,R+22);s+=`<text x="${lx}" y="${ly+5}" text-anchor="middle" fill="#efe8dd" font-family="Pixelify Sans,monospace" font-size="15">${st[0]} ${vals[i]}</text>`});
+ STATS.forEach((st,i)=>{const [x,y]=pt(i,R);s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#3b3741"/>`;const [lx,ly]=pt(i,R+22);s+=`<text x="${lx}" y="${ly+5}" text-anchor="middle" fill="#efe8dd" font-family="HQ Digits,Pixelify Sans,monospace" font-size="15">${st[0]} ${vals[i]}</text>`});
  s+=`<polygon points="${vals.map((v,i)=>pt(i,R*v/mx).join(',')).join(' ')}" fill="rgba(255,138,42,.35)" stroke="#ff8a2a" stroke-width="2"/>`;$('radar').innerHTML=s;
  const t=[...TITLES.map(t=>[`Level ${t[0]}`,t[1],L>=t[0]]),['Re-entry chapter','Iron Initiate',state.iron.ch>0||state.iron.tier>1],['First book finished','Bookworm',state.books.some(b=>b.done)],['First party quest','Good Company',state.log.some(l=>l.party)],['Visit 5 places','Wayfarer',state.map.visited.length>=5],['Visit every place','Cartographer',state.map.visited.length>=PLACES.length]];
  $('titles').innerHTML=t.map(x=>`<span class="${x[2]?'got':''}" title="${esc(x[0])}">${esc(x[1])}</span>`).join('');
