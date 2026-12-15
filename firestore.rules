@@ -1,0 +1,60 @@
+rules_version = '2';
+// Home Quests security rules. Publish them in the Firebase console (Firestore > Rules) or with
+// `firebase deploy --only firestore:rules`. No email addresses live here: the owner (or owners)
+// are read from the meta/allow document, which only an owner can change.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function allowDoc() { return /databases/$(database)/documents/meta/allow; }
+    function allowData() { return get(allowDoc()).data; }
+    // meta/allow: {owner: 'email', emails: [...], owners?: [...]}. owners, when present, lists every grown-up.
+    function isOwner() {
+      return signedIn() && exists(allowDoc())
+        && myEmail() in allowData().get('owners', [allowData().get('owner', '')]);
+    }
+    function allowed() {
+      return isOwner() || (signedIn() && exists(allowDoc()) && myEmail() in allowData().get('emails', []));
+    }
+    // the family list and game settings: everyone on the list can read them, only the owner changes them.
+    // A brand-new project has no allow list yet: the first verified sign-in may create it, naming itself owner.
+    match /meta/{name} {
+      allow read: if allowed() || (name == 'allow' && signedIn() && !exists(allowDoc()));
+      allow create: if isOwner() || (name == 'allow' && signedIn() && !exists(allowDoc())
+        && request.resource.data.owner == myEmail() && request.resource.data.emails == [myEmail()]);
+      allow update, delete: if isOwner();
+    }
+    // first-version saves, read once when moving to characters
+    match /users/{uid} {
+      allow read: if allowed();
+      allow write: if allowed() && request.auth.uid == uid;
+    }
+    // characters: the family can see them all; you change your own and any character without a login.
+    // Every save raises `rev` by exactly one (the app checks it in a transaction so two devices can't
+    // overwrite each other). Only the owner can create others, delete, change a character's email,
+    // or make admin edits (adminRev, stateRev).
+    match /chars/{id} {
+      allow read: if allowed();
+      allow create: if isOwner() || (allowed() && request.resource.data.email == myEmail());
+      allow update: if isOwner() || (allowed()
+        && (resource.data.email == myEmail() || resource.data.email == '')
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.get('adminRev', 0) == resource.data.get('adminRev', 0)
+        && request.resource.data.get('stateRev', 0) == resource.data.get('stateRev', 0)
+        && request.resource.data.get('rev', 0) == resource.data.get('rev', 0) + 1);
+      allow delete: if isOwner();
+    }
+    // quests anyone made: the maker or the owner can change them
+    match /quests/{id} {
+      allow read: if allowed();
+      allow create: if allowed() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if allowed() && (resource.data.uid == request.auth.uid || isOwner());
+    }
+    // family feed: add your own lines only
+    match /feed/{id} {
+      allow read: if allowed();
+      allow create: if allowed() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isOwner();
+    }
+  }
+}
