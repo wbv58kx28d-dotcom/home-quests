@@ -222,7 +222,7 @@ body.townopen{overflow:hidden}
 .hp i{display:block;height:100%;width:100%;background:linear-gradient(#ff7a5c,#d9483a);transition:width .35s ease}
 .mbtn{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 @media (max-width:520px){.q.mon{grid-template-columns:auto minmax(0,1fr)}.q.mon .mbtn{grid-column:1/-1;justify-content:stretch}.q.mon .mbtn button{flex:1}}
-#worldMap .monmk{cursor:pointer;image-rendering:pixelated;filter:drop-shadow(0 1px 0 #000) drop-shadow(0 0 2px #ff5a4a)}
+#worldMap .monmk{cursor:pointer}#worldMap .monmk image{image-rendering:pixelated}
 .mats{display:flex;flex-wrap:wrap;gap:8px}
 .mats span{display:inline-flex;align-items:center;gap:6px;background:var(--pan2);border:1px solid var(--line);border-radius:6px;padding:3px 10px 3px 4px;font-size:14px;color:var(--dim)}
 .mats b{color:var(--ink)}

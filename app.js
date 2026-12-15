@@ -461,7 +461,7 @@ const pxg=(svgStr,x,y)=>`<g transform="translate(${x},${y})">${svgStr}</g>`;
 // the SVG layer over the map art: fog, route, labels, tap areas and heroes (redrawn when the zoom changes)
 const placeBox=p=>(typeof LMBOX!=='undefined'&&LMBOX[p.id])||[p.x-24,p.y-28,p.x+24,p.y+12];
 function mapLayer(art,cstyle){if(!loaded)return;if(art===undefined){const st=(()=>{try{return localStorage.getItem('hq-mapstyle')}catch(e){return null}})()||settings.mapStyle||'pixel';art=st==='pixel';cstyle=st==='classic'?'pixel':st}
- const m=state.map,lv=myLevel(),here=PLACE[m.at],to=PLACE[m.to],inv=1/cam.s,hk=Math.max(1,.8/cam.s);
+ const m=state.map,lv=myLevel(),here=PLACE[m.at],to=PLACE[m.to],inv=1/cam.s,hk=Math.max(2/WORLD_S,.8/cam.s);
  const P=MAPSTYLES[cstyle]||MAPSTYLES.pixel;let s='';
  REGIONS.forEach(r=>{if(lv<r.lv)s+=art?`<image href="art/fog-${r.id}.png" x="0" y="0" width="1000" height="640" preserveAspectRatio="none" class="fog"/>`:`<path d="${r.shape}" fill="${P.fog}"/>`});
  const along=(a,b,f)=>{const pts=roadPoints(a,b);const n=Math.max(1,Math.round(f*(pts.length-1)));return pts.slice(0,n+1)};
@@ -472,14 +472,17 @@ function mapLayer(art,cstyle){if(!loaded)return;if(art===undefined){const st=(()
   const [x0,y0,x1,y1]=placeBox(p),pad=Math.max(3,14*inv-(x1-x0)/2);
   s+=`<g data-place="${p.id}" class="place${selPlace===p.id?' sel':''}${p.id===m.at?' here':''}${lv<(REGIONS.find(r=>r.id===p.r)?.lv||0)?' locked':''}"><rect x="${x0-pad}" y="${y0-pad}" width="${x1-x0+2*pad}" height="${y1-y0+2*pad}" rx="6" fill="transparent" stroke="${selPlace===p.id?'#f4c34f':'none'}" stroke-width="${2*inv}"/><text x="${(x0+x1)/2}" y="${y1+pad+13*inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen?'':' ?'}</text></g>`});
  // monsters waiting near places
- const encAt={};(state.enc||[]).forEach(e=>{const P=PLACE[e.at];if(!P)return;const k=encAt[e.at]=(encAt[e.at]||0)+1;const [,y0,x1]=placeBox(P),w=18*hk;
-  s+=`<image href="art/mon/${e.m}.png" x="${x1-w*.35+(k-1)*w*.75}" y="${y0-w*.7}" width="${w}" height="${w}" class="monmk" data-enc="${e.id}"><title>${esc(MONSTERS[e.m].n)}: fight</title></image>`});
+ // overworld scale (Josh's pick B): small figures with a soft ground shadow, big invisible tap areas
+ const shd=(cx,cy,w)=>`<ellipse cx="${cx}" cy="${cy}" rx="${w*.34}" ry="${w*.11}" fill="#0d1408" opacity=".4"/>`;
+ const encAt={};(state.enc||[]).forEach(e=>{const P=PLACE[e.at];if(!P)return;const k=encAt[e.at]=(encAt[e.at]||0)+1;const [,y0,x1]=placeBox(P),w=16*hk;
+  const cx=x1-w*.1+(k-1)*w*.8,foot=y0+w*.9,hit=Math.max(w,30*inv);
+  s+=`<g class="monmk" data-enc="${e.id}"><title>${esc(MONSTERS[e.m].n)}: fight</title><rect x="${cx-hit/2}" y="${foot-w/2-hit/2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(cx,foot-w*.08,w)}<image href="art/mon/${e.m}.png" x="${cx-w/2}" y="${foot-w}" width="${w}" height="${w}"/></g>`});
  // family members
- const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const [x0,,x1,y1]=placeBox(PLACE[at]),hw=24*hk;s+=pxg(heroSvg(c.look,hw,false),(x0+x1)/2-hw/2-k*hw*.6,y1-hw*76/48)});
+ const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const [x0,,x1,y1]=placeBox(PLACE[at]),hw=12*hk,cx=(x0+x1)/2-k*hw*.6;s+=shd(cx,y1,hw)+pxg(heroSvg(c.look,hw,false),cx-hw/2,y1-hw*76/48)});
  // you
  let yx=here.x,yy=here.y;if(to){const f=Math.min(1,m.prog/roadLen(m.at,m.to));const pts=along(m.at,m.to,f);[yx,yy]=pts[pts.length-1]}
- const hw=24*hk;if(!to){const [x0,,x1,y1]=placeBox(here);yx=(x0+x1)/2+hw*.6;yy=y1+2}else yy+=6;
- s+=pxg(heroSvg(profile.look,hw,false),yx-hw/2,yy-hw*76/48);
+ const hw=12*hk;if(!to){const [x0,,x1,y1]=placeBox(here);yx=(x0+x1)/2+hw*.6;yy=y1+2}else yy+=6;
+ s+=shd(yx,yy,hw)+pxg(heroSvg(profile.look,hw,false),yx-hw/2,yy-hw*76/48);
  $('worldMap').innerHTML=s;
 }
 function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
@@ -519,13 +522,13 @@ function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
 // map camera: drag to pan, pinch / wheel / buttons / double tap to zoom. screen = map * s + (x, y)
 const cam={s:1,x:0,y:0,ready:false};let mapDragged=false,camT=0;
 const mapZoom=()=>{try{return localStorage.getItem('hq-mapzoom')||'close'}catch(e){return 'close'}};
-const CLOSE=2,MAXZ=5;
+const WORLD_S=4,CLOSE=WORLD_S,MAXZ=WORLD_S*2.5;   // WORLD_S = world.webp px per map unit (art-src/build.py S); Close up shows the art 1:1
 function camFit(){const v=$('mapView');return Math.min(v.clientWidth/1000,v.clientHeight/640)}
 function camApply(redraw=true){const v=$('mapView');if(!v.clientWidth)return;const fit=camFit(),vw=v.clientWidth,vh=v.clientHeight;
  cam.s=Math.min(MAXZ,Math.max(fit,cam.s));const W=1000*cam.s,H=640*cam.s;
  cam.x=W<=vw?(vw-W)/2:Math.min(0,Math.max(vw-W,cam.x));cam.y=H<=vh?(vh-H)/2:Math.min(0,Math.max(vh-H,cam.y));
  $('mapStage').style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;
- v.style.setProperty('--inv',1/cam.s);v.classList.toggle('crisp',cam.s>=1.5);v.classList.toggle('far',cam.s<.7);v.classList.toggle('near',cam.s>=3);
+ v.style.setProperty('--inv',1/cam.s);v.classList.toggle('crisp',cam.s>=WORLD_S*.75);v.classList.toggle('far',cam.s<.7);v.classList.toggle('near',cam.s>=CLOSE*1.5);
  document.querySelectorAll('[data-mapzoom=fit]').forEach(b=>b.classList.toggle('on',cam.s<=fit*1.02));
  document.querySelectorAll('[data-mapzoom=close]').forEach(b=>b.classList.toggle('on',Math.abs(cam.s-CLOSE)<.05));
  if(redraw){clearTimeout(camT);camT=setTimeout(()=>mapLayer(),120)}}
