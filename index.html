@@ -34,7 +34,7 @@
  <div class="stats" id="stats"></div>
 </div></section>
 <nav><div class="wrap" id="nav">
- <a href="#board">Quest board</a><a href="#map">Map</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Character</a><a href="#creator">Quest Creator</a><a href="#log">Log</a><a href="#admin" id="navAdmin" hidden>Admin</a><a href="#lab" id="navLab" hidden>Test lab</a><a href="#mapedit" id="navEdit" hidden>Map editor</a>
+ <a href="#board">Quest board</a><a href="#map">Map</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Character</a><a href="#treasure" id="navTreasure">Treasure</a><a href="#creator">Quest Creator</a><a href="#log">Log</a><a href="#admin" id="navAdmin" hidden>Admin</a><a href="#lab" id="navLab" hidden>Test lab</a><a href="#mapedit" id="navEdit" hidden>Map editor</a>
 </div></nav>
 <main class="band"><div class="wrap">
  <section class="view" id="v-board">
@@ -45,6 +45,7 @@
     <div class="card" id="ironCard"><header><span id="icIron"></span><h2>Iron Path</h2><span class="badge" id="ironTier"></span></header><div class="body" id="iron"></div></div>
    </div>
    <div style="display:grid;gap:20px">
+    <div class="card" id="treasureCard"><header><span class="hstar" aria-hidden="true">★</span><h2>Treasure Shop</h2></header><div class="body" id="treasureSum"></div></div>
     <div class="card"><header><span id="icProf"></span><h2>Your quests</h2></header><div class="body" id="profq"></div></div>
     <div class="card"><header><span id="icHouse"></span><h2>Household board</h2><span class="badge">Everyone</span></header><div class="body" id="house"></div></div>
     <div class="card"><header><h2>Quest offers</h2><span class="badge">Accept to start</span></header><div class="body" id="offers"></div></div>
@@ -94,6 +95,9 @@
       <label class="check"><input type="checkbox" id="aUnlock"> Unlock every look for everyone</label>
       <button class="go">Save settings</button>
      </form></div></div>
+    <div class="card"><header><h2>Treasure Shop</h2></header><div class="body">
+     <p class="sub">Real rewards children buy with Stars. Prices are in Stars; "For" limits a reward to one person. Requests show up in the Treasure tab.</p>
+     <div id="aShop" class="shopadmin"></div><button type="button" class="ghost mini" id="aShopAdd" style="margin-top:10px">+ Add a reward</button></div></div>
     <div class="card"><header><h2>Stars</h2></header><div class="body">
      <p class="sub">Stars are the real-life currency: only real quests pay them, never battles, mini-games or the map. Set how many each built-in quest pays here, and each custom quest in the list below. 0 turns Stars off for that quest.</p>
      <div id="aStarsBuiltin" class="starset"></div></div></div>
@@ -117,7 +121,8 @@
      <form novalidate data-lab="iron" class="row"><label>Iron Path chapter<select id="labIron"></select></label><button>Jump there</button></form>
      <div class="row"><button type="button" data-labact="rested">Make rested</button><button type="button" data-labact="unrest">Clear rested</button><button type="button" data-labact="dailies">Reopen today's dailies</button></div>
      <div class="row"><button type="button" data-labact="grant">Admin grant +50 XP</button><button type="button" data-labact="breakq">Break a quest (this tab only)</button></div>
-     <div class="row"><button type="button" data-labact="stars10">+10 Stars</button><button type="button" class="ghost" data-labact="stars0">Clear Stars</button></div>
+     <div class="row"><button type="button" data-labact="stars10">+10 Stars</button><button type="button" class="ghost" data-labact="stars0">Clear Stars</button><button type="button" class="ghost" data-labact="asksclear">Clear test requests</button></div>
+     <p class="sub">In test mode, buying in the Treasure Shop makes a test request only this tab sees; answer it there with Given or Not now.</p>
     </fieldset></div></div>
     <div class="card"><header><h2>Gear and loot</h2></header><div class="body"><fieldset class="labfs" disabled>
      <form novalidate data-lab="item" class="row"><label style="flex:3 1 200px">Item<select id="labItem"></select></label><button>Give and equip</button></form>
@@ -223,6 +228,17 @@
      <textarea id="impTxt" rows="4" placeholder='{"v":1,...}'></textarea>
      <div class="row" style="margin-top:8px"><button class="go" id="impGo">Import save</button><span class="sub" id="impMsg"></span></div>
     </div></div>
+   </div>
+  </div>
+ </section>
+ <section class="view" id="v-treasure">
+  <div class="grid">
+   <div style="display:grid;gap:20px">
+    <div class="card" id="inboxCard" hidden><header><h2>Requests for you</h2></header><div class="body"><p class="sub">Hand the reward over, then tap Given. Not now gives the Stars back.</p><div id="inbox"></div></div></div>
+    <div class="card"><header><span class="hstar" aria-hidden="true">★</span><h2>Treasure Shop</h2><span class="badge" id="shopStars"></span></header><div class="body"><p class="sub">Real rewards for real effort. Only real-life quests pay Stars. Buying asks a grown-up, and your Stars wait safely until they answer.</p><div id="shopList" class="shop"></div></div></div>
+   </div>
+   <div style="display:grid;gap:20px">
+    <div class="card"><header><h2>Your requests</h2></header><div class="body" id="myAsks"></div></div>
    </div>
   </div>
  </section>
