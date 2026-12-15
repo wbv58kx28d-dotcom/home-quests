@@ -40,24 +40,33 @@ function merge(s){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(
  if(m.to&&(!PLACE[m.to]||!roadLen(m.at,m.to))){m.ap=r1((+m.ap||0)+(+m.prog||0));m.to='';m.prog=0}
  f.enc=(f.enc||[]).filter(e=>PLACE[e.at]);
  return f}
-let me=null,myEmail='',profile={name:'',look:{...DEFAULT_LOOK},iron:false},state=fresh(),quests={},chars={},active='',ownCid='',revSeen=0,allow={emails:[],owner:''},isOwner=false,loaded=false;
+let me=null,myEmail='',profile={name:'',look:{...DEFAULT_LOOK},iron:false},state=fresh(),quests={},chars={},active='',ownCid='',revSeen=0,stateSeen=0,allow={emails:[],owner:''},isOwner=false,loaded=false;
 const shown=q=>!(settings.hideStarters||[]).includes(q.id);
 const STARTER_HOUSE_ALL=STARTER.filter(q=>q.type==='repeat').map(q=>({...q,scope:'house'}));
 const STARTER_OFFER_ALL=STARTER.filter(q=>q.type!=='repeat').map(q=>({...q,scope:'offer'}));
 const STARTER_OFFER=STARTER_OFFER_ALL;
 const playable=c=>c&&(c.email===myEmail||!c.email);
 const others=()=>Object.entries(chars).filter(([id])=>id!==active);
-const liveQuests=()=>Object.values(quests).filter(q=>!q.gone);
+const liveQuests=()=>Object.values(quests).filter(q=>!q.gone&&!q.bad);
+// a quest document from Firestore must have a known profession and well-formed steps, or it is skipped
+// (shown to the admin as broken) so one bad document can't stop the board from drawing for everyone
+const num=v=>typeof v==='number'&&isFinite(v);
+function questOk(q){return !!(q&&PROF[q.prof]&&typeof q.n==='string'&&Array.isArray(q.steps)&&q.steps.length&&q.steps.every(s=>s&&typeof s.n==='string'&&num(s.min)&&num(s.diff)))}
 const myQuests=()=>[...STARTER_OFFER.filter(q=>state.accepted.includes(q.id)),...liveQuests().filter(q=>(q.scope==='me'&&(q.cid?q.cid===active:(q.uid===me.uid&&active===ownCid)))||(q.scope==='offer'&&state.accepted.includes(q.id)))];
 const houseQuests=()=>[...STARTER_HOUSE_ALL.filter(shown),...liveQuests().filter(q=>q.scope==='house')];
 const offers=()=>[...STARTER_OFFER_ALL.filter(shown),...liveQuests().filter(q=>q.scope==='offer')].filter(q=>!state.accepted.includes(q.id));
 const findQuest=id=>[...STARTER,...liveQuests()].find(q=>q.id===id);
 
-let saveT=null,saving=Promise.resolve();
-function save(){if(!loaded||!active)return;clearTimeout(saveT);if(lab){labStore();return}if(window.WORLD_TRY)return;$('sync').textContent='Saving…';const cid=active;saveT=setTimeout(()=>{
+// Saves are debounced. A pending save is flushed (written now) before anything replaces `state`
+// (switching hero, test mode) and when the page is hidden, so the last half second is never lost.
+let saveT=null,saveCid=null,saving=Promise.resolve();
+function save(){if(!loaded||!active)return;clearTimeout(saveT);if(lab){labStore();return}if(window.WORLD_TRY)return;$('sync').textContent='Saving…';saveCid=active;saveT=setTimeout(writeSave,500)}
+function writeSave(){clearTimeout(saveT);saveT=null;const cid=saveCid;saveCid=null;if(!cid||cid!==active||lab||window.WORLD_TRY)return;
  const data={name:profile.name,look:profile.look,iron:profile.iron,level:lvlFrom(state.xp).l,xp:state.xp,state:JSON.parse(JSON.stringify(state)),at:serverTimestamp()};
  saving=saving.then(()=>updateDoc(doc(fs,'chars',cid),data)).then(()=>$('sync').textContent='Saved').catch(e=>{$('sync').textContent='Not saved: '+(e.code||'error')});
-},500)}
+}
+const flushSave=()=>{if(saveCid)writeSave()};
+const dropSave=()=>{clearTimeout(saveT);saveT=null;saveCid=null};
 let feedQ=null;
 function feed(t,xp){if(feedQ){feedQ.push([t,xp]);return}postFeed(t,xp)}
 function postFeed(t,xp){if(lab)return;addDoc(collection(fs,'feed'),{uid:me.uid,cid:active,name:profile.name,look:profile.look,t,xp,ts:Date.now()}).catch(()=>{})}
@@ -118,19 +127,21 @@ async function start(u){
  let want='';try{want=localStorage.getItem('hq-active')||''}catch(e){}
  loadChar(playable(chars[want])?want:ownCid);
  loaded=true;gate.hidden=true;$('app').hidden=false;$('navAdmin').hidden=!isOwner;$('navLab').hidden=!isOwner;$('navEdit').hidden=!isOwner;if(isOwner){labResume();initEditor({fs:()=>fs,isOwner:()=>isOwner,toast,labStart:()=>{if(!lab)labStart('copy')}}).then(()=>{if(location.hash==='#mapedit')editorShown()})}
- unsubs.push(onSnapshot(collection(fs,'quests'),s=>{quests={};s.docs.forEach(d=>quests[d.id]={...d.data(),id:d.id});render()}));
+ const lost=what=>e=>{console.error(what,e);$('sync').textContent=e.code==='permission-denied'?'No access: reload or ask the admin':'Lost connection to '+what+'. Reload to retry.'};
+ unsubs.push(onSnapshot(collection(fs,'quests'),s=>{quests={};s.docs.forEach(d=>{const q={...d.data(),id:d.id};if(!questOk(q)){q.bad=true;console.warn('Skipped a broken quest',d.id)}quests[d.id]=q});render()},lost('quests')));
  unsubs.push(onSnapshot(collection(fs,'chars'),s=>{chars={};s.docs.forEach(d=>chars[d.id]=d.data());
   const mine=chars[active];
   if(!mine){toast('That character was removed.');loadChar(ownCid);render();return}
-  if(!lab&&(mine.adminRev||0)>revSeen){loadChar(active);toast('Your character was updated by the admin.')}
-  render()}));
- unsubs.push(onSnapshot(query(collection(fs,'feed'),orderBy('ts','desc'),limit(40)),s=>renderFeed(s.docs.map(d=>d.data()))));
+  if(!lab&&(mine.stateRev||0)>stateSeen){loadChar(active,true);toast('Your character was updated by the admin.')}
+  else if(!lab&&(mine.adminRev||0)>revSeen){revSeen=mine.adminRev||0;profile={name:mine.name||profile.name,look:normLook(mine.look),iron:!!mine.iron};draft=null}
+  render()},lost('characters')));
+ unsubs.push(onSnapshot(query(collection(fs,'feed'),orderBy('ts','desc'),limit(40)),s=>{try{renderFeed(s.docs.map(d=>d.data()))}catch(e){console.error(e)}},lost('the family feed')));
  unsubs.push(onSnapshot(doc(fs,'meta','settings'),s=>{if(s.exists()){settings={...settings,...s.data()};render()}},()=>{}));
- if(isOwner)unsubs.push(onSnapshot(doc(fs,'meta','allow'),s=>{if(s.exists()){allow={emails:[],owner:'',...s.data()};renderAdmin()}}));
+ if(isOwner)unsubs.push(onSnapshot(doc(fs,'meta','allow'),s=>{if(s.exists()){allow={emails:[],owner:'',...s.data()};renderAdmin()}},lost('the allow list')));
  render();if(firstRun){location.hash='character';toast('Welcome! Make your character.')}
  takePending();
 }
-function loadChar(cid){const c=chars[cid];if(!c)return;clearTimeout(saveT);active=cid;revSeen=c.adminRev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}}
+function loadChar(cid,drop){const c=chars[cid];if(!c)return;if(drop)dropSave();else flushSave();active=cid;revSeen=c.adminRev||0;stateSeen=c.stateRev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}}
 
 // ---------- XP & completion ----------
 let toastT,toastTxt='';function toast(t,act){const e=$('toast');toastTxt=t;e.textContent=t;if(act){const b=document.createElement('button');b.className='tundo';b.textContent=act[0];b.onclick=act[1];e.append(b)}e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),act?7000:3200)}
@@ -139,7 +150,7 @@ let undoP=null;
 function flushUndo(){if(!undoP)return;clearTimeout(undoP.t);const q=undoP.q;undoP=null;q.forEach(([t,xp])=>postFeed(t,xp))}
 function withUndo(fn){flushUndo();const snap=JSON.stringify(state),cid=active;feedQ=[];try{fn()}finally{const q=feedQ;feedQ=null;
  undoP={q,t:setTimeout(flushUndo,7000)};const e=$('toast');toast(e.textContent||'Quest complete',['Undo',()=>{if(!undoP)return;clearTimeout(undoP.t);undoP=null;if(active!==cid)return;state=merge(JSON.parse(snap));save();render();toast('Undone. Nothing was recorded.')}])}}
-addEventListener('pagehide',flushUndo);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushUndo()});
+addEventListener('pagehide',()=>{flushUndo();flushSave()});document.addEventListener('visibilitychange',()=>{if(document.hidden){flushUndo();flushSave()}});
 // gear, perks and today's spell
 const castToday=()=>state.cast&&state.cast.day===gameDay()?SPELLS[state.cast.id]:null;
 function fxSum(k){let t=0;for(const sl in state.equip){const it=ITEMS[state.equip[sl]];if(it&&it.fx[k])t+=it.fx[k]}
@@ -147,9 +158,9 @@ function fxSum(k){let t=0;for(const sl in state.equip){const it=ITEMS[state.equi
 const rested=()=>settings.rested!==false&&((state.last&&now()-state.last>=3*864e5)||fxSum('rested')>0);
 const partyMul=()=>1+((Number(settings.partyPct)||0)+fxSum('party'))/100;
 function quote(min,o={}){let xp=o.boss?150:min*2+(o.allObj?10:0);if(o.party)xp=Math.round(xp*partyMul());if(rested())xp*=2;return xp}
-function award({xp,prof,st,diff,txt,party,nohit,quiet}){
+function award({xp,prof,st,diff,txt,party,nohit,quiet,boss}){
  const reg=REGION[PLACE[state.map.at]?.r];let rb='';if(reg&&prof&&reg.bonus===prof&&xp>0){xp=Math.round(xp*1.1);rb=' · region bonus'}
- if(xp>0){const boss=/^Boss defeated|: reached /.test(txt);const pct=fxSum('all')+(prof?fxSum(prof):0)+(boss?fxSum('boss'):0);
+ if(xp>0){const pct=fxSum('all')+(prof?fxSum(prof):0)+(boss?fxSum('boss'):0);
   if(pct){xp=Math.round(xp*(1+pct/100));rb+=` · boosts +${pct}%`}
   const early=fxSum('early');if(early&&prof&&new Date().getHours()<9){xp+=early;rb+=' · early riser'}}
  const gold=xp>0?Math.floor(xp/GOLD_XP):0;state.gold+=gold;if(gold)rb+=` · +${gold} gold`;
@@ -174,7 +185,9 @@ function ironObj(p){const ph=IRONCH[state.iron.ch].ph;const main=p.walk?walkPart
  return p.k==='str'?[['Warm-up',WARM],['Main · '+PHASES[ph].sets+' sets',main],['Cool-down',COOL]]:[[p.k==='walk'?'Walk':'Flow',main]]}
 
 // ---------- render ----------
-function render(){if(!loaded)return;if(townId)queueMicrotask(renderTown);if(spawnEncounters())save();
+// render() is guarded: an error shows a banner instead of silently freezing the page
+function render(){if(!loaded)return;try{renderAll();$('broke').hidden=true}catch(e){console.error(e);$('broke').hidden=false}}
+function renderAll(){if(townId)queueMicrotask(renderTown);if(spawnEncounters())save();
  const L=lvlFrom(state.xp);
  $('heroSpr').innerHTML=heroSvg(profile.look,108,true);$('name').textContent=profile.name;
  const pl=Object.entries(chars).filter(([,c])=>playable(c));
@@ -270,15 +283,18 @@ function renderFamily(){if(!loaded)return;const list=Object.entries(chars).sort(
 function renderFeed(items){$('feed').innerHTML=items.length?items.map(f=>{const d=new Date(f.ts);return `<li>${heroSvg(f.look,20)}<div><div class="nm">${esc(f.name)} ${f.xp?'finished':''} ${esc(f.t)}</div><div class="mt">${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</div></div><span class="xp">${f.xp?'+'+Number(f.xp):''}</span></li>`}).join(''):'<li><span></span><div class="empty">Family quests will show up here.</div><span></span></li>'}
 // ---------- quest modal ----------
 const ov=$('ov'),mo=$('mo');
+// askPages: the most pages that can be logged (pages left in the book)
 function openQuest({title,icon,col,sections,min,boss,onDone,party,askMiles,askPages,noAP}){
+ const pagesIn=()=>Math.min(askPages,Math.max(1,Math.round(+($('moPages').value||0))));
  mo.innerHTML=`<header>${spr(icon,32,col)}<h2>${esc(title)}</h2><button class="ghost" data-close>Close</button></header><div class="body">
   ${sections.map(([h,list])=>`<div class="sect">${esc(h)}</div>${list.map(o=>`<label class="obj"><input type="checkbox" data-o><div><div><b>${esc(o[0])}</b> <span class="rx">${esc(o[1]||'')}</span></div>${o[2]?`<div class="cue">${esc(o[2])}</div>`:''}</div></label>`).join('')}`).join('')}
   ${askMiles?`<label style="margin-top:12px">Miles walked<input id="moMiles" type="number" step="0.1" min="0" value="${state.walkGoal}"></label>`:''}
-  ${askPages?'<label style="margin-top:12px">Pages read this session<input id="moPages" type="number" min="1" value="20"></label>':''}
+  ${askPages?`<label style="margin-top:12px">Pages read this session (${askPages} left)<input id="moPages" type="number" min="1" max="${askPages}" value="${Math.min(20,askPages)}"></label>`:''}
   <label style="margin-top:12px">Who joined you? (optional, +25% XP)<select id="moParty"><option value="">Just me</option>${others().map(([,m])=>`<option>${esc(m.name)}</option>`).join('')}<option>Someone else</option></select></label>
  </div><div class="foot"><span class="gain" id="moGain"></span><button class="go" id="moDone">Complete quest</button></div>`;
- const upd=()=>{const all=[...mo.querySelectorAll('[data-o]')].every(c=>c.checked);const p=$('moParty').value;
-  const xp=askPages?Math.round(Math.max(1,+($('moPages').value||0))*3*(rested()?2:1)*(p?partyMul():1)):quote(min,{allObj:all,boss,party:p});const ap=noAP?0:askPages?Math.max(1,+($('moPages').value||0))/AP.pages:min/AP.min()+(boss?AP.boss:0);$('moGain').textContent=`+${xp} XP${rested()?' (rested 2×)':''}${ap?` · +${apf(Math.min(ap,AP.questLeft()))} AP`:''}`;return {xp,all,p,ap}};
+ const upd=()=>{if(!$('moParty'))return;// the dialog box is shared: ignore typing in a later dialog
+  const all=[...mo.querySelectorAll('[data-o]')].every(c=>c.checked);const p=$('moParty').value;
+  const xp=askPages?Math.round(pagesIn()*3*(rested()?2:1)*(p?partyMul():1)):quote(min,{allObj:all,boss,party:p});const ap=noAP?0:askPages?pagesIn()/AP.pages:min/AP.min()+(boss?AP.boss:0);$('moGain').textContent=`+${xp} XP${rested()?' (rested 2×)':''}${ap?` · +${apf(Math.min(ap,AP.questLeft()))} AP`:''}`;return {xp,all,p,ap,pages:askPages?pagesIn():0}};
  mo.oninput=upd;upd();ov.classList.add('on');$('moDone').focus();
  $('moDone').onclick=()=>{const r=upd();ov.classList.remove('on');withUndo(()=>{onDone(r);if(r.ap)earnAP(r.ap,'quest',true)})};
 }
@@ -291,7 +307,7 @@ document.addEventListener('click',async e=>{
  if(D.iron!==undefined){const i=+D.iron;const p=PLAN[i%7];
   openQuest({title:p.t,icon:'iron',col:'#ff8a2a',sections:ironObj(p),min:p.min,onDone:r=>{state.iron.done.push(i);award({xp:r.xp,prof:'iron',st:p.st,txt:`Iron Path: ${p.t}`,party:r.p})}})}
  else if(D.ironboss!==undefined){const ch=IRONCH[state.iron.ch];
-  openQuest({title:'Boss: '+ch.boss.n,icon:'boss',col:'#e05656',sections:[['Objectives',ch.boss.obj.map(o=>[o])]],min:ch.boss.min,boss:1,onDone:r=>{state.iron.ch++;state.iron.done=[];award({xp:r.xp,prof:'iron',st:'STR',txt:`Boss defeated: ${ch.boss.n}`})}})}
+  openQuest({title:'Boss: '+ch.boss.n,icon:'boss',col:'#e05656',sections:[['Objectives',ch.boss.obj.map(o=>[o])]],min:ch.boss.min,boss:1,onDone:r=>{state.iron.ch++;state.iron.done=[];award({xp:r.xp,prof:'iron',st:'STR',txt:`Boss defeated: ${ch.boss.n}`,boss:true})}})}
  else if(D.ironnext!==undefined){state.iron={tier:state.iron.tier+1,ch:0,done:[]};toast(`Iron Path ${ROMAN[state.iron.tier-1]} begins. Go a little heavier.`);save();render()}
  else if(D.daily==='d-road'){const dest=PLACE[state.map.to];if(!dest)return;
   openQuest({title:'Road quest: march toward '+dest.n,icon:'boot',col:'#e3b35b',sections:[['Objective',[['Spend 20 minutes moving: a walk, a hike, the treadmill or active chores','20 min','Without a step tracker, this is how you travel.']]]],min:20,noAP:1,
@@ -304,12 +320,12 @@ document.addEventListener('click',async e=>{
   openQuest({title:q.n,icon:q.prof,col:PROF[q.prof].c,sections:[['Objective',[[st.n,st.min+' min']]]],min:st.min,onDone:r=>{state.reps[q.id]=(state.reps[q.id]||0)+1;award({xp:r.xp,prof:q.prof,diff:st.diff,txt:q.n,party:r.p})}})}
  else if(D.step){const [id,ix]=D.step.split(':');const q=findQuest(id);const st=q.steps[+ix];
   openQuest({title:(st.boss?'Boss: ':'')+st.n,icon:st.boss?'boss':q.prof,col:st.boss?'#e05656':PROF[q.prof].c,sections:[[q.n,[[st.n,st.min+' min','Difficulty '+st.diff]]]],min:st.min,boss:st.boss,
-   onDone:r=>{(state.prog[id]=state.prog[id]||[]).push(+ix);const fin=state.prog[id].length>=q.steps.length;award({xp:r.xp,prof:q.prof,diff:st.diff,txt:(st.boss?'Boss defeated: ':'')+st.n+(fin?` (${q.n} complete)`:''),party:r.p})}})}
+   onDone:r=>{(state.prog[id]=state.prog[id]||[]).push(+ix);const fin=state.prog[id].length>=q.steps.length;award({xp:r.xp,prof:q.prof,diff:st.diff,txt:(st.boss?'Boss defeated: ':'')+st.n+(fin?` (${q.n} complete)`:''),party:r.p,boss:!!st.boss})}})}
  else if(D.trial){const k=D.trial,ri=Math.min(3,Math.floor((state.cap[k]-1)/25));
-  openQuest({title:'Rank trial: '+PROF[k].trial[ri],icon:'boss',col:PROF[k].c,sections:[['Trial',[[PROF[k].trial[ri]]]]],min:30,boss:1,onDone:r=>{state.cap[k]+=25;award({xp:r.xp,prof:k,txt:`${PROF[k].n}: reached ${RANKS[ri+1]}`})}})}
+  openQuest({title:'Rank trial: '+PROF[k].trial[ri],icon:'boss',col:PROF[k].c,sections:[['Trial',[[PROF[k].trial[ri]]]]],min:30,boss:1,onDone:r=>{state.cap[k]+=25;award({xp:r.xp,prof:k,txt:`${PROF[k].n}: reached ${RANKS[ri+1]}`,boss:true})}})}
  else if(D.book){const b=state.books.find(x=>x.id===D.book);const diff=Math.min(100,Math.max(1,Math.round(b.pages/5)));
-  openQuest({title:b.t,icon:'lore',col:PROF.lore.c,sections:[['Reading session',[['Read','','Log the pages you read below.']]]],min:0,askPages:1,onDone:r=>{const pg=Math.max(1,+($('moPages').value||0));b.read=Math.min(b.pages,b.read+pg);let xp=r.xp,txt=`Read ${pg} pages of ${b.t}`;
-   if(b.read>=b.pages){b.done=true;xp+=150*(rested()?2:1);txt=`Boss defeated: finished ${b.t}`}award({xp,prof:'lore',diff,txt,party:r.p})}})}
+  openQuest({title:b.t,icon:'lore',col:PROF.lore.c,sections:[['Reading session',[['Read','','Log the pages you read below.']]]],min:0,askPages:Math.max(1,b.pages-b.read),onDone:r=>{const pg=r.pages;b.read=Math.min(b.pages,b.read+pg);let xp=r.xp,txt=`Read ${pg} pages of ${b.t}`;
+   if(b.read>=b.pages){b.done=true;xp+=150*(rested()?2:1);txt=`Boss defeated: finished ${b.t}`}award({xp,prof:'lore',diff,txt,party:r.p,boss:b.done})}})}
  else if(D.accept){state.accepted.push(D.accept);toast('Quest accepted');save();render()}
  else if(D.rwdel){state.rewards=state.rewards.filter(r=>r.id!==D.rwdel);save();render()}
  else if(D.retire){updateDoc(doc(fs,'quests',D.retire),{gone:true}).catch(err=>toast('Could not retire: '+(err.code||'error')))}
@@ -381,7 +397,7 @@ document.addEventListener('hq-heroes',()=>{if(!loaded)return;render();if(aDraft&
 $('lkSave').onclick=()=>{profile.look={...draft};save();toast('Look saved');render()};
 $('lkUndo').onclick=()=>{draft={...profile.look};renderLooks()};
 $('lkRandom').onclick=()=>{const l=lvlFrom(state.xp).l;LOOK_SLOTS.forEach(([slot])=>{const ok=LOOK[slot].filter(o=>settings.unlockAll||o[2]<=l);if(slot==='skin')ok.splice(0,ok.length,...ok.filter(o=>skinOk(o,draft.race)));draft[slot]=ok[Math.floor(Math.random()*ok.length)][0]});draft=normLook(draft);renderLooks()};
-$('switchSel').onchange=e=>{if(lab)return;clearTimeout(saveT);loadChar(e.target.value);draft=null;toast('Now playing as '+profile.name);render()};
+$('switchSel').onchange=e=>{if(lab)return;loadChar(e.target.value);draft=null;toast('Now playing as '+profile.name);render()};
 
 // ---------- admin (owner only) ----------
 let aDraft=null,armed='';
@@ -389,7 +405,7 @@ function renderAdmin(){if(!isOwner||!loaded)return;
  $('aChars').innerHTML=Object.entries(chars).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).map(([id,c])=>`<div class="member">${heroSvg(c.look,30)}<div><div class="nm">${esc(c.name)}</div><div class="mt">${c.email?esc(c.email):'No login: anyone in the family can play'} · Lv ${Number(c.level)||1} · ${Number(c.xp)||0} XP</div></div><button class="mini" data-aedit="${esc(id)}">Edit</button></div>`).join('');
  $('allowList').innerHTML=(allow.emails||[]).map(e=>`<div class="q"><span></span><div class="nm">${esc(e)}${e===allow.owner?' (you)':''}</div>${e===allow.owner?'':`<button class="ghost mini" data-unallow="${esc(e)}">Remove</button>`}</div>`).join('');
  const all=Object.values(quests);
- $('aQuests').innerHTML=all.length?all.sort((a,b)=>(a.gone?1:0)-(b.gone?1:0)).map(q=>`<div class="q ${q.gone?'lock':''}">${spr(q.prof,24,PROF[q.prof]?.c)}<div><div class="nm">${esc(q.n)}</div><div class="mt">${esc(PROF[q.prof]?.n||'')} · ${esc(q.type)} · by ${esc(q.by||'?')}${q.gone?' · retired':''}</div>
+ $('aQuests').innerHTML=all.length?all.sort((a,b)=>(a.gone?1:0)-(b.gone?1:0)).map(q=>`<div class="q ${q.gone||q.bad?'lock':''}">${spr(PROF[q.prof]?q.prof:'boss',24,PROF[q.prof]?.c)}<div><div class="nm">${esc(String(q.n??q.id))}</div><div class="mt">${q.bad?'<b class="danger">Broken, hidden from the board</b> · ':''}${esc(PROF[q.prof]?.n||'')} · ${esc(String(q.type??''))} · by ${esc(String(q.by||'?'))}${q.gone?' · retired':''}</div>
   <select data-ascope="${esc(q.id)}" aria-label="Who it's for" style="margin-top:6px;max-width:260px">${[['me','Just the maker'],['offer','Offer to the family'],['house','Household board']].map(([v,l])=>`<option value="${v}" ${q.scope===v?'selected':''}>${l}</option>`).join('')}</select></div>
   <div style="display:grid;gap:6px"><button class="ghost mini" data-agone="${esc(q.id)}">${q.gone?'Restore':'Retire'}</button>${armed==='qdel:'+q.id?`<button class="mini danger" data-aqdel="${esc(q.id)}">Confirm delete</button>`:`<button class="ghost mini" data-aqdel="${esc(q.id)}">Delete</button>`}</div></div>`).join(''):'<p class="empty">No custom quests yet.</p>';
  $('aStarters').innerHTML=STARTER.map(q=>`<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q)?'checked':''}> ${esc(q.n)} <span class="sub">· ${q.type==='repeat'?'household':'offer'}</span></label>`).join('');
@@ -407,17 +423,20 @@ function adminEdit(id){const c=chars[id];if(!c)return;aDraft=normLook(c.look);ar
   <div class="err" id="aeErr"></div>
  </div><div class="foot"><span class="sub">Changes reach them right away.</span><button class="go" id="aeSave">Save changes</button></div>`;
  ov.classList.add('on');
- $('aeSave').onclick=async()=>{const st=merge(c.state);const dx=Math.round(+$('aeXP').value||0);
-  if(dx){st.xp=Math.max(0,st.xp+dx);st.log.unshift({t:($('aeWhy').value.trim()||'Adjusted by the admin'),xp:dx,prof:null,ts:Date.now()})}
+ $('aeSave').onclick=async()=>{// re-read: the dialog may have been open while they played
+  const c=chars[id];if(!c){$('aeErr').textContent='That character was removed.';return}const dx=Math.round(+$('aeXP').value||0);
   const em=$('aeEmail').value.trim().toLowerCase();
   if(em&&Object.entries(chars).some(([k,v])=>k!==id&&v.email===em)){$('aeErr').textContent='Another character already uses that email.';return}
-  const upd={name:$('aeName').value.trim()||c.name,iron:$('aeIron').checked,look:{...aDraft},state:JSON.parse(JSON.stringify(st)),xp:st.xp,level:lvlFrom(st.xp).l,adminRev:increment(1)};
+  const upd={name:$('aeName').value.trim()||c.name,iron:$('aeIron').checked,look:{...aDraft},adminRev:increment(1)};
+  // only touch their saved progress when XP is actually adjusted, so name or look edits can't roll it back
+  if(dx){const st=merge(c.state);st.xp=Math.max(0,st.xp+dx);st.log.unshift({t:($('aeWhy').value.trim()||'Adjusted by the admin'),xp:dx,prof:null,ts:Date.now()});
+   Object.assign(upd,{state:JSON.parse(JSON.stringify(st)),xp:st.xp,level:lvlFrom(st.xp).l,stateRev:increment(1)})}
   if(c.email!==myEmail)upd.email=em;
   try{await updateDoc(doc(fs,'chars',id),upd);if(em&&!(allow.emails||[]).includes(em))await updateDoc(doc(fs,'meta','allow'),{emails:arrayUnion(em)});
-   if(id===active){profile.name=upd.name;profile.iron=upd.iron;profile.look=upd.look;draft=null}ov.classList.remove('on');toast('Saved '+upd.name)}
+   if(id===active&&!lab){profile.name=upd.name;profile.iron=upd.iron;profile.look=upd.look;draft=null}ov.classList.remove('on');toast('Saved '+upd.name)}
   catch(err){$('aeErr').textContent='Could not save: '+(err.code||'error')}};
  const two=(btn,key,label,run)=>{btn.onclick=async()=>{if(armed!==key){armed=key;btn.textContent=label;btn.classList.add('danger');return}await run()}};
- two($('aeReset'),'reset:'+id,'Click again to reset everything',async()=>{try{await updateDoc(doc(fs,'chars',id),{state:fresh(),xp:0,level:1,adminRev:increment(1)});ov.classList.remove('on');toast('Progress reset')}catch(err){$('aeErr').textContent='Could not reset: '+(err.code||'error')}});
+ two($('aeReset'),'reset:'+id,'Click again to reset everything',async()=>{try{await updateDoc(doc(fs,'chars',id),{state:fresh(),xp:0,level:1,adminRev:increment(1),stateRev:increment(1)});ov.classList.remove('on');toast('Progress reset')}catch(err){$('aeErr').textContent='Could not reset: '+(err.code||'error')}});
  two($('aeDel'),'del:'+id,'Click again to delete for good',async()=>{try{await deleteDoc(doc(fs,'chars',id));ov.classList.remove('on');toast('Deleted '+c.name)}catch(err){$('aeErr').textContent='Could not delete: '+(err.code||'error')}});
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!isOwner)return;const D=b.dataset;
@@ -779,12 +798,12 @@ const MG_NAMES={mgDuel:'Number duel',mgRune:'Rune lock',mgPairs:'Memory pairs',m
 const xpForLevel=l=>50*l*(l-1);
 function labStore(){if(!lab)return;$('sync').textContent='Test mode: not saved';
  try{localStorage.setItem(LAB_KEY,JSON.stringify({cid:lab.cid,from:lab.from,start:lab.start,clock:labClock,state,profile}))}catch(e){}}
-function labStart(from){if(lab||!isOwner)return;clearTimeout(saveT);
+function labStart(from){if(lab||!isOwner)return;flushSave();
  const st=from==='fresh'?fresh():merge(JSON.parse(JSON.stringify(state)));
  lab={cid:active,from:from==='fresh'?'a fresh level 1 hero':'a copy of '+profile.name,start:JSON.stringify(st)};labClock=0;
  state=st;profile={...profile,look:{...profile.look}};draft=null;labStore();render();toast('Test mode on. Nothing you do now is saved for real.')}
 function labResume(){let d=null;try{d=JSON.parse(localStorage.getItem(LAB_KEY)||'null')}catch(e){}
- if(!d||!d.state||!chars[d.cid])return;clearTimeout(saveT);
+ if(!d||!d.state||!chars[d.cid])return;flushSave();
  lab={cid:d.cid,from:d.from||'a test hero',start:d.start||JSON.stringify(fresh())};labClock=+d.clock||0;
  active=d.cid;state=merge(d.state);profile={name:d.profile?.name||profile.name,look:normLook(d.profile?.look),iron:!!d.profile?.iron};draft=null}
 function labExit(){if(!lab)return;const cid=lab.cid;lab=null;labClock=0;try{localStorage.removeItem(LAB_KEY)}catch(e){}
