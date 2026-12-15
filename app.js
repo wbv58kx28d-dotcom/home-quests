@@ -472,14 +472,17 @@ function mapLayer(art,cstyle){if(!loaded)return;if(art===undefined){const st=(()
   const [x0,y0,x1,y1]=placeBox(p),pad=Math.max(3,14*inv-(x1-x0)/2);
   s+=`<g data-place="${p.id}" class="place${selPlace===p.id?' sel':''}${p.id===m.at?' here':''}${lv<(REGIONS.find(r=>r.id===p.r)?.lv||0)?' locked':''}"><rect x="${x0-pad}" y="${y0-pad}" width="${x1-x0+2*pad}" height="${y1-y0+2*pad}" rx="6" fill="transparent" stroke="${selPlace===p.id?'#f4c34f':'none'}" stroke-width="${2*inv}"/><text x="${(x0+x1)/2}" y="${y1+pad+13*inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen?'':' ?'}</text></g>`});
  // monsters waiting near places
- const encAt={};(state.enc||[]).forEach(e=>{const P=PLACE[e.at];if(!P)return;const k=encAt[e.at]=(encAt[e.at]||0)+1;const [,y0,x1]=placeBox(P),w=18*hk;
-  s+=`<image href="art/mon/${e.m}.png" x="${x1-w*.35+(k-1)*w*.75}" y="${y0-w*.7}" width="${w}" height="${w}" class="monmk" data-enc="${e.id}"><title>${esc(MONSTERS[e.m].n)}: fight</title></image>`});
+ // overworld scale (Josh's pick B): small figures with a soft ground shadow, big invisible tap areas
+ const shd=(cx,cy,w)=>`<ellipse cx="${cx}" cy="${cy}" rx="${w*.34}" ry="${w*.11}" fill="#0d1408" opacity=".4"/>`;
+ const encAt={};(state.enc||[]).forEach(e=>{const P=PLACE[e.at];if(!P)return;const k=encAt[e.at]=(encAt[e.at]||0)+1;const [,y0,x1]=placeBox(P),w=16*hk;
+  const cx=x1-w*.1+(k-1)*w*.8,foot=y0+w*.9,hit=Math.max(w,30*inv);
+  s+=`<g class="monmk" data-enc="${e.id}"><title>${esc(MONSTERS[e.m].n)}: fight</title><rect x="${cx-hit/2}" y="${foot-w/2-hit/2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(cx,foot-w*.08,w)}<image href="art/mon/${e.m}.png" x="${cx-w/2}" y="${foot-w}" width="${w}" height="${w}"/></g>`});
  // family members
- const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const [x0,,x1,y1]=placeBox(PLACE[at]),hw=24*hk;s+=pxg(heroSvg(c.look,hw,false),(x0+x1)/2-hw/2-k*hw*.6,y1-hw*76/48)});
+ const spots={};Object.entries(chars).forEach(([id,c])=>{if(id===active)return;const at=c.state?.map?.at;if(!PLACE[at])return;const k=spots[at]=(spots[at]||0)+1;const [x0,,x1,y1]=placeBox(PLACE[at]),hw=12*hk,cx=(x0+x1)/2-k*hw*.6;s+=shd(cx,y1,hw)+pxg(heroSvg(c.look,hw,false),cx-hw/2,y1-hw*76/48)});
  // you
  let yx=here.x,yy=here.y;if(to){const f=Math.min(1,m.prog/roadLen(m.at,m.to));const pts=along(m.at,m.to,f);[yx,yy]=pts[pts.length-1]}
- const hw=24*hk;if(!to){const [x0,,x1,y1]=placeBox(here);yx=(x0+x1)/2+hw*.6;yy=y1+2}else yy+=6;
- s+=pxg(heroSvg(profile.look,hw,false),yx-hw/2,yy-hw*76/48);
+ const hw=12*hk;if(!to){const [x0,,x1,y1]=placeBox(here);yx=(x0+x1)/2+hw*.6;yy=y1+2}else yy+=6;
+ s+=shd(yx,yy,hw)+pxg(heroSvg(profile.look,hw,false),yx-hw/2,yy-hw*76/48);
  $('worldMap').innerHTML=s;
 }
 function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
