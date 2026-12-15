@@ -3,7 +3,7 @@ import { firebaseConfig } from './config.js';
 import { initEditor, editorShown } from './editor.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, getDocs, increment, onSnapshot, query, orderBy, limit, serverTimestamp, arrayUnion, arrayRemove, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, getDocs, increment, onSnapshot, runTransaction, query, orderBy, limit, serverTimestamp, arrayUnion, arrayRemove, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -40,7 +40,7 @@ function merge(s){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(
  if(m.to&&(!PLACE[m.to]||!roadLen(m.at,m.to))){m.ap=r1((+m.ap||0)+(+m.prog||0));m.to='';m.prog=0}
  f.enc=(f.enc||[]).filter(e=>PLACE[e.at]);
  return f}
-let me=null,myEmail='',profile={name:'',look:{...DEFAULT_LOOK},iron:false},state=fresh(),quests={},chars={},active='',ownCid='',revSeen=0,stateSeen=0,allow={emails:[],owner:''},isOwner=false,loaded=false;
+let me=null,myEmail='',profile={name:'',look:{...DEFAULT_LOOK},iron:false},state=fresh(),quests={},chars={},active='',ownCid='',revSeen=0,stateSeen=0,revLoaded=0,saveBusy=0,allow={emails:[],owner:''},isOwner=false,loaded=false;
 const shown=q=>!(settings.hideStarters||[]).includes(q.id);
 const STARTER_HOUSE_ALL=STARTER.filter(q=>q.type==='repeat').map(q=>({...q,scope:'house'}));
 const STARTER_OFFER_ALL=STARTER.filter(q=>q.type!=='repeat').map(q=>({...q,scope:'offer'}));
@@ -59,11 +59,22 @@ const findQuest=id=>[...STARTER,...liveQuests()].find(q=>q.id===id);
 
 // Saves are debounced. A pending save is flushed (written now) before anything replaces `state`
 // (switching hero, test mode) and when the page is hidden, so the last half second is never lost.
+// Each character carries a `rev` that every save raises by one. A save runs in a transaction that
+// checks the stored rev is still the one this tab loaded; if another tab or device saved in between,
+// nothing is written and this tab loads the newer save instead of overwriting it.
 let saveT=null,saveCid=null,saving=Promise.resolve();
 function save(){if(!loaded||!active)return;clearTimeout(saveT);if(lab){labStore();return}if(window.WORLD_TRY)return;$('sync').textContent='Saving…';saveCid=active;saveT=setTimeout(writeSave,500)}
 function writeSave(){clearTimeout(saveT);saveT=null;const cid=saveCid;saveCid=null;if(!cid||cid!==active||lab||window.WORLD_TRY)return;
  const data={name:profile.name,look:profile.look,iron:profile.iron,level:lvlFrom(state.xp).l,xp:state.xp,state:JSON.parse(JSON.stringify(state)),at:serverTimestamp()};
- saving=saving.then(()=>updateDoc(doc(fs,'chars',cid),data)).then(()=>$('sync').textContent='Saved').catch(e=>{$('sync').textContent='Not saved: '+(e.code||'error')});
+ const base=revLoaded,ref=doc(fs,'chars',cid);saveBusy++;
+ saving=saving.then(()=>runTransaction(fs,async tx=>{const cur=await tx.get(ref);if(!cur.exists())throw {code:'not-found'};const c=cur.data();
+   if((c.rev||0)!==base)return {conflict:c};
+   // the admin may have renamed or re-dressed this hero since we loaded: keep theirs
+   if((c.adminRev||0)>revSeen)Object.assign(data,{name:c.name,look:c.look,iron:!!c.iron});
+   tx.update(ref,{...data,rev:base+1});return {rev:base+1}}))
+  .then(r=>{if(r.conflict){if(active===cid&&!lab){chars[cid]={...chars[cid],...r.conflict};loadChar(cid,true);render();toast('This hero was played on another device, so the newer save was loaded. Your last change here was not kept.')}$('sync').textContent='Loaded newer save'}
+   else{if(active===cid)revLoaded=Math.max(revLoaded,r.rev);$('sync').textContent='Saved'}})
+  .catch(e=>{$('sync').textContent='Not saved: '+(e.code||'error')}).finally(()=>saveBusy--);
 }
 const flushSave=()=>{if(saveCid)writeSave()};
 const dropSave=()=>{clearTimeout(saveT);saveT=null;saveCid=null};
@@ -110,8 +121,8 @@ async function start(u){
  // the allow list doubles as the access check: the rules refuse it to anyone not on it
  const em=u.email.toLowerCase();myEmail=em;
  try{const a=await getDoc(doc(fs,'meta','allow'));
-  if(a.exists()){allow={emails:[],owner:'',...a.data()};isOwner=allow.owner===em}
-  else{// only the owner named in the security rules can read a missing list: first sign-in creates it
+  if(a.exists()){allow={emails:[],owner:'',...a.data()};isOwner=(Array.isArray(allow.owners)?allow.owners:[allow.owner]).includes(em)}
+  else{// a brand-new project has no list yet: the rules let the first verified sign-in create it as owner
    await setDoc(doc(fs,'meta','allow'),{owner:em,emails:[em]});allow={owner:em,emails:[em]};isOwner=true}}
  catch(e){console.error(e);notInvited(u,e.code||e.message);return}
  try{const st=await getDoc(doc(fs,'meta','settings'));if(st.exists())settings={...settings,...st.data()}}catch(e){}
@@ -133,6 +144,8 @@ async function start(u){
   const mine=chars[active];
   if(!mine){toast('That character was removed.');loadChar(ownCid);render();return}
   if(!lab&&(mine.stateRev||0)>stateSeen){loadChar(active,true);toast('Your character was updated by the admin.')}
+  // another tab or device saved this hero: take its save if we have nothing unsaved (else the save's check handles it)
+  else if(!lab&&(mine.rev||0)>revLoaded&&!saveCid&&!saveBusy){loadChar(active,true)}
   else if(!lab&&(mine.adminRev||0)>revSeen){revSeen=mine.adminRev||0;profile={name:mine.name||profile.name,look:normLook(mine.look),iron:!!mine.iron};draft=null}
   render()},lost('characters')));
  unsubs.push(onSnapshot(query(collection(fs,'feed'),orderBy('ts','desc'),limit(40)),s=>{try{renderFeed(s.docs.map(d=>d.data()))}catch(e){console.error(e)}},lost('the family feed')));
@@ -141,7 +154,7 @@ async function start(u){
  render();if(firstRun){location.hash='character';toast('Welcome! Make your character.')}
  takePending();
 }
-function loadChar(cid,drop){const c=chars[cid];if(!c)return;if(drop)dropSave();else flushSave();active=cid;revSeen=c.adminRev||0;stateSeen=c.stateRev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}}
+function loadChar(cid,drop){const c=chars[cid];if(!c)return;if(drop)dropSave();else flushSave();active=cid;revSeen=c.adminRev||0;stateSeen=c.stateRev||0;revLoaded=c.rev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}}
 
 // ---------- XP & completion ----------
 let toastT,toastTxt='';function toast(t,act){const e=$('toast');toastTxt=t;e.textContent=t;if(act){const b=document.createElement('button');b.className='tundo';b.textContent=act[0];b.onclick=act[1];e.append(b)}e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),act?7000:3200)}
@@ -429,14 +442,19 @@ function adminEdit(id){const c=chars[id];if(!c)return;aDraft=normLook(c.look);ar
   if(em&&Object.entries(chars).some(([k,v])=>k!==id&&v.email===em)){$('aeErr').textContent='Another character already uses that email.';return}
   const upd={name:$('aeName').value.trim()||c.name,iron:$('aeIron').checked,look:{...aDraft},adminRev:increment(1)};
   // only touch their saved progress when XP is actually adjusted, so name or look edits can't roll it back
-  if(dx){const st=merge(c.state);st.xp=Math.max(0,st.xp+dx);st.log.unshift({t:($('aeWhy').value.trim()||'Adjusted by the admin'),xp:dx,prof:null,ts:Date.now()});
-   Object.assign(upd,{state:JSON.parse(JSON.stringify(st)),xp:st.xp,level:lvlFrom(st.xp).l,stateRev:increment(1)})}
+  // the XP change is applied to the stored save inside a transaction, so it can't overwrite play that just landed
+  const why=$('aeWhy').value.trim()||'Adjusted by the admin';
   if(c.email!==myEmail)upd.email=em;
-  try{await updateDoc(doc(fs,'chars',id),upd);if(em&&!(allow.emails||[]).includes(em))await updateDoc(doc(fs,'meta','allow'),{emails:arrayUnion(em)});
+  try{const ref=doc(fs,'chars',id);
+   if(!dx)await updateDoc(ref,upd);
+   else{if(id===active){flushSave();await saving}
+    await runTransaction(fs,async tx=>{const cur=await tx.get(ref);if(!cur.exists())throw {code:'not-found'};const d=cur.data();const st=merge(d.state);
+     st.xp=Math.max(0,st.xp+dx);st.log.unshift({t:why,xp:dx,prof:null,ts:Date.now()});
+     tx.update(ref,{...upd,state:JSON.parse(JSON.stringify(st)),xp:st.xp,level:lvlFrom(st.xp).l,stateRev:(d.stateRev||0)+1,rev:(d.rev||0)+1})})}if(em&&!(allow.emails||[]).includes(em))await updateDoc(doc(fs,'meta','allow'),{emails:arrayUnion(em)});
    if(id===active&&!lab){profile.name=upd.name;profile.iron=upd.iron;profile.look=upd.look;draft=null}ov.classList.remove('on');toast('Saved '+upd.name)}
   catch(err){$('aeErr').textContent='Could not save: '+(err.code||'error')}};
  const two=(btn,key,label,run)=>{btn.onclick=async()=>{if(armed!==key){armed=key;btn.textContent=label;btn.classList.add('danger');return}await run()}};
- two($('aeReset'),'reset:'+id,'Click again to reset everything',async()=>{try{await updateDoc(doc(fs,'chars',id),{state:fresh(),xp:0,level:1,adminRev:increment(1),stateRev:increment(1)});ov.classList.remove('on');toast('Progress reset')}catch(err){$('aeErr').textContent='Could not reset: '+(err.code||'error')}});
+ two($('aeReset'),'reset:'+id,'Click again to reset everything',async()=>{try{await updateDoc(doc(fs,'chars',id),{state:fresh(),xp:0,level:1,adminRev:increment(1),stateRev:increment(1),rev:increment(1)});ov.classList.remove('on');toast('Progress reset')}catch(err){$('aeErr').textContent='Could not reset: '+(err.code||'error')}});
  two($('aeDel'),'del:'+id,'Click again to delete for good',async()=>{try{await deleteDoc(doc(fs,'chars',id));ov.classList.remove('on');toast('Deleted '+c.name)}catch(err){$('aeErr').textContent='Could not delete: '+(err.code||'error')}});
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!isOwner)return;const D=b.dataset;

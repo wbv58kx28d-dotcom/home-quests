@@ -8,4 +8,4 @@ A family RPG quest board: daily quests, quest chains with bosses, professions wi
 - `app.js`: sign-in, saving and game logic
 - `config.js`: Firebase web settings (public by design; Firestore security rules protect the data)
 
-Security rules are pasted into Firebase console > Firestore > Rules and are not kept in this repository.
+Security rules are in `firestore.rules`. Publish them by pasting into Firebase console > Firestore > Rules (or `firebase deploy --only firestore:rules`). They hold no email addresses: owners come from the `meta/allow` document (`owner`, or an `owners` list for more than one grown-up).
