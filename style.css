@@ -378,6 +378,7 @@ body.townopen{overflow:hidden}
 #labBar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px max(4vw,16px);background:repeating-linear-gradient(135deg,#3a2a12 0 14px,#2c2010 14px 28px);border-bottom:2px solid var(--gold);color:var(--gold);font:700 15px "HQ Digits","Pixelify Sans",monospace}
 #labBar[hidden]{display:none}
 #labBar span{flex:1 1 220px}#labBar a{color:var(--ink)}
+.shelf{margin-top:12px}.shelf summary{cursor:pointer;color:var(--dim);padding:6px 0}
 #broke{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px max(4vw,16px);background:#3a1414;border-bottom:2px solid #e05656;color:#ffb4b4;font-weight:700}#broke[hidden]{display:none}#broke span{flex:1 1 220px}
 #labBar button{min-height:34px;padding:4px 12px;border-color:var(--gold);color:var(--gold);background:transparent}
 body.labon nav{border-bottom:3px solid var(--gold)}

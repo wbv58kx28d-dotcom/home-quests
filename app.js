@@ -241,21 +241,29 @@ function renderBoard(){
  const reps=mq.filter(q=>q.type==='repeat');
  setHTML('profq',`${chains.map(chainBlock).join('')||'<p class="empty">No open quest chains. Accept an offer below or make one in the Quest Creator.</p>'}
   ${reps.length?`<div class="sect">Repeatable</div>${reps.map(repRow).join('')}`:''}
-  <div class="sect">Lore: reading</div>${bookBlock()}`);
+  <div class="sect">Lore: reading</div>${bookBlock()}${doneBlock(mq)}`);
  $('house').innerHTML=houseQuests().filter(q=>q.type!=='daily').map(q=>q.type==='repeat'?repRow(q):chainBlock(q)).join('')||'<p class="empty">No household quests yet.</p>';
  const of=offers();
  $('offers').innerHTML=of.length?of.map(q=>qRow({icon:q.prof,col:PROF[q.prof].c,nm:esc(q.n),meta:`${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length>1?'s':''}${q.by?' · from '+esc(q.by):''}`,btn:`<button data-accept="${esc(q.id)}">Accept</button>`})).join(''):'<p class="empty">No new offers.</p>';
 }
 function repRow(q){const st=q.steps[0];const [c]=color(st.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:PROF[q.prof].c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,meta:`${PROF[q.prof].n} · ${st.min} min · ${quote(st.min,{allObj:1,party:q.party})} XP${q.party?' · party':''} · you've done it ${state.reps[q.id]||0}×`,btn:`<button data-rep="${esc(q.id)}">Complete</button>`})}
 function chainAvail(q){const d=new Set(state.prog[q.id]||[]);const open=q.steps.map((s,i)=>({s,i})).filter(x=>!d.has(x.i));const nonBoss=open.filter(x=>!x.s.boss);return {nonBoss,next:nonBoss.slice(0,3),boss:open.find(x=>x.s.boss),d}}
-function chainBlock(q){const {next,boss,nonBoss,d}=chainAvail(q);const P=PROF[q.prof];
- return `<div class="card" style="margin:10px 0;background:#211f25"><header>${spr(q.prof,22,P.c)}<h3>${esc(q.n)}</h3><span class="badge">${P.n}</span></header><div class="body">
+// Two-tap buttons for things that are hard to undo (remove a book, drop a quest): the first tap arms it
+let qArm='';
+document.addEventListener('click',e=>{if(qArm&&!e.target.closest('[data-arm]')){qArm='';render()}});
+const armBtn=(key,label,sure)=>`<button class="ghost mini${qArm===key?' danger':''}" data-arm="${esc(key)}">${qArm===key?sure:label}</button>`;
+function chainBlock(q){const {next,boss,nonBoss,d}=chainAvail(q);const P=PROF[q.prof];const dropable=state.accepted.includes(q.id);
+ return `<div class="card" style="margin:10px 0;background:#211f25"><header>${spr(q.prof,22,P.c)}<h3>${esc(q.n)}</h3><span class="badge">${P.n}</span>${dropable?armBtn('drop:'+q.id,'Drop','Tap again to drop'):''}</header><div class="body">
  <div class="steps">${q.steps.map((s,i)=>`<i class="${s.boss?'b ':''}${d.has(i)?'f':''}" title="${esc(s.n)}"></i>`).join('')}</div>
  ${next.map(x=>{const [c]=color(x.s.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:P.c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(x.s.n)}`,meta:`${x.s.min} min · ${quote(x.s.min,{allObj:1,party:q.party})} XP · difficulty ${x.s.diff}`,btn:`<button data-step="${esc(q.id)}:${x.i}">Complete</button>`})}).join('')}
  ${boss?qRow({icon:'boss',col:'#e05656',nm:'Boss: '+esc(boss.s.n),meta:nonBoss.length?'Unlocks when the other steps are done':`150 XP · ${boss.s.min} min`,cls:nonBoss.length?'lock':'',btn:nonBoss.length?'':`<button class="go" data-step="${esc(q.id)}:${boss.i}">Face the boss</button>`}):''}
  </div></div>`}
+// finished chains stay findable, and a chain (not a one-time quest) can be run again from the start
+function doneBlock(mq){const done=mq.filter(q=>(q.type==='chain'||q.type==='once')&&(state.prog[q.id]||[]).length>=q.steps.length);if(!done.length)return '';
+ return `<details class="shelf"><summary>Completed quests: ${done.length}</summary>${done.map(q=>qRow({icon:q.prof,col:PROF[q.prof].c,nm:esc(q.n),meta:`${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length>1?'s':''} done`,btn:q.type==='chain'?`<button class="mini" data-rerun="${esc(q.id)}">Run it again</button>`:''})).join('')}</details>`}
 function bookBlock(){return state.books.filter(b=>!b.done).map(b=>{const diff=Math.min(100,Math.max(1,Math.round(b.pages/5)));const [c]=color(diff,state.skill.lore);const pct=Math.round(100*b.read/b.pages);
-  return `<div class="q">${spr('lore',28,PROF.lore.c)}<div><div class="nm"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(b.t)}</div><div class="mt">${b.read} of ${b.pages} pages · ${pct}%</div><div class="bar" style="margin-top:4px;height:8px"><i style="width:${pct}%;background:${PROF.lore.c}"></i></div></div><button data-book="${esc(b.id)}">Log pages</button></div>`}).join('')
+  return `<div class="q">${spr('lore',28,PROF.lore.c)}<div><div class="nm"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(b.t)}</div><div class="mt">${b.read} of ${b.pages} pages · ${pct}%</div><div class="bar" style="margin-top:4px;height:8px"><i style="width:${pct}%;background:${PROF.lore.c}"></i></div></div><div style="display:grid;gap:6px"><button data-book="${esc(b.id)}">Log pages</button>${armBtn('bookdel:'+b.id,'Remove','Tap again to remove')}</div></div>`}).join('')
+ +(()=>{const shelf=state.books.filter(b=>b.done);return shelf.length?`<details class="shelf"><summary>Bookshelf: ${shelf.length} finished</summary>${shelf.map(b=>`<div class="mt" style="padding:4px 0">${esc(b.t)} · ${b.pages} pages</div>`).join('')}</details>`:''})()
  +`<form id="bookForm" class="row" style="margin-top:8px"><label style="flex:3 1 180px">Add a book<input id="bkT" placeholder="Title" required></label><label style="flex:1 1 90px">Pages<input id="bkP" type="number" min="10" value="300" required></label><button>Add book</button></form>`}
 function renderProfs(){
  $('profs').innerHTML=Object.entries(PROF).filter(([k])=>k!=='iron').map(([k,P])=>{const sk=state.skill[k],cap=state.cap[k];const atCap=sk>=cap&&cap<100;const ri=Math.min(3,Math.floor((cap-1)/25));
@@ -345,6 +353,11 @@ document.addEventListener('click',async e=>{
   openQuest({title:b.t,icon:'lore',col:PROF.lore.c,sections:[['Reading session',[['Read','','Log the pages you read below.']]]],min:0,askPages:Math.max(1,b.pages-b.read),onDone:r=>{const pg=r.pages;b.read=Math.min(b.pages,b.read+pg);let xp=r.xp,txt=`Read ${pg} pages of ${b.t}`;
    if(b.read>=b.pages){b.done=true;xp+=150*(rested()?2:1);txt=`Boss defeated: finished ${b.t}`}award({xp,prof:'lore',diff,txt,party:r.p,boss:b.done})}})}
  else if(D.accept){state.accepted.push(D.accept);toast('Quest accepted');save();render()}
+ else if(D.arm){const k=D.arm;if(qArm!==k){qArm=k;render();return}qArm='';const [kind,id]=[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];
+  if(kind==='bookdel'){const b=state.books.find(x=>x.id===id);state.books=state.books.filter(x=>x.id!==id);toast(b?`Removed ${b.t}. Pages already logged keep their XP.`:'Removed')}
+  else if(kind==='drop'){state.accepted=state.accepted.filter(x=>x!==id);delete state.prog[id];toast('Quest dropped. It is back on the offers list.')}
+  save();render()}
+ else if(D.rerun){delete state.prog[D.rerun];const q=findQuest(D.rerun);toast(`${q?q.n:'Quest'} is ready to run again`);save();render()}
  else if(D.rwdel){state.rewards=state.rewards.filter(r=>r.id!==D.rwdel);save();render()}
  else if(D.retire){updateDoc(doc(fs,'quests',D.retire),{gone:true}).catch(err=>toast('Could not retire: '+(err.code||'error')))}
  else if(D.unallow){updateDoc(doc(fs,'meta','allow'),{emails:arrayRemove(D.unallow)}).catch(err=>toast('Could not remove: '+(err.code||'error')))}
