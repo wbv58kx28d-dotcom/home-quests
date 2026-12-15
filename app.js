@@ -17,7 +17,7 @@ const now=()=>Date.now()+labClock;
 const gameDay=()=>dkey(new Date(now()-shift()));
 const weekStart=()=>{const d=new Date(now()-shift());d.setDate(d.getDate()-((d.getDay()+6)%7));return dkey(d)};
 const lvlFrom=xp=>{let l=1,need=100,acc=0;while(xp>=acc+need){acc+=need;l++;need=100*l}return {l,into:xp-acc,need}};
-const titleFor=l=>TITLES.filter(t=>l>=t[0]).pop()[1];
+const titleFor=l=>(TITLES.filter(t=>(Number(l)||1)>=t[0]).pop()||TITLES[0])[1];
 function color(diff,skill){if(diff>=skill)return['or',3];if(diff>=skill-10)return['ye',2];if(diff>=skill-20)return['gr',1];return['gy',0]}
 const CNAME={or:'Orange',ye:'Yellow',gr:'Green',gy:'Gray'};
 const ROMAN=['I','II','III','IV','V','VI','VII','VIII'];
@@ -124,7 +124,8 @@ async function start(u){
   if(a.exists()){allow={emails:[],owner:'',...a.data()};isOwner=(Array.isArray(allow.owners)?allow.owners:[allow.owner]).includes(em)}
   else{// a brand-new project has no list yet: the rules let the first verified sign-in create it as owner
    await setDoc(doc(fs,'meta','allow'),{owner:em,emails:[em]});allow={owner:em,emails:[em]};isOwner=true}}
- catch(e){console.error(e);notInvited(u,e.code||e.message);return}
+ catch(e){console.error(e);if(e.code==='permission-denied'){notInvited(u,e.code);return}
+  showGate(`<p>Couldn't reach the quest board (${esc(e.code||'network error')}).</p><p class="sub">Check your connection and try again.</p><div class="row"><button class="go" onclick="location.reload()">Try again</button><button class="ghost" id="gOut">Sign out</button></div>`);$('gOut').onclick=()=>signOut(auth);return}
  try{const st=await getDoc(doc(fs,'meta','settings'));if(st.exists())settings={...settings,...st.data()}}catch(e){}
  let firstRun=false;
  try{const cs=await getDocs(collection(fs,'chars'));chars={};cs.docs.forEach(d=>chars[d.id]=d.data());
@@ -175,7 +176,7 @@ function award({xp,prof,st,diff,txt,party,nohit,quiet,boss}){
  const reg=REGION[PLACE[state.map.at]?.r];let rb='';if(reg&&prof&&reg.bonus===prof&&xp>0){xp=Math.round(xp*1.1);rb=' · region bonus'}
  if(xp>0){const pct=fxSum('all')+(prof?fxSum(prof):0)+(boss?fxSum('boss'):0);
   if(pct){xp=Math.round(xp*(1+pct/100));rb+=` · boosts +${pct}%`}
-  const early=fxSum('early');if(early&&prof&&new Date().getHours()<9){xp+=early;rb+=' · early riser'}}
+  const early=fxSum('early');if(early&&prof&&(h=>h>=(Number(settings.resetHour)||0)&&h<9)(new Date(now()).getHours())){xp+=early;rb+=' · early riser'}}
  const gold=xp>0?Math.floor(xp/GOLD_XP):0;state.gold+=gold;if(gold)rb+=` · +${gold} gold`;
  const before=lvlFrom(state.xp).l;state.xp+=xp;state.last=now();
  const stats=st?{[st]:1}:(PROF[prof]?.st||{});for(const k in stats)state.statXP[k]+=xp*stats[k];if(party)state.statXP.CHA+=Math.round(xp*(partyMul()-1));
@@ -211,6 +212,12 @@ function renderAll(){if(townId)queueMicrotask(renderTown);if(spawnEncounters())s
  $('stats').innerHTML=STATS.map(([k,n])=>`<div class="stat"><b>${1+Math.floor(state.statXP[k]/150)}</b><span>${k} · ${n}</span></div>`).join('');
  renderBoard();renderMonsters();renderProfs();renderChar();renderMine();renderLog();renderFamily();renderAdmin();renderLooks();renderMap();renderLab();
 }
+// Background re-renders (any family member's save) skip a container while someone is typing in it,
+// and catch up when they leave the field. Returns true when the HTML was replaced.
+function setHTML(id,html){const el=$(id),a=document.activeElement;
+ if(a&&a!==document.body&&el.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='submit'){el.dataset.stale='1';return false}
+ el.innerHTML=html;delete el.dataset.stale;return true}
+document.addEventListener('focusout',e=>{const s=e.target.closest?.('[data-stale]');if(s)setTimeout(()=>{if(!s.contains(document.activeElement))render()},0)});
 const qRow=({icon,col,nm,meta,btn,cls=''})=>`<div class="q ${cls}">${spr(icon,28,col)}<div><div class="nm">${nm}</div><div class="mt">${meta}</div></div>${btn}</div>`;
 function renderBoard(){
  $('resetBadge').textContent='Resets '+hourName(+settings.resetHour||0);
@@ -218,11 +225,11 @@ function renderBoard(){
  const road=state.map.to?[{id:'d-road',prof:'iron',st:'END',n:`Road quest: march toward ${PLACE[state.map.to].n}`,min:20,road:1}]:[];
  const dl=[...road,...(profile.iron?DAILY:DAILY.filter(d=>!d.walk)),...[...myQuests(),...houseQuests()].filter(q=>q.type==='daily').map(q=>({id:q.id,prof:q.prof,n:q.n,min:q.steps[0]?.min||15,diff:q.steps[0]?.diff||1,party:q.party,q}))];
  const ws=weekStart();const wk=Object.keys(state.days).filter(d=>d>=ws).length;
- $('dailies').innerHTML=dl.map(d=>{const done=state.daily.done.includes(d.id);
+ setHTML('dailies',dl.map(d=>{const done=state.daily.done.includes(d.id);
   const meta=d.road?`+${apf(AP.road())} AP on the road · ${quote(d.min,{allObj:1})} XP`:d.walk?`Walk ${state.walkGoal} miles · ${d.min*2}+ XP · Endurance`:`${d.min} min · ${quote(d.min,{allObj:1})} XP · ${PROF[d.prof].n}`;
   return qRow({icon:d.road?'boot':d.walk?'walk':(d.id==='d-dish'?'dish':d.prof),col:PROF[d.prof].c,nm:esc(d.n),meta,cls:done?'done':'',btn:done?'<span class="badge">Done today</span>':`<button data-daily="${esc(d.id)}">Complete</button>`})}).join('')
   +`<div class="note">Weekly cache: active on ${Math.min(wk,5)} of 5 days this week${state.cacheWk===ws?' · claimed':''}. ${wk>=5&&state.cacheWk!==ws?'<button class="go mini" data-cache>Open cache +100 XP</button>':''}</div>`
-  +(profile.iron?`<div class="row" style="margin-top:8px"><label style="flex:0 1 180px">Daily walk goal (miles)<input id="walkGoal" type="number" step="0.1" min="0.2" value="${state.walkGoal}"></label></div>`:'');
+  +(profile.iron?`<div class="row" style="margin-top:8px"><label style="flex:0 1 180px">Daily walk goal (miles)<input id="walkGoal" type="number" step="0.1" min="0.2" value="${state.walkGoal}"></label></div>`:''));
  $('ironCard').hidden=!profile.iron;
  if(profile.iron){const ch=IRONCH[state.iron.ch],seq=ironSeq(),done=new Set(state.iron.done),av=ironAvail();
   $('ironTier').textContent='Iron Path '+ROMAN[Math.min(7,state.iron.tier-1)];
@@ -234,9 +241,9 @@ function renderBoard(){
  const mq=myQuests().filter(q=>q.type!=='daily');
  const chains=mq.filter(q=>q.type==='chain'||q.type==='once').filter(q=>(state.prog[q.id]||[]).length<q.steps.length);
  const reps=mq.filter(q=>q.type==='repeat');
- $('profq').innerHTML=`${chains.map(chainBlock).join('')||'<p class="empty">No open quest chains. Accept an offer below or make one in the Quest Creator.</p>'}
+ setHTML('profq',`${chains.map(chainBlock).join('')||'<p class="empty">No open quest chains. Accept an offer below or make one in the Quest Creator.</p>'}
   ${reps.length?`<div class="sect">Repeatable</div>${reps.map(repRow).join('')}`:''}
-  <div class="sect">Lore: reading</div>${bookBlock()}`;
+  <div class="sect">Lore: reading</div>${bookBlock()}`);
  $('house').innerHTML=houseQuests().filter(q=>q.type!=='daily').map(q=>q.type==='repeat'?repRow(q):chainBlock(q)).join('')||'<p class="empty">No household quests yet.</p>';
  const of=offers();
  $('offers').innerHTML=of.length?of.map(q=>qRow({icon:q.prof,col:PROF[q.prof].c,nm:esc(q.n),meta:`${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length>1?'s':''}${q.by?' · from '+esc(q.by):''}`,btn:`<button data-accept="${esc(q.id)}">Accept</button>`})).join(''):'<p class="empty">No new offers.</p>';
@@ -303,7 +310,7 @@ function openQuest({title,icon,col,sections,min,boss,onDone,party,askMiles,askPa
   ${sections.map(([h,list])=>`<div class="sect">${esc(h)}</div>${list.map(o=>`<label class="obj"><input type="checkbox" data-o><div><div><b>${esc(o[0])}</b> <span class="rx">${esc(o[1]||'')}</span></div>${o[2]?`<div class="cue">${esc(o[2])}</div>`:''}</div></label>`).join('')}`).join('')}
   ${askMiles?`<label style="margin-top:12px">Miles walked<input id="moMiles" type="number" step="0.1" min="0" value="${state.walkGoal}"></label>`:''}
   ${askPages?`<label style="margin-top:12px">Pages read this session (${askPages} left)<input id="moPages" type="number" min="1" max="${askPages}" value="${Math.min(20,askPages)}"></label>`:''}
-  <label style="margin-top:12px">Who joined you? (optional, +25% XP)<select id="moParty"><option value="">Just me</option>${others().map(([,m])=>`<option>${esc(m.name)}</option>`).join('')}<option>Someone else</option></select></label>
+  <label style="margin-top:12px">Who joined you? (${party?'party quest':'optional'}, +${Math.round((partyMul()-1)*100)}% XP)<select id="moParty"><option value="">Just me</option>${others().map(([,m])=>`<option>${esc(m.name)}</option>`).join('')}<option ${party?'selected':''}>Someone else</option></select></label>
  </div><div class="foot"><span class="gain" id="moGain"></span><button class="go" id="moDone">Complete quest</button></div>`;
  const upd=()=>{if(!$('moParty'))return;// the dialog box is shared: ignore typing in a later dialog
   const all=[...mo.querySelectorAll('[data-o]')].every(c=>c.checked);const p=$('moParty').value;
@@ -321,18 +328,18 @@ document.addEventListener('click',async e=>{
   openQuest({title:p.t,icon:'iron',col:'#ff8a2a',sections:ironObj(p),min:p.min,onDone:r=>{state.iron.done.push(i);award({xp:r.xp,prof:'iron',st:p.st,txt:`Iron Path: ${p.t}`,party:r.p})}})}
  else if(D.ironboss!==undefined){const ch=IRONCH[state.iron.ch];
   openQuest({title:'Boss: '+ch.boss.n,icon:'boss',col:'#e05656',sections:[['Objectives',ch.boss.obj.map(o=>[o])]],min:ch.boss.min,boss:1,onDone:r=>{state.iron.ch++;state.iron.done=[];award({xp:r.xp,prof:'iron',st:'STR',txt:`Boss defeated: ${ch.boss.n}`,boss:true})}})}
- else if(D.ironnext!==undefined){state.iron={tier:state.iron.tier+1,ch:0,done:[]};toast(`Iron Path ${ROMAN[state.iron.tier-1]} begins. Go a little heavier.`);save();render()}
+ else if(D.ironnext!==undefined){state.iron={tier:state.iron.tier+1,ch:0,done:[]};toast(`Iron Path ${ROMAN[Math.min(7,state.iron.tier-1)]} begins. Go a little heavier.`);save();render()}
  else if(D.daily==='d-road'){const dest=PLACE[state.map.to];if(!dest)return;
   openQuest({title:'Road quest: march toward '+dest.n,icon:'boot',col:'#e3b35b',sections:[['Objective',[['Spend 20 minutes moving: a walk, a hike, the treadmill or active chores','20 min','Without a step tracker, this is how you travel.']]]],min:20,noAP:1,
    onDone:r=>{state.daily.done.push('d-road');award({xp:r.xp,prof:'iron',st:'END',txt:'Road quest: marched toward '+dest.n,party:r.p});earnAP(AP.road(),'road',true)}})}
  else if(D.daily){const base=DAILY.find(x=>x.id===D.daily);const q=base?null:findQuest(D.daily);const d=base||{id:q.id,prof:q.prof,n:q.n,min:q.steps[0].min,diff:q.steps[0].diff};
-  openQuest({title:d.n,icon:d.walk?'walk':d.id==='d-dish'?'dish':d.prof,col:PROF[d.prof].c,sections:[['Objective',[[d.walk?`Walk ${state.walkGoal} miles`:d.n,d.min+' min']]]],min:d.min,askMiles:d.walk,
+  openQuest({title:d.n,icon:d.walk?'walk':d.id==='d-dish'?'dish':d.prof,col:PROF[d.prof].c,sections:[['Objective',[[d.walk?`Walk ${state.walkGoal} miles`:d.n,d.min+' min']]]],min:d.min,askMiles:d.walk,party:d.q?.party,
    onDone:r=>{state.daily.done.push(d.id);const txt=d.walk?`Daily walk: ${+($('moMiles')?.value||0)} mi`:d.n;award({xp:r.xp,prof:d.prof,st:d.st,diff:d.diff,txt,party:r.p})}})}
  else if(D.cache!==undefined){state.cacheWk=weekStart();award({xp:100,prof:null,txt:'Weekly cache opened'})}
  else if(D.rep){const q=findQuest(D.rep);const st=q.steps[0];
-  openQuest({title:q.n,icon:q.prof,col:PROF[q.prof].c,sections:[['Objective',[[st.n,st.min+' min']]]],min:st.min,onDone:r=>{state.reps[q.id]=(state.reps[q.id]||0)+1;award({xp:r.xp,prof:q.prof,diff:st.diff,txt:q.n,party:r.p})}})}
+  openQuest({title:q.n,icon:q.prof,col:PROF[q.prof].c,sections:[['Objective',[[st.n,st.min+' min']]]],min:st.min,party:q.party,onDone:r=>{state.reps[q.id]=(state.reps[q.id]||0)+1;award({xp:r.xp,prof:q.prof,diff:st.diff,txt:q.n,party:r.p})}})}
  else if(D.step){const [id,ix]=D.step.split(':');const q=findQuest(id);const st=q.steps[+ix];
-  openQuest({title:(st.boss?'Boss: ':'')+st.n,icon:st.boss?'boss':q.prof,col:st.boss?'#e05656':PROF[q.prof].c,sections:[[q.n,[[st.n,st.min+' min','Difficulty '+st.diff]]]],min:st.min,boss:st.boss,
+  openQuest({title:(st.boss?'Boss: ':'')+st.n,icon:st.boss?'boss':q.prof,col:st.boss?'#e05656':PROF[q.prof].c,sections:[[q.n,[[st.n,st.min+' min','Difficulty '+st.diff]]]],min:st.min,boss:st.boss,party:q.party,
    onDone:r=>{(state.prog[id]=state.prog[id]||[]).push(+ix);const fin=state.prog[id].length>=q.steps.length;award({xp:r.xp,prof:q.prof,diff:st.diff,txt:(st.boss?'Boss defeated: ':'')+st.n+(fin?` (${q.n} complete)`:''),party:r.p,boss:!!st.boss})}})}
  else if(D.trial){const k=D.trial,ri=Math.min(3,Math.floor((state.cap[k]-1)/25));
   openQuest({title:'Rank trial: '+PROF[k].trial[ri],icon:'boss',col:PROF[k].c,sections:[['Trial',[[PROF[k].trial[ri]]]]],min:30,boss:1,onDone:r=>{state.cap[k]+=25;award({xp:r.xp,prof:k,txt:`${PROF[k].n}: reached ${RANKS[ri+1]}`,boss:true})}})}
@@ -346,7 +353,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='walkGoal'){const v=+e.target.value;if(v>0){state.walkGoal=Math.round(v*10)/10;save();render()}}});
 document.addEventListener('submit',e=>{const f=e.target;
- if(f.id==='bookForm'){e.preventDefault();state.books.push({id:'b'+Date.now(),t:$('bkT').value.trim(),pages:Math.max(10,+$('bkP').value||300),read:0});save();render()}
+ if(f.id==='bookForm'){e.preventDefault();document.activeElement?.blur();state.books.push({id:'b'+Date.now(),t:$('bkT').value.trim(),pages:Math.max(10,+$('bkP').value||300),read:0});save();render()}
  else if(f.id==='rwForm'){e.preventDefault();const t=$('rwTxt').value.trim();if(!t)return;state.rewards.push({id:'r'+Date.now(),lvl:Math.max(2,+$('rwLvl').value||5),t});$('rwTxt').value='';save();render()}
  else if(f.id==='profForm'){e.preventDefault();profile.name=$('pfName').value.trim()||profile.name;profile.iron=$('pfIron').checked;toast('Profile saved');save();render()}
  else if(f.id==='allowForm'){e.preventDefault();const em=$('allowEmail').value.trim().toLowerCase();if(!em)return;updateDoc(doc(fs,'meta','allow'),{emails:arrayUnion(em)}).then(()=>{$('allowEmail').value='';toast('Added '+em)}).catch(err=>toast('Could not add: '+(err.code||'error')))}
@@ -524,7 +531,9 @@ function logSteps(total){total=Math.max(0,Math.round(total));const day=gameDay()
  if(xp>0)award({xp,prof:null,st:'END',txt:`Walked ${(total-prev).toLocaleString()} steps`,nohit:true});
  earnAP((total-prev)/AP.steps(),'steps',xp>0);
  const hit=encHit(Math.floor((total-prev)/100*(1+.01*statPts('END'))),'steps');if(hit){toast(toastTxt+' · '+hit);save();render()}}
-function takePending(){if(pendingSteps!=null){const n=pendingSteps;pendingSteps=null;logSteps(n)}}
+// Shortcut steps belong to whoever is signed in on that phone, not to a shared hero they last played
+function takePending(){if(pendingSteps!=null){const n=pendingSteps;pendingSteps=null;
+ if(!lab&&ownCid&&active!==ownCid&&chars[ownCid]){loadChar(ownCid);draft=null;render()}logSteps(n)}}
 const pxg=(svgStr,x,y)=>`<g transform="translate(${x},${y})">${svgStr}</g>`;
 // the SVG layer over the map art: fog, route, labels, tap areas and heroes (redrawn when the zoom changes)
 const placeBox=p=>(typeof LMBOX!=='undefined'&&LMBOX[p.id])||[p.x-24,p.y-28,p.x+24,p.y+12];
@@ -566,12 +575,17 @@ function apCard(){const m=state.map,d=AP.today(),cap=AP.cap(),left=AP.questLeft(
   <p class="sub">Earned today: ${src||'nothing yet'}.</p>
   <ul class="aphow"><li><b>Steps:</b> 1 AP per ${AP.steps().toLocaleString()}</li><li><b>Quests:</b> 1 AP per ${AP.min()} minutes, +${AP.boss} for a boss, reading 1 per ${AP.pages} pages (${apf(left)} of ${AP.day()} left today)</li><li><b>Road quest:</b> ${apf(AP.road())} AP a day</li>${fxSum('ap')?`<li><b>Gear and spells:</b> +${fxSum('ap')}% on all AP</li>`:''}</ul>
   <p class="sub">Your pool holds ${apf(cap)} AP (20, plus 0.5 for each Strength point above 1).</p></div></div>`}
+// The painted world (2 MB, ~40 MB decoded) and its fog layer load only once the Map tab is first opened.
+let mapSeen=false;
 function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
  const here=PLACE[m.at],to=PLACE[m.to];
+ if(!mapSeen&&$('v-map').classList.contains('on'))mapSeen=true;
+ if(mapSeen){
  const style=(()=>{try{return localStorage.getItem('hq-mapstyle')}catch(e){return null}})()||settings.mapStyle||'pixel';
  const cv=$('mapCanvas'),art=style==='pixel';$('mapImg').hidden=!art;cv.hidden=art;
  const cstyle=style==='classic'?'pixel':style;if(!art&&cv.dataset.style!==cstyle){drawWorld(cv,cstyle);cv.dataset.style=cstyle}
- mapLayer(art,cstyle);requestAnimationFrame(camInit);
+ if(art&&!$('mapImg').getAttribute('src'))$('mapImg').src=$('mapImg').dataset.src;
+ mapLayer(art,cstyle);requestAnimationFrame(camInit)}
  // panel
  const reg=REGION[here.r];
 
@@ -601,9 +615,9 @@ function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
    <li>Add <b>URL</b> and type <code id="stepUrl">${esc(siteUrl)}#steps-</code>, then insert the <b>Rounded Number</b> right after it.</li>
    <li>Add <b>Open URLs</b>. Run it once and allow Health access.</li>
    <li>Optional: in the <b>Automation</b> tab, add a daily <b>Time of Day</b> automation (say 8 PM) set to <b>Run Immediately</b> that runs this shortcut.</li>
-  </ol><p class="sub">It opens the site signed in on that phone and credits the character you're playing. Android: type your steps in above.</p></details></div></div>`;
- const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#mapPanel')&&ae.tagName==='INPUT')return;
- $('mapPanel').innerHTML=h;
+  </ol><p class="sub">It opens the site signed in on that phone and credits that person's own character. Android: type your steps in above.</p></details></div></div>`;
+ const opened=[...$('mapPanel').querySelectorAll('details')].map(d=>d.open);
+ if(setHTML('mapPanel',h))$('mapPanel').querySelectorAll('details').forEach((d,i)=>{if(opened[i])d.open=true});
 }
 // map camera: drag to pan, pinch / wheel / buttons / double tap to zoom. screen = map * s + (x, y)
 const cam={s:1,x:0,y:0,ready:false};let mapDragged=false,camT=0;
@@ -666,12 +680,12 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-place]');i
  const q=e.target.closest('[data-qmdone]');if(q&&loaded)completeQM(q.dataset.qmdone)});
 function completeQM(id){const q=(WORLD.marks||[]).find(x=>x.id===id),m=state.map;if(!q||(state.qm||[]).includes(id)||m.at!==q.at||m.to)return;
  withUndo(()=>{state.qm=[...(state.qm||[]),id];selQM='';const msg=award({xp:Math.max(0,+q.xp||0),prof:null,txt:`Quest: ${q.n}`});const g=Math.max(0,+q.gold||0);if(g){state.gold+=g;state.log[0].gold=(state.log[0].gold||0)+g;toast(msg+` · +${g} quest gold`)}save();render()})}
-document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDefault();logSteps(+$('stepIn').value||0)}});
+document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDefault();document.activeElement?.blur();logSteps(+$('stepIn').value||0)}});
 
 // ---------- routing ----------
 const VIEWS=['board','map','family','professions','character','creator','log','admin','lab','mapedit'];
 let pendingSteps=null;
-function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if((v==='admin'||v==='lab'||v==='mapedit')&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
+function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if((v==='admin'||v==='lab'||v==='mapedit')&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));if(v==='map'&&loaded&&!mapSeen)renderMap()}
 addEventListener('hashchange',route);route();
 addEventListener('hashchange',()=>{if(location.hash==='#mapedit'&&loaded&&isOwner)editorShown()});
 $('icDaily').innerHTML=spr('sun',24,'#f4c34f');$('icIron').innerHTML=spr('iron',24);$('icProf').innerHTML=spr('board',24,'#c58cff');$('icHouse').innerHTML=spr('hearth',24,'#e3b35b');
@@ -783,7 +797,9 @@ function pop(who,t,cls){const el=$(who==='foe'?'bFoe':'bHero');if(!el)return;con
 function nextGame(){if(!bt.bag||!bt.bag.length){bt.bag=mgShuffle(MINIGAMES.filter(g=>g!==mgCalm||!bt.calmed));if(bt.round===0&&bt.bag[0]===mgCalm)bt.bag.push(bt.bag.shift())}
  const g=bt.bag.shift();if(g===mgCalm)bt.calmed=true;return g}
 function nextRound(){if(!bt||bt.over)return;const tok=bt,g=nextGame();bt.round++;
- g($('mgBox'),state.prefs.math||'medium',(win,info)=>{if(bt===tok&&!bt.over)roundEnd(win,info)})}
+ // a game that throws while starting is skipped (no damage either way) instead of stalling the battle
+ try{g($('mgBox'),state.prefs.math||'medium',(win,info)=>{if(bt===tok&&!bt.over)roundEnd(win,info)})}
+ catch(e){console.error(e);bt.round--;bt.snags=(bt.snags||0)+1;if(bt.snags<4){toast('That game hit a snag, so here is another.');setTimeout(()=>{if(bt===tok)nextRound()},0)}}}
 function roundEnd(win,info){const e=state.enc.find(x=>x.id===bt.id);if(!e)return closeBattle();const M=MONSTERS[e.m];
  if(info&&info.calm){   // Calm focus heals and steadies the next strike instead of dealing damage; losing it costs nothing
   if(win){const h=Math.min(bt.max-bt.hp,Math.ceil(bt.max*.3));bt.hp+=h;bt.focus=true;pop('hero',h?`+${h}`:'Calm','heal');bars()}

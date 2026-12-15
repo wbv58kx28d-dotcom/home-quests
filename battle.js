@@ -133,7 +133,7 @@ function mgPath(el,lv,done){
 
 // Rhythm strike: drum beats slide toward the ring; tap as each one lands.
 let mgAudio=null;
-const mgSoundOn=()=>localStorage.getItem('hq-mgsound')!=='off';
+const mgSoundOn=()=>{try{return localStorage.getItem('hq-mgsound')!=='off'}catch(e){return false}};
 function mgTone(f,dur,vol,type='sine'){if(!mgSoundOn())return;try{mgAudio=mgAudio||new (window.AudioContext||window.webkitAudioContext)();const a=mgAudio,t=a.currentTime,o=a.createOscillator(),g=a.createGain();
  o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.5,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur)}catch(e){}}
 function mgRhythm(el,lv,done){
@@ -167,7 +167,7 @@ function mgRhythm(el,lv,done){
  function finish(){if(over)return;over=true;cancelAnimationFrame(raf);const win=hits-Math.floor(offs/2)>=need;btn.disabled=true;flash(`${hits} of ${cfg.n}`,win?'good':'off');if(win)burst('perfect');setTimeout(()=>done(win),900)}
  btn.addEventListener('pointerdown',e=>{e.preventDefault();strike()});
  btn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)strike()}});
- el.querySelector('.mgsnd').onclick=e=>{localStorage.setItem('hq-mgsound',mgSoundOn()?'off':'on');e.target.textContent=mgSoundOn()?'Sound on':'Sound off'};
+ el.querySelector('.mgsnd').onclick=e=>{try{localStorage.setItem('hq-mgsound',mgSoundOn()?'off':'on')}catch(x){}e.target.textContent=mgSoundOn()?'Sound on':'Sound off'};
  t0=performance.now();btn.focus({preventScroll:true});raf=requestAnimationFrame(frame);
 }
 
