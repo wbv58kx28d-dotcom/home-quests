@@ -133,6 +133,7 @@ if TIDY:   # Goldmeadow: a patchwork of rectangular wheat fields with grass lane
     pr = np.random.RandomState(606)
     plains = reg == RID.index('plains')
     TER[plains & (TER == M)] = G
+    PARCEL = np.full((NY, NX), -1); npar = 0
     y = 0
     while y < NY:
         h = pr.randint(round(5 * K), round(10 * K) + 1); x = -pr.randint(0, round(8 * K) + 1)
@@ -141,9 +142,11 @@ if TIDY:   # Goldmeadow: a patchwork of rectangular wheat fields with grass lane
             cy, cx = min(NY - 1, y + h // 2), min(NX - 1, max(0, x + w // 2))
             if nM[cy, cx] > .4 and pr.rand() < .85:
                 blk = np.zeros((NY, NX), bool); blk[y + 1:y + h, max(0, x + 1):max(0, x + w)] = True
+                PARCEL[blk & plains & (TER == G)] = npar; npar += 1
                 TER[blk & plains & (TER == G)] = M
             x += w
         y += h
+if not TIDY: PARCEL = np.full((NY, NX), -1); npar = 0
 TER[~land] = O
 # lakes (map units: cx, cy, rx, ry)
 LAKES = [(250, 372, 34, 20), (392, 322, 24, 15), (128, 142, 9, 6)]
@@ -373,9 +376,35 @@ def cls(t, lo, up, tall, north):
     return None
 out = Image.new('RGBA', (W, H))
 miss = 0; bad = 0
+TEXK = {}
+if TIDY:
+    # forests are painted as packed trees later, so the ground under them is grass
+    TER_REAL = TER; TER = np.where(TER == F, G, TER)
+    # big Pixel Lab textures (vary/raw) for cells of one terrain, so the 16 px tile repeat disappears
+    TEXSRC = {G: ('grass_1', 'sand_grass', 1, 0), M: ('wheat_1', 'grass_meadow', 1, 0), Sd: ('sand_1', 'ocean_sand', 1, 8),
+              R: ('rock_1', 'grass_rock', 1, 0), A: ('ash_2', 'rock_ash', 1, 0), N: ('snow_1', 'rock_snow', 1, 0)}
+    def full_tile(name, want):
+        for pat, img in SETS[name][1]:
+            if all(pat[r][q] == want for r in (1, 2) for q in (1, 2)): return img
+    def seamless(a, seed):
+        h, w = a.shape[:2]; b = np.roll(np.roll(a, h // 2, 0), w // 2, 1)
+        yy, xx = np.mgrid[0:h, 0:w]
+        d = np.minimum(np.minimum(yy, h - 1 - yy), np.minimum(xx, w - 1 - xx)) / (h / 2)
+        pick = np.random.RandomState(seed).rand(h, w) < np.clip((d - .08) / .45, 0, 1)
+        return np.where(pick[..., None], a, b)
+    for t, (src, ts, want, crop) in TEXSRC.items():
+        a = np.array(Image.open(f'vary/raw/tex_{src}.png').convert('RGB')).astype(np.float32)
+        if crop: a = a[crop:-crop, crop:-crop]
+        a = seamless(a, 7)
+        ref = np.array(full_tile(ts, want).convert('RGB')).astype(np.float32).reshape(-1, 3)
+        m, sd_ = a.reshape(-1, 3).mean(0), a.reshape(-1, 3).std(0) + 1e-3
+        a = (a - m) / sd_ * np.minimum(sd_, ref.std(0) * 1.15) + ref.mean(0)      # same colours as the tile it replaces
+        TEXK[t] = Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert('RGBA')
+        TEXK[t, 'flip'] = TEXK[t].transpose(Image.FLIP_LEFT_RIGHT)
 for j in range(NY - 1):
     for i in range(NX - 1):
         c = {TER[j, i], TER[j, i+1], TER[j+1, i], TER[j+1, i+1]}
+        uni = next(iter(c)) if len(c) == 1 else None
         if len(c) == 1:
             t = c.pop()
             name = {O: 'ocean_sand', Sd: 'ocean_sand', G: 'sand_grass', M: 'grass_meadow', F: 'grass_forest', R: 'grass_rock', A: 'rock_ash', N: 'rock_snow'}[t]
@@ -420,9 +449,14 @@ for j in range(NY - 1):
             miss += 1
         if best is not None:
             im = best
-            if len(c) <= 1 and rng.random() < .5: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+            if uni in TEXK:
+                tex = TEXK[uni, 'flip'] if uni == M and PARCEL[j, i] % 2 else TEXK[uni]
+                tx, ty = (i * T) % tex.width, (j * T) % tex.height
+                im = tex.crop((tx, ty, tx + T, ty + T))
+            elif not TIDY and len(c) <= 1 and rng.random() < .5: im = im.transpose(Image.FLIP_LEFT_RIGHT)
             out.paste(im, (i * T, j * T))
 print('fallback tiles', miss, 'bad cells', bad)
+if TIDY: TER = TER_REAL
 
 out.save('world_tiles.png')
 
@@ -433,7 +467,7 @@ fac = .93 + .14 * (lv - lv.min()) / (lv.max() - lv.min())
 arr = np.array(out).astype(np.float32)
 arr[landpx, :3] *= fac[landpx][:, None]
 if TIDY:   # quieter ground texture away from terrain edges, so props, roads and places read first
-    AMT = dict(O=0, S=.3, G=.12, M=.22, F=0, R=.4, A=.7, N=.2)
+    AMT = dict(O=0, S=.3, G=.3, M=.22, F=0, R=.6, A=.7, N=.2)
     amt_c = np.vectorize(AMT.get)(TER).astype(np.float32)
     same = np.ones((NY, NX), bool)
     for dj in (-1, 0, 1):
@@ -443,6 +477,22 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
     mean = np.stack([ndimage.uniform_filter(arr[..., c], 25) for c in range(3)], -1)
     arr[..., :3] = mean + (arr[..., :3] - mean) * (1 - amt)[..., None]
     del mean
+    # shade under the forests (the trees themselves come later)
+    fcell = np.array(Image.fromarray(((TER == F) * 255).astype(np.uint8)).resize((NX * T, NY * T), Image.NEAREST))[T // 2:T // 2 + H, T // 2:T // 2 + W] > 0
+    fm = ndimage.gaussian_filter(fcell.astype(np.float32), 5 * K) * fcell     # shade stays inside the forest
+    arr[..., :3] *= (1 - .42 * fm)[..., None]; arr[..., 2] *= (1 + .06 * fm)
+    # every wheat field gets its own ripeness, so the patchwork reads as separate fields
+    if npar:
+        pr2 = np.random.RandomState(808)
+        bright = pr2.uniform(.88, 1.07, npar); warm = pr2.uniform(-14, 10, npar); green = np.where(pr2.rand(npar) < .25, pr2.uniform(8, 22, npar), 0)
+        pid = np.array(Image.fromarray((PARCEL + 1).astype(np.int32)).resize((NX * T, NY * T), Image.NEAREST))[T // 2:T // 2 + H, T // 2:T // 2 + W] - 1
+        pid = ndimage.grey_dilation(pid, size=(2 * T + 1, 2 * T + 1))     # reach the field's edge tiles too
+        r_, g_, b_ = arr[..., 0], arr[..., 1], arr[..., 2]
+        wm = (pid >= 0) & (r_ > g_) & (r_ - b_ > 60) & (r_ > 130)
+        k_ = pid[wm]
+        arr[wm, 0] = arr[wm, 0] * bright[k_] + warm[k_]
+        arr[wm, 1] = arr[wm, 1] * bright[k_] + green[k_]
+        arr[wm, 2] = arr[wm, 2] * bright[k_] - warm[k_] * .5
 out = Image.fromarray(arr.clip(0, 255).astype(np.uint8))
 
 # ---------- what is where, at pixel level ----------
@@ -470,11 +520,21 @@ for a, b in ROADS:
     for x, y in resample([(x * S, y * S) for x, y in road_points(a, b)], 1.5):
         road_px.add((int(x), int(y)))
 road_px = {(x, y) for (x, y) in road_px if 0 <= x < W and 0 <= y < H and not on_bridge[y, x]}
-for (x, y) in road_px: g.rectangle((x - 4, y - 4, x + 4, y + 3), fill=ROAD2)
-for (x, y) in road_px: g.rectangle((x - 3, y - 3, x + 3, y + 2), fill=ROAD)
-for (x, y) in sorted(road_px):
-    if rng.random() < .2: g.point((x + rng.randint(-2, 2), y + rng.randint(-2, 1)), fill=(224, 180, 120, 255))
-    if rng.random() < .1: g.point((x + rng.randint(-2, 2), y + rng.randint(-2, 1)), fill=(170, 125, 78, 255))
+if TIDY:     # dotted trails between places instead of dirt roads
+    DOT, DOTSH, DOTD = (246, 236, 204, 255), (64, 56, 40, 255), (112, 92, 66, 255)
+    for a, b in ROADS:
+        for x, y in resample([(x * S, y * S) for x, y in road_points(a, b)], 6 * K)[1:-1]:
+            x, y = int(x), int(y)
+            if not (2 <= x < W - 3 and 2 <= y < H - 3) or on_bridge[y, x]: continue
+            fill = DOTD if ter_px(x, y) in (Sd, N, M) else DOT
+            g.rectangle((x - 1, y, x + 2, y + 2), fill=DOTSH)
+            g.rectangle((x - 2, y - 1, x + 1, y + 1), fill=fill); g.point((x - 2, y - 1), fill=DOTSH if False else fill)
+else:
+    for (x, y) in road_px: g.rectangle((x - 4, y - 4, x + 4, y + 3), fill=ROAD2)
+    for (x, y) in road_px: g.rectangle((x - 3, y - 3, x + 3, y + 2), fill=ROAD)
+    for (x, y) in sorted(road_px):
+        if rng.random() < .2: g.point((x + rng.randint(-2, 2), y + rng.randint(-2, 1)), fill=(224, 180, 120, 255))
+        if rng.random() < .1: g.point((x + rng.randint(-2, 2), y + rng.randint(-2, 1)), fill=(170, 125, 78, 255))
 for (x, y) in road_px: road_mask[max(0, y - 5):y + 5, max(0, x - 5):x + 5] = True
 
 def load(k): return Image.open(f'sprites/{k}.png').convert('RGBA')
@@ -504,7 +564,7 @@ for br in BRIDGES:
     bm = np.array(im)[:, :, 3] > 0
     bridge_mask[py0:py0 + im.height, px0:px0 + im.width] |= bm[:min(im.height, H - py0), :min(im.width, W - px0)]
     # join the road ends to the bridge deck
-    for (cy, cx) in (br['a'], br['b']):
+    for (cy, cx) in (br['a'], br['b']) if not TIDY else ():
         g.rectangle((cx * 8 + 4 - 3, cy * 8 + 4 - 3, cx * 8 + 4 + 3, cy * 8 + 4 + 2), fill=ROAD)
 road_mask |= ndimage.binary_dilation(bridge_mask, iterations=4)
 
@@ -610,6 +670,37 @@ for _ in range(6000):
     ang = rng.uniform(0, 2 * math.pi); x, y = x * S + math.cos(ang) * 30 * K, y * S + math.sin(ang) * 26 * K
     if any(math.hypot(it[2] + it[1].width / 2 - x, it[0] - y) < 140 * K for it in items if it[4] in ('hamlet', 'farm')): continue
     if place(rng.choice(['hamlet', 'farm']), x, y, 3): got += 1
+# forests: packed trees of mixed heights (Pixel Lab, vary/raw), tall ones deeper in, small ones at the edges
+if TIDY:
+    def tone(im):
+        a = np.array(im).astype(np.float32); a[..., :3] *= .86; a[..., 2] *= 1.06
+        return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+    TREEK = {k: [tone(trim(Image.open(f'vary/raw/{k}_{n}.png').convert('RGBA'))) for n in (1, 2, 3)]
+             for k in ('leaf_s', 'leaf_m', 'leaf_l', 'pine_s', 'pine_m', 'pine_l')}
+    fpx = px_of_cells(TER == F)
+    fd = ndimage.distance_transform_edt(fpx)
+    nT = fbm(NX, NY, 51)
+    PINE = dict(wood=.6, vale=.25, coast=.3, plains=.2)
+    STEP = round(6.5 * K); nt = 0
+    for y0 in range(0, H, STEP):
+        for x0 in range(0, W, STEP):
+            x = x0 + rng.randint(-STEP // 3, STEP // 3) + (STEP // 2 if (y0 // STEP) % 2 else 0); y = y0 + rng.randint(-STEP // 4, STEP // 4)
+            if not (0 <= x < W and 0 <= y < H) or not fpx[y, x]: continue
+            j, i = min(NY - 1, int(round(y / T))), min(NX - 1, int(round(x / T)))
+            rid = RID[reg[j, i]] if reg[j, i] >= 0 else 'vale'
+            kind = 'pine' if rng.random() < PINE.get(rid, .3) else 'leaf'
+            d, r = fd[y, x], rng.random()
+            if d < 4 * K: size = 's' if r < .6 else 'm'
+            else: size = 'l' if r < .12 + .4 * nT[j, i] else ('m' if r < .75 else 's')
+            im = rng.choice(TREEK[f'{kind}_{size}'])
+            if rng.random() < .5: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+            bx0, by0 = int(x - im.width / 2), int(y - im.height)
+            if bx0 < 0 or by0 < 0 or bx0 + im.width > W or by0 + im.height > H: continue
+            a = np.array(im)[:, :, 3] > 0; sl = (slice(by0, by0 + im.height), slice(bx0, bx0 + im.width))
+            if (a & road_mask[sl]).any() or (a & occ[sl]).any() or (a & wet_px[sl]).any(): continue
+            items.append((y, im, bx0, by0, 'canopy')); nt += 1
+    occ |= ndimage.binary_dilation(fpx, iterations=3)
+    log.append(f'forest trees {nt}')
 # mountains: spaced ranges with open ground between
 def scatter(kinds, region_ids, count, tries=20000, margin=2, density=None, tidy=1):
     count = round(count * K * K * (tidy if TIDY else 1)); tries = round(tries * K * K)
@@ -631,10 +722,10 @@ log.append(f"volcanoes {scatter(['volcano'], {'ash'}, (4 if TIDY else 3) / K, ma
 # small things, sparse and grouped by noise
 grove = np.clip((nF - .45) * 2.5, 0, 1)
 if TIDY: grove = np.clip((nF - .55) * 4, 0, 1)           # trees gather in a few groves, open grass between
-log.append(f"vale trees {scatter(['tree1', 'tree1', 'tree3', 'bush', 'tree2'], {'vale', 'coast'}, 70, density=grove, tidy=.65)}")
+log.append(f"vale trees {scatter(['tree1', 'tree1', 'tree3', 'bush', 'tree2'], {'vale', 'coast'}, 70, density=grove, tidy=.35)}")
 log.append(f"plains trees {scatter(['tree3', 'tree1', 'bush'], {'plains'}, 22, density=grove, tidy=.6)}")
 log.append(f"wood edge trees {scatter(['tree1', 'tree2'], {'wood'}, 40, tidy=.6)}")
-log.append(f"forest crowns {scatter(['oak', 'tree2', 'tree1'], {'wood', 'vale', 'plains', 'coast'}, 45, margin=1, tidy=.75)}")
+log.append(f"forest crowns {scatter(['oak', 'tree2', 'tree1'], {'wood', 'vale', 'plains', 'coast'}, 45, margin=1, tidy=0)}")
 log.append(f"haystacks {scatter(['wheat'], {'plains', 'vale'}, 14, margin=6, tidy=.4)}")
 log.append(f"crag rocks {scatter(['rock', 'tree2', 'tree2'], {'crag'}, 14, tidy=.5)}")
 log.append(f"ash things {scatter(['deadtree', 'vent', 'rock', 'deadtree'], {'ash'}, 30, tidy=.5)}")
@@ -671,7 +762,7 @@ if TIDY:     # smooth depth instead of two flat steps, and quieter waves out at 
     t = np.clip((dlp - 1.2 * K) / (4 * K), 0, 1)
     mean = np.stack([ndimage.uniform_filter(arr[..., c], 31) for c in range(3)], -1)
     calm = mean + (arr[..., :3] - mean) * (1 - .62 * t)[..., None]
-    deep = 1 - .26 * np.clip((dlp - 2 * K) / (12 * K), 0, 1)
+    deep = 1 - .4 * np.clip((dlp - 2 * K) / (12 * K), 0, 1) ** .8
     arr[wm, :3] = (calm * deep[..., None])[wm]
 else:
     for k, f in ((100, .88), (200, .76)):
