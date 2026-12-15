@@ -140,23 +140,32 @@ function mgRhythm(el,lv,done){
  const cfg={easy:{bpm:72,n:6,gaps:[1,1,2],win:.2},medium:{bpm:88,n:8,gaps:[1,1,1,2,.5],win:.15},hard:{bpm:100,n:10,gaps:[1,.5,.5,1,1.5],win:.11}}[lv];
  const beat=60/cfg.bpm,lead=3;let b=lead;const notes=[];for(let i=0;i<cfg.n;i++){notes.push({t:b*beat,hit:false,miss:false});b+=cfg.gaps[mgRand(cfg.gaps.length)]}
  const end=notes[notes.length-1].t+1.2,need=Math.ceil(cfg.n*.7),speed=1/(2.5*beat);   // a note crosses the lane in 2.5 beats
- el.innerHTML=`${mgHead('drum','Rhythm strike',`Hit ${need} of ${cfg.n} beats`)}<div class="mgtime"><i></i></div><div class="mglane"><span class="ring"></span>${notes.map((_,i)=>`<span class="note" data-n="${i}"></span>`).join('')}<span class="mgfb"></span></div><div class="mgdrumrow"><button class="mgdrum" aria-label="Strike the drum">${mgArt('drum',56)}<span>Strike</span></button><button class="ghost mini mgsnd" aria-label="Sound">${mgSoundOn()?'Sound on':'Sound off'}</button></div>`;
- const lane=el.querySelector('.mglane'),fb=el.querySelector('.mgfb'),nEl=[...el.querySelectorAll('.note')],bar=el.querySelector('.mgtime i');
- let t0=0,over=false,hits=0,offs=0,ticked=-1,raf=0;
- const now=()=>(performance.now()-t0)/1000;
+ el.innerHTML=`${mgHead('drum','Rhythm strike',`Hit ${need} of ${cfg.n} beats`)}<div class="mgtime"><i></i></div><div class="mglane"><span class="ring"></span>${notes.map((_,i)=>`<span class="note" data-n="${i}"></span>`).join('')}<span class="mgfb"></span></div><div class="mgdrumrow"><button class="mgdrum" aria-label="Strike the drum">${mgArt('drum',56)}<span class="lbl">Strike<span class="combo" aria-live="polite">&nbsp;</span></span></button><button class="ghost mini mgsnd" aria-label="Sound">${mgSoundOn()?'Sound on':'Sound off'}</button></div>`;
+ const lane=el.querySelector('.mglane'),ring=lane.querySelector('.ring'),fb=el.querySelector('.mgfb'),cb=el.querySelector('.combo'),nEl=[...el.querySelectorAll('.note')],bar=el.querySelector('.mgtime i'),box=el.closest('.mg')||el;
+ const btn=el.querySelector('.mgdrum');let t0=0,over=false,hits=0,offs=0,combo=0,ticked=-1,raf=0;
+ const now=()=>(performance.now()-t0)/1000,RING=40;   // ring centre, px from the lane's left edge (matches CSS)
+ const replay=(node,cls)=>{node.classList.remove(cls);void node.offsetWidth;node.classList.add(cls)};
  const flash=(t,c)=>{fb.textContent=t;fb.className='mgfb '+c;void fb.offsetWidth;fb.classList.add('go')};
- function strike(){if(over||!t0)return;mgTone(150,.18,.5,'triangle');const tn=now();let best=-1,bd=9;
+ function burst(kind){   // sparks and a shockwave from the ring
+  const n=kind==='perfect'?12:7;for(let i=0;i<n;i++){const sp=document.createElement('span'),a=(i/n)*Math.PI*2+Math.random()*.4,r=(kind==='perfect'?46:32)+Math.random()*14;
+   sp.className='spark '+kind;sp.style.setProperty('--dx',Math.cos(a)*r+'px');sp.style.setProperty('--dy',Math.sin(a)*r*.6+'px');lane.append(sp);setTimeout(()=>sp.remove(),600)}
+  const w=document.createElement('span');w.className='wave '+kind;lane.append(w);setTimeout(()=>w.remove(),600)}
+ function setCombo(){cb.textContent=combo>=2?`${combo}× combo`:'\u00a0';lane.classList.toggle('hot',combo>=3);if(combo>=2)replay(cb,'bump')}
+ function strike(){if(over||!t0)return;mgTone(150,.18,.5,'triangle');replay(btn,'bounce');const tn=now();let best=-1,bd=9;
   notes.forEach((n,i)=>{if(n.hit||n.miss)return;const d=Math.abs(n.t-tn);if(d<bd){bd=d;best=i}});
-  if(best>=0&&bd<=cfg.win){notes[best].hit=true;hits++;nEl[best].classList.add('hit');flash(bd<=cfg.win/2?'Perfect':'Good','ok')}
-  else{offs++;flash('Off beat','off')}}
- function frame(){if(over)return;if(!lane.isConnected){over=true;return}const tn=now(),w=lane.clientWidth,ringX=36;
-  const bi=Math.floor(tn/beat);if(bi!==ticked&&tn>=0){ticked=bi;mgTone(bi<lead?660:520,.05,.08)}
-  notes.forEach((n,i)=>{const x=ringX+(n.t-tn)*speed*w;nEl[i].style.transform=`translateX(${x}px)`;nEl[i].style.opacity=x>w?0:1;
-   if(!n.hit&&!n.miss&&tn-n.t>cfg.win){n.miss=true;nEl[i].classList.add('miss')}});
+  if(best>=0&&bd<=cfg.win){const perfect=bd<=cfg.win/2,kind=perfect?'perfect':'good';notes[best].hit=true;hits++;combo++;nEl[best].classList.add('hit');
+   ring.classList.remove('pulse','perfect','good','bad');void ring.offsetWidth;ring.classList.add('pulse',kind);replay(lane,'flash');burst(kind);
+   if(perfect){mgTone(880,.22,.12);replay(box,'mgshake2');try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
+   flash(perfect?'Perfect!':'Good',kind);setCombo()}
+  else{offs++;combo=0;setCombo();ring.classList.remove('pulse','perfect','good','bad');void ring.offsetWidth;ring.classList.add('bad');replay(lane,'oops');flash('Off beat','off')}}
+ function frame(){if(over)return;if(!lane.isConnected){over=true;return}const tn=now(),w=lane.clientWidth;
+  const bi=Math.floor(tn/beat);if(bi!==ticked&&tn>=0){ticked=bi;mgTone(bi<lead?660:520,.05,.08);replay(ring,'tick')}
+  notes.forEach((n,i)=>{const x=RING+(n.t-tn)*speed*w;nEl[i].style.transform=`translateX(${x}px)`;nEl[i].style.opacity=x>w+14?0:1;
+   if(!n.hit&&!n.miss&&tn-n.t>cfg.win){n.miss=true;nEl[i].classList.add('miss');combo=0;setCombo();ring.classList.remove('pulse','perfect','good','bad');void ring.offsetWidth;ring.classList.add('bad')}});
   if(bar)bar.style.width=Math.max(0,100*(1-tn/end))+'%';
   if(tn>=end||(hits-offs>=need&&notes.every(n=>n.hit||n.miss)))return finish();raf=requestAnimationFrame(frame)}
- function finish(){if(over)return;over=true;cancelAnimationFrame(raf);const win=hits-Math.floor(offs/2)>=need;el.querySelector('.mgdrum').disabled=true;flash(`${hits} of ${cfg.n}`,win?'ok':'off');setTimeout(()=>done(win),900)}
- const btn=el.querySelector('.mgdrum');btn.addEventListener('pointerdown',e=>{e.preventDefault();strike()});
+ function finish(){if(over)return;over=true;cancelAnimationFrame(raf);const win=hits-Math.floor(offs/2)>=need;btn.disabled=true;flash(`${hits} of ${cfg.n}`,win?'good':'off');if(win)burst('perfect');setTimeout(()=>done(win),900)}
+ btn.addEventListener('pointerdown',e=>{e.preventDefault();strike()});
  btn.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)strike()}});
  el.querySelector('.mgsnd').onclick=e=>{localStorage.setItem('hq-mgsound',mgSoundOn()?'off':'on');e.target.textContent=mgSoundOn()?'Sound on':'Sound off'};
  t0=performance.now();btn.focus({preventScroll:true});raf=requestAnimationFrame(frame);
