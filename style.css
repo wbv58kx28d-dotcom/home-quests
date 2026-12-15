@@ -497,3 +497,7 @@ a.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;c
 .shopopts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .shopopts select{width:auto;flex:1 1 130px}.shopopts .check{white-space:nowrap}
 .sicin{text-align:center;font-size:20px}
+.goal{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;padding:10px;margin:8px 0 12px;border:1px solid #6b5a1e;border-radius:6px;background:#221f14}
+.goalbar{height:14px;margin:6px 0 4px;background:#141317}.goalbar i{background:linear-gradient(90deg,#d9a520,#ffd95a)}
+.goalhint{margin:4px 0 10px}
+.linkish{background:none;border:0;padding:0;color:#7cc4ff;text-decoration:underline;font:inherit;cursor:pointer;min-height:0}.linkish.on{color:#ffd95a;text-decoration:none}

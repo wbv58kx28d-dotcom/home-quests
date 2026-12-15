@@ -121,7 +121,7 @@
      <form novalidate data-lab="iron" class="row"><label>Iron Path chapter<select id="labIron"></select></label><button>Jump there</button></form>
      <div class="row"><button type="button" data-labact="rested">Make rested</button><button type="button" data-labact="unrest">Clear rested</button><button type="button" data-labact="dailies">Reopen today's dailies</button></div>
      <div class="row"><button type="button" data-labact="grant">Admin grant +50 XP</button><button type="button" data-labact="breakq">Break a quest (this tab only)</button></div>
-     <div class="row"><button type="button" data-labact="stars10">+10 Stars</button><button type="button" class="ghost" data-labact="stars0">Clear Stars</button><button type="button" class="ghost" data-labact="asksclear">Clear test requests</button></div>
+     <div class="row"><button type="button" data-labact="stars10">+10 Stars</button><button type="button" class="ghost" data-labact="stars0">Clear Stars</button><button type="button" data-labact="goalnear">1 Star short of the goal</button><button type="button" class="ghost" data-labact="asksclear">Clear test requests</button></div>
      <p class="sub">In test mode, buying in the Treasure Shop makes a test request only this tab sees; answer it there with Given or Not now.</p>
     </fieldset></div></div>
     <div class="card"><header><h2>Gear and loot</h2></header><div class="body"><fieldset class="labfs" disabled>
@@ -235,7 +235,7 @@
   <div class="grid">
    <div style="display:grid;gap:20px">
     <div class="card" id="inboxCard" hidden><header><h2>Requests for you</h2></header><div class="body"><p class="sub">Hand the reward over, then tap Given. Not now gives the Stars back.</p><div id="inbox"></div></div></div>
-    <div class="card"><header><span class="hstar" aria-hidden="true">★</span><h2>Treasure Shop</h2><span class="badge" id="shopStars"></span></header><div class="body"><p class="sub">Real rewards for real effort. Only real-life quests pay Stars. Buying asks a grown-up, and your Stars wait safely until they answer.</p><div id="shopList" class="shop"></div></div></div>
+    <div class="card"><header><span class="hstar" aria-hidden="true">★</span><h2>Treasure Shop</h2><span class="badge" id="shopStars"></span></header><div class="body"><p class="sub">Real rewards for real effort. Only real-life quests pay Stars. Buying asks a grown-up, and your Stars wait safely until they answer.</p><div id="shopGoal"></div><div id="shopList" class="shop"></div></div></div>
    </div>
    <div style="display:grid;gap:20px">
     <div class="card"><header><h2>Your requests</h2></header><div class="body" id="myAsks"></div></div>

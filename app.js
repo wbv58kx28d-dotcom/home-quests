@@ -1,6 +1,6 @@
 // Home Quests: family site. Game data and art live in data.js; Firebase settings in config.js.
 import { firebaseConfig } from './config.js';
-import { r1, lvlFrom, titleFor as titleOf, color, quoteXP, turnRefund as refundOf, questOk as questShape, fresh, mergeState, starsFor, STAR_MAX, SHOP_STARTER, LIMIT_TEXT, canBuy, settleAsks } from './rules.js';
+import { r1, lvlFrom, titleFor as titleOf, color, quoteXP, turnRefund as refundOf, questOk as questShape, fresh, mergeState, starsFor, STAR_MAX, SHOP_STARTER, LIMIT_TEXT, canBuy, settleAsks, goalProgress } from './rules.js';
 import { initEditor, editorShown } from './editor.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -727,27 +727,33 @@ function processAsks(){const out=settleAsks(state,allAsks(),active);if(!out.leng
  save();render()}
 function buyReward(id){const it=shop[id];const c=canBuy(it,{stars:state.stars,asks:allAsks(),cid:active,since:sinceNow()});if(!c.ok){toast(c.why);return}
  const cost=Math.max(0,Math.round(+it.cost||0));const a={uid:me.uid,cid:active,by:profile.name,kind:'buy',ref:id,name:String(it.name).slice(0,80),icon:String(it.icon||'').slice(0,8),stars:cost,status:'asked',at:lab?now():Date.now()};
- state.stars-=cost;save();
+ state.stars-=cost;if(state.goal===id)state.goal='';save();
  if(lab){const lid='lab'+Date.now();labAsks[lid]={...a,id:lid};render();toast(`Asked for ${a.name}. ${cost} ★ are held until a grown-up answers (test mode).`);return}
  render();toast(`Asked for ${a.name}. ${cost} ★ are held until a grown-up says yes.`);feed(`asked for ${a.icon} ${a.name} (${cost} ★)`,0);
  addDoc(collection(fs,'asks'),a).catch(err=>{state.stars+=cost;save();render();toast('Could not send the request: '+(err.code||'error')+'. Your Stars are back.')})}
 function answerAsk(id,status){const a=labAsks[id]||asks[id];if(!a||a.status!=='asked'||!isOwner)return;
  if(labAsks[id]){a.status=status;processAsks();render();return}
  updateDoc(doc(fs,'asks',id),{status,answeredBy:profile.name,answeredAt:Date.now()}).then(()=>toast(status==='given'?`Marked given: ${a.name}`:`Not now: ${a.name}. ${a.by||'They'} get${a.by?'s':''} the Stars back.`)).catch(err=>toast('Could not answer: '+(err.code||'error')))}
+function goalBlock(st){const it=state.goal&&shop[state.goal];
+ if(!it||it.active===false)return '<p class="sub goalhint">Tip: pick a reward in the shop and tap <b>Save for this</b> to see how close you are.</p>';
+ const g=goalProgress(st,it.cost);
+ return `<div class="goal"><span class="sic" aria-hidden="true">${esc(it.icon||'🎁')}</span><div><div class="nm">Saving for ${esc(it.name)}</div><div class="bar goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings goal"><i style="width:${g.pct}%"></i></div><div class="mt">★ ${Math.min(st,+it.cost||0)} of ${+it.cost||0} · ${g.ready?'<b class="cost">Ready to buy!</b>':`${g.left} more to go`}</div></div></div>`}
 function renderTreasure(){
  const st=state.stars||0,mine=allAsks().filter(a=>a.cid===active).sort((a,b)=>(+b.at||0)-(+a.at||0));
  const held=mine.filter(a=>a.status==='asked'),heldN=held.reduce((s,a)=>s+(+a.stars||0),0);
  const pend=isOwner?allAsks().filter(a=>a.status==='asked').sort((a,b)=>(+a.at||0)-(+b.at||0)):[];
  $('navTreasure').textContent=pend.length?`Treasure (${pend.length})`:'Treasure';
- $('treasureSum').innerHTML=`<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${held.length?`${heldN} ★ waiting on ${held.length} request${held.length>1?'s':''}`:'Stars to spend on real rewards'}${pend.length?` · <b>${pend.length} request${pend.length>1?'s':''} for you</b>`:''}</span></div><a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
+ $('treasureSum').innerHTML=`<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${held.length?`${heldN} ★ waiting on ${held.length} request${held.length>1?'s':''}`:'Stars to spend on real rewards'}${pend.length?` · <b>${pend.length} request${pend.length>1?'s':''} for you</b>`:''}</span></div>${goalBlock(st)}<a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
+ $('shopGoal').innerHTML=goalBlock(st);
  $('shopStars').textContent=`★ ${st.toLocaleString()}`;
  const items=shopFor(active),since=sinceNow();
  setHTML('shopList',items.length?items.map(it=>{const c=canBuy(it,{stars:st,asks:allAsks(),cid:active,since});
-  return `<div class="shopit${c.ok?'':' no'}"><span class="sic" aria-hidden="true">${esc(it.icon||'🎁')}</span><div><div class="nm">${esc(it.name)}</div><div class="mt"><b class="cost">★ ${+it.cost||0}</b>${LIMIT_TEXT[it.limit||'']?' · '+LIMIT_TEXT[it.limit]:''}</div></div>${c.ok?armBtn('buy:'+it.id,'Buy','Tap again to buy'):`<span class="badge">${esc(c.why)}</span>`}</div>`}).join(''):`<p class="empty">${isOwner?'No rewards yet. Add some in Admin.':'No rewards yet. Ask a grown-up to add some.'}</p>`);
+  return `<div class="shopit${c.ok?'':' no'}"><span class="sic" aria-hidden="true">${esc(it.icon||'🎁')}</span><div><div class="nm">${esc(it.name)}</div><div class="mt"><b class="cost">★ ${+it.cost||0}</b>${LIMIT_TEXT[it.limit||'']?' · '+LIMIT_TEXT[it.limit]:''} · ${state.goal===it.id?'<button class="linkish on" data-goal="">Your goal ✓</button>':`<button class="linkish" data-goal="${esc(it.id)}">Save for this</button>`}</div></div>${c.ok?armBtn('buy:'+it.id,'Buy','Tap again to buy'):`<span class="badge">${esc(c.why)}</span>`}</div>`}).join(''):`<p class="empty">${isOwner?'No rewards yet. Add some in Admin.':'No rewards yet. Ask a grown-up to add some.'}</p>`);
  $('myAsks').innerHTML=mine.length?mine.slice(0,12).map(a=>`<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon||'🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">★ ${+a.stars||0} · ${askAge(a.at)}</div></div><span class="badge ${a.status}">${{asked:'Waiting',given:'Given',declined:'Not now, Stars back'}[a.status]||''}</span></div>`).join(''):'<p class="empty">Rewards you buy show up here until a grown-up hands them over.</p>';
  $('inboxCard').hidden=!isOwner;
  if(isOwner)$('inbox').innerHTML=pend.length?pend.map(a=>`<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon||'🎁')}</span><div><div class="nm">${esc(a.by||'Someone')} wants ${esc(a.name)}</div><div class="mt">★ ${+a.stars||0} held · ${askAge(a.at)}${labAsks[a.id]?' · test mode':''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">Given</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not now</button></div></div>`).join(''):'<p class="empty">No requests waiting.</p>';
 }
+document.addEventListener('click',e=>{const b=e.target.closest('[data-goal]');if(!b||!loaded)return;state.goal=b.dataset.goal;save();render();toast(state.goal?`Saving for ${shop[state.goal]?.name||'it'}. Watch the bar fill up!`:'Goal cleared')});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-askgive],[data-asknot]');if(!b||!loaded)return;answerAsk(b.dataset.askgive||b.dataset.asknot,b.dataset.askgive?'given':'declined')});
 // Admin: edit the shop
 function renderShopAdmin(){if(!isOwner)return;const opts=[['all','Everyone'],...Object.entries(chars).map(([id,c])=>[id,c.name||id])];
@@ -998,6 +1004,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-labact],[d
  if(a==='grant'){applyGrants({grants:[{id:'lab'+Date.now(),xp:50,why:'Test lab grant',ts:now()}]},true);render();return}
  if(a==='stars10')return labDo(()=>{state.stars=(state.stars||0)+10},'+10 Stars');
  if(a==='stars0')return labDo(()=>{state.stars=0},'Stars cleared');
+ if(a==='goalnear')return labDo(()=>{const it=shop[state.goal];if(it)state.stars=Math.max(0,(+it.cost||0)-1)},()=>shop[state.goal]?'One Star short of the goal':'Pick a goal in the Treasure Shop first');
  if(a==='asksclear')return labDo(()=>{labAsks={}},'Test requests cleared');
  if(a==='breakq'){quests['labbroken']={id:'labbroken',n:'Broken test quest',prof:'nope',steps:'x',scope:'house',bad:true};render();toast('A broken quest was added to this tab only: the board skips it and Admin flags it');return}
  if(a==='rested')return labDo(()=>{state.last=now()-4*864e5},'Rested: the next quest pays double XP');
