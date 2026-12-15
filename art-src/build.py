@@ -104,6 +104,10 @@ for p in PL.values():
 
 # region borders wobble too: reassign each land corner to the region of a noise-displaced point
 dx = ((fbm(NX, NY, 7) - .5) * 7 * K).astype(int); dy = ((fbm(NX, NY, 8) - .5) * 7 * K).astype(int)
+if TIDY:   # stronger, broader wobble so region borders (wheat vs crag, forest vs fields) don't run ruler-straight
+    wx = vnoise_grid(NX, NY, 22 * K, 71) * .7 + vnoise_grid(NX, NY, 7 * K, 72) * .3
+    wy = vnoise_grid(NX, NY, 22 * K, 73) * .7 + vnoise_grid(NX, NY, 7 * K, 74) * .3
+    dx = ((wx - wx.mean()) / wx.std() * 5 * K).astype(int); dy = ((wy - wy.mean()) / wy.std() * 5 * K).astype(int)
 reg2 = reg[np.clip(cy_ + dy, 0, NY - 1), np.clip(cx_ + dx, 0, NX - 1)]
 reg = np.where(land & (reg2 >= 0), reg2, reg)
 
@@ -142,11 +146,14 @@ if TIDY:   # Goldmeadow: a patchwork of rectangular wheat fields with grass lane
             cy, cx = min(NY - 1, y + h // 2), min(NX - 1, max(0, x + w // 2))
             if nM[cy, cx] > .4 and pr.rand() < .85:
                 blk = np.zeros((NY, NX), bool); blk[y + 1:y + h, max(0, x + 1):max(0, x + w)] = True
-                PARCEL[blk & plains & (TER == G)] = npar; npar += 1
-                TER[blk & plains & (TER == G)] = M
+                cut = blk & plains & (TER == G)
+                if cut.sum() < .85 * blk.sum(): x += w; continue     # a field cut by the region edge would be a wedge: leave it grass
+                PARCEL[cut] = npar; npar += 1
+                TER[cut] = M
             x += w
         y += h
 if not TIDY: PARCEL = np.full((NY, NX), -1); npar = 0
+PARCEL0 = np.bincount(PARCEL[PARCEL >= 0], minlength=max(npar, 1)) if npar else None
 TER[~land] = O
 # lakes (map units: cx, cy, rx, ry)
 LAKES = [(250, 372, 34, 20), (392, 322, 24, 15), (128, 142, 9, 6)]
@@ -157,6 +164,14 @@ for (lx, ly, rx, ry) in LAKES:
     d = np.hypot((cx_ * T / S - lx) / rx, (cy_ * T / S - ly) / ry)
     TER[(d < wob) & land] = O; lake_c |= (d < wob) & land
 rocky = np.isin(reg, [RID.index(x) for x in ('crag', 'ash', 'peaks')])
+# harbour towns: a cove of open sea right under the town's own little harbour (Port Brine's dock is at the bottom of its sprite)
+COVES = dict(brine=(6, 23, 17, 21))     # map units from the place: dx, dy of the cove centre, rx, ry
+if TIDY:
+    for pid, (cdx, cdy, crx, cry) in COVES.items():
+        px_, py_ = PL[pid]['x'] + cdx, PL[pid]['y'] + cdy
+        ang = np.arctan2(cy_ * T / S - py_, cx_ * T / S - px_)
+        d = np.hypot((cx_ * T / S - px_) / crx, (cy_ * T / S - py_) / cry)
+        TER[(d < 1 + .12 * np.sin(3 * ang + 1)) & (TER != O)] = O
 water = TER == O
 near_w = ndimage.binary_dilation(water, structure=np.ones((3, 3))) & ~water
 near_w2 = ndimage.binary_dilation(water, structure=np.ones((5, 5))) & ~water
@@ -197,6 +212,31 @@ for ri, pts in enumerate(RIV):
             elif 0 <= i < NX and 0 <= j < NY and land[j, i]:
                 TER[j, i] = O; river_c[j, i] = True
                 if (x - i) > .3 and i + 1 < NX and land[j, i + 1]: TER[j, i + 1] = O; river_c[j, i + 1] = True
+if TIDY and npar:   # a field that a river or lake took a big bite out of becomes grass again, so no wedge-shaped fields
+    left = np.bincount(PARCEL[(PARCEL >= 0) & (TER == M)], minlength=npar)
+    for k in np.nonzero(left < .7 * PARCEL0)[0]:
+        TER[(PARCEL == k) & (TER == M)] = G; PARCEL[PARCEL == k] = -1
+if TIDY:   # no stray little squares of one ground inside another (rock blocks in the ash, sand flecks): they take the ground around them
+    for t in (R, A, N, Sd, G):
+        lab, n = ndimage.label(TER == t)
+        if not n: continue
+        sizes = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1))
+        for k in np.nonzero(sizes < 14 * K * K)[0]:
+            m = lab == k + 1
+            ring = ndimage.binary_dilation(m, iterations=1) & ~m & (TER != O)
+            if ring.any():
+                vals, cnt = np.unique(TER[ring], return_counts=True); TER[m] = vals[cnt.argmax()]
+if TIDY:   # after the rivers: beaches again where a river mouth cut the shore, and no thin grass spits into the sea
+    sea2 = (TER == O) & ~lake_c & ~river_c
+    # a river reaching the sea opens into a small estuary instead of leaving a grass spit beside it
+    rv2 = ndimage.binary_dilation(river_c, iterations=round(1.5 * K)); sv2 = ndimage.binary_dilation(sea2, iterations=round(1.5 * K))
+    TER[rv2 & sv2 & (TER != O) & ~rocky] = O
+    sea2 = (TER == O) & ~lake_c & ~river_c
+    for _ in range(2):
+        wn = ndimage.convolve((TER == O).astype(int), np.ones((3, 3), int), mode='constant') - (TER == O)
+        TER[(TER != O) & (wn >= 6) & ~rocky] = O
+    near_s2 = ndimage.binary_dilation(sea2, structure=np.ones((3, 3)), iterations=max(1, round(K))) & np.isin(TER, [G, F, M]) & ~rocky
+    TER[near_s2] = Sd
 # clearings around places and roads
 def base_for(r): return R if r in ('crag', 'ash') else (N if r == 'peaks' else G)
 for p in PL.values():
@@ -915,3 +955,7 @@ if os.environ.get('GROUND') != '0':
 q = Image.open('world.png').convert('RGB').quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
 q.save('../art/world.webp', lossless=True, method=4, quality=100)
 print('world.webp', os.path.getsize('../art/world.webp') // 1024, 'KB')
+if os.environ.get('DEBUG'):     # positions for a visual sweep (bridges, river mouths), not used by the site
+    mouths = np.argwhere(river_c & ndimage.binary_dilation((TER == O) & ~river_c & ~lake_c, iterations=1))
+    json.dump(dict(bridges=[((b['a'][1] + b['b'][1]) * 4 + 4, (b['a'][0] + b['b'][0]) * 4 + 4) for b in BRIDGES],
+                   mouths=[(int(i) * T, int(j) * T) for j, i in mouths]), open('/tmp/sweep.json', 'w'))
