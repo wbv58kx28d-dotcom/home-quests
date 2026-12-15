@@ -518,6 +518,13 @@ function setOut(dest){const m=state.map;if(m.to){toast('Finish your current jour
  m.to=dest;const use=r1(Math.min(m.ap,len));m.ap=r1(m.ap-use);m.prog=use;
  toast(use>=len?`You spend ${apf(use)} AP`:`You set out for ${PLACE[dest].n}`+(use?` (${apf(use)} AP spent, ${apf(len-use)} to go)`:` (${apf(len)} AP to go)`));
  if(m.prog>=len)arrive(true);else{save();render()}}
+// Turn back: return to where you set out; the AP spent on the road goes back to the pool, less 1
+const turnRefund=()=>r1(Math.max(0,state.map.prog-1));
+let turnArmed=false;
+const turnBtn=()=>`<button class="ghost" data-turnback style="margin-top:8px">${turnArmed?`Tap again: back to ${esc(PLACE[state.map.at].n)}, +${apf(turnRefund())} AP`:'Turn back'}</button>`;
+function turnBack(){const m=state.map;if(!m.to)return;if(!turnArmed){turnArmed=true;renderMap();return}
+ turnArmed=false;const back=turnRefund(),cap=AP.cap();const got=r1(Math.min(back,Math.max(0,cap-m.ap)));m.ap=r1(Math.min(cap,m.ap+back));const from=PLACE[m.to].n;m.to='';m.prog=0;selPlace='';
+ toast(`You turned back from the road to ${from}. +${apf(got)} AP back${got<back?' (pool full)':''}`);save();render()}
 function arrive(join){const m=state.map,len=roadLen(m.at,m.to),p=PLACE[m.to];const pre=join?toastTxt:'';
  m.ap=r1(Math.min(AP.cap(),m.ap+Math.max(0,m.prog-len)));m.at=m.to;m.to='';m.prog=0;selPlace='';
  const first=!m.visited.includes(p.id);
@@ -590,7 +597,7 @@ function renderMap(){if(!loaded)return;const m=state.map,lv=myLevel();
  const reg=REGION[here.r];
 
  let h=`<div class="card"><header>${spr(here.k,24,'#ff8a2a')}<h2>${to?'On the road':esc(here.n)}</h2><span class="badge">${esc(reg.n)}</span></header><div class="body">`;
- if(to){const len=roadLen(m.at,m.to);h+=`<p>From <b>${esc(here.n)}</b> to <b>${esc(to.n)}</b></p><div class="bar"><i style="width:${100*m.prog/len}%"></i></div><p class="sub" style="margin-top:6px">${apf(m.prog)} of ${len} AP · ${apf(len-m.prog)} to go. Every Action Point you earn moves you along.</p>`}
+ if(to){const len=roadLen(m.at,m.to);h+=`<p>From <b>${esc(here.n)}</b> to <b>${esc(to.n)}</b></p><div class="bar"><i style="width:${100*m.prog/len}%"></i></div><p class="sub" style="margin-top:6px">${apf(m.prog)} of ${len} AP · ${apf(len-m.prog)} to go. Every Action Point you earn moves you along.</p>${turnBtn()}`}
  else h+=`<p class="sub">${esc(here.d)}</p><p class="sub">Region bonus here: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP.</p>${here.k==='town'?`<button class="go" data-town="${here.id}">Enter ${esc(here.n)}</button>`:''}`;
  h+=`</div></div>`+apCard();
  h+=`<div class="card"><header>${ico('fang',22)}<h2>Monsters nearby</h2></header><div class="body">${monRows()}</div></div>`;
@@ -676,7 +683,7 @@ document.addEventListener('click',e=>{if(mapDragged&&e.target.closest('#mapView'
 function pickQM(id){if(!loaded)return;selQM=id;selPlace='';renderMap();const c=$('qmCard');if(c&&innerWidth<900)c.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function pickPlace(id){if(!loaded)return;selQM='';if(PLACE[id]?.k==='town'){selPlace=id;renderMap();openTown(id);return}selPlace=id;renderMap();const c=$('selCard');if(c&&innerWidth<900)c.scrollIntoView({behavior:'smooth',block:'nearest'})}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-place]');if(g){if(selPlace!==g.dataset.place)pickPlace(g.dataset.place);return}
- const b=e.target.closest('[data-setout]');if(b&&loaded)setOut(b.dataset.setout);
+ const b=e.target.closest('[data-setout]');if(b&&loaded)setOut(b.dataset.setout);if(e.target.closest('[data-turnback]')&&loaded)turnBack();else if(turnArmed&&loaded){turnArmed=false;renderMap()}
  const q=e.target.closest('[data-qmdone]');if(q&&loaded)completeQM(q.dataset.qmdone)});
 function completeQM(id){const q=(WORLD.marks||[]).find(x=>x.id===id),m=state.map;if(!q||(state.qm||[]).includes(id)||m.at!==q.at||m.to)return;
  withUndo(()=>{state.qm=[...(state.qm||[]),id];selQM='';const msg=award({xp:Math.max(0,+q.xp||0),prof:null,txt:`Quest: ${q.n}`});const g=Math.max(0,+q.gold||0);if(g){state.gold+=g;state.log[0].gold=(state.log[0].gold||0)+g;toast(msg+` · +${g} quest gold`)}save();render()})}
