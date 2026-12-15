@@ -1,5 +1,6 @@
-/* Pixelify Sans draws 2, 5 and 8 almost alike, so digits come from Jersey 10 (SIL OFL, fonts/jersey10.woff2); letters stay Pixelify */
-@font-face{font-family:"HQ Digits";src:url(fonts/jersey10.woff2) format("woff2");unicode-range:U+0030-0039;font-weight:100 900;size-adjust:120%;font-display:swap}
+/* Pixelify Sans at bold blurs letters and digits (C reads as O, 2 as 8), so pixel text uses Jersey 10 (SIL OFL, fonts/jersey10.woff2);
+   Pixelify stays only as the fallback for symbols Jersey lacks. "HQ Digits" is the historical name. */
+@font-face{font-family:"HQ Digits";src:url(fonts/jersey10.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-weight:100 900;size-adjust:120%;font-display:swap}
 :root{color-scheme:dark;--bg:#1b1a1e;--pan:#25232a;--pan2:#2e2b33;--line:#3b3741;--ink:#efe8dd;--dim:#aaa2a4;--acc:#ff8a2a;--gold:#f4c34f;
 --d-or:#ff8a2a;--d-ye:#f2d14b;--d-gr:#62c96d;--d-gy:#8a8790;--rad:8px}
 *{box-sizing:border-box;min-width:0}
