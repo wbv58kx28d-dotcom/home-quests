@@ -135,6 +135,7 @@ async function start(u){
   // another tab or device saved this hero: take its save if we have nothing unsaved (else the save's check handles it)
   else if(!lab&&(mine.rev||0)>revLoaded&&!saveCid&&!saveBusy){loadChar(active,true)}
   else if(!lab&&(mine.adminRev||0)>revSeen){revSeen=mine.adminRev||0;profile={name:mine.name||profile.name,look:normLook(mine.look),iron:!!mine.iron};draft=null}
+  if(!lab)applyGrants(chars[active]);
   render()},lost('characters')));
  unsubs.push(onSnapshot(query(collection(fs,'feed'),orderBy('ts','desc'),limit(40)),s=>{try{renderFeed(s.docs.map(d=>d.data()))}catch(e){console.error(e)}},lost('the family feed')));
  unsubs.push(onSnapshot(doc(fs,'meta','settings'),s=>{if(s.exists()){settings={...settings,...s.data()};render()}},()=>{}));
@@ -142,7 +143,15 @@ async function start(u){
  render();if(firstRun){location.hash='character';toast('Welcome! Make your character.')}
  takePending();
 }
-function loadChar(cid,drop){const c=chars[cid];if(!c)return;if(drop)dropSave();else flushSave();active=cid;revSeen=c.adminRev||0;stateSeen=c.stateRev||0;revLoaded=c.rev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}}
+// Admin grants (XP given or taken) wait on the character doc until that hero's game applies them once.
+// Grants older than GRANT_DAYS are dropped by the admin's next edit; a hero nobody plays for that long misses them.
+const GRANT_DAYS=60;
+const pendingGrants=c=>{const d=new Set(c?.state?.grantsDone||[]);return (c?.grants||[]).filter(g=>g&&!d.has(g.id)).reduce((a,g)=>a+(+g.xp||0),0)};
+function applyGrants(c){if(lab||window.WORLD_TRY||!c)return;const done=new Set(state.grantsDone);const fresh=(c.grants||[]).filter(g=>g&&g.id&&!done.has(g.id)&&Number.isFinite(g.xp));if(!fresh.length)return;
+ for(const g of fresh){state.xp=Math.max(0,state.xp+g.xp);state.log.unshift({t:String(g.why||'Adjusted by the admin'),xp:g.xp,prof:null,ts:g.ts||now()});state.grantsDone.push(g.id)}
+ state.log=state.log.slice(0,300);const ids=new Set((c.grants||[]).map(g=>g.id));state.grantsDone=state.grantsDone.filter(id=>ids.has(id));
+ const msg=fresh.map(g=>`${g.xp>0?'+':''}${g.xp} XP from the admin: ${g.why||'adjusted'}`).join(' · ');setTimeout(()=>toast(msg),0);save()}
+function loadChar(cid,drop){const c=chars[cid];if(!c)return;if(drop)dropSave();else flushSave();active=cid;revSeen=c.adminRev||0;stateSeen=c.stateRev||0;revLoaded=c.rev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}applyGrants(c)}
 
 // ---------- XP & completion ----------
 let toastT,toastTxt='';function toast(t,act){const e=$('toast');toastTxt=t;e.textContent=t;if(act){const b=document.createElement('button');b.className='tundo';b.textContent=act[0];b.onclick=act[1];e.append(b)}e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),act?undoMs():3200)}
@@ -411,7 +420,7 @@ $('switchSel').onchange=e=>{if(lab)return;loadChar(e.target.value);draft=null;to
 // ---------- admin (owner only) ----------
 let aDraft=null,armed='';
 function renderAdmin(){if(!isOwner||!loaded)return;
- $('aChars').innerHTML=Object.entries(chars).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).map(([id,c])=>`<div class="member">${heroSvg(c.look,30)}<div><div class="nm">${esc(c.name)}</div><div class="mt">${c.email?esc(c.email):'No login: anyone in the family can play'} · Lv ${Number(c.level)||1} · ${Number(c.xp)||0} XP</div></div><button class="mini" data-aedit="${esc(id)}">Edit</button></div>`).join('');
+ $('aChars').innerHTML=Object.entries(chars).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).map(([id,c])=>`<div class="member">${heroSvg(c.look,30)}<div><div class="nm">${esc(c.name)}</div><div class="mt">${c.email?esc(c.email):'No login: anyone in the family can play'} · Lv ${Number(c.level)||1} · ${Number(c.xp)||0} XP${(p=>p?` · ${p>0?'+':''}${p} XP waiting until they next play`:'')(pendingGrants(c))}</div></div><button class="mini" data-aedit="${esc(id)}">Edit</button></div>`).join('');
  $('allowList').innerHTML=(allow.emails||[]).map(e=>`<div class="q"><span></span><div class="nm">${esc(e)}${e===allow.owner?' (you)':''}</div>${e===allow.owner?'':`<button class="ghost mini" data-unallow="${esc(e)}">Remove</button>`}</div>`).join('');
  const all=Object.values(quests);
  $('aQuests').innerHTML=all.length?all.sort((a,b)=>(a.gone?1:0)-(b.gone?1:0)).map(q=>`<div class="q ${q.gone||q.bad?'lock':''}">${spr(PROF[q.prof]?q.prof:'boss',24,PROF[q.prof]?.c)}<div><div class="nm">${esc(String(q.n??q.id))}</div><div class="mt">${q.bad?'<b class="danger">Broken, hidden from the board</b> · ':''}${esc(PROF[q.prof]?.n||'')} · ${esc(String(q.type??''))} · by ${esc(String(q.by||'?'))}${q.gone?' · retired':''}</div>
@@ -437,16 +446,13 @@ function adminEdit(id){const c=chars[id];if(!c)return;aDraft=normLook(c.look);ar
   const em=$('aeEmail').value.trim().toLowerCase();
   if(em&&Object.entries(chars).some(([k,v])=>k!==id&&v.email===em)){$('aeErr').textContent='Another character already uses that email.';return}
   const upd={name:$('aeName').value.trim()||c.name,iron:$('aeIron').checked,look:{...aDraft},adminRev:increment(1)};
-  // only touch their saved progress when XP is actually adjusted, so name or look edits can't roll it back
-  // the XP change is applied to the stored save inside a transaction, so it can't overwrite play that just landed
+  // XP changes are sent as a grant that the hero's own game applies the next time it runs (roadmap 1.2),
+  // so the admin never writes their saved progress and can't clobber a live session
   const why=$('aeWhy').value.trim()||'Adjusted by the admin';
   if(c.email!==myEmail)upd.email=em;
+  if(dx){const keep=(c.grants||[]).filter(g=>Date.now()-g.ts<GRANT_DAYS*864e5);upd.grants=[...keep,{id:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),xp:dx,why,ts:Date.now()}]}
   try{const ref=doc(fs,'chars',id);
-   if(!dx)await updateDoc(ref,upd);
-   else{if(id===active){flushSave();await saving}
-    await runTransaction(fs,async tx=>{const cur=await tx.get(ref);if(!cur.exists())throw {code:'not-found'};const d=cur.data();const st=merge(d.state);
-     st.xp=Math.max(0,st.xp+dx);st.log.unshift({t:why,xp:dx,prof:null,ts:Date.now()});
-     tx.update(ref,{...upd,state:JSON.parse(JSON.stringify(st)),xp:st.xp,level:lvlFrom(st.xp).l,stateRev:(d.stateRev||0)+1,rev:(d.rev||0)+1})})}if(em&&!(allow.emails||[]).includes(em))await updateDoc(doc(fs,'meta','allow'),{emails:arrayUnion(em)});
+   await updateDoc(ref,upd);if(em&&!(allow.emails||[]).includes(em))await updateDoc(doc(fs,'meta','allow'),{emails:arrayUnion(em)});
    if(id===active&&!lab){profile.name=upd.name;profile.iron=upd.iron;profile.look=upd.look;draft=null}ov.classList.remove('on');toast('Saved '+upd.name)}
   catch(err){$('aeErr').textContent='Could not save: '+(err.code||'error')}};
  const two=(btn,key,label,run)=>{btn.onclick=async()=>{if(armed!==key){armed=key;btn.textContent=label;btn.classList.add('danger');return}await run()}};

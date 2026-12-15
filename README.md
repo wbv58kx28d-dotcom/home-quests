@@ -19,6 +19,7 @@ The site has no build step. Tests and lint are for development only (Node 22):
 npm install
 npm test        # rules.js maths and save migrations, data cross-checks, every mini-game at every difficulty
 npm run lint
+npm run test:rules   # firestore.rules against the Firestore emulator (needs Java)
 ```
 
 They run on every pull request (`.github/workflows/checks.yml`).
