@@ -80,6 +80,6 @@ Three or four streams at once is a sensible limit: each one asks Josh questions.
 
 | Stream | State | Branch / PR |
 |---|---|---|
-| A. Kid rewards | Paused for the split; step 4 patch ready to re-apply | roadmap thread |
+| A. Kid rewards | Step 4 chore checks in review (rules change) | `claude/project-thread-swz80q`, PR 27 |
 | B. Platform | Split done in PR 26 | `claude/project-thread-ffsl0c` |
 | C to G | Not started | |

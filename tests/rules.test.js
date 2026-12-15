@@ -168,3 +168,19 @@ test('savings goal progress', () => {
   assert.deepEqual(R.goalProgress(25, 20), { pct: 100, left: 0, ready: true });
   assert.equal(R.fresh().goal, '');
 });
+
+test('chore checks: only Hearthkeeping by a kid needs one; approved pays, not done pays nothing', () => {
+  assert.equal(R.needsCheck('hearth', true), true);
+  assert.equal(R.needsCheck('hearth', false), false);
+  assert.equal(R.needsCheck('lore', true), false);
+  const s = { stars: 0, asksDone: [] };
+  R.settleAsks(
+    s,
+    [
+      { id: 'c1', cid: 'k', kind: 'check', status: 'given', stars: 2 },
+      { id: 'c2', cid: 'k', kind: 'check', status: 'declined', stars: 5 },
+    ],
+    'k',
+  );
+  assert.equal(s.stars, 2);
+});

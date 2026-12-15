@@ -162,13 +162,17 @@ export function settleAsks(state, asks, cid) {
     out = [];
   for (const a of asks) {
     if (!a || a.cid !== cid || done.has(a.id) || (a.status !== 'given' && a.status !== 'declined')) continue;
-    if (a.status === 'declined') state.stars = (+state.stars || 0) + Math.max(0, Math.round(+a.stars || 0));
+    // a bought reward: "not now" gives the held Stars back. A chore check: approved pays its Stars, "not done" pays none.
+    const back = a.kind === 'check' ? a.status === 'given' : a.status === 'declined';
+    if (back) state.stars = (+state.stars || 0) + Math.max(0, Math.round(+a.stars || 0));
     done.add(a.id);
     out.push(a);
   }
   if (out.length) state.asksDone = [...done].slice(-200);
   return out;
 }
+// Chores (Hearthkeeping) done by a kid's character wait for a grown-up's check before their Stars land
+export const needsCheck = (prof, kid) => !!kid && prof === 'hearth';
 // Savings goal: how far the Stars go toward one reward's price
 export function goalProgress(stars, cost) {
   cost = Math.max(0, Math.round(+cost || 0));

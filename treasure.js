@@ -1,5 +1,5 @@
 // Home Quests: Treasure Shop: real rewards bought with Stars, the grown-ups' inbox, savings goal.
-import { SHOP_STARTER, LIMIT_TEXT, canBuy, settleAsks, goalProgress } from './rules.js';
+import { SHOP_STARTER, LIMIT_TEXT, canBuy, settleAsks, goalProgress, needsCheck } from './rules.js';
 import {
   doc,
   setDoc,
@@ -15,10 +15,13 @@ import {
   feed,
   fs,
   gameDay,
+  gateStars,
   headerChip,
+  isKid,
   isOwner,
   lab,
   labAct,
+  later,
   loaded,
   me,
   now,
@@ -75,18 +78,25 @@ function seedShop() {
 function processAsks() {
   const out = settleAsks(state, allAsks(), active);
   if (!out.length) return;
-  const back = out.filter(a => a.status === 'declined'),
-    got = out.filter(a => a.status === 'given');
+  const sum = l => l.reduce((s, a) => s + (+a.stars || 0), 0);
+  const buy = out.filter(a => a.kind !== 'check'),
+    chk = out.filter(a => a.kind === 'check');
+  const back = buy.filter(a => a.status === 'declined'),
+    got = buy.filter(a => a.status === 'given'),
+    ok = chk.filter(a => a.status === 'given'),
+    no = chk.filter(a => a.status !== 'given');
   toast(
     [
       got.length ? `Enjoy: ${got.map(a => a.name).join(', ')}!` : '',
-      back.length
-        ? `Not now: ${back.map(a => a.name).join(', ')}. Your ${back.reduce((s, a) => s + (+a.stars || 0), 0)} ★ came back.`
-        : '',
+      back.length ? `Not now: ${back.map(a => a.name).join(', ')}. Your ${sum(back)} ★ came back.` : '',
+      ok.length ? `A grown-up checked ${ok.map(a => a.name).join(', ')}: +${sum(ok)} ★!` : '',
+      no.length ? `Not checked off yet: ${no.map(a => a.name).join(', ')}.` : '',
     ]
       .filter(Boolean)
       .join(' '),
   );
+  for (const a of ok)
+    state.log.unshift({ t: 'Checked: ' + a.name, xp: 0, prof: 'hearth', ts: now(), stars: +a.stars || 0 });
   save();
   render();
 }
@@ -130,6 +140,28 @@ function buyReward(id) {
     toast('Could not send the request: ' + (err.code || 'error') + '. Your Stars are back.');
   });
 }
+// a kid's chore: its Stars wait in a check request until a grown-up approves it
+function fileCheck(txt, n) {
+  const a = {
+    uid: me.uid,
+    cid: active,
+    by: profile.name,
+    kind: 'check',
+    ref: '',
+    name: String(txt).slice(0, 80),
+    icon: '🧹',
+    stars: n,
+    status: 'asked',
+    at: lab ? now() : Date.now(),
+  };
+  if (lab) {
+    const lid = 'lab' + Date.now() + Math.random().toString(36).slice(2, 5);
+    labAsks[lid] = { ...a, id: lid };
+    render();
+    return;
+  }
+  addDoc(collection(fs, 'asks'), a).catch(err => toast('Could not ask for a check: ' + (err.code || 'error')));
+}
 function answerAsk(id, status) {
   const a = labAsks[id] || asks[id];
   if (!a || a.status !== 'asked' || !isOwner) return;
@@ -142,9 +174,13 @@ function answerAsk(id, status) {
   updateDoc(doc(fs, 'asks', id), { status, answeredBy: profile.name, answeredAt: Date.now() })
     .then(() =>
       toast(
-        status === 'given'
-          ? `Marked given: ${a.name}`
-          : `Not now: ${a.name}. ${a.by || 'They'} get${a.by ? 's' : ''} the Stars back.`,
+        a.kind === 'check'
+          ? status === 'given'
+            ? `Checked: ${a.name}. ${a.by || 'They'} get${a.by ? 's' : ''} ${a.stars} ★.`
+            : `Not checked off: ${a.name}`
+          : status === 'given'
+            ? `Marked given: ${a.name}`
+            : `Not now: ${a.name}. ${a.by || 'They'} get${a.by ? 's' : ''} the Stars back.`,
       ),
     )
     .catch(err => toast('Could not answer: ' + (err.code || 'error')));
@@ -161,8 +197,10 @@ function renderTreasure() {
     mine = allAsks()
       .filter(a => a.cid === active)
       .sort((a, b) => (+b.at || 0) - (+a.at || 0));
-  const held = mine.filter(a => a.status === 'asked'),
+  const held = mine.filter(a => a.status === 'asked' && a.kind !== 'check'),
     heldN = held.reduce((s, a) => s + (+a.stars || 0), 0);
+  const chk = mine.filter(a => a.status === 'asked' && a.kind === 'check'),
+    chkN = chk.reduce((s, a) => s + (+a.stars || 0), 0);
   const pend = isOwner
     ? allAsks()
         .filter(a => a.status === 'asked')
@@ -170,7 +208,7 @@ function renderTreasure() {
     : [];
   $('navTreasure').textContent = pend.length ? `Treasure (${pend.length})` : 'Treasure';
   $('treasureSum').innerHTML =
-    `<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${held.length ? `${heldN} ★ waiting on ${held.length} request${held.length > 1 ? 's' : ''}` : 'Stars to spend on real rewards'}${pend.length ? ` · <b>${pend.length} request${pend.length > 1 ? 's' : ''} for you</b>` : ''}</span></div>${goalBlock(st)}<a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
+    `<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${[held.length ? `${heldN} ★ held for ${held.length} request${held.length > 1 ? 's' : ''}` : '', chk.length ? `${chkN} ★ coming after ${chk.length} chore check${chk.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Stars to spend on real rewards'}${pend.length ? ` · <b>${pend.length} request${pend.length > 1 ? 's' : ''} for you</b>` : ''}</span></div>${goalBlock(st)}<a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
   $('shopGoal').innerHTML = goalBlock(st);
   $('shopStars').textContent = `★ ${st.toLocaleString()}`;
   const items = shopFor(active),
@@ -191,7 +229,7 @@ function renderTreasure() {
         .slice(0, 12)
         .map(
           a =>
-            `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} · ${askAge(a.at)}</div></div><span class="badge ${a.status}">${{ asked: 'Waiting', given: 'Given', declined: 'Not now, Stars back' }[a.status] || ''}</span></div>`,
+            `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} · ${askAge(a.at)}</div></div><span class="badge ${a.status}">${(a.kind === 'check' ? { asked: 'Waiting for a check', given: 'Checked ✓', declined: 'Not checked' } : { asked: 'Waiting', given: 'Given', declined: 'Not now, Stars back' })[a.status] || ''}</span></div>`,
         )
         .join('')
     : '<p class="empty">Rewards you buy show up here until a grown-up hands them over.</p>';
@@ -201,7 +239,7 @@ function renderTreasure() {
       ? pend
           .map(
             a =>
-              `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} wants ${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} held · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">Given</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not now</button></div></div>`,
+              `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} ${a.kind === 'check' ? 'did' : 'wants'} ${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} ${a.kind === 'check' ? 'when you approve' : 'held'} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">${a.kind === 'check' ? 'Approve' : 'Given'}</button><button class="ghost mini" data-asknot="${esc(a.id)}">${a.kind === 'check' ? 'Not done' : 'Not now'}</button></div></div>`,
           )
           .join('')
       : '<p class="empty">No requests waiting.</p>';
@@ -248,6 +286,21 @@ export function init() {
     () => `${(state.stars || 0).toLocaleString()} ★`,
   );
   onRender(renderTreasure);
+  gateStars(({ prof, txt, stars }) => {
+    if (!needsCheck(prof, isKid())) return '';
+    later(() => fileCheck(txt, stars));
+    return ` · ${stars} ★ after a grown-up checks`;
+  });
+  labAct('kidtoggle', labDo =>
+    labDo(
+      () => {
+        const c = chars[active];
+        if (c) c.kid = !c.kid;
+      },
+      () =>
+        chars[active]?.kid ? 'This hero is a kid in this tab: chores now wait for a check' : 'Kid flag off in this tab',
+    ),
+  );
   onRender(renderShopAdmin);
   labAct('stars10', labDo =>
     labDo(() => {
