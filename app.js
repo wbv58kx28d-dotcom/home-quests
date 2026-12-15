@@ -145,12 +145,14 @@ async function start(u){
 function loadChar(cid,drop){const c=chars[cid];if(!c)return;if(drop)dropSave();else flushSave();active=cid;revSeen=c.adminRev||0;stateSeen=c.stateRev||0;revLoaded=c.rev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}}
 
 // ---------- XP & completion ----------
-let toastT,toastTxt='';function toast(t,act){const e=$('toast');toastTxt=t;e.textContent=t;if(act){const b=document.createElement('button');b.className='tundo';b.textContent=act[0];b.onclick=act[1];e.append(b)}e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),act?7000:3200)}
+let toastT,toastTxt='';function toast(t,act){const e=$('toast');toastTxt=t;e.textContent=t;if(act){const b=document.createElement('button');b.className='tundo';b.textContent=act[0];b.onclick=act[1];e.append(b)}e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),act?undoMs():3200)}
+// Undo stays up longer for people moving by keyboard (a11y.js sets HQ_KEYBOARD)
+const undoMs=()=>window.HQ_KEYBOARD?15000:7000;
 // Undo: a finished quest can be taken back for a few seconds; its family feed lines wait until then.
 let undoP=null;
 function flushUndo(){if(!undoP)return;clearTimeout(undoP.t);const q=undoP.q;undoP=null;q.forEach(([t,xp])=>postFeed(t,xp))}
 function withUndo(fn){flushUndo();const snap=JSON.stringify(state),cid=active;feedQ=[];try{fn()}finally{const q=feedQ;feedQ=null;
- undoP={q,t:setTimeout(flushUndo,7000)};const e=$('toast');toast(e.textContent||'Quest complete',['Undo',()=>{if(!undoP)return;clearTimeout(undoP.t);undoP=null;if(active!==cid)return;state=merge(JSON.parse(snap));save();render();toast('Undone. Nothing was recorded.')}])}}
+ undoP={q,t:setTimeout(flushUndo,undoMs())};const e=$('toast');toast(e.textContent||'Quest complete',['Undo',()=>{if(!undoP)return;clearTimeout(undoP.t);undoP=null;if(active!==cid)return;state=merge(JSON.parse(snap));save();render();toast('Undone. Nothing was recorded.')}])}}
 addEventListener('pagehide',()=>{flushUndo();flushSave()});document.addEventListener('visibilitychange',()=>{if(document.hidden){flushUndo();flushSave()}});
 // gear, perks and today's spell
 const castToday=()=>state.cast&&state.cast.day===gameDay()?SPELLS[state.cast.id]:null;
@@ -235,16 +237,16 @@ function renderBoard(){
  const of=offers();
  $('offers').innerHTML=of.length?of.map(q=>qRow({icon:q.prof,col:PROF[q.prof].c,nm:esc(q.n),meta:`${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length>1?'s':''}${q.by?' · from '+esc(q.by):''}`,btn:`<button data-accept="${esc(q.id)}">Accept</button>`})).join(''):'<p class="empty">No new offers.</p>';
 }
-function repRow(q){const st=q.steps[0];const [c]=color(st.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:PROF[q.prof].c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up"></span>${esc(q.n)}`,meta:`${PROF[q.prof].n} · ${st.min} min · ${quote(st.min,{allObj:1,party:q.party})} XP${q.party?' · party':''} · you've done it ${state.reps[q.id]||0}×`,btn:`<button data-rep="${esc(q.id)}">Complete</button>`})}
+function repRow(q){const st=q.steps[0];const [c]=color(st.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:PROF[q.prof].c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,meta:`${PROF[q.prof].n} · ${st.min} min · ${quote(st.min,{allObj:1,party:q.party})} XP${q.party?' · party':''} · you've done it ${state.reps[q.id]||0}×`,btn:`<button data-rep="${esc(q.id)}">Complete</button>`})}
 function chainAvail(q){const d=new Set(state.prog[q.id]||[]);const open=q.steps.map((s,i)=>({s,i})).filter(x=>!d.has(x.i));const nonBoss=open.filter(x=>!x.s.boss);return {nonBoss,next:nonBoss.slice(0,3),boss:open.find(x=>x.s.boss),d}}
 function chainBlock(q){const {next,boss,nonBoss,d}=chainAvail(q);const P=PROF[q.prof];
  return `<div class="card" style="margin:10px 0;background:#211f25"><header>${spr(q.prof,22,P.c)}<h3>${esc(q.n)}</h3><span class="badge">${P.n}</span></header><div class="body">
  <div class="steps">${q.steps.map((s,i)=>`<i class="${s.boss?'b ':''}${d.has(i)?'f':''}" title="${esc(s.n)}"></i>`).join('')}</div>
- ${next.map(x=>{const [c]=color(x.s.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:P.c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up"></span>${esc(x.s.n)}`,meta:`${x.s.min} min · ${quote(x.s.min,{allObj:1,party:q.party})} XP · difficulty ${x.s.diff}`,btn:`<button data-step="${esc(q.id)}:${x.i}">Complete</button>`})}).join('')}
+ ${next.map(x=>{const [c]=color(x.s.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:P.c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(x.s.n)}`,meta:`${x.s.min} min · ${quote(x.s.min,{allObj:1,party:q.party})} XP · difficulty ${x.s.diff}`,btn:`<button data-step="${esc(q.id)}:${x.i}">Complete</button>`})}).join('')}
  ${boss?qRow({icon:'boss',col:'#e05656',nm:'Boss: '+esc(boss.s.n),meta:nonBoss.length?'Unlocks when the other steps are done':`150 XP · ${boss.s.min} min`,cls:nonBoss.length?'lock':'',btn:nonBoss.length?'':`<button class="go" data-step="${esc(q.id)}:${boss.i}">Face the boss</button>`}):''}
  </div></div>`}
 function bookBlock(){return state.books.filter(b=>!b.done).map(b=>{const diff=Math.min(100,Math.max(1,Math.round(b.pages/5)));const [c]=color(diff,state.skill.lore);const pct=Math.round(100*b.read/b.pages);
-  return `<div class="q">${spr('lore',28,PROF.lore.c)}<div><div class="nm"><span class="dot c-${c}"></span>${esc(b.t)}</div><div class="mt">${b.read} of ${b.pages} pages · ${pct}%</div><div class="bar" style="margin-top:4px;height:8px"><i style="width:${pct}%;background:${PROF.lore.c}"></i></div></div><button data-book="${esc(b.id)}">Log pages</button></div>`}).join('')
+  return `<div class="q">${spr('lore',28,PROF.lore.c)}<div><div class="nm"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(b.t)}</div><div class="mt">${b.read} of ${b.pages} pages · ${pct}%</div><div class="bar" style="margin-top:4px;height:8px"><i style="width:${pct}%;background:${PROF.lore.c}"></i></div></div><button data-book="${esc(b.id)}">Log pages</button></div>`}).join('')
  +`<form id="bookForm" class="row" style="margin-top:8px"><label style="flex:3 1 180px">Add a book<input id="bkT" placeholder="Title" required></label><label style="flex:1 1 90px">Pages<input id="bkP" type="number" min="10" value="300" required></label><button>Add book</button></form>`}
 function renderProfs(){
  $('profs').innerHTML=Object.entries(PROF).filter(([k])=>k!=='iron').map(([k,P])=>{const sk=state.skill[k],cap=state.cap[k];const atCap=sk>=cap&&cap<100;const ri=Math.min(3,Math.floor((cap-1)/25));
@@ -253,9 +255,9 @@ function renderProfs(){
    <div class="skill"><b class="px" style="font-size:22px">${sk}</b><div class="bar"><i style="width:${sk}%"></i></div><span class="sub">/ ${cap}</span></div>
    ${atCap?qRow({icon:'boss',col:P.c,nm:'Rank trial: '+esc(P.trial[ri]),meta:`Unlocks ${RANKS[ri+1]} (cap ${cap+25}) · 150 XP`,btn:`<button class="go" data-trial="${k}">Complete trial</button>`}):`<p class="sub">Next rank trial at skill ${cap}: ${esc(P.trial[ri]||'Mastered')}</p>`}
    <div class="sect">Quests</div>${qs.map(q=>{const d=(state.prog[q.id]||[]).length;const diff=q.steps[Math.min(d,q.steps.length-1)]?.diff||1;const [c]=color(diff,sk);
-    return `<div class="mt" style="padding:4px 0"><span class="dot c-${c}"></span>${esc(q.n)} · ${q.type==='repeat'?`done ${state.reps[q.id]||0}×`:q.type==='daily'?'daily':`${d}/${q.steps.length} steps`}</div>`}).join('')||(k==='lore'?'<p class="sub">Add books on the Quest board.</p>':'<p class="sub">No quests yet.</p>')}
+    return `<div class="mt" style="padding:4px 0"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)} · ${q.type==='repeat'?`done ${state.reps[q.id]||0}×`:q.type==='daily'?'daily':`${d}/${q.steps.length} steps`}</div>`}).join('')||(k==='lore'?'<p class="sub">Add books on the Quest board.</p>':'<p class="sub">No quests yet.</p>')}
   </div></div>`}).join('')
- +`<div class="card"><header><h2>Skill-up colours</h2></header><div class="body"><p class="sub" style="margin-bottom:8px">A quest's colour compares its difficulty to your skill.</p>${[['or','At or above your skill','+3 skill'],['ye','A bit below your skill','+2 skill'],['gr','Comfortable','+1 skill'],['gy','Too easy now','No skill, XP still counts']].map(r=>`<div class="mt" style="padding:4px 0"><span class="dot c-${r[0]}"></span><b>${CNAME[r[0]]}</b> · ${r[1]} · ${r[2]}</div>`).join('')}</div></div>`;
+ +`<div class="card"><header><h2>Skill-up colours</h2></header><div class="body"><p class="sub" style="margin-bottom:8px">A quest's colour compares its difficulty to your skill.</p>${[['or','At or above your skill','+3 skill'],['ye','A bit below your skill','+2 skill'],['gr','Comfortable','+1 skill'],['gy','Too easy now','No skill, XP still counts']].map(r=>`<div class="mt" style="padding:4px 0"><span class="dot c-${r[0]}" role="img" aria-label="${CNAME[r[0]]} skill-up"></span><b>${CNAME[r[0]]}</b> · ${r[1]} · ${r[2]}</div>`).join('')}</div></div>`;
 }
 function renderChar(){
  { const ct=castToday();let g=`<p>${coin(state.gold)} <span class="sub">Every quest pays 1 gold per ${GOLD_XP} XP. Spend it in town shops.</span></p><div class="gear">`;
@@ -678,7 +680,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDef
 // ---------- routing ----------
 const VIEWS=['board','map','family','professions','character','creator','log','admin','lab','mapedit'];
 let pendingSteps=null;
-function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if((v==='admin'||v==='lab'||v==='mapedit')&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));if(v==='map'&&loaded&&!mapSeen)renderMap()}
+function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if((v==='admin'||v==='lab'||v==='mapedit')&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+v;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(v==='map'&&loaded&&!mapSeen)renderMap()}
 addEventListener('hashchange',route);route();
 addEventListener('hashchange',()=>{if(location.hash==='#mapedit'&&loaded&&isOwner)editorShown()});
 $('icDaily').innerHTML=spr('sun',24,'#f4c34f');$('icIron').innerHTML=spr('iron',24);$('icProf').innerHTML=spr('board',24,'#c58cff');$('icHouse').innerHTML=spr('hearth',24,'#e3b35b');
