@@ -57,6 +57,9 @@ const TOWNS={
  anvil:{tier:3,keep:{smith:'The Great Forge',outfit:'Gearwright Goods',mage:'Runesmith Durn',trainer:'Thane Brega'}},
  cinder:{tier:3,keep:{smith:'Obsidian Arms',outfit:'Emberweave',mage:'The Ashen Sage',trainer:'Marshal Kael'}},
 };
+// towns added in the Map editor: shop tier from the region's level (or the place's own tier), and a borrowed scene until they get their own art
+PLACES.filter(p=>p.k==='town'&&!TOWNS[p.id]).forEach(p=>{const lv=(REGIONS.find(r=>r.id===p.r)||{lv:1}).lv;
+ TOWNS[p.id]={tier:+p.tier||(lv>=12?3:lv>=6?2:1),scene:p.scene||'hearth',keep:{smith:`${p.n} Smithy`,outfit:`${p.n} Outfitters`,mage:`${p.n} Mage Tower`,trainer:`${p.n} Training Hall`}}});
 const LOOK_PRICE=25;   // gold per unlock level, to buy a look option early at the Outfitter
 const FX_NAMES={iron:'Iron Path',hearth:'Hearthkeeping',cook:'Cooking',bard:'Bardcraft',tink:'Tinkering',lore:'Lore',fellow:'Fellowship'};
 function fxText(fx){return Object.entries(fx).map(([k,v])=>

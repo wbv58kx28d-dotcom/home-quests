@@ -1,5 +1,6 @@
 // Home Quests: family site. Game data and art live in data.js; Firebase settings in config.js.
 import { firebaseConfig } from './config.js';
+import { initEditor, editorShown } from './editor.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, getDocs, increment, onSnapshot, query, orderBy, limit, serverTimestamp, arrayUnion, arrayRemove, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -34,6 +35,10 @@ const fresh=()=>({v:1,xp:0,statXP:{STR:0,END:0,FLX:0,INT:0,CRE:0,CHA:0},skill:{b
 function merge(s){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k])?{...f[k],...s[k]}:s[k];
  if(!s||s.gold===undefined)f.gold=Math.floor(f.xp/GOLD_XP);   // gold arrived later: pay out what earlier quests earned
  const m=f.map;if(s&&s.map&&!s.map.apv){m.ap=Math.min(20,Math.round((+m.bank||0)/100)/10);m.prog=m.to?Math.round((+m.prog||0)/100)/10:0;delete m.bank;m.apv=1}   // banked steps and road progress became Action Points (1,000 steps = 1 AP)
+ // the Map editor can move or remove places and roads: put anyone left somewhere gone back on the map
+ if(!PLACE[m.at]){m.at=PLACE.hearth?'hearth':PLACES[0].id;m.to='';m.prog=0}
+ if(m.to&&(!PLACE[m.to]||!roadLen(m.at,m.to))){m.ap=r1((+m.ap||0)+(+m.prog||0));m.to='';m.prog=0}
+ f.enc=(f.enc||[]).filter(e=>PLACE[e.at]);
  return f}
 let me=null,myEmail='',profile={name:'',look:{...DEFAULT_LOOK},iron:false},state=fresh(),quests={},chars={},active='',ownCid='',revSeen=0,allow={emails:[],owner:''},isOwner=false,loaded=false;
 const shown=q=>!(settings.hideStarters||[]).includes(q.id);
@@ -49,7 +54,7 @@ const offers=()=>[...STARTER_OFFER_ALL.filter(shown),...liveQuests().filter(q=>q
 const findQuest=id=>[...STARTER,...liveQuests()].find(q=>q.id===id);
 
 let saveT=null,saving=Promise.resolve();
-function save(){if(!loaded||!active)return;clearTimeout(saveT);if(lab){labStore();return}$('sync').textContent='Saving…';const cid=active;saveT=setTimeout(()=>{
+function save(){if(!loaded||!active)return;clearTimeout(saveT);if(lab){labStore();return}if(window.WORLD_TRY)return;$('sync').textContent='Saving…';const cid=active;saveT=setTimeout(()=>{
  const data={name:profile.name,look:profile.look,iron:profile.iron,level:lvlFrom(state.xp).l,xp:state.xp,state:JSON.parse(JSON.stringify(state)),at:serverTimestamp()};
  saving=saving.then(()=>updateDoc(doc(fs,'chars',cid),data)).then(()=>$('sync').textContent='Saved').catch(e=>{$('sync').textContent='Not saved: '+(e.code||'error')});
 },500)}
@@ -112,7 +117,7 @@ async function start(u){
  catch(e){showGate(`<p>Couldn't load your character (${esc(e.code||'error')}).</p><div class="row"><button onclick="location.reload()">Try again</button><button class="ghost" id="gOut">Sign out</button></div>`);$('gOut').onclick=()=>signOut(auth);return}
  let want='';try{want=localStorage.getItem('hq-active')||''}catch(e){}
  loadChar(playable(chars[want])?want:ownCid);
- loaded=true;gate.hidden=true;$('app').hidden=false;$('navAdmin').hidden=!isOwner;$('navLab').hidden=!isOwner;if(isOwner)labResume();
+ loaded=true;gate.hidden=true;$('app').hidden=false;$('navAdmin').hidden=!isOwner;$('navLab').hidden=!isOwner;$('navEdit').hidden=!isOwner;if(isOwner){labResume();initEditor({fs:()=>fs,isOwner:()=>isOwner,toast,labStart:()=>{if(!lab)labStart('copy')}}).then(()=>{if(location.hash==='#mapedit')editorShown()})}
  unsubs.push(onSnapshot(collection(fs,'quests'),s=>{quests={};s.docs.forEach(d=>quests[d.id]={...d.data(),id:d.id});render()}));
  unsubs.push(onSnapshot(collection(fs,'chars'),s=>{chars={};s.docs.forEach(d=>chars[d.id]=d.data());
   const mine=chars[active];
@@ -613,10 +618,11 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-place]');i
 document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDefault();logSteps(+$('stepIn').value||0)}});
 
 // ---------- routing ----------
-const VIEWS=['board','map','family','professions','character','creator','log','admin','lab'];
+const VIEWS=['board','map','family','professions','character','creator','log','admin','lab','mapedit'];
 let pendingSteps=null;
-function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if((v==='admin'||v==='lab')&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
+function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if((v==='admin'||v==='lab'||v==='mapedit')&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
 addEventListener('hashchange',route);route();
+addEventListener('hashchange',()=>{if(location.hash==='#mapedit'&&loaded&&isOwner)editorShown()});
 $('icDaily').innerHTML=spr('sun',24,'#f4c34f');$('icIron').innerHTML=spr('iron',24);$('icProf').innerHTML=spr('board',24,'#c58cff');$('icHouse').innerHTML=spr('hearth',24,'#e3b35b');
 
 // ---------- towns and shops ----------
@@ -629,7 +635,7 @@ function stock(kind,tier){const src=kind==='spells'?SPELLS:kind==='perks'?PERKS:
 function renderTown(){if(!townId||!loaded)return;const P=PLACE[townId],T=TOWNS[townId],R=REGION[P.r],m=state.map,here=m.at===townId&&!m.to;
  const fam=Object.entries(chars).filter(([id,c])=>id!==active&&c.state?.map?.at===townId&&!c.state?.map?.to).map(([,c])=>c.name);
  const len=roadLen(m.at,townId);
- let h=`<div class="tw"><div class="tscene"><img class="pix" src="art/town/${townId}.png" alt="${esc(P.n)}">
+ let h=`<div class="tw"><div class="tscene"><img class="pix" src="art/town/${T.scene||townId}.png" alt="${esc(P.n)}">
   <div class="tbar"><button class="tback" data-town-close>‹ Map</button>${coin(state.gold)}</div>
   <div class="tname"><h2>${esc(P.n)}</h2><div>Town · ${esc(R.n)} · level ${R.lv}+</div></div></div>
   <div class="tbody"><div class="chips"><span>${esc(PROF[R.bonus].n)} +10% XP here</span>${here?'<span>You are here</span>':''}${fam.length?`<span>${esc(fam.join(', '))} ${fam.length>1?'are':'is'} here</span>`:''}</div>
@@ -765,6 +771,7 @@ function labResume(){let d=null;try{d=JSON.parse(localStorage.getItem(LAB_KEY)||
  lab={cid:d.cid,from:d.from||'a test hero',start:d.start||JSON.stringify(fresh())};labClock=+d.clock||0;
  active=d.cid;state=merge(d.state);profile={name:d.profile?.name||profile.name,look:normLook(d.profile?.look),iron:!!d.profile?.iron};draft=null}
 function labExit(){if(!lab)return;const cid=lab.cid;lab=null;labClock=0;try{localStorage.removeItem(LAB_KEY)}catch(e){}
+ if(window.WORLD_TRY){try{localStorage.removeItem('hq-worldtry')}catch(e){}location.reload();return}
  if(bt)closeBattle();closeTown();loadChar(chars[cid]?cid:ownCid);draft=null;selPlace='';render();$('sync').textContent='';toast('Back to your real hero. Test changes were thrown away.')}
 function labReset(){if(!lab)return;state=merge(JSON.parse(lab.start));labClock=0;if(bt)closeBattle();selPlace='';save();render();toast('Test hero reset to where you started')}
 function labDo(fn,msg){if(!lab){toast('Start test mode first');return}fn();save();render();if(typeof msg==='function')msg=msg();if(msg)toast(msg)}
@@ -778,6 +785,7 @@ function renderLab(){if(!isOwner||!loaded)return;if(!labInit)labSetup();
  $('labBadge').textContent=lab?'On':'Off';$('labBadge').classList.toggle('on',!!lab);
  $('labModeBody').innerHTML=lab
   ?`<p>You are testing with <b>${esc(lab.from)}</b>. Play anything: quests, the map, shops, battles. Changes stay in this browser and nothing reaches the family feed. The Quest Creator is paused, and the Admin tab still changes real data.</p>
+    ${window.WORLD_TRY?`<p class="labtry"><b>Play-testing your map draft.</b> Places, trails, monster spots and quest markers come from the draft; the painted art is still the live map until you publish. <button class="ghost" data-labact="trystop">Stop testing the draft</button></p>`:''}
     <p class="sub">Game day: <b>${esc(gameDay())}</b>${days?` (${days} ahead of today)`:''} · Level ${myLevel()} · ${state.xp.toLocaleString()} XP · ${state.gold.toLocaleString()} gold</p>
     <div class="row"><button class="ghost" data-labact="reset">Reset to where I started</button><button class="go" data-labact="exit">Exit test mode</button></div>`
   :`<p>Test mode gives you a throwaway hero. Everything in the game works as usual, but nothing is saved to the family database, nothing posts to the family feed and your real progress isn't touched. Exiting throws the test hero away.</p>
@@ -841,6 +849,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-labact],[d
  if(a==='apquest'||a==='aproad'||a==='apboss'){if(!lab)return toast('Start test mode first');return earnAP(a==='aproad'?AP.road():20/AP.min()+(a==='apboss'?AP.boss:0),a==='aproad'?'road':'quest')}
  if(a==='arrive')return labDo(()=>{if(m.to){m.prog=roadLen(m.at,m.to);arrive()}});
  if(a==='town')return labDo(()=>{const id=$('labTown').value;m.at=id;m.to='';m.prog=0;if(!m.visited.includes(id))m.visited.push(id);selPlace=id;openTown(id)});
+ if(a==='trystop'){try{localStorage.removeItem('hq-worldtry')}catch(_){}location.reload();return}
  if(a==='wave')return labDo(()=>{state.encDay='';spawnEncounters()},'A new day’s monsters wandered in (up to 3 at once)');
  if(a==='clearenc')return labDo(()=>{state.enc=[];state.encTarget=''},'All monsters cleared');
  if(a==='day1'||a==='day3'||a==='week')return labDo(()=>{labClock+=({day1:1,day3:3,week:7}[a])*864e5},()=>`Clock moved ahead. Game day is now ${gameDay()}.`);

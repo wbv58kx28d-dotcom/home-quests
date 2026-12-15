@@ -30,7 +30,7 @@
  <div class="stats" id="stats"></div>
 </div></section>
 <nav><div class="wrap" id="nav">
- <a href="#board">Quest board</a><a href="#map">Map</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Character</a><a href="#creator">Quest Creator</a><a href="#log">Log</a><a href="#admin" id="navAdmin" hidden>Admin</a><a href="#lab" id="navLab" hidden>Test lab</a>
+ <a href="#board">Quest board</a><a href="#map">Map</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Character</a><a href="#creator">Quest Creator</a><a href="#log">Log</a><a href="#admin" id="navAdmin" hidden>Admin</a><a href="#lab" id="navLab" hidden>Test lab</a><a href="#mapedit" id="navEdit" hidden>Map editor</a>
 </div></nav>
 <main class="band"><div class="wrap">
  <section class="view" id="v-board">
@@ -159,6 +159,32 @@
    <textarea id="labJson" rows="12" spellcheck="false" aria-label="Save JSON" style="margin-top:10px;font:13px/1.35 ui-monospace,monospace"></textarea>
   </div></div>
  </section>
+ <section class="view" id="v-mapedit">
+  <div class="edwrap">
+   <div class="card edmapcard"><header><h2>Map editor</h2><span class="edtools" id="edTools"></span>
+     <span class="edtools"><button type="button" id="edUndo" title="Undo (Ctrl+Z)">Undo</button><button type="button" id="edRedo" title="Redo (Ctrl+Shift+Z)">Redo</button><button type="button" id="edRegions">Regions</button></span></header>
+    <p class="edhelp" id="edHelp"></p>
+    <div class="edprops" id="edPropPick" hidden></div>
+    <div class="mapview" id="edView"><div class="mapstage" id="edStage"><img src="art/world.webp" width="4000" height="2560" alt="" draggable="false"><svg id="edSvg" width="1000" height="640" viewBox="0 0 1000 640" role="img" aria-label="Map being edited"></svg></div>
+     <div class="mapctl"><button type="button" data-edzoom="in" aria-label="Zoom in">+</button><button type="button" data-edzoom="out" aria-label="Zoom out">&minus;</button><button type="button" class="me" id="edFit" aria-label="Whole map">All</button></div></div>
+    <p class="sub edlegend"><i class="lg mv"></i>changed, previewed over the old art <i class="lg old"></i>old art that publishing repaints <i class="lg tr"></i>new or changed trail</p>
+   </div>
+   <div class="edside">
+    <div class="card"><header><h2 id="edSelTitle">Selected</h2></header><div class="body" id="edSel"></div></div>
+    <div class="card"><header><h2>Draft and publish</h2></header><div class="body edpub">
+     <div id="edDraft"></div>
+     <div class="row"><button type="button" class="go" id="edPublish">Publish to the live map</button><button type="button" id="edPlay">Play-test in Test lab</button><button type="button" class="ghost" id="edDiscard">Discard draft</button></div>
+     <div id="edPubMsg"></div>
+     <div id="edTokenBox" hidden><p class="sub"><b>One-time setup:</b> publishing needs a GitHub token that can update the home-quests repository. It is kept on this device only.</p>
+      <ol class="howto"><li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub’s new fine-grained token page</a>.</li><li>Name it “Map editor” and pick an expiration (a year is fine).</li><li>Under <b>Repository access</b> choose <b>Only select repositories</b> and pick <b>home-quests</b>.</li><li>Under <b>Permissions</b>, set <b>Contents</b> to <b>Read and write</b>.</li><li>Generate it, copy it and paste it here.</li></ol>
+      <div class="row"><label>GitHub token<input id="edTokenIn" type="password" autocomplete="off" placeholder="github_pat_…"></label><button type="button" id="edTokenSave">Save token</button></div></div>
+     <p class="sub" id="edTokenSet" hidden>GitHub token saved on this device. <button type="button" class="link" id="edTokenForget">Remove it</button> · <button type="button" class="link" id="edCopy">Copy world.js</button></p>
+    </div></div>
+    <div class="card"><header><h2>Checks</h2></header><div class="body" id="edWarn"></div></div>
+    <div class="card"><header><h2>Places</h2></header><div class="body"><p class="sub" id="edCounts"></p><div class="chiprow" id="edPlaces"></div></div></div>
+   </div>
+  </div>
+ </section>
  <section class="view" id="v-professions"><div class="profs" id="profs"></div></section>
  <section class="view" id="v-character">
   <div class="grid">
@@ -226,6 +252,8 @@
 <div id="toast"></div>
 <script src="data.js"></script>
 <script src="look.js"></script>
+<script src="world.js"></script>
+<script src="worldtry.js"></script>
 <script src="map.js"></script>
 <script src="roads.js"></script>
 <script src="shop.js"></script>
