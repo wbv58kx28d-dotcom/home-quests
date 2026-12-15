@@ -39,8 +39,8 @@ jobs:
           rm -f _site/eslint.config.js
           cp -r art fonts _site/
           mkdir -p _site/art-src && cp -r art-src/sprites _site/art-src/
-          # classic scripts and the stylesheet in index.html, then ES module imports between our own files
-          perl -pi -e "s/(<script[^>]* src=\"(?!https?:)[^\"?]+\.js)\"/\$1?v=$v\"/g; s/(href=\"style\.css)\"/\$1?v=$v\"/g" _site/index.html
+          # classic scripts and the stylesheets in index.html, then ES module imports between our own files
+          perl -pi -e "s/(<script[^>]* src=\"(?!https?:)[^\"?]+\.js)\"/\$1?v=$v\"/g; s/(<link rel=\"stylesheet\" href=\"(?!https?:)[^\"?]+\.css)\"/\$1?v=$v\"/g" _site/index.html
           perl -pi -e "s/(from '\.\/[A-Za-z0-9_-]+\.js)'/\$1?v=$v'/g" _site/*.js
           grep -c "?v=$v" _site/index.html
           du -sh _site

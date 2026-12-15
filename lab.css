@@ -1,0 +1,140 @@
+/* Test lab (owner only) */
+#labBar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 8px max(4vw, 16px);
+  background: repeating-linear-gradient(135deg, #3a2a12 0 14px, #2c2010 14px 28px);
+  border-bottom: 2px solid var(--gold);
+  color: var(--gold);
+  font:
+    700 15px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+}
+#labBar[hidden] {
+  display: none;
+}
+#labBar span {
+  flex: 1 1 220px;
+}
+#labBar a {
+  color: var(--ink);
+}
+.shelf {
+  margin-top: 12px;
+}
+.shelf summary {
+  cursor: pointer;
+  color: var(--dim);
+  padding: 6px 0;
+}
+#broke {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 8px max(4vw, 16px);
+  background: #3a1414;
+  border-bottom: 2px solid #e05656;
+  color: #ffb4b4;
+  font-weight: 700;
+}
+#broke[hidden] {
+  display: none;
+}
+#broke span {
+  flex: 1 1 220px;
+}
+#labBar button {
+  min-height: 34px;
+  padding: 4px 12px;
+  border-color: var(--gold);
+  color: var(--gold);
+  background: transparent;
+}
+body.labon nav {
+  border-bottom: 3px solid var(--gold);
+}
+body.labon .portrait {
+  border-color: var(--gold);
+  border-style: dashed;
+}
+#v-lab {
+  display: none;
+}
+#v-lab.on {
+  display: grid;
+  gap: 20px;
+}
+.labgrid {
+  align-items: start;
+}
+.labbadge.on {
+  background: var(--gold);
+  color: #1b1a1e;
+  border-color: var(--gold);
+  font-weight: 800;
+}
+.labfs {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+.labfs[disabled] {
+  opacity: 0.45;
+}
+.labfs .row > button {
+  flex: none;
+}
+.labbtns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 260px;
+}
+.arctally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.arctally span {
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 2px 8px;
+  color: var(--dim);
+}
+.pvgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.pvcell {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  background: #1d1c21;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 4px;
+  text-align: center;
+}
+.pvcell .pvst,
+.pvcell .pvbt {
+  min-height: 96px;
+  display: grid;
+  place-items: end center;
+}
+@media (max-width: 600px) {
+  .pvgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
