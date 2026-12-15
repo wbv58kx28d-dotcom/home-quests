@@ -25,7 +25,7 @@ export function questOk(q,profs){return !!(q&&profs[q.prof]&&typeof q.n==='strin
 export const fresh=()=>({v:1,xp:0,statXP:{STR:0,END:0,FLX:0,INT:0,CRE:0,CHA:0},skill:{bard:1,tink:1,cook:1,hearth:1,lore:1,fellow:1},cap:{bard:25,tink:25,cook:25,hearth:25,lore:25,fellow:25},
  iron:{tier:1,ch:0,done:[]},prog:{},reps:{},daily:{day:'',done:[]},days:{},walkGoal:1.5,books:[],rewards:[],log:[],last:0,cacheWk:'',accepted:[],map:{at:'hearth',to:'',prog:0,ap:0,apv:1,apd:{day:''},visited:['hearth'],steps:{}},
  gold:0,inv:[],equip:{weapon:'',offhand:'',armor:'',trinket:'',feet:''},spells:[],cast:{day:'',id:''},perks:[],looks:[],
- enc:[],encDay:'',encTarget:'',mats:{},prefs:{math:'medium'},wins:0,qm:[],grantsDone:[],stars:0});
+ enc:[],encDay:'',encTarget:'',mats:{},prefs:{math:'medium'},wins:0,qm:[],grantsDone:[],stars:0,asksDone:[]});
 // Bring any saved state (older versions included) up to the current shape.
 // world: {PLACE, PLACES, roadLen, GOLD_XP}
 export function mergeState(s,{PLACE,PLACES,roadLen,GOLD_XP}){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k])?{...f[k],...s[k]}:s[k];
@@ -36,3 +36,31 @@ export function mergeState(s,{PLACE,PLACES,roadLen,GOLD_XP}){const f=fresh();for
  if(m.to&&(!PLACE[m.to]||!roadLen(m.at,m.to))){m.ap=r1((+m.ap||0)+(+m.prog||0));m.to='';m.prog=0}
  f.enc=(f.enc||[]).filter(e=>PLACE[e.at]);
  return f}
+
+// ---------- Treasure Shop (kid reward loop) ----------
+// Rewards a parent offers for Stars. limit: '' (any time) | 'day' | 'week' (per child, counted by game day/week).
+export const SHOP_STARTER=[
+ {icon:'📺',name:'30 minutes of screen time',cost:5,limit:'day'},
+ {icon:'📖',name:'An extra bedtime story',cost:3,limit:'day'},
+ {icon:'🍽️',name:"Pick what's for dinner",cost:8,limit:'week'},
+ {icon:'🌙',name:'Stay up 30 minutes late',cost:10,limit:'week'},
+ {icon:'🎬',name:'Pick the family movie',cost:12,limit:'week'},
+ {icon:'🍦',name:'Ice cream trip',cost:15,limit:''},
+ {icon:'🧸',name:'A small toy',cost:30,limit:''},
+ {icon:'🏞️',name:'A special outing with a grown-up',cost:40,limit:''}];
+export const LIMIT_TEXT={'':'',day:'Once a day',week:'Once a week'};
+// Can this child buy this item now? asks = every request we know of; since = {day, week} start times in ms.
+export function canBuy(item,{stars,asks,cid,since}){
+ if(!item||item.active===false)return {ok:false,why:'Not on sale'};
+ const cost=Math.max(0,Math.round(+item.cost||0));
+ if(item.limit==='day'||item.limit==='week'){const from=since[item.limit];
+  if(asks.some(a=>a&&a.cid===cid&&a.ref===item.id&&a.status!=='declined'&&(+a.at||0)>=from))return {ok:false,why:item.limit==='day'?'Already got it today':'Already got it this week'}}
+ if((+stars||0)<cost)return {ok:false,why:`Need ${cost-(+stars||0)} more ★`,short:true};
+ return {ok:true}}
+// Apply requests a parent has answered, once each: "not now" gives the held Stars back. Returns what changed.
+export function settleAsks(state,asks,cid){const done=new Set(state.asksDone||[]),out=[];
+ for(const a of asks){if(!a||a.cid!==cid||done.has(a.id)||(a.status!=='given'&&a.status!=='declined'))continue;
+  if(a.status==='declined')state.stars=(+state.stars||0)+Math.max(0,Math.round(+a.stars||0));
+  done.add(a.id);out.push(a)}
+ if(out.length)state.asksDone=[...done].slice(-200);
+ return out}

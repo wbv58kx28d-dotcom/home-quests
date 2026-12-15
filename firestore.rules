@@ -51,6 +51,19 @@ service cloud.firestore {
       allow create: if allowed() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if allowed() && (resource.data.uid == request.auth.uid || isOwner());
     }
+    // Treasure Shop rewards: everyone in the family reads them, grown-ups set them
+    match /shop/{id} {
+      allow read: if allowed();
+      allow write: if isOwner();
+    }
+    // reward requests: a player asks for their own reward; only a grown-up answers (given / declined) or removes one
+    match /asks/{id} {
+      allow read: if allowed();
+      allow create: if allowed() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'asked' && request.resource.data.kind == 'buy'
+        && request.resource.data.stars is int && request.resource.data.stars >= 0;
+      allow update, delete: if isOwner();
+    }
     // family feed: add your own lines only
     match /feed/{id} {
       allow read: if allowed();

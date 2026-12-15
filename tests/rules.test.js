@@ -116,3 +116,32 @@ test('fresh saves start with no Stars, and old saves gain the field', () => {
   const old = mergeState({ xp: 50, gold: 10 }, { PLACE: { hearth: {} }, PLACES: [{ id: 'hearth' }], roadLen: () => 0, GOLD_XP: 5 });
   assert.equal(old.stars, 0);
 });
+
+test('Treasure Shop: canBuy checks price, sale and once-a-day/week limits', () => {
+  const since = { day: 1000, week: 500 };
+  const it = { id: 'r1', cost: 5, limit: 'day' };
+  assert.deepEqual(R.canBuy(it, { stars: 5, asks: [], cid: 'k', since }), { ok: true });
+  assert.equal(R.canBuy(it, { stars: 3, asks: [], cid: 'k', since }).why, 'Need 2 more ★');
+  assert.equal(R.canBuy({ ...it, active: false }, { stars: 9, asks: [], cid: 'k', since }).ok, false);
+  const today = [{ cid: 'k', ref: 'r1', status: 'asked', at: 1200 }];
+  assert.equal(R.canBuy(it, { stars: 9, asks: today, cid: 'k', since }).why, 'Already got it today');
+  assert.equal(R.canBuy(it, { stars: 9, asks: today, cid: 'other', since }).ok, true);           // per child
+  assert.equal(R.canBuy(it, { stars: 9, asks: [{ ...today[0], status: 'declined' }], cid: 'k', since }).ok, true);
+  assert.equal(R.canBuy(it, { stars: 9, asks: [{ ...today[0], at: 900 }], cid: 'k', since }).ok, true); // yesterday
+  assert.equal(R.canBuy({ ...it, limit: 'week' }, { stars: 9, asks: [{ ...today[0], at: 900 }], cid: 'k', since }).ok, false);
+  assert.equal(R.SHOP_STARTER.length, 8);
+});
+
+test('Treasure Shop: settleAsks refunds "not now" once, and records "given" once', () => {
+  const s = { stars: 2, asksDone: [] };
+  const asks = [
+    { id: 'a', cid: 'k', status: 'declined', stars: 10, name: 'Ice cream' },
+    { id: 'b', cid: 'k', status: 'given', stars: 5 },
+    { id: 'c', cid: 'k', status: 'asked', stars: 3 },
+    { id: 'd', cid: 'x', status: 'declined', stars: 99 }];
+  const out = R.settleAsks(s, asks, 'k');
+  assert.deepEqual(out.map(a => a.id), ['a', 'b']);
+  assert.equal(s.stars, 12);
+  assert.deepEqual(R.settleAsks(s, asks, 'k'), []);   // second pass changes nothing
+  assert.equal(s.stars, 12);
+});

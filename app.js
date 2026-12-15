@@ -1,6 +1,6 @@
 // Home Quests: family site. Game data and art live in data.js; Firebase settings in config.js.
 import { firebaseConfig } from './config.js';
-import { r1, lvlFrom, titleFor as titleOf, color, quoteXP, turnRefund as refundOf, questOk as questShape, fresh, mergeState, starsFor, STAR_MAX } from './rules.js';
+import { r1, lvlFrom, titleFor as titleOf, color, quoteXP, turnRefund as refundOf, questOk as questShape, fresh, mergeState, starsFor, STAR_MAX, SHOP_STARTER, LIMIT_TEXT, canBuy, settleAsks } from './rules.js';
 import { initEditor, editorShown } from './editor.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -139,6 +139,8 @@ async function start(u){
   else if(!lab&&(mine.adminRev||0)>revSeen){revSeen=mine.adminRev||0;profile={name:mine.name||profile.name,look:normLook(mine.look),iron:!!mine.iron};draft=null}
   if(!lab)applyGrants(chars[active]);
   render()},lost('characters')));
+ unsubs.push(onSnapshot(collection(fs,'shop'),s=>{shop={};s.docs.forEach(d=>{shop[d.id]={...d.data(),id:d.id}});if(!shopSeen){shopSeen=true;seedShop()}render()},lost('the Treasure Shop')));
+ unsubs.push(onSnapshot(query(collection(fs,'asks'),orderBy('at','desc'),limit(300)),s=>{asks={};s.docs.forEach(d=>{asks[d.id]={...d.data(),id:d.id}});if(!lab)processAsks();render()},lost('reward requests')));
  unsubs.push(onSnapshot(query(collection(fs,'feed'),orderBy('ts','desc'),limit(40)),s=>{try{renderFeed(s.docs.map(d=>d.data()))}catch(e){console.error(e)}},lost('the family feed')));
  unsubs.push(onSnapshot(doc(fs,'meta','settings'),s=>{if(s.exists()){settings={...settings,...s.data()};render()}},()=>{}));
  if(isOwner)unsubs.push(onSnapshot(doc(fs,'meta','allow'),s=>{if(s.exists()){allow={emails:[],owner:'',...s.data()};renderAdmin()}},lost('the allow list')));
@@ -153,7 +155,7 @@ function applyGrants(c,force){if((lab&&!force)||window.WORLD_TRY||!c)return;cons
  for(const g of fresh){state.xp=Math.max(0,state.xp+g.xp);state.log.unshift({t:String(g.why||'Adjusted by the admin'),xp:g.xp,prof:null,ts:g.ts||now()});state.grantsDone.push(g.id)}
  state.log=state.log.slice(0,300);const ids=new Set((c.grants||[]).map(g=>g.id));state.grantsDone=state.grantsDone.filter(id=>ids.has(id));
  const msg=fresh.map(g=>`${g.xp>0?'+':''}${g.xp} XP from the admin: ${g.why||'adjusted'}`).join(' · ');setTimeout(()=>toast(msg),0);save()}
-function loadChar(cid,drop){const c=chars[cid];if(!c)return;if(drop)dropSave();else flushSave();active=cid;revSeen=c.adminRev||0;stateSeen=c.stateRev||0;revLoaded=c.rev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}applyGrants(c)}
+function loadChar(cid,drop){const c=chars[cid];if(!c)return;if(drop)dropSave();else flushSave();active=cid;revSeen=c.adminRev||0;stateSeen=c.stateRev||0;revLoaded=c.rev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}applyGrants(c);if(!lab)processAsks()}
 
 // ---------- XP & completion ----------
 let toastT,toastTxt='';function toast(t,act){const e=$('toast');toastTxt=t;e.textContent=t;if(act){const b=document.createElement('button');b.className='tundo';b.textContent=act[0];b.onclick=act[1];e.append(b)}e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),act?undoMs():3200)}
@@ -212,7 +214,7 @@ function renderAll(){if(townId)queueMicrotask(renderTown);if(spawnEncounters())s
  $('chips').innerHTML=`<span>${L.into} / ${L.need} XP</span><span class="g">◆ ${state.gold.toLocaleString()}</span><span class="a">➤ ${apf(state.map.ap)} AP</span><span class="s">★ ${(state.stars||0).toLocaleString()}</span>`;
  $('rest').innerHTML=rested()?'<span class="badge rest">Rested: next quest 2× XP</span>':'';
  $('stats').innerHTML=STATS.map(([k,n])=>`<div class="stat"><b>${1+Math.floor(state.statXP[k]/150)}</b><span>${k} · ${n}</span></div>`).join('');
- renderBoard();renderMonsters();renderProfs();renderChar();renderMine();renderLog();renderFamily();renderAdmin();renderLooks();renderMap();renderLab();
+ renderBoard();renderMonsters();renderProfs();renderChar();renderMine();renderLog();renderFamily();renderTreasure();renderAdmin();renderShopAdmin();renderLooks();renderMap();renderLab();
 }
 // Background re-renders (any family member's save) skip a container while someone is typing in it,
 // and catch up when they leave the field. Returns true when the HTML was replaced.
@@ -360,6 +362,7 @@ document.addEventListener('click',async e=>{
  else if(D.accept){state.accepted.push(D.accept);toast('Quest accepted');save();render()}
  else if(D.arm){const k=D.arm;if(qArm!==k){qArm=k;render();return}qArm='';const [kind,id]=[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];
   if(kind==='bookdel'){const b=state.books.find(x=>x.id===id);state.books=state.books.filter(x=>x.id!==id);toast(b?`Removed ${b.t}. Pages already logged keep their XP.`:'Removed')}
+  else if(kind==='buy'){buyReward(id);return}
   else if(kind==='drop'){state.accepted=state.accepted.filter(x=>x!==id);delete state.prog[id];toast('Quest dropped. It is back on the offers list.')}
   save();render()}
  else if(D.rerun){delete state.prog[D.rerun];const q=findQuest(D.rerun);toast(`${q?q.n:'Quest'} is ready to run again`);save();render()}
@@ -706,8 +709,67 @@ function completeQM(id){const q=(WORLD.marks||[]).find(x=>x.id===id),m=state.map
  withUndo(()=>{state.qm=[...(state.qm||[]),id];selQM='';const msg=award({xp:Math.max(0,+q.xp||0),prof:null,txt:`Quest: ${q.n}`});const g=Math.max(0,+q.gold||0);if(g){state.gold+=g;state.log[0].gold=(state.log[0].gold||0)+g;toast(msg+` · +${g} quest gold`)}save();render()})}
 document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDefault();document.activeElement?.blur();logSteps(+$('stepIn').value||0)}});
 
+// ---------- Treasure Shop: real rewards bought with Stars (kid reward loop step 2) ----------
+// shop/{id} rewards a grown-up sets; asks/{id} requests. Buying holds the Stars (they leave state.stars at once);
+// a grown-up marks the request given (Stars spent) or not now (settleAsks gives them back on the child's game).
+let shop={},asks={},labAsks={},shopSeen=false,seeding=false;
+const dayStartMs=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getTime()+shift()};
+const sinceNow=()=>({day:dayStartMs(gameDay()),week:dayStartMs(weekStart())});
+const allAsks=()=>Object.values(lab?{...asks,...labAsks}:asks);
+const shopFor=cid=>Object.values(shop).filter(i=>i.active!==false&&(!i.for||i.for==='all'||i.for===cid)).sort((a,b)=>(+a.cost||0)-(+b.cost||0));
+const askAge=t=>{const m=Math.round((now()-(+t||0))/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+function seedShop(){if(!isOwner||seeding||settings.shopSeeded||Object.keys(shop).length)return;seeding=true;
+ Promise.all(SHOP_STARTER.map(i=>addDoc(collection(fs,'shop'),{...i,for:'all',active:true,at:Date.now()})))
+  .then(()=>setDoc(doc(fs,'meta','settings'),{...settings,shopSeeded:true})).catch(e=>console.warn('Could not seed the Treasure Shop',e)).finally(()=>{seeding=false})}
+function processAsks(){const out=settleAsks(state,allAsks(),active);if(!out.length)return;
+ const back=out.filter(a=>a.status==='declined'),got=out.filter(a=>a.status==='given');
+ toast([got.length?`Enjoy: ${got.map(a=>a.name).join(', ')}!`:'',back.length?`Not now: ${back.map(a=>a.name).join(', ')}. Your ${back.reduce((s,a)=>s+(+a.stars||0),0)} ★ came back.`:''].filter(Boolean).join(' '));
+ save();render()}
+function buyReward(id){const it=shop[id];const c=canBuy(it,{stars:state.stars,asks:allAsks(),cid:active,since:sinceNow()});if(!c.ok){toast(c.why);return}
+ const cost=Math.max(0,Math.round(+it.cost||0));const a={uid:me.uid,cid:active,by:profile.name,kind:'buy',ref:id,name:String(it.name).slice(0,80),icon:String(it.icon||'').slice(0,8),stars:cost,status:'asked',at:lab?now():Date.now()};
+ state.stars-=cost;save();
+ if(lab){const lid='lab'+Date.now();labAsks[lid]={...a,id:lid};render();toast(`Asked for ${a.name}. ${cost} ★ are held until a grown-up answers (test mode).`);return}
+ render();toast(`Asked for ${a.name}. ${cost} ★ are held until a grown-up says yes.`);feed(`asked for ${a.icon} ${a.name} (${cost} ★)`,0);
+ addDoc(collection(fs,'asks'),a).catch(err=>{state.stars+=cost;save();render();toast('Could not send the request: '+(err.code||'error')+'. Your Stars are back.')})}
+function answerAsk(id,status){const a=labAsks[id]||asks[id];if(!a||a.status!=='asked'||!isOwner)return;
+ if(labAsks[id]){a.status=status;processAsks();render();return}
+ updateDoc(doc(fs,'asks',id),{status,answeredBy:profile.name,answeredAt:Date.now()}).then(()=>toast(status==='given'?`Marked given: ${a.name}`:`Not now: ${a.name}. ${a.by||'They'} get${a.by?'s':''} the Stars back.`)).catch(err=>toast('Could not answer: '+(err.code||'error')))}
+function renderTreasure(){
+ const st=state.stars||0,mine=allAsks().filter(a=>a.cid===active).sort((a,b)=>(+b.at||0)-(+a.at||0));
+ const held=mine.filter(a=>a.status==='asked'),heldN=held.reduce((s,a)=>s+(+a.stars||0),0);
+ const pend=isOwner?allAsks().filter(a=>a.status==='asked').sort((a,b)=>(+a.at||0)-(+b.at||0)):[];
+ $('navTreasure').textContent=pend.length?`Treasure (${pend.length})`:'Treasure';
+ $('treasureSum').innerHTML=`<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${held.length?`${heldN} ★ waiting on ${held.length} request${held.length>1?'s':''}`:'Stars to spend on real rewards'}${pend.length?` · <b>${pend.length} request${pend.length>1?'s':''} for you</b>`:''}</span></div><a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
+ $('shopStars').textContent=`★ ${st.toLocaleString()}`;
+ const items=shopFor(active),since=sinceNow();
+ setHTML('shopList',items.length?items.map(it=>{const c=canBuy(it,{stars:st,asks:allAsks(),cid:active,since});
+  return `<div class="shopit${c.ok?'':' no'}"><span class="sic" aria-hidden="true">${esc(it.icon||'🎁')}</span><div><div class="nm">${esc(it.name)}</div><div class="mt"><b class="cost">★ ${+it.cost||0}</b>${LIMIT_TEXT[it.limit||'']?' · '+LIMIT_TEXT[it.limit]:''}</div></div>${c.ok?armBtn('buy:'+it.id,'Buy','Tap again to buy'):`<span class="badge">${esc(c.why)}</span>`}</div>`}).join(''):`<p class="empty">${isOwner?'No rewards yet. Add some in Admin.':'No rewards yet. Ask a grown-up to add some.'}</p>`);
+ $('myAsks').innerHTML=mine.length?mine.slice(0,12).map(a=>`<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon||'🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">★ ${+a.stars||0} · ${askAge(a.at)}</div></div><span class="badge ${a.status}">${{asked:'Waiting',given:'Given',declined:'Not now, Stars back'}[a.status]||''}</span></div>`).join(''):'<p class="empty">Rewards you buy show up here until a grown-up hands them over.</p>';
+ $('inboxCard').hidden=!isOwner;
+ if(isOwner)$('inbox').innerHTML=pend.length?pend.map(a=>`<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon||'🎁')}</span><div><div class="nm">${esc(a.by||'Someone')} wants ${esc(a.name)}</div><div class="mt">★ ${+a.stars||0} held · ${askAge(a.at)}${labAsks[a.id]?' · test mode':''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">Given</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not now</button></div></div>`).join(''):'<p class="empty">No requests waiting.</p>';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-askgive],[data-asknot]');if(!b||!loaded)return;answerAsk(b.dataset.askgive||b.dataset.asknot,b.dataset.askgive?'given':'declined')});
+// Admin: edit the shop
+function renderShopAdmin(){if(!isOwner)return;const opts=[['all','Everyone'],...Object.entries(chars).map(([id,c])=>[id,c.name||id])];
+ setHTML('aShop',Object.values(shop).sort((a,b)=>(+a.cost||0)-(+b.cost||0)).map(it=>`<div class="shoprow${it.active===false?' lock':''}">
+  <input data-shop="${esc(it.id)}:icon" value="${esc(it.icon||'')}" maxlength="8" aria-label="Icon" class="sicin">
+  <input data-shop="${esc(it.id)}:name" value="${esc(it.name||'')}" maxlength="80" aria-label="Reward">
+  <span class="starin">★<input type="number" min="0" max="999" data-shop="${esc(it.id)}:cost" value="${+it.cost||0}" aria-label="Price in Stars"></span>
+  <div class="shopopts"><select data-shop="${esc(it.id)}:limit" aria-label="How often">${Object.entries({'':'Any time',day:'Once a day',week:'Once a week'}).map(([v,l])=>`<option value="${v}" ${(it.limit||'')===v?'selected':''}>${l}</option>`).join('')}</select>
+  <select data-shop="${esc(it.id)}:for" aria-label="For">${opts.map(([v,l])=>`<option value="${esc(v)}" ${(it.for||'all')===v?'selected':''}>${esc(l)}</option>`).join('')}</select>
+  <label class="check"><input type="checkbox" data-shop="${esc(it.id)}:active" ${it.active===false?'':'checked'}> On sale</label>
+  ${armed==='shopdel:'+it.id?`<button class="mini danger" data-shopdel="${esc(it.id)}">Confirm</button>`:`<button class="ghost mini" data-shopdel="${esc(it.id)}">Delete</button>`}</div></div>`).join('')||'<p class="empty">No rewards yet.</p>')}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset?.shop||!isOwner)return;const [id,f]=t.dataset.shop.split(':');
+ let v=f==='active'?t.checked:f==='cost'?Math.max(0,Math.min(999,Math.round(+t.value)||0)):String(t.value).slice(0,f==='icon'?8:80);
+ if(f==='name'&&!v.trim()){toast('A reward needs a name');renderShopAdmin();return}
+ updateDoc(doc(fs,'shop',id),{[f]:v}).then(()=>toast('Saved')).catch(err=>toast('Could not save: '+(err.code||'error')))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-shopdel],#aShopAdd');if(!b||!isOwner)return;
+ if(b.id==='aShopAdd'){addDoc(collection(fs,'shop'),{icon:'🎁',name:'New reward',cost:10,limit:'',for:'all',active:true,at:Date.now()}).then(()=>toast('Added. Rename it and set its price.')).catch(err=>toast('Could not add: '+(err.code||'error')));return}
+ const id=b.dataset.shopdel;if(armed!=='shopdel:'+id){armed='shopdel:'+id;renderShopAdmin();return}armed='';
+ deleteDoc(doc(fs,'shop',id)).then(()=>toast('Reward removed')).catch(err=>toast('Could not delete: '+(err.code||'error')))});
+
 // ---------- routing ----------
-const VIEWS=['board','map','family','professions','character','creator','log','admin','lab','mapedit'];
+const VIEWS=['board','map','family','professions','character','treasure','creator','log','admin','lab','mapedit'];
 let pendingSteps=null;
 // phones: More lists every tab that isn't in the bottom bar (the owner-only ones only for the owner)
 function moreOpen(open){const m=$('moreSheet'),b=$('tbMore');if(!m)return;
@@ -872,7 +934,7 @@ function labResume(){let d=null;try{d=JSON.parse(localStorage.getItem(LAB_KEY)||
  if(!d||!d.state||!chars[d.cid])return;flushSave();
  lab={cid:d.cid,from:d.from||'a test hero',start:d.start||JSON.stringify(fresh())};labClock=+d.clock||0;
  active=d.cid;state=merge(d.state);profile={name:d.profile?.name||profile.name,look:normLook(d.profile?.look),iron:!!d.profile?.iron};draft=null}
-function labExit(){if(!lab)return;const cid=lab.cid;lab=null;labClock=0;try{localStorage.removeItem(LAB_KEY)}catch(e){}
+function labExit(){if(!lab)return;const cid=lab.cid;lab=null;labAsks={};labClock=0;try{localStorage.removeItem(LAB_KEY)}catch(e){}
  if(window.WORLD_TRY){try{localStorage.removeItem('hq-worldtry')}catch(e){}location.reload();return}
  if(bt)closeBattle();closeTown();loadChar(chars[cid]?cid:ownCid);draft=null;selPlace='';render();$('sync').textContent='';toast('Back to your real hero. Test changes were thrown away.')}
 function labReset(){if(!lab)return;state=merge(JSON.parse(lab.start));labClock=0;if(bt)closeBattle();selPlace='';save();render();toast('Test hero reset to where you started')}
@@ -936,6 +998,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-labact],[d
  if(a==='grant'){applyGrants({grants:[{id:'lab'+Date.now(),xp:50,why:'Test lab grant',ts:now()}]},true);render();return}
  if(a==='stars10')return labDo(()=>{state.stars=(state.stars||0)+10},'+10 Stars');
  if(a==='stars0')return labDo(()=>{state.stars=0},'Stars cleared');
+ if(a==='asksclear')return labDo(()=>{labAsks={}},'Test requests cleared');
  if(a==='breakq'){quests['labbroken']={id:'labbroken',n:'Broken test quest',prof:'nope',steps:'x',scope:'house',bad:true};render();toast('A broken quest was added to this tab only: the board skips it and Admin flags it');return}
  if(a==='rested')return labDo(()=>{state.last=now()-4*864e5},'Rested: the next quest pays double XP');
  if(a==='unrest')return labDo(()=>{state.last=now()},'Rested bonus cleared');

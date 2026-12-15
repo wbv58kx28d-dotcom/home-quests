@@ -1,6 +1,6 @@
 // Firestore security rules against the emulator (needs Java). Run: npm run test:rules
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,getDoc,setDoc,updateDoc} from 'firebase/firestore';
+import {doc,getDoc,setDoc,updateDoc,deleteDoc} from 'firebase/firestore';
 import fs from 'fs';
 const env=await initializeTestEnvironment({projectId:'demo-hq',firestore:{rules:fs.readFileSync(new URL('../firestore.rules', import.meta.url),'utf8'),host:'127.0.0.1',port:8085}});
 const ctx=(uid,email)=>env.authenticatedContext(uid,{email,email_verified:true}).firestore();
@@ -29,6 +29,18 @@ await t('owner grants XP',assertSucceeds(updateDoc(doc(owner,'chars/c1'),{grants
 await t('kid saves with grants untouched',assertSucceeds(updateDoc(doc(kid,'chars/c1'),{xp:9,rev:3})));
 await t('kid cannot remove grants',assertFails(updateDoc(doc(kid,'chars/c1'),{rev:4,grants:[]})));
 await t('kid cannot add grants',assertFails(updateDoc(doc(kid,'chars/c1'),{rev:4,grants:[{id:'g1',xp:100},{id:'g2',xp:9999}]})));
+// Treasure Shop
+await t('owner adds a reward',assertSucceeds(setDoc(doc(owner,'shop/r1'),{name:'Ice cream',cost:15,limit:'',for:'all',active:true})));
+await t('kid reads rewards',assertSucceeds(getDoc(doc(kid,'shop/r1'))));
+await t('kid cannot change prices',assertFails(updateDoc(doc(kid,'shop/r1'),{cost:1})));
+await t('stranger cannot read rewards',assertFails(getDoc(doc(stranger,'shop/r1'))));
+await t('kid asks for a reward',assertSucceeds(setDoc(doc(kid,'asks/a1'),{uid:'k',cid:'c1',kind:'buy',ref:'r1',stars:15,status:'asked',at:1})));
+await t('kid cannot ask as already given',assertFails(setDoc(doc(kid,'asks/a2'),{uid:'k',cid:'c1',kind:'buy',ref:'r1',stars:15,status:'given',at:1})));
+await t('kid cannot ask as someone else',assertFails(setDoc(doc(kid,'asks/a3'),{uid:'o',cid:'c1',kind:'buy',ref:'r1',stars:15,status:'asked',at:1})));
+await t('kid cannot ask with negative stars',assertFails(setDoc(doc(kid,'asks/a4'),{uid:'k',cid:'c1',kind:'buy',ref:'r1',stars:-50,status:'asked',at:1})));
+await t('kid cannot mark own request given',assertFails(updateDoc(doc(kid,'asks/a1'),{status:'given'})));
+await t('owner marks it given',assertSucceeds(updateDoc(doc(owner,'asks/a1'),{status:'given'})));
+await t('kid cannot delete requests',assertFails(deleteDoc(doc(kid,'asks/a1'))));
 // owners list
 await t('owner adds owners list',assertSucceeds(updateDoc(doc(owner,'meta/allow'),{owners:['owner@x.com','kid@x.com']})));
 await t('second grown-up can now edit settings',assertSucceeds(setDoc(doc(kid,'meta/settings'),{a:1})));
