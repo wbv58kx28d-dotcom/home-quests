@@ -1,5 +1,6 @@
 // Home Quests: family site. Game data and art live in data.js; Firebase settings in config.js.
 import { firebaseConfig } from './config.js';
+import { r1, lvlFrom, titleFor as titleOf, color, quoteXP, turnRefund as refundOf, questOk as questShape, fresh, mergeState } from './rules.js';
 import { initEditor, editorShown } from './editor.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -16,9 +17,7 @@ let lab=null,labClock=0;
 const now=()=>Date.now()+labClock;
 const gameDay=()=>dkey(new Date(now()-shift()));
 const weekStart=()=>{const d=new Date(now()-shift());d.setDate(d.getDate()-((d.getDay()+6)%7));return dkey(d)};
-const lvlFrom=xp=>{let l=1,need=100,acc=0;while(xp>=acc+need){acc+=need;l++;need=100*l}return {l,into:xp-acc,need}};
-const titleFor=l=>(TITLES.filter(t=>(Number(l)||1)>=t[0]).pop()||TITLES[0])[1];
-function color(diff,skill){if(diff>=skill)return['or',3];if(diff>=skill-10)return['ye',2];if(diff>=skill-20)return['gr',1];return['gy',0]}
+const titleFor=l=>titleOf(l,TITLES);
 const CNAME={or:'Orange',ye:'Yellow',gr:'Green',gy:'Gray'};
 const ROMAN=['I','II','III','IV','V','VI','VII','VIII'];
 
@@ -28,18 +27,7 @@ let auth,fs;
 if(configured){const app=initializeApp(firebaseConfig);auth=getAuth(app);fs=getFirestore(app)}
 
 // ---------- state ----------
-const fresh=()=>({v:1,xp:0,statXP:{STR:0,END:0,FLX:0,INT:0,CRE:0,CHA:0},skill:{bard:1,tink:1,cook:1,hearth:1,lore:1,fellow:1},cap:{bard:25,tink:25,cook:25,hearth:25,lore:25,fellow:25},
- iron:{tier:1,ch:0,done:[]},prog:{},reps:{},daily:{day:'',done:[]},days:{},walkGoal:1.5,books:[],rewards:[],log:[],last:0,cacheWk:'',accepted:[],map:{at:'hearth',to:'',prog:0,ap:0,apv:1,apd:{day:''},visited:['hearth'],steps:{}},
- gold:0,inv:[],equip:{weapon:'',offhand:'',armor:'',trinket:'',feet:''},spells:[],cast:{day:'',id:''},perks:[],looks:[],
- enc:[],encDay:'',encTarget:'',mats:{},prefs:{math:'medium'},wins:0,qm:[]});
-function merge(s){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k])?{...f[k],...s[k]}:s[k];
- if(!s||s.gold===undefined)f.gold=Math.floor(f.xp/GOLD_XP);   // gold arrived later: pay out what earlier quests earned
- const m=f.map;if(s&&s.map&&!s.map.apv){m.ap=Math.min(20,Math.round((+m.bank||0)/100)/10);m.prog=m.to?Math.round((+m.prog||0)/100)/10:0;delete m.bank;m.apv=1}   // banked steps and road progress became Action Points (1,000 steps = 1 AP)
- // the Map editor can move or remove places and roads: put anyone left somewhere gone back on the map
- if(!PLACE[m.at]){m.at=PLACE.hearth?'hearth':PLACES[0].id;m.to='';m.prog=0}
- if(m.to&&(!PLACE[m.to]||!roadLen(m.at,m.to))){m.ap=r1((+m.ap||0)+(+m.prog||0));m.to='';m.prog=0}
- f.enc=(f.enc||[]).filter(e=>PLACE[e.at]);
- return f}
+const merge=s=>mergeState(s,{PLACE,PLACES,roadLen,GOLD_XP});
 let me=null,myEmail='',profile={name:'',look:{...DEFAULT_LOOK},iron:false},state=fresh(),quests={},chars={},active='',ownCid='',revSeen=0,stateSeen=0,revLoaded=0,saveBusy=0,allow={emails:[],owner:''},isOwner=false,loaded=false;
 const shown=q=>!(settings.hideStarters||[]).includes(q.id);
 const STARTER_HOUSE_ALL=STARTER.filter(q=>q.type==='repeat').map(q=>({...q,scope:'house'}));
@@ -50,8 +38,7 @@ const others=()=>Object.entries(chars).filter(([id])=>id!==active);
 const liveQuests=()=>Object.values(quests).filter(q=>!q.gone&&!q.bad);
 // a quest document from Firestore must have a known profession and well-formed steps, or it is skipped
 // (shown to the admin as broken) so one bad document can't stop the board from drawing for everyone
-const num=v=>typeof v==='number'&&isFinite(v);
-function questOk(q){return !!(q&&PROF[q.prof]&&typeof q.n==='string'&&Array.isArray(q.steps)&&q.steps.length&&q.steps.every(s=>s&&typeof s.n==='string'&&num(s.min)&&num(s.diff)))}
+const questOk=q=>questShape(q,PROF);
 const myQuests=()=>[...STARTER_OFFER.filter(q=>state.accepted.includes(q.id)),...liveQuests().filter(q=>(q.scope==='me'&&(q.cid?q.cid===active:(q.uid===me.uid&&active===ownCid)))||(q.scope==='offer'&&state.accepted.includes(q.id)))];
 const houseQuests=()=>[...STARTER_HOUSE_ALL.filter(shown),...liveQuests().filter(q=>q.scope==='house')];
 const offers=()=>[...STARTER_OFFER_ALL.filter(shown),...liveQuests().filter(q=>q.scope==='offer')].filter(q=>!state.accepted.includes(q.id));
@@ -171,7 +158,7 @@ function fxSum(k){let t=0;for(const sl in state.equip){const it=ITEMS[state.equi
  (state.perks||[]).forEach(id=>{const p=PERKS[id];if(p&&p.fx[k])t+=p.fx[k]});const sp=castToday();if(sp&&sp.fx[k])t+=sp.fx[k];return t}
 const rested=()=>settings.rested!==false&&((state.last&&now()-state.last>=3*864e5)||fxSum('rested')>0);
 const partyMul=()=>1+((Number(settings.partyPct)||0)+fxSum('party'))/100;
-function quote(min,o={}){let xp=o.boss?150:min*2+(o.allObj?10:0);if(o.party)xp=Math.round(xp*partyMul());if(rested())xp*=2;return xp}
+const quote=(min,o={})=>quoteXP(min,{...o,partyMul:partyMul(),rested:rested()});
 function award({xp,prof,st,diff,txt,party,nohit,quiet,boss}){
  const reg=REGION[PLACE[state.map.at]?.r];let rb='';if(reg&&prof&&reg.bonus===prof&&xp>0){xp=Math.round(xp*1.1);rb=' · region bonus'}
  if(xp>0){const pct=fxSum('all')+(prof?fxSum(prof):0)+(boss?fxSum('boss'):0);
@@ -492,7 +479,6 @@ const myLevel=()=>lvlFrom(state.xp).l;
 const canEnter=id=>myLevel()>=REGION[PLACE[id].r].lv;
 // Action Points (AP) pay for travel. Steps, quests, reading and the daily Road quest earn them.
 // AP go straight down the road you're on; otherwise they wait in your pool (20 AP, +0.5 per STR point).
-const r1=n=>Math.round(n*10)/10;
 const apf=n=>r1(n).toLocaleString();
 const AP={pages:10,boss:3,
  steps:()=>Math.max(100,+settings.apSteps||1000),min:()=>Math.max(1,+settings.apMin||10),day:()=>Math.max(0,settings.apDay??10),
@@ -519,7 +505,7 @@ function setOut(dest){const m=state.map;if(m.to){toast('Finish your current jour
  toast(use>=len?`You spend ${apf(use)} AP`:`You set out for ${PLACE[dest].n}`+(use?` (${apf(use)} AP spent, ${apf(len-use)} to go)`:` (${apf(len)} AP to go)`));
  if(m.prog>=len)arrive(true);else{save();render()}}
 // Turn back: return to where you set out; the AP spent on the road goes back to the pool, less 1
-const turnRefund=()=>r1(Math.max(0,state.map.prog-1));
+const turnRefund=()=>refundOf(state.map.prog);
 let turnArmed=false;
 const turnBtn=()=>`<button class="ghost" data-turnback style="margin-top:8px">${turnArmed?`Tap again: back to ${esc(PLACE[state.map.at].n)}, +${apf(turnRefund())} AP`:'Turn back'}</button>`;
 function turnBack(){const m=state.map;if(!m.to)return;if(!turnArmed){turnArmed=true;renderMap();return}
