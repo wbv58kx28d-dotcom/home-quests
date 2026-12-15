@@ -1,0 +1,98 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { lvlFrom, titleFor, color, quoteXP, turnRefund, questOk, fresh, mergeState, r1 } from '../rules.js';
+
+test('levels: level n needs 100·n XP', () => {
+  assert.deepEqual(lvlFrom(0), { l: 1, into: 0, need: 100 });
+  assert.deepEqual(lvlFrom(99), { l: 1, into: 99, need: 100 });
+  assert.deepEqual(lvlFrom(100), { l: 2, into: 0, need: 200 });
+  // total XP to reach level n is 50·n·(n−1)
+  for (const n of [2, 5, 8, 12, 18, 25]) assert.equal(lvlFrom(50 * n * (n - 1)).l, n);
+});
+
+test('titles tolerate missing or zero levels', () => {
+  const T = [[1, 'Wanderer'], [5, 'Adventurer']];
+  assert.equal(titleFor(undefined, T), 'Wanderer');
+  assert.equal(titleFor(0, T), 'Wanderer');
+  assert.equal(titleFor(7, T), 'Adventurer');
+});
+
+test('skill-up colours', () => {
+  assert.deepEqual(color(10, 10), ['or', 3]);
+  assert.deepEqual(color(5, 10), ['ye', 2]);
+  assert.deepEqual(color(-5, 10), ['gr', 1]);
+  assert.deepEqual(color(-15, 10), ['gy', 0]);
+});
+
+test('quest XP quotes', () => {
+  assert.equal(quoteXP(20), 40);
+  assert.equal(quoteXP(20, { allObj: true }), 50);
+  assert.equal(quoteXP(200, { boss: true }), 150);
+  assert.equal(quoteXP(20, { allObj: true, party: 'Sam', partyMul: 1.25 }), 63);
+  assert.equal(quoteXP(20, { allObj: true, party: '', partyMul: 1.25 }), 50);
+  assert.equal(quoteXP(20, { rested: true }), 80);
+});
+
+test('turn back refunds road AP less 1, never negative', () => {
+  assert.equal(turnRefund(3), 2);
+  assert.equal(turnRefund(0.5), 0);
+  assert.equal(turnRefund(undefined), 0);
+  assert.equal(turnRefund(4.3), 3.3);
+});
+
+test('quest documents are validated', () => {
+  const P = { lore: {} };
+  const ok = { n: 'Read', prof: 'lore', steps: [{ n: 'a', min: 10, diff: 3 }] };
+  assert.ok(questOk(ok, P));
+  assert.ok(!questOk({ ...ok, prof: 'nope' }, P));
+  assert.ok(!questOk({ ...ok, steps: [] }, P));
+  assert.ok(!questOk({ ...ok, steps: 'x' }, P));
+  assert.ok(!questOk({ ...ok, steps: [{ n: 'a', min: '10', diff: 3 }] }, P));
+  assert.ok(!questOk(null, P));
+});
+
+const WORLD = (() => {
+  const PLACES = [{ id: 'hearth' }, { id: 'mill' }, { id: 'far' }];
+  const ROADS = [['hearth', 'mill', 3]];
+  return { PLACES, PLACE: Object.fromEntries(PLACES.map(p => [p.id, p])), GOLD_XP: 5,
+    roadLen: (a, b) => (ROADS.find(r => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a)) || [0, 0, 0])[2] };
+})();
+
+test('merge: an empty or missing save becomes a fresh one', () => {
+  assert.deepEqual(mergeState(undefined, WORLD), fresh());
+  assert.deepEqual(mergeState({}, WORLD), fresh());
+});
+
+test('merge: keeps progress and fills in new fields', () => {
+  const m = mergeState({ xp: 500, skill: { lore: 30 }, books: [{ id: 'b' }] }, WORLD);
+  assert.equal(m.xp, 500);
+  assert.equal(m.skill.lore, 30);
+  assert.equal(m.skill.bard, 1);
+  assert.equal(m.books.length, 1);
+  assert.deepEqual(m.qm, []);
+});
+
+test('merge migration: saves from before gold pay out 1 gold per 5 XP', () => {
+  assert.equal(mergeState({ xp: 503 }, WORLD).gold, 100);
+  assert.equal(mergeState({ xp: 503, gold: 7 }, WORLD).gold, 7);
+});
+
+test('merge migration: banked steps become Action Points', () => {
+  const m = mergeState({ map: { at: 'hearth', to: 'mill', prog: 2400, bank: 35000 } }, WORLD).map;
+  assert.equal(m.ap, 20);   // capped at the old pool
+  assert.equal(m.prog, 2.4);
+  assert.equal(m.apv, 1);
+  assert.equal(m.bank, undefined);
+});
+
+test('merge: heroes on removed places or roads are put back on the map', () => {
+  assert.equal(mergeState({ map: { at: 'gone', apv: 1 } }, WORLD).map.at, 'hearth');
+  const m = mergeState({ map: { at: 'hearth', to: 'far', prog: 1.5, ap: 2, apv: 1 } }, WORLD).map;
+  assert.deepEqual([m.to, m.prog, m.ap], ['', 0, 3.5]);
+  assert.deepEqual(mergeState({ enc: [{ at: 'gone' }, { at: 'mill' }] }, WORLD).enc, [{ at: 'mill' }]);
+});
+
+test('r1 rounds to one decimal', () => {
+  assert.equal(r1(1.25), 1.3);
+  assert.equal(r1(0.04), 0);
+});

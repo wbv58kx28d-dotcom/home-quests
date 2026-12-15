@@ -1,5 +1,6 @@
 // Home Quests: family site. Game data and art live in data.js; Firebase settings in config.js.
 import { firebaseConfig } from './config.js';
+import { r1, lvlFrom, titleFor as titleOf, color, quoteXP, turnRefund as refundOf, questOk as questShape, fresh, mergeState } from './rules.js';
 import { initEditor, editorShown } from './editor.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -16,9 +17,7 @@ let lab=null,labClock=0;
 const now=()=>Date.now()+labClock;
 const gameDay=()=>dkey(new Date(now()-shift()));
 const weekStart=()=>{const d=new Date(now()-shift());d.setDate(d.getDate()-((d.getDay()+6)%7));return dkey(d)};
-const lvlFrom=xp=>{let l=1,need=100,acc=0;while(xp>=acc+need){acc+=need;l++;need=100*l}return {l,into:xp-acc,need}};
-const titleFor=l=>(TITLES.filter(t=>(Number(l)||1)>=t[0]).pop()||TITLES[0])[1];
-function color(diff,skill){if(diff>=skill)return['or',3];if(diff>=skill-10)return['ye',2];if(diff>=skill-20)return['gr',1];return['gy',0]}
+const titleFor=l=>titleOf(l,TITLES);
 const CNAME={or:'Orange',ye:'Yellow',gr:'Green',gy:'Gray'};
 const ROMAN=['I','II','III','IV','V','VI','VII','VIII'];
 
@@ -28,18 +27,7 @@ let auth,fs;
 if(configured){const app=initializeApp(firebaseConfig);auth=getAuth(app);fs=getFirestore(app)}
 
 // ---------- state ----------
-const fresh=()=>({v:1,xp:0,statXP:{STR:0,END:0,FLX:0,INT:0,CRE:0,CHA:0},skill:{bard:1,tink:1,cook:1,hearth:1,lore:1,fellow:1},cap:{bard:25,tink:25,cook:25,hearth:25,lore:25,fellow:25},
- iron:{tier:1,ch:0,done:[]},prog:{},reps:{},daily:{day:'',done:[]},days:{},walkGoal:1.5,books:[],rewards:[],log:[],last:0,cacheWk:'',accepted:[],map:{at:'hearth',to:'',prog:0,ap:0,apv:1,apd:{day:''},visited:['hearth'],steps:{}},
- gold:0,inv:[],equip:{weapon:'',offhand:'',armor:'',trinket:'',feet:''},spells:[],cast:{day:'',id:''},perks:[],looks:[],
- enc:[],encDay:'',encTarget:'',mats:{},prefs:{math:'medium'},wins:0,qm:[]});
-function merge(s){const f=fresh();for(const k in f)if(s&&s[k]!==undefined)f[k]=(typeof f[k]==='object'&&!Array.isArray(f[k])&&f[k])?{...f[k],...s[k]}:s[k];
- if(!s||s.gold===undefined)f.gold=Math.floor(f.xp/GOLD_XP);   // gold arrived later: pay out what earlier quests earned
- const m=f.map;if(s&&s.map&&!s.map.apv){m.ap=Math.min(20,Math.round((+m.bank||0)/100)/10);m.prog=m.to?Math.round((+m.prog||0)/100)/10:0;delete m.bank;m.apv=1}   // banked steps and road progress became Action Points (1,000 steps = 1 AP)
- // the Map editor can move or remove places and roads: put anyone left somewhere gone back on the map
- if(!PLACE[m.at]){m.at=PLACE.hearth?'hearth':PLACES[0].id;m.to='';m.prog=0}
- if(m.to&&(!PLACE[m.to]||!roadLen(m.at,m.to))){m.ap=r1((+m.ap||0)+(+m.prog||0));m.to='';m.prog=0}
- f.enc=(f.enc||[]).filter(e=>PLACE[e.at]);
- return f}
+const merge=s=>mergeState(s,{PLACE,PLACES,roadLen,GOLD_XP});
 let me=null,myEmail='',profile={name:'',look:{...DEFAULT_LOOK},iron:false},state=fresh(),quests={},chars={},active='',ownCid='',revSeen=0,stateSeen=0,revLoaded=0,saveBusy=0,allow={emails:[],owner:''},isOwner=false,loaded=false;
 const shown=q=>!(settings.hideStarters||[]).includes(q.id);
 const STARTER_HOUSE_ALL=STARTER.filter(q=>q.type==='repeat').map(q=>({...q,scope:'house'}));
@@ -50,8 +38,7 @@ const others=()=>Object.entries(chars).filter(([id])=>id!==active);
 const liveQuests=()=>Object.values(quests).filter(q=>!q.gone&&!q.bad);
 // a quest document from Firestore must have a known profession and well-formed steps, or it is skipped
 // (shown to the admin as broken) so one bad document can't stop the board from drawing for everyone
-const num=v=>typeof v==='number'&&isFinite(v);
-function questOk(q){return !!(q&&PROF[q.prof]&&typeof q.n==='string'&&Array.isArray(q.steps)&&q.steps.length&&q.steps.every(s=>s&&typeof s.n==='string'&&num(s.min)&&num(s.diff)))}
+const questOk=q=>questShape(q,PROF);
 const myQuests=()=>[...STARTER_OFFER.filter(q=>state.accepted.includes(q.id)),...liveQuests().filter(q=>(q.scope==='me'&&(q.cid?q.cid===active:(q.uid===me.uid&&active===ownCid)))||(q.scope==='offer'&&state.accepted.includes(q.id)))];
 const houseQuests=()=>[...STARTER_HOUSE_ALL.filter(shown),...liveQuests().filter(q=>q.scope==='house')];
 const offers=()=>[...STARTER_OFFER_ALL.filter(shown),...liveQuests().filter(q=>q.scope==='offer')].filter(q=>!state.accepted.includes(q.id));
@@ -148,6 +135,7 @@ async function start(u){
   // another tab or device saved this hero: take its save if we have nothing unsaved (else the save's check handles it)
   else if(!lab&&(mine.rev||0)>revLoaded&&!saveCid&&!saveBusy){loadChar(active,true)}
   else if(!lab&&(mine.adminRev||0)>revSeen){revSeen=mine.adminRev||0;profile={name:mine.name||profile.name,look:normLook(mine.look),iron:!!mine.iron};draft=null}
+  if(!lab)applyGrants(chars[active]);
   render()},lost('characters')));
  unsubs.push(onSnapshot(query(collection(fs,'feed'),orderBy('ts','desc'),limit(40)),s=>{try{renderFeed(s.docs.map(d=>d.data()))}catch(e){console.error(e)}},lost('the family feed')));
  unsubs.push(onSnapshot(doc(fs,'meta','settings'),s=>{if(s.exists()){settings={...settings,...s.data()};render()}},()=>{}));
@@ -155,15 +143,25 @@ async function start(u){
  render();if(firstRun){location.hash='character';toast('Welcome! Make your character.')}
  takePending();
 }
-function loadChar(cid,drop){const c=chars[cid];if(!c)return;if(drop)dropSave();else flushSave();active=cid;revSeen=c.adminRev||0;stateSeen=c.stateRev||0;revLoaded=c.rev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}}
+// Admin grants (XP given or taken) wait on the character doc until that hero's game applies them once.
+// Grants older than GRANT_DAYS are dropped by the admin's next edit; a hero nobody plays for that long misses them.
+const GRANT_DAYS=60;
+const pendingGrants=c=>{const d=new Set(c?.state?.grantsDone||[]);return (c?.grants||[]).filter(g=>g&&!d.has(g.id)).reduce((a,g)=>a+(+g.xp||0),0)};
+function applyGrants(c,force){if((lab&&!force)||window.WORLD_TRY||!c)return;const done=new Set(state.grantsDone);const fresh=(c.grants||[]).filter(g=>g&&g.id&&!done.has(g.id)&&Number.isFinite(g.xp));if(!fresh.length)return;
+ for(const g of fresh){state.xp=Math.max(0,state.xp+g.xp);state.log.unshift({t:String(g.why||'Adjusted by the admin'),xp:g.xp,prof:null,ts:g.ts||now()});state.grantsDone.push(g.id)}
+ state.log=state.log.slice(0,300);const ids=new Set((c.grants||[]).map(g=>g.id));state.grantsDone=state.grantsDone.filter(id=>ids.has(id));
+ const msg=fresh.map(g=>`${g.xp>0?'+':''}${g.xp} XP from the admin: ${g.why||'adjusted'}`).join(' · ');setTimeout(()=>toast(msg),0);save()}
+function loadChar(cid,drop){const c=chars[cid];if(!c)return;if(drop)dropSave();else flushSave();active=cid;revSeen=c.adminRev||0;stateSeen=c.stateRev||0;revLoaded=c.rev||0;state=merge(c.state);profile={name:c.name||'Adventurer',look:normLook(c.look),iron:!!c.iron};try{localStorage.setItem('hq-active',cid)}catch(e){}applyGrants(c)}
 
 // ---------- XP & completion ----------
-let toastT,toastTxt='';function toast(t,act){const e=$('toast');toastTxt=t;e.textContent=t;if(act){const b=document.createElement('button');b.className='tundo';b.textContent=act[0];b.onclick=act[1];e.append(b)}e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),act?7000:3200)}
+let toastT,toastTxt='';function toast(t,act){const e=$('toast');toastTxt=t;e.textContent=t;if(act){const b=document.createElement('button');b.className='tundo';b.textContent=act[0];b.onclick=act[1];e.append(b)}e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),act?undoMs():3200)}
+// Undo stays up longer for people moving by keyboard (a11y.js sets HQ_KEYBOARD)
+const undoMs=()=>window.HQ_KEYBOARD?15000:7000;
 // Undo: a finished quest can be taken back for a few seconds; its family feed lines wait until then.
 let undoP=null;
 function flushUndo(){if(!undoP)return;clearTimeout(undoP.t);const q=undoP.q;undoP=null;q.forEach(([t,xp])=>postFeed(t,xp))}
 function withUndo(fn){flushUndo();const snap=JSON.stringify(state),cid=active;feedQ=[];try{fn()}finally{const q=feedQ;feedQ=null;
- undoP={q,t:setTimeout(flushUndo,7000)};const e=$('toast');toast(e.textContent||'Quest complete',['Undo',()=>{if(!undoP)return;clearTimeout(undoP.t);undoP=null;if(active!==cid)return;state=merge(JSON.parse(snap));save();render();toast('Undone. Nothing was recorded.')}])}}
+ undoP={q,t:setTimeout(flushUndo,undoMs())};const e=$('toast');toast(e.textContent||'Quest complete',['Undo',()=>{if(!undoP)return;clearTimeout(undoP.t);undoP=null;if(active!==cid)return;state=merge(JSON.parse(snap));save();render();toast('Undone. Nothing was recorded.')}])}}
 addEventListener('pagehide',()=>{flushUndo();flushSave()});document.addEventListener('visibilitychange',()=>{if(document.hidden){flushUndo();flushSave()}});
 // gear, perks and today's spell
 const castToday=()=>state.cast&&state.cast.day===gameDay()?SPELLS[state.cast.id]:null;
@@ -171,7 +169,7 @@ function fxSum(k){let t=0;for(const sl in state.equip){const it=ITEMS[state.equi
  (state.perks||[]).forEach(id=>{const p=PERKS[id];if(p&&p.fx[k])t+=p.fx[k]});const sp=castToday();if(sp&&sp.fx[k])t+=sp.fx[k];return t}
 const rested=()=>settings.rested!==false&&((state.last&&now()-state.last>=3*864e5)||fxSum('rested')>0);
 const partyMul=()=>1+((Number(settings.partyPct)||0)+fxSum('party'))/100;
-function quote(min,o={}){let xp=o.boss?150:min*2+(o.allObj?10:0);if(o.party)xp=Math.round(xp*partyMul());if(rested())xp*=2;return xp}
+const quote=(min,o={})=>quoteXP(min,{...o,partyMul:partyMul(),rested:rested()});
 function award({xp,prof,st,diff,txt,party,nohit,quiet,boss}){
  const reg=REGION[PLACE[state.map.at]?.r];let rb='';if(reg&&prof&&reg.bonus===prof&&xp>0){xp=Math.round(xp*1.1);rb=' · region bonus'}
  if(xp>0){const pct=fxSum('all')+(prof?fxSum(prof):0)+(boss?fxSum('boss'):0);
@@ -243,21 +241,29 @@ function renderBoard(){
  const reps=mq.filter(q=>q.type==='repeat');
  setHTML('profq',`${chains.map(chainBlock).join('')||'<p class="empty">No open quest chains. Accept an offer below or make one in the Quest Creator.</p>'}
   ${reps.length?`<div class="sect">Repeatable</div>${reps.map(repRow).join('')}`:''}
-  <div class="sect">Lore: reading</div>${bookBlock()}`);
+  <div class="sect">Lore: reading</div>${bookBlock()}${doneBlock(mq)}`);
  $('house').innerHTML=houseQuests().filter(q=>q.type!=='daily').map(q=>q.type==='repeat'?repRow(q):chainBlock(q)).join('')||'<p class="empty">No household quests yet.</p>';
  const of=offers();
  $('offers').innerHTML=of.length?of.map(q=>qRow({icon:q.prof,col:PROF[q.prof].c,nm:esc(q.n),meta:`${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length>1?'s':''}${q.by?' · from '+esc(q.by):''}`,btn:`<button data-accept="${esc(q.id)}">Accept</button>`})).join(''):'<p class="empty">No new offers.</p>';
 }
-function repRow(q){const st=q.steps[0];const [c]=color(st.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:PROF[q.prof].c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up"></span>${esc(q.n)}`,meta:`${PROF[q.prof].n} · ${st.min} min · ${quote(st.min,{allObj:1,party:q.party})} XP${q.party?' · party':''} · you've done it ${state.reps[q.id]||0}×`,btn:`<button data-rep="${esc(q.id)}">Complete</button>`})}
+function repRow(q){const st=q.steps[0];const [c]=color(st.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:PROF[q.prof].c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,meta:`${PROF[q.prof].n} · ${st.min} min · ${quote(st.min,{allObj:1,party:q.party})} XP${q.party?' · party':''} · you've done it ${state.reps[q.id]||0}×`,btn:`<button data-rep="${esc(q.id)}">Complete</button>`})}
 function chainAvail(q){const d=new Set(state.prog[q.id]||[]);const open=q.steps.map((s,i)=>({s,i})).filter(x=>!d.has(x.i));const nonBoss=open.filter(x=>!x.s.boss);return {nonBoss,next:nonBoss.slice(0,3),boss:open.find(x=>x.s.boss),d}}
-function chainBlock(q){const {next,boss,nonBoss,d}=chainAvail(q);const P=PROF[q.prof];
- return `<div class="card" style="margin:10px 0;background:#211f25"><header>${spr(q.prof,22,P.c)}<h3>${esc(q.n)}</h3><span class="badge">${P.n}</span></header><div class="body">
+// Two-tap buttons for things that are hard to undo (remove a book, drop a quest): the first tap arms it
+let qArm='';
+document.addEventListener('click',e=>{if(qArm&&!e.target.closest('[data-arm]')){qArm='';render()}});
+const armBtn=(key,label,sure)=>`<button class="ghost mini${qArm===key?' danger':''}" data-arm="${esc(key)}">${qArm===key?sure:label}</button>`;
+function chainBlock(q){const {next,boss,nonBoss,d}=chainAvail(q);const P=PROF[q.prof];const dropable=state.accepted.includes(q.id);
+ return `<div class="card" style="margin:10px 0;background:#211f25"><header>${spr(q.prof,22,P.c)}<h3>${esc(q.n)}</h3><span class="badge">${P.n}</span>${dropable?armBtn('drop:'+q.id,'Drop','Tap again to drop'):''}</header><div class="body">
  <div class="steps">${q.steps.map((s,i)=>`<i class="${s.boss?'b ':''}${d.has(i)?'f':''}" title="${esc(s.n)}"></i>`).join('')}</div>
- ${next.map(x=>{const [c]=color(x.s.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:P.c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up"></span>${esc(x.s.n)}`,meta:`${x.s.min} min · ${quote(x.s.min,{allObj:1,party:q.party})} XP · difficulty ${x.s.diff}`,btn:`<button data-step="${esc(q.id)}:${x.i}">Complete</button>`})}).join('')}
+ ${next.map(x=>{const [c]=color(x.s.diff,state.skill[q.prof]);return qRow({icon:q.prof,col:P.c,nm:`<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(x.s.n)}`,meta:`${x.s.min} min · ${quote(x.s.min,{allObj:1,party:q.party})} XP · difficulty ${x.s.diff}`,btn:`<button data-step="${esc(q.id)}:${x.i}">Complete</button>`})}).join('')}
  ${boss?qRow({icon:'boss',col:'#e05656',nm:'Boss: '+esc(boss.s.n),meta:nonBoss.length?'Unlocks when the other steps are done':`150 XP · ${boss.s.min} min`,cls:nonBoss.length?'lock':'',btn:nonBoss.length?'':`<button class="go" data-step="${esc(q.id)}:${boss.i}">Face the boss</button>`}):''}
  </div></div>`}
+// finished chains stay findable, and a chain (not a one-time quest) can be run again from the start
+function doneBlock(mq){const done=mq.filter(q=>(q.type==='chain'||q.type==='once')&&(state.prog[q.id]||[]).length>=q.steps.length);if(!done.length)return '';
+ return `<details class="shelf"><summary>Completed quests: ${done.length}</summary>${done.map(q=>qRow({icon:q.prof,col:PROF[q.prof].c,nm:esc(q.n),meta:`${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length>1?'s':''} done`,btn:q.type==='chain'?`<button class="mini" data-rerun="${esc(q.id)}">Run it again</button>`:''})).join('')}</details>`}
 function bookBlock(){return state.books.filter(b=>!b.done).map(b=>{const diff=Math.min(100,Math.max(1,Math.round(b.pages/5)));const [c]=color(diff,state.skill.lore);const pct=Math.round(100*b.read/b.pages);
-  return `<div class="q">${spr('lore',28,PROF.lore.c)}<div><div class="nm"><span class="dot c-${c}"></span>${esc(b.t)}</div><div class="mt">${b.read} of ${b.pages} pages · ${pct}%</div><div class="bar" style="margin-top:4px;height:8px"><i style="width:${pct}%;background:${PROF.lore.c}"></i></div></div><button data-book="${esc(b.id)}">Log pages</button></div>`}).join('')
+  return `<div class="q">${spr('lore',28,PROF.lore.c)}<div><div class="nm"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(b.t)}</div><div class="mt">${b.read} of ${b.pages} pages · ${pct}%</div><div class="bar" style="margin-top:4px;height:8px"><i style="width:${pct}%;background:${PROF.lore.c}"></i></div></div><div style="display:grid;gap:6px"><button data-book="${esc(b.id)}">Log pages</button>${armBtn('bookdel:'+b.id,'Remove','Tap again to remove')}</div></div>`}).join('')
+ +(()=>{const shelf=state.books.filter(b=>b.done);return shelf.length?`<details class="shelf"><summary>Bookshelf: ${shelf.length} finished</summary>${shelf.map(b=>`<div class="mt" style="padding:4px 0">${esc(b.t)} · ${b.pages} pages</div>`).join('')}</details>`:''})()
  +`<form id="bookForm" class="row" style="margin-top:8px"><label style="flex:3 1 180px">Add a book<input id="bkT" placeholder="Title" required></label><label style="flex:1 1 90px">Pages<input id="bkP" type="number" min="10" value="300" required></label><button>Add book</button></form>`}
 function renderProfs(){
  $('profs').innerHTML=Object.entries(PROF).filter(([k])=>k!=='iron').map(([k,P])=>{const sk=state.skill[k],cap=state.cap[k];const atCap=sk>=cap&&cap<100;const ri=Math.min(3,Math.floor((cap-1)/25));
@@ -266,9 +272,9 @@ function renderProfs(){
    <div class="skill"><b class="px" style="font-size:22px">${sk}</b><div class="bar"><i style="width:${sk}%"></i></div><span class="sub">/ ${cap}</span></div>
    ${atCap?qRow({icon:'boss',col:P.c,nm:'Rank trial: '+esc(P.trial[ri]),meta:`Unlocks ${RANKS[ri+1]} (cap ${cap+25}) · 150 XP`,btn:`<button class="go" data-trial="${k}">Complete trial</button>`}):`<p class="sub">Next rank trial at skill ${cap}: ${esc(P.trial[ri]||'Mastered')}</p>`}
    <div class="sect">Quests</div>${qs.map(q=>{const d=(state.prog[q.id]||[]).length;const diff=q.steps[Math.min(d,q.steps.length-1)]?.diff||1;const [c]=color(diff,sk);
-    return `<div class="mt" style="padding:4px 0"><span class="dot c-${c}"></span>${esc(q.n)} · ${q.type==='repeat'?`done ${state.reps[q.id]||0}×`:q.type==='daily'?'daily':`${d}/${q.steps.length} steps`}</div>`}).join('')||(k==='lore'?'<p class="sub">Add books on the Quest board.</p>':'<p class="sub">No quests yet.</p>')}
+    return `<div class="mt" style="padding:4px 0"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)} · ${q.type==='repeat'?`done ${state.reps[q.id]||0}×`:q.type==='daily'?'daily':`${d}/${q.steps.length} steps`}</div>`}).join('')||(k==='lore'?'<p class="sub">Add books on the Quest board.</p>':'<p class="sub">No quests yet.</p>')}
   </div></div>`}).join('')
- +`<div class="card"><header><h2>Skill-up colours</h2></header><div class="body"><p class="sub" style="margin-bottom:8px">A quest's colour compares its difficulty to your skill.</p>${[['or','At or above your skill','+3 skill'],['ye','A bit below your skill','+2 skill'],['gr','Comfortable','+1 skill'],['gy','Too easy now','No skill, XP still counts']].map(r=>`<div class="mt" style="padding:4px 0"><span class="dot c-${r[0]}"></span><b>${CNAME[r[0]]}</b> · ${r[1]} · ${r[2]}</div>`).join('')}</div></div>`;
+ +`<div class="card"><header><h2>Skill-up colours</h2></header><div class="body"><p class="sub" style="margin-bottom:8px">A quest's colour compares its difficulty to your skill.</p>${[['or','At or above your skill','+3 skill'],['ye','A bit below your skill','+2 skill'],['gr','Comfortable','+1 skill'],['gy','Too easy now','No skill, XP still counts']].map(r=>`<div class="mt" style="padding:4px 0"><span class="dot c-${r[0]}" role="img" aria-label="${CNAME[r[0]]} skill-up"></span><b>${CNAME[r[0]]}</b> · ${r[1]} · ${r[2]}</div>`).join('')}</div></div>`;
 }
 function renderChar(){
  { const ct=castToday();let g=`<p>${coin(state.gold)} <span class="sub">Every quest pays 1 gold per ${GOLD_XP} XP. Spend it in town shops.</span></p><div class="gear">`;
@@ -347,6 +353,11 @@ document.addEventListener('click',async e=>{
   openQuest({title:b.t,icon:'lore',col:PROF.lore.c,sections:[['Reading session',[['Read','','Log the pages you read below.']]]],min:0,askPages:Math.max(1,b.pages-b.read),onDone:r=>{const pg=r.pages;b.read=Math.min(b.pages,b.read+pg);let xp=r.xp,txt=`Read ${pg} pages of ${b.t}`;
    if(b.read>=b.pages){b.done=true;xp+=150*(rested()?2:1);txt=`Boss defeated: finished ${b.t}`}award({xp,prof:'lore',diff,txt,party:r.p,boss:b.done})}})}
  else if(D.accept){state.accepted.push(D.accept);toast('Quest accepted');save();render()}
+ else if(D.arm){const k=D.arm;if(qArm!==k){qArm=k;render();return}qArm='';const [kind,id]=[k.slice(0,k.indexOf(':')),k.slice(k.indexOf(':')+1)];
+  if(kind==='bookdel'){const b=state.books.find(x=>x.id===id);state.books=state.books.filter(x=>x.id!==id);toast(b?`Removed ${b.t}. Pages already logged keep their XP.`:'Removed')}
+  else if(kind==='drop'){state.accepted=state.accepted.filter(x=>x!==id);delete state.prog[id];toast('Quest dropped. It is back on the offers list.')}
+  save();render()}
+ else if(D.rerun){delete state.prog[D.rerun];const q=findQuest(D.rerun);toast(`${q?q.n:'Quest'} is ready to run again`);save();render()}
  else if(D.rwdel){state.rewards=state.rewards.filter(r=>r.id!==D.rwdel);save();render()}
  else if(D.retire){updateDoc(doc(fs,'quests',D.retire),{gone:true}).catch(err=>toast('Could not retire: '+(err.code||'error')))}
  else if(D.unallow){updateDoc(doc(fs,'meta','allow'),{emails:arrayRemove(D.unallow)}).catch(err=>toast('Could not remove: '+(err.code||'error')))}
@@ -422,7 +433,7 @@ $('switchSel').onchange=e=>{if(lab)return;loadChar(e.target.value);draft=null;to
 // ---------- admin (owner only) ----------
 let aDraft=null,armed='';
 function renderAdmin(){if(!isOwner||!loaded)return;
- $('aChars').innerHTML=Object.entries(chars).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).map(([id,c])=>`<div class="member">${heroSvg(c.look,30)}<div><div class="nm">${esc(c.name)}</div><div class="mt">${c.email?esc(c.email):'No login: anyone in the family can play'} · Lv ${Number(c.level)||1} · ${Number(c.xp)||0} XP</div></div><button class="mini" data-aedit="${esc(id)}">Edit</button></div>`).join('');
+ $('aChars').innerHTML=Object.entries(chars).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).map(([id,c])=>`<div class="member">${heroSvg(c.look,30)}<div><div class="nm">${esc(c.name)}</div><div class="mt">${c.email?esc(c.email):'No login: anyone in the family can play'} · Lv ${Number(c.level)||1} · ${Number(c.xp)||0} XP${(p=>p?` · ${p>0?'+':''}${p} XP waiting until they next play`:'')(pendingGrants(c))}</div></div><button class="mini" data-aedit="${esc(id)}">Edit</button></div>`).join('');
  $('allowList').innerHTML=(allow.emails||[]).map(e=>`<div class="q"><span></span><div class="nm">${esc(e)}${e===allow.owner?' (you)':''}</div>${e===allow.owner?'':`<button class="ghost mini" data-unallow="${esc(e)}">Remove</button>`}</div>`).join('');
  const all=Object.values(quests);
  $('aQuests').innerHTML=all.length?all.sort((a,b)=>(a.gone?1:0)-(b.gone?1:0)).map(q=>`<div class="q ${q.gone||q.bad?'lock':''}">${spr(PROF[q.prof]?q.prof:'boss',24,PROF[q.prof]?.c)}<div><div class="nm">${esc(String(q.n??q.id))}</div><div class="mt">${q.bad?'<b class="danger">Broken, hidden from the board</b> · ':''}${esc(PROF[q.prof]?.n||'')} · ${esc(String(q.type??''))} · by ${esc(String(q.by||'?'))}${q.gone?' · retired':''}</div>
@@ -448,16 +459,13 @@ function adminEdit(id){const c=chars[id];if(!c)return;aDraft=normLook(c.look);ar
   const em=$('aeEmail').value.trim().toLowerCase();
   if(em&&Object.entries(chars).some(([k,v])=>k!==id&&v.email===em)){$('aeErr').textContent='Another character already uses that email.';return}
   const upd={name:$('aeName').value.trim()||c.name,iron:$('aeIron').checked,look:{...aDraft},adminRev:increment(1)};
-  // only touch their saved progress when XP is actually adjusted, so name or look edits can't roll it back
-  // the XP change is applied to the stored save inside a transaction, so it can't overwrite play that just landed
+  // XP changes are sent as a grant that the hero's own game applies the next time it runs (roadmap 1.2),
+  // so the admin never writes their saved progress and can't clobber a live session
   const why=$('aeWhy').value.trim()||'Adjusted by the admin';
   if(c.email!==myEmail)upd.email=em;
+  if(dx){const keep=(c.grants||[]).filter(g=>Date.now()-g.ts<GRANT_DAYS*864e5);upd.grants=[...keep,{id:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),xp:dx,why,ts:Date.now()}]}
   try{const ref=doc(fs,'chars',id);
-   if(!dx)await updateDoc(ref,upd);
-   else{if(id===active){flushSave();await saving}
-    await runTransaction(fs,async tx=>{const cur=await tx.get(ref);if(!cur.exists())throw {code:'not-found'};const d=cur.data();const st=merge(d.state);
-     st.xp=Math.max(0,st.xp+dx);st.log.unshift({t:why,xp:dx,prof:null,ts:Date.now()});
-     tx.update(ref,{...upd,state:JSON.parse(JSON.stringify(st)),xp:st.xp,level:lvlFrom(st.xp).l,stateRev:(d.stateRev||0)+1,rev:(d.rev||0)+1})})}if(em&&!(allow.emails||[]).includes(em))await updateDoc(doc(fs,'meta','allow'),{emails:arrayUnion(em)});
+   await updateDoc(ref,upd);if(em&&!(allow.emails||[]).includes(em))await updateDoc(doc(fs,'meta','allow'),{emails:arrayUnion(em)});
    if(id===active&&!lab){profile.name=upd.name;profile.iron=upd.iron;profile.look=upd.look;draft=null}ov.classList.remove('on');toast('Saved '+upd.name)}
   catch(err){$('aeErr').textContent='Could not save: '+(err.code||'error')}};
  const two=(btn,key,label,run)=>{btn.onclick=async()=>{if(armed!==key){armed=key;btn.textContent=label;btn.classList.add('danger');return}await run()}};
@@ -492,7 +500,6 @@ const myLevel=()=>lvlFrom(state.xp).l;
 const canEnter=id=>myLevel()>=REGION[PLACE[id].r].lv;
 // Action Points (AP) pay for travel. Steps, quests, reading and the daily Road quest earn them.
 // AP go straight down the road you're on; otherwise they wait in your pool (20 AP, +0.5 per STR point).
-const r1=n=>Math.round(n*10)/10;
 const apf=n=>r1(n).toLocaleString();
 const AP={pages:10,boss:3,
  steps:()=>Math.max(100,+settings.apSteps||1000),min:()=>Math.max(1,+settings.apMin||10),day:()=>Math.max(0,settings.apDay??10),
@@ -519,7 +526,7 @@ function setOut(dest){const m=state.map;if(m.to){toast('Finish your current jour
  toast(use>=len?`You spend ${apf(use)} AP`:`You set out for ${PLACE[dest].n}`+(use?` (${apf(use)} AP spent, ${apf(len-use)} to go)`:` (${apf(len)} AP to go)`));
  if(m.prog>=len)arrive(true);else{save();render()}}
 // Turn back: return to where you set out; the AP spent on the road goes back to the pool, less 1
-const turnRefund=()=>r1(Math.max(0,state.map.prog-1));
+const turnRefund=()=>refundOf(state.map.prog);
 let turnArmed=false;
 const turnBtn=()=>`<button class="ghost" data-turnback style="margin-top:8px">${turnArmed?`Tap again: back to ${esc(PLACE[state.map.at].n)}, +${apf(turnRefund())} AP`:'Turn back'}</button>`;
 function turnBack(){const m=state.map;if(!m.to)return;if(!turnArmed){turnArmed=true;renderMap();return}
@@ -692,7 +699,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='stepForm'){e.preventDef
 // ---------- routing ----------
 const VIEWS=['board','map','family','professions','character','creator','log','admin','lab','mapedit'];
 let pendingSteps=null;
-function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if((v==='admin'||v==='lab'||v==='mapedit')&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));if(v==='map'&&loaded&&!mapSeen)renderMap()}
+function route(){let h=location.hash.slice(1);const sm=h.match(/^steps-(\d{1,6})$/);if(sm){pendingSteps=+sm[1];h='map';history.replaceState(null,'',location.pathname+'#map');if(loaded)takePending()}let v=VIEWS.includes(h)?h:'board';if((v==='admin'||v==='lab'||v==='mapedit')&&loaded&&!isOwner)v='board';VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>{const on=a.getAttribute('href')==='#'+v;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(v==='map'&&loaded&&!mapSeen)renderMap()}
 addEventListener('hashchange',route);route();
 addEventListener('hashchange',()=>{if(location.hash==='#mapedit'&&loaded&&isOwner)editorShown()});
 $('icDaily').innerHTML=spr('sun',24,'#f4c34f');$('icIron').innerHTML=spr('iron',24);$('icProf').innerHTML=spr('board',24,'#c58cff');$('icHouse').innerHTML=spr('hearth',24,'#e3b35b');
@@ -908,6 +915,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-labact],[d
  if(a==='start-fresh')return labStart('fresh');
  if(a==='exit')return labExit();
  if(a==='reset')return labReset();
+ if(a==='grant'){applyGrants({grants:[{id:'lab'+Date.now(),xp:50,why:'Test lab grant',ts:now()}]},true);render();return}
+ if(a==='breakq'){quests['labbroken']={id:'labbroken',n:'Broken test quest',prof:'nope',steps:'x',scope:'house',bad:true};render();toast('A broken quest was added to this tab only: the board skips it and Admin flags it');return}
  if(a==='rested')return labDo(()=>{state.last=now()-4*864e5},'Rested: the next quest pays double XP');
  if(a==='unrest')return labDo(()=>{state.last=now()},'Rested bonus cleared');
  if(a==='dailies')return labDo(()=>{state.daily={day:gameDay(),done:[]};state.cacheWk=''},'Daily quests and the weekly cache are open again');

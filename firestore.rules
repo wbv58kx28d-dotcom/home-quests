@@ -32,7 +32,7 @@ service cloud.firestore {
     // characters: the family can see them all; you change your own and any character without a login.
     // Every save raises `rev` by exactly one (the app checks it in a transaction so two devices can't
     // overwrite each other). Only the owner can create others, delete, change a character's email,
-    // or make admin edits (adminRev, stateRev).
+    // or make admin edits (adminRev, stateRev, grants of XP).
     match /chars/{id} {
       allow read: if allowed();
       allow create: if isOwner() || (allowed() && request.resource.data.email == myEmail());
@@ -41,6 +41,7 @@ service cloud.firestore {
         && request.resource.data.email == resource.data.email
         && request.resource.data.get('adminRev', 0) == resource.data.get('adminRev', 0)
         && request.resource.data.get('stateRev', 0) == resource.data.get('stateRev', 0)
+        && request.resource.data.get('grants', []) == resource.data.get('grants', [])
         && request.resource.data.get('rev', 0) == resource.data.get('rev', 0) + 1);
       allow delete: if isOwner();
     }

@@ -6,8 +6,6 @@
 <title>Home Quests</title>
 <meta name="description" content="A family RPG quest board: pick quests, earn XP, level up your character and professions.">
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" type="image/png" sizes="32x32" href="art/app/favicon-32.png">
 <link rel="apple-touch-icon" href="art/app/apple-touch-icon.png">
@@ -114,6 +112,7 @@
      <form novalidate data-lab="allskill" class="row"><label>Every profession skill to<input name="v" type="number" min="1" max="100" value="25"></label><button>Set all</button></form>
      <form novalidate data-lab="iron" class="row"><label>Iron Path chapter<select id="labIron"></select></label><button>Jump there</button></form>
      <div class="row"><button type="button" data-labact="rested">Make rested</button><button type="button" data-labact="unrest">Clear rested</button><button type="button" data-labact="dailies">Reopen today's dailies</button></div>
+     <div class="row"><button type="button" data-labact="grant">Admin grant +50 XP</button><button type="button" data-labact="breakq">Break a quest (this tab only)</button></div>
     </fieldset></div></div>
     <div class="card"><header><h2>Gear and loot</h2></header><div class="body"><fieldset class="labfs" disabled>
      <form novalidate data-lab="item" class="row"><label style="flex:3 1 200px">Item<select id="labItem"></select></label><button>Give and equip</button></form>
@@ -266,5 +265,6 @@
 <script src="battle.js"></script>
 <script src="mapart.js"></script>
 <script type="module" src="app.js"></script>
+<script src="a11y.js" defer></script>
 </body>
 </html>
