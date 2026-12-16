@@ -201,7 +201,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 
 - **Owns:** `art-src/`, `editor.js`, `editor.css`, the art data in `look.js`, `world.js`, `roads.js`, `build-map.yml`.
 - **Queue:**
-  1. **Map art pass** from `MAP-REVIEW.md`, one V-item per PR, with before-and-after crops: V1, V2, V4, V7 first, then V5, V6, V11; V3 and new landmark sprites when Pixel Lab art exists. V8 to V10 are rule changes with a clear answer. *Ask Josh* who does the painting changes (the review recommends Fable for V1 to V7 and V11).
+  1. **Map art pass** from `MAP-REVIEW.md`, one V-item per PR, with before-and-after crops: V1, V2, V4, V7 first, then V5, V6, V11; V3 and new landmark sprites when Pixel Lab art exists. V8 to V10 are rule changes with a clear answer. Decided: a Fable session does V1 to V7 and V11; Opus does V8 to V10.
   2. The `build.py` fog step for M7, with D.
   3. 3.7 art pipeline in one command (atlases, `HERO_ART` / `BATTLE_ART` as JSON, a `WORLD_S` check). Pets' `PET_ART` follows the same JSON pattern.
   4. Hero painter provisions for armour (economy "How armour looks"): an armour layer in the draw order that draws nothing yet, and room in the hero atlas for extra part columns. Then the Pixel Lab armour trial.
@@ -257,10 +257,10 @@ Ask them one at a time; record the answer here.
 1. **Balance pass (2.4) and 3.6 stats with effects:** most is settled by `ECONOMY.md`. Which of the roadmap's remaining in-game changes (section 6), the per-character daily battle cap, and locked challenge for children does he still want?
 2. **`ECONOMY.md`'s three assumptions:** the market sells tier 1 and 2 materials only; crafting costs gold and materials, no AP; outfit colour comes from the set's region with rarity as trim, glow and shimmer (or the rarity colour itself).
 3. **Map review M3:** the list of about 14 new places is a suggestion for Josh to edit.
-4. **Who does the map painting** (V1 to V7, V11): the review recommends Fable, with Opus for the data, rule and code changes.
 
 ### Decided
 
+- **Map art pass** (2026-12-16): Fable does the `build.py` painting changes (V1 to V7, V11); Opus does the data, rule and code changes (M-items, V8 to V10). Start a Fable session for stream G's painting PRs.
 - **Goal:** motivate a 7-year-old to set goals and earn real rewards, with a 50/50 balance between real life and the game. This settles most design questions.
 - **Stars:** real rewards are bought with Stars, a separate currency earned only from real-life quests.
 - **Rules publish automatically** when a PR merges (2026-12-15). Josh's one-time setup: in the Firebase console, Project settings > Service accounts > Generate new private key; then in the GitHub repo, Settings > Secrets and variables > Actions > New repository secret named `FIREBASE_SERVICE_ACCOUNT`, with the whole key file as its value. Without it `rules.yml` skips the publish with a note. It runs only when `firestore.rules` changes on `main`, or by hand (Actions > Publish Firestore rules > Run workflow).
