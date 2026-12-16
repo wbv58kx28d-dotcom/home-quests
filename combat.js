@@ -1,6 +1,6 @@
 // Home Quests: Monsters and battles.
 import { $, esc } from './util.js';
-import { afterAward, award, emit, gameDay, onRender, profile, render, save, state, toast } from './core.js';
+import { afterAward, award, emit, flag, gameDay, onRender, profile, render, save, state, toast } from './core.js';
 import { canEnter, mapDragged, myLevel } from './travel.js';
 import { closeTown } from './town.js';
 
@@ -69,7 +69,9 @@ function victory(id, how) {
   let drop = null;
   if (Math.random() < 0.2) {
     const rl = REGION[M.r].lv,
-      pool = Object.values(ITEMS).filter(x => !state.inv.includes(x.id) && x.lv <= rl + 4);
+      pool = Object.values(ITEMS).filter(
+        x => !state.inv.includes(x.id) && x.lv <= rl + 4 && (SLOTS[x.slot] || flag('gearstats')),
+      );
     if (pool.length) {
       drop = pool[mgRand(pool.length)];
       state.inv.push(drop.id);

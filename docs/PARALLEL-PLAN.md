@@ -48,7 +48,8 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `state.craft` | State key | E | Crafting: `known` (earned crafting recipes; `ECONOMY.md` calls this `state.recipes`, use `state.craft.known` instead), anything else crafting saves |
 | `CRAFT` | Data in `shop.js` | E | Crafting recipe list with workshop type (`ECONOMY.md`'s generalised `FORGE`) |
 | `state.pack` | State key | D | Gathered materials and refined goods, with the pack limit |
-| `state.inv`, `state.equip` | State keys (exist) | E | Grow into gear pieces with rarity and level (G3a). Never repurpose: migrate in place, keeping old ids readable |
+| `state.inv`, `state.equip` | State keys (exist) | E | Gear (G3a, `gear-rules.js`): `inv` holds catalogue ids and pieces of their own `{uid, id, r, ilvl}`; `equip` has nine slots (`armor` became `chest`, moved by `mergeState()`, `STATE_V` 2) and holds an id or a uid |
+| `armoury` | View | E | Reached from the Character tab, no nav link |
 | `state.pets` | State key | I | See `PETS.md` "Data" |
 | `state.bestiary` | State key | E | Wins per monster |
 | `craft`, `gather`, `gearstats`, `pets`, `kid` | Flags | E, D, E, I, A | |
@@ -260,6 +261,7 @@ None right now. Ask new ones one at a time; record the answer here.
 ### Decided
 
 - **Map art pass** (2026-12-16): Fable does the `build.py` painting changes (V1 to V7, V11); Opus does the data, rule and code changes (M-items, V8 to V10). Start a Fable session for stream G's painting PRs.
+- **Head and hands in shops** (2026-12-16): six starter pieces (cap, hood, helm, work gloves, kitchen mitts, gauntlets; Normal and Uncommon) sold at the Outfitter and Blacksmith while `gearstats` is on, so the new slots aren't empty until crafting. Stand-in icons until Pixel Lab art (`docs/ART-REQUESTS-GEAR.md`).
 - **Outfit colours** (2026-12-16): a set chest piece recolours the outfit to the set's region colours; rarity shows on top as trim (Rare), a soft glow (Epic) and a shimmer (Legendary). Confirms `ECONOMY.md`'s third assumption.
 - **Market** (2026-12-16): the Crossroads Keep market buys every material and sells tier 1 and 2 materials only, at a high price. Tier 3 (obsidian, star crystal) is gathered only. Confirms `ECONOMY.md`'s first assumption.
 - **Crafting cost** (2026-12-16): crafting costs gold and materials only, no AP. AP is spent on travel and gathering. Confirms `ECONOMY.md`'s second assumption.
@@ -295,7 +297,7 @@ None right now. Ask new ones one at a time; record the answer here.
 | B. Platform | S1, S2 done (PRs 29, 30). S3 open (PR 36) | `claude/project-thread-7g28yq` |
 | C. Quests and board | Not started (wave 3) | |
 | D. World, travel, gathering | Not started (wave 1, after S3: G0 and M1, then G1) | |
-| E. Combat, items, gear, crafting | Not started (wave 1, after S3: G3a gear screen) | |
+| E. Combat, items, gear, crafting | G3a gear screen in a PR. Art asks in `docs/ART-REQUESTS-GEAR.md` | `claude/project-thread-gr75qw` |
 | F. Family and social | Not started (wave 2) | |
 | G. Art and Map editor | Not started (wave 2: map art pass) | |
 | H. Real-life content | Not started (wave 2) | |

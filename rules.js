@@ -1,6 +1,7 @@
 // Pure game rules: no DOM, no Firebase, no globals. app.js imports these; tests/ checks them with node --test.
 // Anything that needs world data (places, roads) takes it as an argument.
 
+import { emptyEquip, migrateEquip } from './gear-rules.js';
 export const r1 = n => Math.round(n * 10) / 10;
 // AP is kept to the nearest tenth: compare rounded amounts, so 0.1 + 0.2 always covers a cost of 0.3
 export const apAtLeast = (have, need) => r1(+have || 0) >= r1(+need || 0);
@@ -68,7 +69,8 @@ export function questOk(q, profs) {
 // STATE_V: the save format this code writes. Raise it by one in the PR that adds a state key, so a tab
 // still running older code sees a newer save (tooNew) and stops saving instead of writing it back
 // without the new key.
-export const STATE_V = 1;
+// 2: gear model (G3a): equip has nine slots and 'armor' became 'chest'.
+export const STATE_V = 2;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};
@@ -95,7 +97,7 @@ const freshBase = () => ({
   map: { at: 'hearth', to: '', prog: 0, ap: 0, apv: 1, apd: { day: '' }, visited: ['hearth'], steps: {} },
   gold: 0,
   inv: [],
-  equip: { weapon: '', offhand: '', armor: '', trinket: '', feet: '' },
+  equip: emptyEquip(),
   spells: [],
   cast: { day: '', id: '' },
   perks: [],
@@ -139,6 +141,7 @@ export function mergeState(s, { PLACE, PLACES, roadLen, GOLD_XP }) {
     m.prog = 0;
   }
   f.enc = (f.enc || []).filter(e => PLACE[e.at]);
+  f.equip = migrateEquip(f.equip); // nine gear slots; the old 'armor' slot is 'chest' (gear-rules.js)
   // keys this code doesn't know (a newer feature's) are kept, so loading and saving never drops them
   if (s) for (const k in s) if (!(k in f)) f[k] = s[k];
   f.v = Math.max(+(s && s.v) || 1, STATE_V);

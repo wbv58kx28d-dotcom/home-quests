@@ -5,6 +5,7 @@ import {
   active,
   castToday,
   chars,
+  flag,
   gameDay,
   loaded,
   onRender,
@@ -82,18 +83,19 @@ function shopSheet() {
     lv = myLevel(),
     g = state.gold;
   const row = (x, state2, btn) =>
-    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${esc(fxText(x.fx))}${x.lv > lv ? ` · needs level ${x.lv}` : ''}${x.slot ? ` · ${SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
+    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${esc(fxText(x.fx))}${x.lv > lv ? ` · needs level ${x.lv}` : ''}${x.slot ? ` · ${SLOTS[x.slot] || MORE_SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
   const buyBtn = (x, act) =>
     x.lv > lv
       ? `<button disabled>Lv ${x.lv}</button>`
       : `<button class="buy" data-buy="${act}:${x.id}" ${g < x.price ? 'disabled' : ''}>${coin(x.price)}</button>`;
   let body = '';
   if (S.kind === 'items') {
-    S.slots.forEach(sl => {
+    // head and hands only while the Armoury (gear.js) is on
+    [...S.slots, ...(flag('gearstats') ? S.more || [] : [])].forEach(sl => {
       body +=
-        `<div class="sect">${SLOTS[sl]}</div>` +
+        `<div class="sect">${SLOTS[sl] || MORE_SLOTS[sl]}</div>` +
         stock('items', T.tier)
-          .filter(x => x.slot === sl)
+          .filter(x => x.slot === sl && (!x.at || x.at === shopKey))
           .map(x => {
             const own = state.inv.includes(x.id),
               on = state.equip[sl] === x.id;
