@@ -83,7 +83,7 @@ function shopSheet() {
     lv = myLevel(),
     g = state.gold;
   const row = (x, state2, btn) =>
-    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${esc(fxText(x.fx))}${x.lv > lv ? ` · needs level ${x.lv}` : ''}${x.slot ? ` · ${SLOTS[x.slot] || MORE_SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
+    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${esc(x.pack ? `Holds ${x.pack} units of materials` : fxText(x.fx))}${x.lv > lv ? ` · needs level ${x.lv}` : ''}${x.slot ? ` · ${SLOTS[x.slot] || MORE_SLOTS[x.slot] || GATHER_SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
   const buyBtn = (x, act) =>
     x.lv > lv
       ? `<button disabled>Lv ${x.lv}</button>`
@@ -91,9 +91,9 @@ function shopSheet() {
   let body = '';
   if (S.kind === 'items') {
     // head and hands only while the Armoury (gear.js) is on
-    [...S.slots, ...(flag('gearstats') ? S.more || [] : [])].forEach(sl => {
+    [...S.slots, ...(flag('gearstats') ? S.more || [] : []), ...(flag('gather') ? S.gather || [] : [])].forEach(sl => {
       body +=
-        `<div class="sect">${SLOTS[sl] || MORE_SLOTS[sl]}</div>` +
+        `<div class="sect">${SLOTS[sl] || MORE_SLOTS[sl] || GATHER_SLOTS[sl]}</div>` +
         stock('items', T.tier)
           .filter(x => x.slot === sl && (!x.at || x.at === shopKey))
           .map(x => {

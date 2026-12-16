@@ -47,7 +47,10 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `recipes` | Firestore collection, `recipes.js` | H | The real family cook book |
 | `state.craft` | State key | E | Crafting: `known` (earned crafting recipes; `ECONOMY.md` calls this `state.recipes`, use `state.craft.known` instead), anything else crafting saves |
 | `CRAFT` | Data in `shop.js` | E | Crafting recipe list with workshop type (`ECONOMY.md`'s generalised `FORGE`) |
-| `state.pack` | State key | D | Gathered materials and refined goods, with the pack limit |
+| `state.mats` | State key (exists) | D | The pack: gathered materials, monster drops and (G2) refined goods. G1 kept this key rather than add `state.pack`; the limit comes from the worn bag (`equip.pack`) and Strength |
+| `state.map.keep`, `state.map.gprog` | Keys in `state.map` | D | Keep gathering: the place id ('' when off) and AP put toward the next unit |
+| `gather` (on a place), `lv` (on a place) | `world.js` fields | D | A gathering spot `{mat, ap}` (`{mat: ''}` turns a default spot off) and the level a place needs. Set in the Map editor; defaults in `gather-rules.js` |
+| `GATHER_SLOTS`, `SHOPS.*.gather` | Data in `shop.js` | D | The pack slot, shown in shops only while `flag('gather')` is on |
 | `state.inv`, `state.equip` | State keys (exist) | E | Gear (G3a, `gear-rules.js`): `inv` holds catalogue ids and pieces of their own `{uid, id, r, ilvl}`; `equip` has nine slots (`armor` became `chest`, moved by `mergeState()`, `STATE_V` 2) and holds an id or a uid |
 | `armoury` | View | E | Reached from the Character tab, no nav link |
 | `state.pets` | State key | I | See `PETS.md` "Data" |
@@ -169,7 +172,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 - **Owns:** `travel.js`, `travel.css`, `town.js`, `town.css`, `map.js`, `mapart.js`, `places.js` (content keyed by place id), `gather.js`, `gather.css`, `travel-rules.js`, `gather-rules.js`.
 - **Queue:**
   1. **Economy G0 (D's part) and map M1:** an optional `lv` per place and `canEnter()` using the higher of place and region, through `meets()`; a `gather: {mat, ap, req}` field per place; road lengths to one decimal; `has: [...]` per town in `TOWNS` (agree the `shop.js` lines with E). The three Map editor fields (`lv`, `gather`, decimal road length) go in `editor.js` in the same PR; then give Josh the list of values to enter.
-  2. **Economy G1, gathering:** spots at the eight existing places, the Gather card, "keep gathering", `state.pack` with its limit, the three packs (sold at the Outfitter), lab controls. Behind `flag('gather')`. Emit nothing new; listen to `arrive`.
+  2. **Economy G1, gathering:** spots at the eight existing places, the Gather card, "keep gathering", the pack limit on `state.mats`, the packs (sold at the Outfitter), lab controls. Behind `flag('gather')`. Emit nothing new; listen to `arrive`.
   3. **Map review M2 to M6:** the list of new places and roads for Josh (M3 list agreed as is), then he enters them in the editor in one session. When the new places exist, move the gathering spots to them (Deepvein Mine, Gullwing Sands, Windmill Row, Glasswalk, Stargazer's Rest).
   4. **Economy G2, town part:** town specialities and the workshop sheets in `town.js`, together with E's crafting.
   5. 2.8 route planning: shortest path by AP over places the hero may enter (`meets()`), in `travel-rules.js` with tests; `state.map.route` as a queue; arriving starts the next leg; "Turn back" clears the route.
@@ -300,7 +303,7 @@ None right now. Ask new ones one at a time; record the answer here.
 | A. Kid rewards | Steps 1 to 4 done. Kid mode (step 5): PR 37, behind the `kid` flag | `claude/project-thread-8bck04` |
 | B. Platform | S1, S2 done (PRs 29, 30). S3 open (PR 36) | `claude/project-thread-7g28yq` |
 | C. Quests and board | Not started (wave 3) | |
-| D. World, travel, gathering | Not started (wave 1, after S3: G0 and M1, then G1) | |
+| D. World, travel, gathering | G0 (D's part, with M1) and G1 in one PR, behind `flag('gather')`. `has` per town moved to G2, where workshops first read it. Next: M2 to M6 place list | `claude/project-thread-5j7jhj` |
 | E. Combat, items, gear, crafting | G3a gear screen in a PR. Art asks in `docs/ART-REQUESTS-GEAR.md` | `claude/project-thread-gr75qw` |
 | F. Family and social | Not started (wave 2) | |
 | G. Art and Map editor | Not started (wave 2: map art pass) | |

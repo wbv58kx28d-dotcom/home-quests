@@ -1,0 +1,33 @@
+# Art requests: gathering and the pack (stream D)
+
+For the Pixel Lab session. The code is in place and runs on stand-ins; each file below replaces a stand-in at the same path, so no code change is needed when the art lands. Background: `docs/ECONOMY.md`, "Materials", "Gathering" and "The pack".
+
+Style: the same as `art/icons/*.png` today ("Storybook detail", anchor `art-src/style-anchor.png`): 48×48 PNG, transparent background, the item centred with about 3 px clear on each side, read well at 18 to 64 px on a dark panel (`#2e2b33`). The material icons show at 18 px in a line of text, so keep the shape bold.
+
+## 1. New material icons (needed now, on the Gather card behind the gathering switch)
+
+Three materials that only come from gathering spots. Today they are recoloured copies of `herb.png`, `ore.png` and `crystal.png`.
+
+| File | Material | Look |
+|---|---|---|
+| `art/icons/grain.png` | Grain | A tied sheaf of golden wheat, a few loose ears |
+| `art/icons/obsidian.png` | Obsidian | A chunk of glossy black volcanic glass with sharp facets and a faint red glint |
+| `art/icons/star.png` | Star crystal | A pale gold, softly glowing crystal shard with a tiny star sparkle |
+
+## 2. Pack icons (needed now, sold at the Outfitter behind the gathering switch)
+
+Today both are recoloured copies of `pouch.png`. Every hero starts with a satchel that has no icon of its own, so only two are needed.
+
+| File | Item | Look |
+|---|---|---|
+| `art/icons/trailpack.png` | Trail pack (holds 30) | A brown canvas backpack with a rolled blanket strapped on top |
+| `art/icons/explorerpack.png` | Explorer's pack (holds 45) | A large green framed pack with side pouches, a lantern and a coil of rope |
+
+## 3. Later (G2 and when the spots move to the new places)
+
+Not needed yet; listed so one Pixel Lab session can plan for them.
+
+| What | Count | Size |
+|---|---|---|
+| Refined goods: plank, ingot, leather, meal, ration | 5 | 48×48 |
+| Gathering-spot map sprites: grove, fishing pier, field, obsidian field, crystal outcrop (the mine entrance prop exists) | 5 | as landmarks (`art-src/sprites/`) |

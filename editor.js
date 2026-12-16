@@ -8,6 +8,7 @@ import {
   deleteDoc,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { MAT_TIER, SPOTS } from './gather-rules.js';
 
 const S = 4; // world.webp px per map unit (build.py S)
 const REPO = 'wbv58kx28d-dotcom/home-quests',
@@ -630,6 +631,29 @@ const opt = (v, n, cur) =>
   `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(n)}</option>`;
 const fld = (k, label, v, type = 'text', extra = '') =>
   `<label>${label}<input data-f="${k}" type="${type}" value="${esc(v)}" ${extra}></label>`;
+// Level needed and gathering spot (economy G0, map review M1). Blank = the game's own default.
+const MAT_N = {
+  herb: 'Herbs',
+  wood: 'Wood',
+  fish: 'Fish',
+  grain: 'Grain',
+  ore: 'Iron ore',
+  crystal: 'Crystal',
+  obsidian: 'Obsidian',
+  star: 'Star crystal',
+};
+function placeExtra(p) {
+  const R = REGIONS.find(r => r.id === p.r),
+    def = SPOTS[p.id],
+    g = p.gather && typeof p.gather === 'object' ? p.gather : null,
+    cur = g ? g.mat || 'none' : '';
+  const mats = Object.keys(MAT_TIER)
+    .map(k => opt(k, `${MAT_N[k] || k} (tier ${MAT_TIER[k]})`, cur))
+    .join('');
+  return `<div class="row">${fld('lv', 'Level needed', p.lv || '', 'number', `min="1" max="99" step="1" placeholder="${R ? R.lv : 1} (region)"`)}
+   <label>Gathering<select data-f="gmat">${opt('', def ? `Game default (${MAT_N[def.mat]})` : 'Game default (none)', cur)}${opt('none', 'None here', cur)}${mats}</select></label>
+   ${fld('gap', 'AP a unit', g && g.ap ? g.ap : '', 'number', 'min="0.1" max="20" step="0.1" placeholder="by tier"')}</div>`;
+}
 function panel() {
   if (!ready) return;
   document.querySelectorAll('[data-edtool]').forEach(b => b.classList.toggle('on', b.dataset.edtool === tool));
@@ -678,6 +702,7 @@ function panel() {
    <label>Region<select data-f="r">${REGIONS.map(r => opt(r.id, `${r.n} (level ${r.lv}+)`, p.r)).join('')}</select></label></div>
    <label>Description<textarea data-f="d" rows="3">${esc(p.d)}</textarea></label>
    <div class="row">${fld('x', 'X', p.x, 'number', 'min="10" max="990" step="1"')}${fld('y', 'Y', p.y, 'number', 'min="10" max="630" step="1"')}</div>
+   ${placeExtra(p)}
    ${
      town
        ? `<div class="row"><label>Shop tier<select data-f="tier">${opt('', 'From the region' + (T && !p.tier ? ` (${T.tier})` : ''), p.tier || '')}${[1, 2, 3].map(t => opt(t, 'Tier ' + t, p.tier || '')).join('')}</select></label>
@@ -697,7 +722,7 @@ function panel() {
    <div class="row"><button type="button" data-edact="center">Show on map</button><button type="button" data-edact="del" ${p.id === 'hearth' ? 'disabled title="Everyone starts in Hearthstead"' : ''}>Remove place</button></div></div>`;
   } else if (sel.t === 'road') {
     const [a, b, ap] = it;
-    h = `<div class="edform"><p>${esc(placeById(a)?.n)} ↔ ${esc(placeById(b)?.n)}</p>${fld('ap', 'Cost in Action Points', ap, 'number', 'min="1" max="60" step="1"')}
+    h = `<div class="edform"><p>${esc(placeById(a)?.n)} ↔ ${esc(placeById(b)?.n)}</p>${fld('ap', 'Cost in Action Points', ap, 'number', 'min="0.5" max="60" step="0.1"')}
    <p class="sub">Straight-line suggestion: ${apFor(a, b)} AP. The painted trail winds around water and hills when you publish.</p>
    <div class="row"><button type="button" data-edact="del">Remove trail</button></div></div>`;
   } else if (sel.t === 'prop') {
@@ -894,7 +919,7 @@ function onField(e) {
   let v = t.type === 'checkbox' ? t.checked : t.value;
   if (sel.t === 'road') {
     if (k === 'ap') {
-      const n = Math.max(1, Math.min(60, Math.round(+v || 1)));
+      const n = Math.max(0.5, Math.min(60, Math.round((+v || 1) * 10) / 10)); // to the nearest tenth
       if (n !== it[2])
         edit(() => {
           getSel()[2] = n;
@@ -902,12 +927,17 @@ function onField(e) {
     }
     return;
   }
+  if (sel.t === 'place' && (k === 'gmat' || k === 'gap')) {
+    gatherField(it, k, v);
+    return;
+  }
+  if (k === 'lv') v = v === '' ? '' : Math.max(1, Math.min(99, Math.round(+v || 1)));
   if (['x', 'y', 'xp', 'gold', 'v'].includes(k)) v = Math.round(+v || 0);
   if (k === 'x') v = Math.max(10, Math.min(990, v));
   if (k === 'y') v = Math.max(10, Math.min(630, v));
   if (k === 'tier') v = v ? +v : '';
   if (it[k] === v) return;
-  const structural = ['k', 'r', 'at', 'v', 'tier', 'scene'].includes(k) || (sel.t === 'prop' && k === 'k');
+  const structural = ['k', 'r', 'at', 'v', 'tier', 'scene', 'lv'].includes(k) || (sel.t === 'prop' && k === 'k');
   // typing coalesces into one undo step per field
   if (e.type === 'input' && lastField === k + sel.id) {
     it[k] = v;
@@ -917,9 +947,32 @@ function onField(e) {
   lastField = e.type === 'input' ? k + sel.id : '';
   edit(() => {
     const x = getSel();
-    if (v === '' && (k === 'tier' || k === 'scene')) delete x[k];
+    if (v === '' && (k === 'tier' || k === 'scene' || k === 'lv')) delete x[k];
     else x[k] = v;
   }, !structural);
+}
+// gather: {mat, ap} on the place. No field = the game's default spot; {mat: ''} = no spot here.
+function gatherField(p, k, v) {
+  const g = p.gather && typeof p.gather === 'object' ? { ...p.gather } : null;
+  let next;
+  if (k === 'gmat') {
+    if (v === '') next = null;
+    else next = { ...(g || {}), mat: v === 'none' ? '' : v };
+  } else {
+    const ap = v === '' ? 0 : Math.max(0.1, Math.min(20, Math.round((+v || 0) * 10) / 10));
+    const base = g || (SPOTS[p.id] ? { mat: SPOTS[p.id].mat } : null);
+    if (!base) return; // AP alone means nothing without a material
+    next = { ...base };
+    if (ap) next.ap = ap;
+    else delete next.ap;
+  }
+  if (next && !next.mat) delete next.ap;
+  if (JSON.stringify(next) === JSON.stringify(g)) return;
+  edit(() => {
+    const x = getSel();
+    if (next) x.gather = next;
+    else delete x.gather;
+  }, true);
 }
 // a place that isn't published yet takes its id from its name once you finish typing it
 function renameId() {
