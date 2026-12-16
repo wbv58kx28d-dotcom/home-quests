@@ -1,0 +1,80 @@
+# Pet art: requests for Pixel Lab
+
+Art the pets need (plan: `docs/PETS.md`, "Art asset list"). This file is the request list: generate the images with Pixel Lab, put them in this folder under the names below, and open a PR. The pets code already runs on placeholders (`petSprite()` in `pets.js` draws a coloured circle with a letter), so nothing is blocked while the art is made. Once the images are in, the pets stream writes the mask and atlas scripts (`extract.py`, `atlas.py`, like `art-src/heroes/`) and swaps the placeholder for the atlas.
+
+## Style for every image
+
+- Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`.
+- Transparent background. Same outline weight as `art/mon/*.png`.
+- Three-quarter view, facing the same way as the hero's battle pose in `art/heroes_battle.png`, feet on a common ground line near the bottom of the canvas.
+- **One fixed reference palette for every sprite**, so the game can recolour them (the way heroes are recoloured): three clearly different hue families, with shading kept inside each.
+
+| Zone | Reference colour | Dragon | Wolf | Cat |
+|---|---|---|---|---|
+| Body | orange | Scales | Coat | Coat |
+| Second | cream | Belly and wing skin | Underfur and muzzle | Markings and paws |
+| Accent | teal | Horns, spines, eyes | Eyes and collar | Eyes and collar |
+
+Keep other colours (outline, nest, log, basket, eye whites) out of those three hue families so the zones cut cleanly.
+
+## Step 1: three Grown sprites for Josh to pick (do these first)
+
+80×80 canvas, creature about 62 px tall. Make two or three takes of each and let Josh choose before going on.
+
+| File | Describe it as |
+|---|---|
+| `dragon_3.png` | Grown dragon: full wings folded, proud stance, spines down the back |
+| `wolf_3.png` | Grown wolf: full coat, strong chest, tail level, standing guard |
+| `cat_3.png` | Grown cat: sleek, sitting tall, tail curled round its paws |
+
+## Step 2: the other twelve stage sprites
+
+Derive each from the picked Grown sprite with Pixel Lab's image edit, so the markings and face stay the same animal. 80×80 canvas; creature height by stage: 0 about 28 px, 1 about 36, 2 about 48, 4 about 76.
+
+| File | Describe it as |
+|---|---|
+| `dragon_0.png` | A large speckled dragon egg in a small nest of straw, faint warm glow (egg in the body colour, speckles in the accent) |
+| `dragon_1.png` | Baby dragon: big head, huge eyes, stubby wings and tail, sitting |
+| `dragon_2.png` | Young dragon: longer neck, small horns, wings half grown, standing |
+| `dragon_4.png` | Elder dragon: larger horns, wings part spread, long whiskers, calm and wise |
+| `wolf_0.png` | A shy wolf pup peeking from a hollow log, only face and paws showing |
+| `wolf_1.png` | Wolf pup: round, fluffy, oversized paws, sitting with tilted head |
+| `wolf_2.png` | Young wolf: lanky legs, big ears, alert, standing |
+| `wolf_4.png` | Elder wolf: thick mane-like ruff, a noble face, larger and broader |
+| `cat_0.png` | A shy kitten peeking out of a basket, eyes and ears showing |
+| `cat_1.png` | Kitten: tiny, round, tail straight up, sitting |
+| `cat_2.png` | Young cat: slim, long tail, playful crouch |
+| `cat_4.png` | Elder cat: large and fluffy like a forest cat, ear tufts, a regal sit |
+
+## Step 3: the hatch and peek moments
+
+Short strips, each frame 80×80, saved as one PNG per strip with the frames side by side (left to right). Start from the stage 0 and stage 1 sprites so the first and last frames match them.
+
+| File | Frames | What |
+|---|---|---|
+| `dragon_hatch.png` | 6 | Egg wobbles, cracks, top lifts off, baby looks out |
+| `wolf_peek.png` | 4 | Pup edges out of the log |
+| `cat_peek.png` | 4 | Kitten climbs out of the basket |
+
+## Step 4: icons
+
+48×48, matching `art/icons/`. Normal colours here (not the reference palette). Put them in `icons/`.
+
+| File | What |
+|---|---|
+| `egg_dragon.png`, `find_wolf.png`, `find_cat.png` | The three finds, for the starter choice and toasts |
+| `heart_full.png`, `heart_empty.png` | Bond hearts |
+| `half_real.png` | A small house or book: the real-life half |
+| `half_adventure.png` | A small sword or map: the adventure half |
+| `treat.png` | A pet biscuit |
+| `stable.png` | A stable door, for the town button |
+
+## Optional
+
+| File | What |
+|---|---|
+| `hedgerow.png` | 256×144, matching `art/town/`: a hedgerow at dusk with something rustling, for the starter quest |
+
+## Later (not needed yet)
+
+The stable scene (P3), six ability icons (P4) and idle loops (P5) are listed in `docs/PETS.md`. They'll be added here when those phases start.

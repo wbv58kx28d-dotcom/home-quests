@@ -68,7 +68,7 @@ export function questOk(q, profs) {
 // STATE_V: the save format this code writes. Raise it by one in the PR that adds a state key, so a tab
 // still running older code sees a newer save (tooNew) and stops saving instead of writing it back
 // without the new key.
-export const STATE_V = 1;
+export const STATE_V = 2;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};
