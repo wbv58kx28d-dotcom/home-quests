@@ -1,1 +1,26 @@
-/* Home Quests: Gathering spots, the pack and its limit (ECONOMY.md G1, stream D). Empty for now. */
+/* Home Quests: Gathering spots, the pack and its limit (ECONOMY.md G1, stream D). */
+.gcard .gpack {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.9em;
+}
+.gcard .gpack .bar i {
+  background: #c9a24c;
+}
+.gcard .gform {
+  align-items: end;
+  gap: 8px;
+  margin: 6px 0;
+}
+.gcard .gform input {
+  width: 5em;
+}
+.gcard [data-gkeep] {
+  margin-top: 6px;
+}
+#selCard .sub img.pix {
+  vertical-align: middle;
+}
