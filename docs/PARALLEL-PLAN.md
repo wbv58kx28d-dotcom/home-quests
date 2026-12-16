@@ -54,6 +54,10 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `state.bestiary` | State key | E | Wins per monster |
 | `craft`, `gather`, `gearstats`, `pets`, `kid` | Flags | E, D, E, I, A | |
 | `asks` `kind: 'release'` | Inbox entry type | I (rules change by A) | A kid letting a pet go |
+| `kid.js`, `kid.css`, `kid-rules.js` | Module, stylesheet, rules file | A | Kid mode: the kid board, the parent PIN |
+| `kidPin`, `kidUnlockMin` | Keys in `meta/settings` | A | Hash of the parent PIN; minutes the grown-up screens stay open |
+| `body.kid`, `body.kidlock`, `.kidtile`, `.kidtiles`, `.kidpic`, `.kidcard`, `.kidbig`, `.kidbar`, `.kidh` | CSS classes | A | Kid mode's look; other streams' kid views reuse them (list in `kid.css`) |
+| `art/kid/` | Art folder | A | Kid board pictures (`docs/KID-MODE-ART.md`) |
 
 ## Ground rules
 
@@ -126,7 +130,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 
 ### A. Kid rewards
 
-- **Owns:** `treasure.js`, `treasure.css`, `shop/*` and `asks/*` in the rules, the `kid` flag on a character.
+- **Owns:** `treasure.js`, `treasure.css`, `kid.js`, `kid.css`, `kid-rules.js`, `shop/*` and `asks/*` in the rules, the `kid` flag on a character.
 - **Queue:**
   1. Step 5, kid mode: a simpler board for a `kid` character (big pictures, few words, the savings bar up top), and a parent PIN on the grown-up screens. The PIN is a speed bump for a 7-year-old, not security; the rules (`isOwner()`) remain the real lock. Say so in the code comment.
   2. Step 6, kid's own login (decided: her own email on the family list). What a `kid` login may and may not do: no Admin, no editing Star prices or her own `kid` flag, grown-up screens hidden.
@@ -293,7 +297,7 @@ None right now. Ask new ones one at a time; record the answer here.
 
 | Stream | State | Branch / PR |
 |---|---|---|
-| A. Kid rewards | Steps 1 to 4 done. Next: kid mode (wave 1) | |
+| A. Kid rewards | Steps 1 to 4 done. Kid mode (step 5): PR 37, behind the `kid` flag | `claude/project-thread-8bck04` |
 | B. Platform | S1, S2 done (PRs 29, 30). S3 open (PR 36) | `claude/project-thread-7g28yq` |
 | C. Quests and board | Not started (wave 3) | |
 | D. World, travel, gathering | Not started (wave 1, after S3: G0 and M1, then G1) | |
