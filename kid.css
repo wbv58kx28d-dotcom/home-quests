@@ -170,12 +170,17 @@ body.kid:not(.kidfull)[data-view='board'] #scene {
 }
 body.kid:not(.kidfull)[data-view='board'] #scene .actors {
   left: auto;
-  right: 18%;
+  right: 4%;
   transform: none;
 }
 body.kid:not(.kidfull)[data-view='board'] #scene svg.hero {
   width: 72px;
   height: 114px;
+}
+body.kid:not(.kidfull)[data-view='board'] #scenePet {
+  transform: scale(2);
+  transform-origin: bottom left;
+  margin-right: 56px;
 }
 #sceneBubble {
   display: none;
@@ -184,7 +189,7 @@ body.kid:not(.kidfull)[data-view='board'] #sceneBubble:not(:empty) {
   display: block;
 }
 #sceneBubble {
-  max-width: min(230px, 58%);
+  max-width: min(230px, 50%);
 }
 /* the savings goal card */
 a.kidsave {

@@ -344,7 +344,7 @@ function renderAll() {
   const L = lvlFrom(state.xp);
   $('scene').style.backgroundImage = `url(art/battle/${sceneRegion()}.png)`;
   $('heroSpr').innerHTML = heroSvg(profile.look, 48, false);
-  $('scenePet').innerHTML = sceneActors(40);
+  $('scenePet').innerHTML = sceneActors(56);
   $('name').textContent = profile.name;
   const pl = Object.entries(chars).filter(([, c]) => playable(c));
   $('switchBox').hidden = pl.length < 2 || !!lab;
