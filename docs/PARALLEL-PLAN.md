@@ -306,6 +306,6 @@ None right now. Ask new ones one at a time; record the answer here.
 | D. World, travel, gathering | G0 (D's part, with M1) and G1 in one PR, behind `flag('gather')`. `has` per town moved to G2, where workshops first read it. Next: M2 to M6 place list | `claude/project-thread-5j7jhj` |
 | E. Combat, items, gear, crafting | G3a gear screen in a PR. Art asks in `docs/ART-REQUESTS-GEAR.md` | `claude/project-thread-gr75qw` |
 | F. Family and social | Not started (wave 2) | |
-| G. Art and Map editor | Not started (wave 2: map art pass) | |
+| G. Art and Map editor | Pixel Lab pass on `docs/ART-REQUESTS*.md` (map sprites, ground textures, gear and gathering icons): draft PR | `claude/project-thread-boyqd2` |
 | H. Real-life content | Not started (wave 2) | |
 | I. Pets | P1 (first friend) and P0 art requests open (PR 39), behind `flag('pets')`. Next: P2 when the art is in | `claude/project-thread-kol64e` |
