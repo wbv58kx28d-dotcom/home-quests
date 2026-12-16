@@ -166,7 +166,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 - **Queue:**
   1. Step 5, kid mode. **Done (PR 37).**
   2. Kid path gaps (small, one PR): a fifth tab, Treasure, on the kid tab bar (decided), and a pets line on the kid board (today's hearts, "ready to grow") when `pets` is on, agreed with I.
-  3. Step 6, kid's own login (decided: her own email on the family list). What a `kid` login may and may not do: no Admin, no editing Star prices or her own `kid` flag, grown-up screens hidden. The sign-in screen is `UI-STYLE.md` "Sign-in" (Who's playing tiles, a 3-picture PIN for a kid). How the picture PIN works on a shared device is open (see Decisions, Open); the picture PIN is a speed bump like the parent PIN, and the rules remain the lock.
+  3. Step 6, kid sign-in (decided, see Decisions): the sign-in screen from `UI-STYLE.md` "Sign-in" (Who's playing tiles, a 3-picture PIN for a kid), riding on a grown-up's sign-in that the device remembers. A grown-up sets a kid's pictures in Admin; store a hash next to `kidPin`. While a kid's hero is being played: no Admin, no editing Star prices or her own `kid` flag, grown-up screens behind the parent PIN (kid mode already does this). Picture art goes in `docs/KID-MODE-ART.md` as a request if the existing icons don't cover a 3×3 grid. Later: her own email on the family list for her own device.
   4. 2.10, parent-set rewards: fold the old level rewards (`state.rewards`) into the Treasure Shop, and let Admin switch built-in dailies off per character.
   5. **Grown-up rewards** (decided, wave 3): a shelf for each grown-up hero with a starter set to edit (spending money, a massage, quiet time, a night off cooking). Decide and build who hands a grown-up's reward over: the other grown-up through the same "To hand over" card, or a self-claim when there is no one else. Star prices for grown-up quests need a look, since grown-ups do longer quests; values in Admin. Treasure is easy to reach for a grown-up (today it is under More). Ask Josh before changing how grown-ups earn Stars.
   6. Wish list: a kid asks for something that isn't in the shop (`asks` with `kind: 'wish'`); a grown-up prices it and it appears on her shelf.
@@ -287,7 +287,7 @@ Josh set the order on 2026-12-16 (see Decisions): **game depth first, then the r
    - E: the 1 AP fight cost and the balance pass first (small), then G2 crafting, with D.
    - D: map quest markers (decided); G2's town part (specialities, workshop sheets); the M2 to M6 follow-up once Josh has pasted the places.
    - I: P3, the stable, then P4a, first abilities.
-   - A, alongside: the kid path gaps, then step 6, her own login with the picture sign-in.
+   - A, alongside: the kid path gaps, then step 6, the kid picture sign-in.
    - B, alongside: 1.7.
    - G, as art lands: bridges; V8 to V10.
 2. **Wave 2b, more depth,** as wave 2 streams finish: E's G3b gear stats; D's routes (2.8) and landmarks (2.6); I's P4b; C's edit a quest and Stars in the Quest Creator (parents need it to run the game).
@@ -330,11 +330,11 @@ Nothing here blocks a coding thread today, but each item holds something up.
 
 Asked one at a time; the answer is recorded under Decided and this list shortened.
 
-- **Picture sign-in on a shared device.** Recommended: a grown-up signs in once on the device, it remembers the family, and kids switch heroes with their pictures.
 - **Wave 3's first real-life content:** the library card (reading is the example Josh gave) or the recipe book. Recommended: library card first, it is smaller.
 
 ### Decided
 
+- **Kid sign-in** (2026-12-16): a grown-up signs in once on a device and it remembers the family. The sign-in screen then shows the "Who's playing" tiles; a kid taps her tile and her 3 secret pictures and plays her hero on the grown-up's sign-in. Grown-up screens still ask for the parent PIN while a kid's hero is being played. No new Firestore rules. The picture PIN is a speed bump, not security. Her own account on her own device (the earlier decision below) can be added later; it is no longer step 6's first job.
 - **Kids' Treasure tab** (2026-12-16): a fifth tab on the kid tab bar (Quests, Map, Pets, Treasure, Me). Stream A, in the kid path gaps PR.
 - **Grown-ups earn real rewards too** (2026-12-16): parents get real-life rewards from their own Stars, such as extra spending money, a massage, quiet time. The Treasure Shop already gives every hero Stars and lets an item be for one hero; what is missing is in stream A's queue ("Grown-up rewards"). Wave 3.
 - **Map quest markers** (2026-12-16): a marker pays a small arrival bonus at most (the Map editor caps XP and gold at about a discovery's worth; existing higher values are clamped when read), and a marker can point at a real quest, so the big reward comes from doing that quest. Stream D, `travel.js` and a few lines in `editor.js`.
@@ -350,7 +350,7 @@ Asked one at a time; the answer is recorded under Decided and this list shortene
 - **Goal:** motivate a 7-year-old to set goals and earn real rewards, with a 50/50 balance between real life and the game. This settles most design questions.
 - **Stars:** real rewards are bought with Stars, a separate currency earned only from real-life quests.
 - **Rules publish automatically** when a PR merges (2026-12-15). Josh's one-time setup: in the Firebase console, Project settings > Service accounts > Generate new private key; then in the GitHub repo, Settings > Secrets and variables > Actions > New repository secret named `FIREBASE_SERVICE_ACCOUNT`, with the whole key file as its value. Without it `rules.yml` skips the publish with a note. It runs only when `firestore.rules` changes on `main`, or by hand (Actions > Publish Firestore rules > Run workflow).
-- **The kid gets her own login:** her own email on the family list, on her own device. The parent PIN in step 5 still matters for a shared tablet.
+- **The kid gets her own login** (2026-12-15; reordered by "Kid sign-in" above): her own email on the family list, on her own device. The parent PIN in step 5 still matters for a shared tablet.
 - **Recipe book:** everyone on the family list can add a recipe and edit their own; only grown-ups delete. Rules for `recipes/*`: create if `allowed()` with your own `uid`; update by the maker or an owner; delete by an owner. Version 1 uses an icon, no photos.
 - **Shared board:** a household chore can be claimed more than once a day, by anyone. The board shows who last did it and how many times today. Optional per-chore daily limit, off by default.
 - **Cloud Functions are parked** until the rest of Phase 2 is in. That parks 3.4 and 3.5 (Blaze plan). Don't add a `functions/` folder before then.
