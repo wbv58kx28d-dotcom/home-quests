@@ -1,1 +1,89 @@
 /* Party, family feed and log (stream F) */
+
+/* Family + log (docs/UI-STYLE.md "Family + log"): the party banner replaces the scene strip here */
+body[data-view='family'] #hero,
+body[data-view='family'] #pgTitle {
+  display: none;
+}
+.fambanner {
+  margin: calc(-1 * clamp(20px, 3vw, 36px)) calc(-1 * max(4vw, 16px)) 16px;
+}
+.famscene {
+  height: 200px;
+  background-size: 744px auto;
+  background-position: center 85%;
+}
+@media (min-width: 745px) {
+  .famscene {
+    background-size: 1488px auto;
+    background-position: center 70%;
+  }
+}
+.fparty {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.fmember {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+.fmember svg.hero {
+  filter: drop-shadow(0 3px 0 #0006);
+}
+.ftag {
+  margin-top: 2px;
+  background: rgba(20, 19, 23, 0.85);
+  color: var(--mc);
+  border-radius: 8px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+#famWait {
+  margin-bottom: 14px;
+}
+.famBonus {
+  margin-bottom: 14px;
+}
+.fbonus {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fbonus > div {
+  flex: 1;
+}
+.fbonus img {
+  image-rendering: pixelated;
+}
+.fnum {
+  font:
+    400 32px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: #ffd95a;
+}
+.favatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid var(--mc);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #141317;
+}
+.fname {
+  color: var(--mc);
+}
+.member {
+  border-left: 4px solid var(--mc, transparent);
+  padding-left: 8px;
+}

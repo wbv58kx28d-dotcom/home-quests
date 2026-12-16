@@ -19,12 +19,48 @@ import {
   toast,
 } from './core.js';
 import { aDraft, setADraft } from './admin.js';
+import { qRow } from './board.js';
 
 // ---------- Quest Creator ----------
 
 const stepLi = (s = { n: '', min: 20, diff: 5, boss: false }) =>
   `<li><input aria-label="Step" placeholder="Step" value="${esc(s.n)}"><input aria-label="Minutes" type="number" min="5" value="${Number(s.min) || 20}" title="Minutes"><input aria-label="Difficulty" type="number" min="1" max="100" value="${Number(s.diff) || 5}" title="Difficulty"><label class="bx"><input type="checkbox" ${s.boss ? 'checked' : ''}>Boss</label><button type="button" class="ghost mini" data-rm aria-label="Remove step">✕</button></li>`;
-const setSteps = a => ($('cfSteps').innerHTML = a.map(stepLi).join(''));
+const setSteps = a => {
+  $('cfSteps').innerHTML = a.map(stepLi).join('');
+  preview();
+};
+// the live preview (docs/UI-STYLE.md "Quest Creator"): the quest card as the board draws it, and a one-line
+// summary on each folded section
+function formSteps() {
+  return [...$('cfSteps').children].map(li => {
+    const [n, min, diff] = li.querySelectorAll('input');
+    return {
+      n: n.value.trim(),
+      min: +min.value || 0,
+      diff: +diff.value || 0,
+      boss: li.querySelector('.bx input').checked,
+    };
+  });
+}
+const TYPE_N = { chain: 'Chain', once: 'One-off', repeat: 'Repeat', daily: 'Daily' };
+const SCOPE_N = { me: 'Just me', offer: 'Offered to the family', house: 'Household board' };
+function preview() {
+  const P = PROF[$('cfProf').value] || PROF.tink,
+    k = $('cfProf').value,
+    name = $('cfName').value.trim() || 'Your quest',
+    steps = formSteps().filter(x => x.n),
+    first = steps.find(x => !x.boss) || steps[0];
+  $('cfPrev').innerHTML =
+    `<div class="card chaincard" style="--pc:${P.c}"><header>${spr(k, 22, P.c)}<h3>${esc(name)}</h3><span class="ptag">${esc(P.n)}</span></header><div class="body">
+  <div class="steps">${steps.map(x => `<i class="${x.boss ? 'b' : ''}"></i>`).join('') || '<i></i>'}</div>
+  ${first ? qRow({ icon: k, col: P.c, nm: esc(first.n), meta: `${first.min} min · difficulty ${first.diff}`, btn: '<span class="qb" aria-hidden="true">Start</span>' }) : '<p class="sub">Add a step to see it here.</p>'}</div></div>`;
+  const nm = $('cfName').value.trim();
+  $('cfSumBasics').innerHTML = nm ? `${esc(P.n)} · ${TYPE_N[$('cfType').value]} <b class="ok">✓</b>` : '';
+  $('cfSumSteps').innerHTML = steps.length
+    ? `${steps.length} step${steps.length > 1 ? 's' : ''} <b class="ok">✓</b>`
+    : '';
+  $('cfSumShare').textContent = SCOPE_N[$('cfScope').value] + ($('cfParty').value ? ' · party' : '');
+}
 
 // Plan with Claude (owner): copy a prompt, paste Claude's JSON answer back
 const planPrompt = goal =>
@@ -85,9 +121,23 @@ export function init() {
     .map(([k, P]) => `<option value="${k}">${P.n}</option>`)
     .join('');
   setSteps([{}].map(() => ({ n: '', min: 20, diff: 5 })));
-  $('cfAdd').onclick = () => $('cfSteps').insertAdjacentHTML('beforeend', stepLi());
+  $('cfAdd').onclick = () => {
+    $('cfSteps').insertAdjacentHTML('beforeend', stepLi());
+    preview();
+  };
+  $('cf').addEventListener('input', preview);
+  $('cf').addEventListener('change', preview);
+  // one folding section open at a time
+  document.querySelectorAll('.cfold').forEach(d =>
+    d.addEventListener('toggle', () => {
+      if (d.open) document.querySelectorAll('.cfold').forEach(o => o !== d && (o.open = false));
+    }),
+  );
   $('cfSteps').addEventListener('click', e => {
-    if (e.target.closest('[data-rm]') && $('cfSteps').children.length > 1) e.target.closest('li').remove();
+    if (e.target.closest('[data-rm]') && $('cfSteps').children.length > 1) {
+      e.target.closest('li').remove();
+      preview();
+    }
   });
   $('cf').addEventListener('submit', async e => {
     e.preventDefault();
@@ -110,7 +160,13 @@ export function init() {
       .filter(s => s.n);
     const type = $('cfType').value,
       n = $('cfName').value.trim().slice(0, 120);
-    if (!n) return;
+    if (!n) {
+      // the goal sits in the Basics section, which may be folded
+      $('cfName').closest('details').open = true;
+      $('cfName').focus();
+      toast('Give the quest a goal first.');
+      return;
+    }
     if (!steps.length) steps.push({ n, min: 20, diff: 5, boss: false });
     const scope = $('cfScope').value;
     const q = {

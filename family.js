@@ -1,13 +1,44 @@
 // Home Quests: the family views: Party, the family feed and the adventure log.
 import { collection, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { $, dkey, esc } from './util.js';
-import { active, chars, fs, listen, loaded, onRender, shift, state, titleFor, weekStart } from './core.js';
+import {
+  active,
+  chars,
+  fs,
+  listen,
+  loaded,
+  onRender,
+  sceneActors,
+  sceneRegion,
+  settings,
+  shift,
+  state,
+  titleFor,
+  weekStart,
+} from './core.js';
+import { apf } from './travel.js';
+
+// each family member's colour (name tags, feed names, avatar rings), by the order their heroes were made
+const MEMBER_C = ['#ff8a2a', '#8fc8ff', '#c49bff', '#62c96d', '#ff6b7a', '#f4c34f'];
+const memberIds = () => Object.keys(chars).sort();
+const colourOf = id => MEMBER_C[Math.max(0, memberIds().indexOf(id)) % MEMBER_C.length];
+const colourByName = n => {
+  const id = memberIds().find(k => chars[k].name === n);
+  return id ? colourOf(id) : 'var(--line)';
+};
+let famTab = 'feed';
+let lastFeed = [];
 
 function renderLog() {
   const ws = weekStart();
   const wkXP = state.log.filter(l => dkey(new Date(l.ts - shift())) >= ws).reduce((a, l) => a + l.xp, 0);
   $('logSum').textContent = `${wkXP} XP this week`;
-  $('logList').innerHTML = state.log.length
+  $('logList').innerHTML = logRows();
+  if ($('famLog')) $('famLog').innerHTML = logRows();
+  if ($('famLogSum')) $('famLogSum').textContent = `${wkXP} XP this week`;
+}
+function logRows() {
+  return state.log.length
     ? state.log
         .slice(0, 80)
         .map(l => {
@@ -17,23 +48,52 @@ function renderLog() {
         .join('')
     : '<li><span></span><div class="empty">Your finished quests will be recorded here.</div><span></span></li>';
 }
+// the party banner (docs/UI-STYLE.md "Family + log"): every hero standing together in the region scene
+function renderBanner() {
+  const ids = memberIds();
+  const heroes = ids
+    .map(id => {
+      const m = chars[id];
+      return `<span class="fmember" style="--mc:${colourOf(id)}">${heroSvg(m.look, 48, false)}<span class="ftag">${esc(m.name)} · ${Number(m.level) || 1}</span></span>`;
+    })
+    .join('');
+  const ws = weekStart();
+  const partyN = state.log.filter(l => l.party && dkey(new Date(l.ts - shift())) >= ws).length;
+  $('famBanner').innerHTML =
+    `<div class="scene famscene" style="background-image:url(art/battle/${sceneRegion()}.png)"><div class="fparty">${heroes}${sceneActors(48)}</div><span class="pill whopill">Your party</span><div class="pills"><span class="a">➤ ${apf(state.map.ap)} AP</span></div></div>`;
+  $('famBonus').innerHTML =
+    `<img class="pix" src="art/icons/mugs.png" alt="" width="40" height="40"><div><div class="nm">Quests done together give everyone +${Math.round(+settings.partyPct || 0)}% XP</div><div class="sub">Party quests this week</div></div><b class="fnum">${partyN}</b>`;
+}
+function setFamTab(t) {
+  famTab = t;
+  document.querySelectorAll('[data-fampane]').forEach(el => (el.hidden = el.dataset.fampane !== t));
+  document.querySelectorAll('[data-famtab]').forEach(b => {
+    const on = b.dataset.famtab === t;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+}
 function renderFamily() {
   if (!loaded) return;
+  renderBanner();
+  if (!document.querySelector('[data-famtab].on')) setFamTab(famTab);
+  renderFeed(lastFeed);
   const list = Object.entries(chars).sort((a, b) => (b[1].xp || 0) - (a[1].xp || 0));
   $('party').innerHTML =
     list
       .map(
         ([id, m]) =>
-          `<div class="member">${heroSvg(m.look, 30)}<div><div class="nm">${esc(m.name)}${id === active ? ' (playing)' : ''}${m.email ? '' : ' · no login'}</div><div class="mt">${esc(titleFor(m.level))} · ${Number(m.xp) || 0} XP</div></div><span class="lvb">Lv ${Number(m.level) || 1}</span></div>`,
+          `<div class="member" style="--mc:${colourOf(id)}">${heroSvg(m.look, 30)}<div><div class="nm">${esc(m.name)}${id === active ? ' (playing)' : ''}${m.email ? '' : ' · no login'}</div><div class="mt">${esc(titleFor(m.level))} · ${Number(m.xp) || 0} XP</div></div><span class="lvb">Lv ${Number(m.level) || 1}</span></div>`,
       )
       .join('') || '<p class="empty">No one here yet.</p>';
 }
 function renderFeed(items) {
+  lastFeed = items;
   $('feed').innerHTML = items.length
     ? items
         .map(f => {
           const d = new Date(f.ts);
-          return `<li>${heroSvg(f.look, 20)}<div><div class="nm">${esc(f.name)} ${f.xp ? 'finished' : ''} ${esc(f.t)}</div><div class="mt">${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div></div><span class="xp">${f.xp ? '+' + Number(f.xp) : ''}</span></li>`;
+          return `<li style="--mc:${colourByName(f.name)}"><span class="favatar">${heroSvg(f.look, 28)}</span><div><div class="nm"><b class="fname">${esc(f.name)}</b> ${f.xp ? 'finished' : ''} ${esc(f.t)}</div><div class="mt">${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div></div><span class="xp">${f.xp ? '+' + Number(f.xp) : ''}</span></li>`;
         })
         .join('')
     : '<li><span></span><div class="empty">Family quests will show up here.</div><span></span></li>';
@@ -53,5 +113,9 @@ export function init() {
     },
   );
   onRender(renderLog);
+  $('famTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-famtab]');
+    if (b) setFamTab(b.dataset.famtab);
+  });
   onRender(renderFamily);
 }

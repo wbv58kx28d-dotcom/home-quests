@@ -153,3 +153,97 @@
   color: #ffd95a;
   text-decoration: none;
 }
+
+/* Treasure screen (docs/UI-STYLE.md "Treasure"): the goal card first, then the shop with a bar per reward */
+.tgoal {
+  margin-bottom: 20px;
+  border-color: var(--gold);
+  background: #2b2618;
+}
+.tgtop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.tgpic {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 64px;
+  line-height: 1;
+  background: #141317;
+  border-radius: 14px;
+}
+.tgname {
+  font:
+    700 24px 'Pixelify Sans',
+    monospace;
+  line-height: 1.1;
+}
+.tgnum {
+  font:
+    400 30px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: #ffd95a;
+}
+.tgnum small {
+  font-size: 0.6em;
+  color: var(--dim);
+}
+.segbar.tgbar {
+  height: 18px;
+  margin: 14px 0;
+}
+.tgsay {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.tgsay .bubble::after {
+  left: -9px;
+  bottom: 12px;
+  border: 9px solid transparent;
+  border-left: 0;
+  border-right-color: #fffaf0;
+}
+.tgsay:not(:has(.tgpet)) .bubble::after {
+  display: none;
+}
+.shopit .nm .cost {
+  font:
+    400 19px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  margin-left: 6px;
+}
+.spbar {
+  height: 6px;
+  margin: 5px 0 3px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.spbar i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+.spbar.ok i {
+  background: var(--d-gr);
+}
+.smore {
+  color: var(--dim);
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.q.waitrow {
+  background: #2b2618;
+  border: 2px solid #6b5a2a;
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 6px;
+}

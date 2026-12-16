@@ -718,31 +718,249 @@ main .view.on {
 .steps {
   display: flex;
   gap: 4px;
-  flex-wrap: wrap;
-  margin: 8px 0 4px;
+  align-items: center;
+  margin: 8px 0 6px;
 }
 .steps i {
-  width: 16px;
-  height: 10px;
-  border-radius: 2px;
-  background: #141317;
-  border: 1px solid var(--line);
+  flex: 1;
+  max-width: 48px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--line);
 }
 .steps i.f {
-  background: var(--acc);
-  border-color: var(--acc);
+  background: var(--pc, var(--d-gr));
 }
+/* the boss: a red-outlined diamond at the end of the bar */
 .steps i.b {
-  background: #7a2c2c;
-  border-color: #c25454;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0 4px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: #141317;
+  border: 2px solid #e05656;
 }
 .steps i.b.f {
   background: #e05656;
 }
+/* the small rectangle row button the grown-up screens use (Done, Start, Accept, Fight) */
+.qb {
+  min-height: 44px;
+  min-width: 64px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--acc);
+  color: #1b1a1e;
+  font-weight: 900;
+  box-shadow: 0 3px 0 #b55a12;
+}
+.qb:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #b55a12;
+}
+.qb.ghost {
+  background: none;
+  color: var(--ink);
+  border: 2px solid var(--line);
+  box-shadow: none;
+}
+.qb.ghost:hover {
+  border-color: var(--acc);
+}
+.qb.ok {
+  display: grid;
+  place-items: center;
+  background: var(--d-gr);
+  box-shadow: none;
+  font-size: 20px;
+}
+.qbs {
+  display: flex;
+  gap: 6px;
+}
+.q.done {
+  background: #1f2a20;
+  border-radius: 12px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+#dailies .segbar {
+  margin: 0 0 6px;
+}
+.cachenote {
+  color: var(--dim);
+}
+/* the profession tag: outlined in the profession's colour */
+.ptag {
+  font-size: 13px;
+  font-weight: 800;
+  border: 2px solid var(--pc, var(--line));
+  color: var(--pc, var(--dim));
+  border-radius: 8px;
+  padding: 1px 8px;
+}
+.chaincard {
+  margin: 10px 0;
+  background: #211f25;
+}
+.waitcard {
+  margin-bottom: 20px;
+  border-color: var(--gold);
+  background: #2b2618;
+}
+.waitcard > header {
+  background: #352e1a;
+  border-color: #6b5a2a;
+}
+.waitcard > header h2 {
+  color: var(--gold);
+}
+.waitcard .q {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.waitcard .qbs {
+  grid-column: 1/-1;
+}
+.waitcard .qbs .qb {
+  flex: 1;
+}
+body.kid:not(.kidfull) #waitCard {
+  display: none;
+}
 .profs {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 20px;
+  gap: 14px;
+  max-width: 760px;
+}
+/* Professions (docs/UI-STYLE.md "Professions"): ring tiles and the chosen one's detail card */
+.pgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .pgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ptile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px 6px 10px;
+  background: var(--pan);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+}
+.ptile.on {
+  border-color: var(--pc);
+}
+.pring {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+.pring > svg {
+  position: absolute;
+  inset: 0;
+}
+.pring > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.ptile .pn {
+  font-weight: 800;
+  font-size: 15px;
+}
+.pnum {
+  font:
+    400 19px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: #ffd95a;
+}
+.ptrial {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: var(--gold);
+  color: #1b1a1e;
+  font-size: 12px;
+  font-weight: 900;
+  border-radius: 8px;
+  padding: 1px 7px;
+}
+.pdetail {
+  border-color: var(--pc);
+}
+.pdtop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pdname {
+  font:
+    700 22px 'Pixelify Sans',
+    monospace;
+}
+.ladder {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 14px 0 10px;
+}
+.rung {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #9a93a0;
+}
+.rung i {
+  width: 16px;
+  height: 16px;
+  transform: rotate(45deg);
+  border: 2px solid #4a4552;
+  border-radius: 2px;
+}
+.rung.past i {
+  background: var(--pc);
+  border-color: var(--pc);
+}
+.rung.now {
+  color: var(--pc);
+}
+.rung.now i {
+  border-color: var(--pc);
+}
+.ptrialcard {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0;
+  padding: 12px;
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  background: #2b2618;
+}
+.pq {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+}
+.pq .nm {
+  flex: 1;
+  font-weight: 700;
+}
+.plegend {
+  margin-top: 8px;
 }
 .skill {
   display: flex;
@@ -1010,24 +1228,16 @@ main .view.on {
   }
 }
 @media (max-width: 520px) {
-  .portrait {
-    width: 96px;
-    height: 96px;
-  }
-  .portrait svg.hero {
-    width: 80px;
-    height: 80px;
-  }
   .chapters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .planlist li {
     grid-template-columns: minmax(0, 1fr) 64px 64px;
   }
-  .q {
+  .q:has(> button:not(.qb)) {
     grid-template-columns: auto minmax(0, 1fr);
   }
-  .q > button {
+  .q > button:not(.qb) {
     grid-column: 1/-1;
   }
 }
@@ -1283,4 +1493,211 @@ details summary {
 }
 .moregrid:empty {
   display: none;
+}
+
+/* ---------- Me (docs/UI-STYLE.md "Hero"): tall hero scene, level ring, segmented tabs ---------- */
+body[data-view='character'] #scene {
+  height: 300px;
+}
+@media (max-width: 496px) {
+  body[data-view='character'] #scene {
+    background-size: 744px auto;
+    background-position: center 85%;
+  }
+}
+body[data-view='character'] #scene .whopill,
+body[data-view='character'] #scenePet {
+  display: none;
+}
+body[data-view='character'] #scene svg.hero {
+  width: 96px;
+  height: 152px;
+}
+body[data-view='character'] #pgTitle {
+  display: none;
+}
+.metop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.lvring {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+.lvring svg {
+  position: absolute;
+  inset: 0;
+}
+.lvring span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 0.9;
+}
+.lvring b {
+  font:
+    400 26px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: #ffd95a;
+}
+.lvring small {
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+.mename {
+  font:
+    700 26px 'Pixelify Sans',
+    monospace;
+  line-height: 1.1;
+}
+.metitle {
+  color: var(--gold);
+  font-weight: 800;
+}
+/* segmented tabs (Me, Family): dark track, the active tab an orange pill */
+.segtabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 14px;
+  background: #141317;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+}
+.segtabs button {
+  flex: 1;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--dim);
+  font-weight: 800;
+  font-size: 15px;
+}
+.segtabs button.on {
+  background: var(--acc);
+  color: #1b1a1e;
+}
+.statbar {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+}
+.statbar .sn {
+  font-weight: 800;
+  font-size: 15px;
+}
+.statbar .bar {
+  margin: 0;
+  height: 14px;
+  border-radius: 7px;
+}
+.statbar .bar i {
+  background: var(--sc);
+}
+.statbar b {
+  font:
+    400 22px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  text-align: right;
+}
+.lvrow {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.lvnum {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--acc);
+  font:
+    400 20px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+}
+.lvrow.got .lvnum {
+  background: var(--d-gr);
+  border-color: var(--d-gr);
+  color: #1b1a1e;
+  font-weight: 900;
+}
+.lvrow.got .mt {
+  color: var(--d-gr);
+}
+/* Quest Creator (docs/UI-STYLE.md "Quest Creator"): live preview and folding sections */
+.cprev {
+  border: 2px dashed #4a4552;
+  border-radius: 14px;
+  padding: 10px 12px 2px;
+  margin-bottom: 14px;
+}
+.cprevlbl {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+}
+.cprev .chaincard {
+  margin: 8px 0 10px;
+}
+.cform {
+  display: grid;
+  gap: 10px;
+}
+.cfold > summary {
+  margin: 0;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+}
+.cfold > summary::-webkit-details-marker {
+  display: none;
+}
+.cfold > summary h2 {
+  flex: 1;
+  font-size: 20px;
+}
+.cfold > summary::after {
+  content: '▸';
+  color: var(--dim);
+}
+.cfold[open] > summary::after {
+  content: '▾';
+}
+.cfold[open] {
+  border-color: var(--acc);
+}
+.cfold[open] .cfsum {
+  display: none;
+}
+.cfsum {
+  color: var(--dim);
+  font-size: 14px;
+}
+.cfsum .ok {
+  color: var(--d-gr);
+}
+.cfbody {
+  display: grid;
+  gap: 12px;
+  padding-top: 0;
+}
+.cform > .big {
+  width: 100%;
 }

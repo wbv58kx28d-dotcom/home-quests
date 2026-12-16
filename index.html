@@ -57,9 +57,10 @@
 <main class="band"><div class="wrap">
  <h1 class="pghead" id="pgTitle" hidden></h1>
  <section class="view" id="v-board">
+  <div class="card waitcard" id="waitCard" hidden><header><h2>Waiting on you</h2></header><div class="body" id="waitList"></div></div>
   <div class="grid">
    <div style="display:grid;gap:20px">
-    <div class="card"><header><span id="icDaily"></span><h2>Daily quests</h2><span class="badge" id="resetBadge">Resets 4 AM</span></header><div class="body" id="dailies"></div></div>
+    <div class="card"><header><span id="icDaily"></span><h2>Today</h2><span class="badge" id="resetBadge">Resets 4 AM</span></header><div class="body" id="dailies"></div></div>
     <div class="card" id="monCard"><header><img class="pix" src="art/icons/fang.png" alt="" width="24" height="24"><h2>Monsters nearby</h2><span class="badge" id="monBadge"></span></header><div class="body" id="monList"></div></div>
     <div class="card" id="ironCard"><header><span id="icIron"></span><h2>Iron Path</h2><span class="badge" id="ironTier"></span></header><div class="body" id="iron"></div></div>
    </div>
@@ -78,9 +79,14 @@
   </div>
  </section>
  <section class="view" id="v-family">
+  <div id="famBanner" class="fambanner"></div>
+  <div class="card waitcard" id="famWait" hidden><header><h2>Waiting on you</h2></header><div class="body" id="famWaitList"></div></div>
+  <div class="card famBonus"><div class="body fbonus" id="famBonus"></div></div>
+  <div class="segtabs" role="tablist" aria-label="Family" id="famTabs"><button type="button" role="tab" data-famtab="feed">Family feed</button><button type="button" role="tab" data-famtab="log">My log</button></div>
   <div class="grid">
+   <div class="card" data-fampane="feed"><header><h2>Family feed</h2></header><div class="body"><ul class="log" id="feed"></ul></div></div>
+   <div class="card" data-fampane="log" hidden><header><h2>My log</h2><span class="badge" id="famLogSum"></span></header><div class="body"><ul class="log" id="famLog"></ul></div></div>
    <div class="card"><header><h2>Party</h2></header><div class="body" id="party"></div></div>
-   <div class="card"><header><h2>Family feed</h2></header><div class="body"><ul class="log" id="feed"></ul></div></div>
   </div>
  </section>
  <section class="view" id="v-admin">
@@ -227,14 +233,24 @@
  </section>
  <section class="view" id="v-professions"><div class="profs" id="profs"></div></section>
  <section class="view" id="v-character">
-  <div class="grid">
-   <div class="card"><header><h2>Stats</h2></header><div class="body"><svg class="radar" id="radar" viewBox="0 0 320 300"></svg><p class="note">Strength from strength quests, Endurance from walks and chores, Flexibility from yoga and stretching, Mind from reading and tinkering, Craft from music, tinkering and cooking, Bond from family quests.</p></div></div>
-   <div style="display:grid;gap:20px">
-    <div class="card"><header><h2>Gear and gold</h2></header><div class="body" id="gearBox"></div></div>
-    <div class="card"><header><h2>Appearance</h2></header><div class="body">
+  <div class="metop" id="meTop"></div>
+  <div class="segtabs" role="tablist" aria-label="Your hero" id="meTabs"><button type="button" role="tab" data-metab="bars">Bars</button><button type="button" role="tab" data-metab="radar">Radar</button><button type="button" role="tab" data-metab="look">Look</button><button type="button" role="tab" data-metab="gear">Gear</button><button type="button" role="tab" data-metab="titles">Titles</button></div>
+  <div class="grid megrid">
+   <div style="display:grid;gap:20px;align-content:start">
+    <div class="card" data-mepane="bars"><header><h2>Stats</h2></header><div class="body"><div id="statBars"></div></div></div>
+    <div class="card" data-mepane="radar" hidden><header><h2>Radar</h2></header><div class="body"><svg class="radar" id="radar" viewBox="0 0 320 300"></svg><p class="note">Strength from strength quests, Endurance from walks and chores, Flexibility from yoga and stretching, Mind from reading and tinkering, Craft from music, tinkering and cooking, Bond from family quests.</p></div></div>
+    <div class="card" data-mepane="look" hidden><header><h2>Look</h2></header><div class="body">
      <div class="lookgrid"><div class="lprev" id="lkPrev"></div><div id="lkOpts"></div></div>
      <p class="sub" id="lkNext"></p>
      <div class="row" style="margin-top:10px"><button class="go" id="lkSave">Save look</button><button class="ghost" id="lkUndo">Undo</button><button class="ghost" id="lkRandom">Surprise me</button></div>
+    </div></div>
+    <div class="card" data-mepane="gear" hidden><header><h2>Gear and gold</h2></header><div class="body" id="gearBox"></div></div>
+    <div class="card" data-mepane="titles" hidden><header><h2>Titles</h2></header><div class="body"><div class="titles" id="titles"></div></div></div>
+   </div>
+   <div style="display:grid;gap:20px;align-content:start">
+    <div class="card"><header><h2>Level rewards</h2></header><div class="body">
+     <div id="rewards"></div>
+     <form id="rwForm" class="row" style="margin-top:12px"><label>At level<input id="rwLvl" type="number" min="2" max="99" value="5"></label><label style="flex:3 1 200px">Reward<input id="rwTxt" placeholder="New running shoes"></label><button class="go">Add</button></form>
     </div></div>
     <div class="card"><header><h2>Profile</h2></header><div class="body">
      <form id="profForm" style="display:grid;gap:12px">
@@ -242,11 +258,6 @@
       <label class="check"><input type="checkbox" id="pfIron"> Show the Iron Path workout plan</label>
       <div class="row"><button class="go">Save profile</button><button type="button" class="ghost" id="signOut">Sign out</button></div>
      </form>
-    </div></div>
-    <div class="card"><header><h2>Titles</h2></header><div class="body"><div class="titles" id="titles"></div></div></div>
-    <div class="card"><header><h2>Real-life rewards</h2></header><div class="body">
-     <div id="rewards"></div>
-     <form id="rwForm" class="row" style="margin-top:12px"><label>At level<input id="rwLvl" type="number" min="2" max="99" value="5"></label><label style="flex:3 1 200px">Reward<input id="rwTxt" placeholder="New running shoes"></label><button class="go">Add</button></form>
     </div></div>
     <div class="card" id="importCard" hidden><header><h2>Bring over a save</h2></header><div class="body">
      <p class="sub">Paste the save you copied from the prototype. This replaces your current progress here.</p>
@@ -257,10 +268,11 @@
   </div>
  </section>
  <section class="view" id="v-treasure">
+  <div id="shopGoal"></div>
   <div class="grid">
    <div style="display:grid;gap:20px">
     <div class="card" id="inboxCard" hidden><header><h2>Requests for you</h2></header><div class="body"><p class="sub">Rewards: hand it over, then tap Given; Not now gives the Stars back. Chores: Approve pays the Stars; Not done pays none.</p><div id="inbox"></div></div></div>
-    <div class="card"><header><span class="hstar" aria-hidden="true">★</span><h2>Treasure Shop</h2><span class="badge" id="shopStars"></span></header><div class="body"><p class="sub">Real rewards for real effort. Only real-life quests pay Stars. Buying asks a grown-up, and your Stars wait safely until they answer.</p><div id="shopGoal"></div><div id="shopList" class="shop"></div></div></div>
+    <div class="card"><header><span class="hstar" aria-hidden="true">★</span><h2>Everything in the shop</h2><span class="badge" id="shopStars"></span></header><div class="body"><p class="sub">Real rewards for real effort. Only real-life quests pay Stars. Buying asks a grown-up, and your Stars wait safely until they answer.</p><div id="shopList" class="shop"></div></div></div>
    </div>
    <div style="display:grid;gap:20px">
     <div class="card"><header><h2>Waiting on a grown-up</h2></header><div class="body" id="myAsks"></div></div>
@@ -269,28 +281,35 @@
  </section>
  <section class="view" id="v-creator">
   <div class="grid">
-   <div class="card"><header><h2>New quest</h2></header><div class="body">
-    <form id="cf" style="display:grid;gap:12px">
-     <label>Goal<input id="cfName" placeholder="Build an ESP32 plant-watering sensor" required></label>
-     <div class="row">
-      <label>Profession<select id="cfProf"></select></label>
-      <label>Type<select id="cfType"><option value="chain">Chain or epic (many steps)</option><option value="once">One-off</option><option value="repeat">Repeatable</option><option value="daily">Daily</option></select></label>
-     </div>
-     <div class="row">
-      <label>Who it's for<select id="cfScope"><option value="me">Just me</option><option value="offer">Offer to the family (each accepts their own)</option><option value="house">Household board (shared chores and activities)</option></select></label>
-      <label>Party quest?<select id="cfParty"><option value="">No</option><option value="1">Yes, done together</option></select></label>
-     </div>
-     <div id="planBox" hidden class="planbox">
-      <div class="row"><button type="button" id="cfCopy">Copy a planning prompt for Claude</button><span class="sub" id="cfCopyMsg"></span></div>
-      <label>Paste Claude's answer<textarea id="cfPaste" rows="3" placeholder='{"prof":"tink","steps":[...]}'></textarea></label>
-      <button type="button" class="ghost mini" id="cfImport">Use this plan</button>
-     </div>
-     <div><div class="sect">Steps</div><p class="sub">Each step is one sitting. Minutes and difficulty (1 to 100) set the XP and skill gain. Tick Boss for the final milestone.</p>
+   <div>
+    <div class="cprev"><div class="cprevlbl">PREVIEW · how it shows on your board</div><div id="cfPrev"></div></div>
+    <form id="cf" class="cform">
+     <details class="card cfold" open><summary><h2>Basics</h2><span class="cfsum" id="cfSumBasics"></span></summary><div class="body cfbody">
+      <label>Goal<input id="cfName" placeholder="Build an ESP32 plant-watering sensor"></label>
+      <div class="row">
+       <label>Profession<select id="cfProf"></select></label>
+       <label>Type<select id="cfType"><option value="chain">Chain or epic (many steps)</option><option value="once">One-off</option><option value="repeat">Repeatable</option><option value="daily">Daily</option></select></label>
+      </div>
+     </div></details>
+     <details class="card cfold"><summary><h2>Steps</h2><span class="cfsum" id="cfSumSteps"></span></summary><div class="body cfbody">
+      <p class="sub">Each step is one sitting. Minutes and difficulty (1 to 100) set the XP and skill gain. Tick Boss for the final milestone.</p>
       <ul class="planlist" id="cfSteps"></ul>
-      <button type="button" class="ghost mini" id="cfAdd">+ Add step</button></div>
-     <button class="go">Create quest</button>
+      <div class="row"><button type="button" class="qb ghost" id="cfAdd">+ Add step</button></div>
+      <div id="planBox" hidden class="planbox">
+       <div class="row"><button type="button" class="qb ghost" id="cfCopy">Plan with Claude</button><span class="sub" id="cfCopyMsg"></span></div>
+       <label>Paste Claude's answer<textarea id="cfPaste" rows="3" placeholder='{"prof":"tink","steps":[...]}'></textarea></label>
+       <button type="button" class="ghost mini" id="cfImport">Use this plan</button>
+      </div>
+     </div></details>
+     <details class="card cfold"><summary><h2>Sharing</h2><span class="cfsum" id="cfSumShare"></span></summary><div class="body cfbody">
+      <div class="row">
+       <label>Who it's for<select id="cfScope"><option value="me">Just me</option><option value="offer">Offer to the family (each accepts their own)</option><option value="house">Household board (shared chores and activities)</option></select></label>
+       <label>Party quest?<select id="cfParty"><option value="">No</option><option value="1">Yes, done together</option></select></label>
+      </div>
+     </div></details>
+     <button class="big">Create quest</button>
     </form>
-   </div></div>
+   </div>
    <div class="card"><header><h2>Quests you made</h2></header><div class="body" id="mine"></div></div>
   </div>
  </section>

@@ -15,50 +15,106 @@ import {
   starTag,
   state,
 } from './core.js';
-import { qRow } from './board.js';
 import { coin, ico } from './town.js';
 import { gearSummary } from './gear.js';
 
+// Professions (docs/UI-STYLE.md "Professions"): a 2x3 grid of rings, and a detail card for the chosen one
+let profPick = '';
+const STAT_NAME = Object.fromEntries(STATS);
+function profRing(k, P, sk, cap) {
+  const r = 27,
+    c = 2 * Math.PI * r;
+  return `<span class="pring"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="#3b3741" stroke-width="5"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="${P.c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${((c * sk) / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><span>${spr(k, 30, P.c)}</span></span>`;
+}
 function renderProfs() {
-  $('profs').innerHTML =
-    Object.entries(PROF)
-      .filter(([k]) => k !== 'iron')
-      .map(([k, P]) => {
-        const sk = state.skill[k],
-          cap = state.cap[k];
-        const atCap = sk >= cap && cap < 100;
-        const ri = Math.min(3, Math.floor((cap - 1) / 25));
-        const qs = [...myQuests(), ...houseQuests()].filter(q => q.prof === k);
-        return `<div class="card" style="--pc:${P.c}"><header>${spr(k, 32, P.c)}<h2>${P.n}</h2><span class="badge">${RANKS[ri]}</span></header><div class="body">
-   <div class="skill"><b class="px" style="font-size:22px">${sk}</b><div class="bar"><i style="width:${sk}%"></i></div><span class="sub">/ ${cap}</span></div>
-   ${atCap ? qRow({ icon: 'boss', col: P.c, nm: 'Rank trial: ' + esc(P.trial[ri]), meta: `Unlocks ${RANKS[ri + 1]} (cap ${cap + 25}) · 150 XP${starTag('trial')}`, btn: `<button class="go" data-trial="${k}">Complete trial</button>` }) : `<p class="sub">Next rank trial at skill ${cap}: ${esc(P.trial[ri] || 'Mastered')}</p>`}
+  const ks = Object.keys(PROF).filter(k => k !== 'iron');
+  if (!ks.includes(profPick)) profPick = ks[0];
+  const grid = ks
+    .map(k => {
+      const P = PROF[k],
+        sk = state.skill[k],
+        cap = state.cap[k],
+        atCap = sk >= cap && cap < 100;
+      return `<button class="ptile${profPick === k ? ' on' : ''}" style="--pc:${P.c}" data-prof="${k}" aria-pressed="${profPick === k}">${atCap ? '<span class="ptrial">Trial!</span>' : ''}${profRing(k, P, sk, cap)}<span class="pn">${P.n}</span><span class="pnum">${sk} / ${cap}</span></button>`;
+    })
+    .join('');
+  const k = profPick,
+    P = PROF[k],
+    sk = state.skill[k],
+    cap = state.cap[k];
+  const atCap = sk >= cap && cap < 100;
+  const ri = Math.min(3, Math.floor((cap - 1) / 25));
+  const grows = Object.keys(P.st || {})
+    .map(x => STAT_NAME[x])
+    .filter(Boolean)
+    .join(' and ');
+  const qs = [...myQuests(), ...houseQuests()].filter(q => q.prof === k);
+  const ladder = RANKS.map(
+    (n, i) => `<span class="rung${i < ri ? ' past' : i === ri ? ' now' : ''}"><i aria-hidden="true"></i>${n}</span>`,
+  ).join('');
+  const detail = `<div class="card pdetail" style="--pc:${P.c}"><div class="body">
+   <div class="pdtop">${spr(k, 40, P.c)}<div><h2 class="pdname">${P.n}</h2><div class="sub">Skill ${sk} of ${cap}${grows ? ` · grows ${grows}` : ''}</div></div></div>
+   <div class="ladder" aria-label="Rank: ${RANKS[ri]}">${ladder}</div>
+   ${
+     atCap
+       ? `<div class="ptrialcard"><div class="nm">Rank trial: ${esc(P.trial[ri])}</div><div class="sub">150 XP · skill cap goes to ${cap + 25}${starTag('trial')}</div><button class="big" data-trial="${k}">Trial done</button></div>`
+       : `<p class="sub">${cap < 100 ? `Trial at ${cap}: ${esc(P.trial[ri] || '')}` : 'Mastered'}</p>`
+   }
    <div class="sect">Quests</div>${
      qs
        .map(q => {
          const d = (state.prog[q.id] || []).length;
          const diff = q.steps[Math.min(d, q.steps.length - 1)]?.diff || 1;
          const [c] = color(diff, sk);
-         return `<div class="mt" style="padding:4px 0"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)} · ${q.type === 'repeat' ? `done ${state.reps[q.id] || 0}×` : q.type === 'daily' ? 'daily' : `${d}/${q.steps.length} steps`}</div>`;
+         return `<div class="pq"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span><span class="nm">${esc(q.n)}</span><span class="sub">${q.type === 'repeat' ? `done ${state.reps[q.id] || 0}×` : q.type === 'daily' ? 'daily' : `${d}/${q.steps.length}`}</span></div>`;
        })
        .join('') ||
      (k === 'lore' ? '<p class="sub">Add books on the Quest board.</p>' : '<p class="sub">No quests yet.</p>')
    }
+   <p class="sub plegend">${[
+     ['or', '+3'],
+     ['ye', '+2'],
+     ['gr', '+1'],
+     ['gy', 'XP only'],
+   ]
+     .map(r => `<span class="dot c-${r[0]}" role="img" aria-label="${CNAME[r[0]]}"></span>${r[1]}`)
+     .join(' ')}</p>
   </div></div>`;
-      })
-      .join('') +
-    `<div class="card"><header><h2>Skill-up colours</h2></header><div class="body"><p class="sub" style="margin-bottom:8px">A quest's colour compares its difficulty to your skill.</p>${[
-      ['or', 'At or above your skill', '+3 skill'],
-      ['ye', 'A bit below your skill', '+2 skill'],
-      ['gr', 'Comfortable', '+1 skill'],
-      ['gy', 'Too easy now', 'No skill, XP still counts'],
-    ]
-      .map(
-        r =>
-          `<div class="mt" style="padding:4px 0"><span class="dot c-${r[0]}" role="img" aria-label="${CNAME[r[0]]} skill-up"></span><b>${CNAME[r[0]]}</b> · ${r[1]} · ${r[2]}</div>`,
-      )
-      .join('')}</div></div>`;
+  $('profs').innerHTML = `<div class="pgrid">${grid}</div>${detail}`;
+}
+// stat colours (docs/UI-STYLE.md "Hero"), in STATS order, and what grows each stat
+const STAT_C = { STR: '#ff8a6b', END: '#62c96d', FLX: '#8fc8ff', INT: '#c49bff', CRE: '#f4c34f', CHA: '#ff6b7a' };
+const STAT_FROM = {
+  STR: 'strength quests',
+  END: 'walks and chores',
+  FLX: 'yoga and stretching',
+  INT: 'reading and tinkering',
+  CRE: 'music, tinkering and cooking',
+  CHA: 'family quests',
+};
+let meTab = 'bars';
+function setMeTab(t) {
+  meTab = t;
+  document.querySelectorAll('[data-mepane]').forEach(el => (el.hidden = el.dataset.mepane !== t));
+  document.querySelectorAll('[data-metab]').forEach(b => {
+    const on = b.dataset.metab === t;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+}
+// the level ring, name, title and XP to go under the hero scene
+function meTop() {
+  const L = lvlFrom(state.xp),
+    f = L.into / L.need,
+    r = 27,
+    c = 2 * Math.PI * r;
+  const TL = TITLES.filter(t => L.l >= t[0]).pop();
+  return `<div class="lvring" role="img" aria-label="Level ${L.l}, ${Math.round(100 * f)}% of the way to level ${L.l + 1}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="#3b3741" stroke-width="6"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="#62c96d" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><span><b>${L.l}</b><small>LEVEL</small></span></div>
+ <div><div class="mename">${esc(profile.name)}</div><div class="metitle">${esc(TL ? TL[1] : '')}</div><div class="sub">${(L.need - L.into).toLocaleString()} XP to level ${L.l + 1} · ${state.xp.toLocaleString()} XP in all</div></div>`;
 }
 function renderChar() {
+  $('meTop').innerHTML = meTop();
+  if (!document.querySelector('[data-metab].on')) setMeTab(meTab);
   {
     const ct = castToday();
     let g = `<p>${coin(state.gold)} <span class="sub">Every quest pays 1 gold per ${GOLD_XP} XP. Spend it in town shops.</span></p><p class="starline"><b>★ ${(state.stars || 0).toLocaleString()} Stars</b> <span class="sub">Only real-life quests pay Stars, never battles or games. Save them for real rewards.</span></p>`;
@@ -95,6 +151,12 @@ function renderChar() {
   }
   const L = lvlFrom(state.xp).l;
   const vals = STATS.map(([k]) => 1 + Math.floor(state.statXP[k] / 150));
+  const top = Math.max(10, ...vals);
+  $('statBars').innerHTML =
+    STATS.map(
+      ([k, n], i) =>
+        `<div class="statbar" style="--sc:${STAT_C[k]}"><span class="sn">${n}</span><div class="bar"><i style="width:${(100 * vals[i]) / top}%"></i></div><b>${vals[i]}</b></div>`,
+    ).join('') + `<p class="note">${STATS.map(([k, n]) => `${n} grows from ${STAT_FROM[k]}`).join('. ')}.</p>`;
   const mx = Math.max(5, ...vals);
   const cx = 160,
     cy = 150,
@@ -112,10 +174,13 @@ function renderChar() {
     const [x, y] = pt(i, R);
     s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#3b3741"/>`;
     const [lx, ly] = pt(i, R + 22);
-    s += `<text x="${lx}" y="${ly + 5}" text-anchor="middle" fill="#efe8dd" font-family="HQ Digits,Pixelify Sans,monospace" font-size="15">${st[0]} ${vals[i]}</text>`;
+    s += `<text x="${lx}" y="${ly + 5}" text-anchor="middle" fill="${STAT_C[st[0]]}" font-family="HQ Digits,Pixelify Sans,monospace" font-size="15">${st[0]} ${vals[i]}</text>`;
   });
   s += `<polygon points="${vals.map((v, i) => pt(i, (R * v) / mx).join(',')).join(' ')}" fill="rgba(255,138,42,.35)" stroke="#ff8a2a" stroke-width="2"/>`;
   $('radar').innerHTML = s;
+  const best = STATS[vals.indexOf(Math.max(...vals))][1];
+  $('radar').nextElementSibling.textContent =
+    `Your best stat is ${best}. ${STATS.map(([k, n]) => `${n} grows from ${STAT_FROM[k]}`).join('. ')}.`;
   const t = [
     ...TITLES.map(t => [`Level ${t[0]}`, t[1], L >= t[0]]),
     ['Re-entry chapter', 'Iron Initiate', state.iron.ch > 0 || state.iron.tier > 1],
@@ -133,7 +198,7 @@ function renderChar() {
         .sort((a, b) => a.lvl - b.lvl)
         .map(
           r =>
-            `<div class="q"><span class="badge">Lv ${r.lvl}</span><div class="nm">${esc(r.t)}</div>${L >= r.lvl ? '<span class="badge" style="color:var(--gold)">Earned</span>' : `<button class="ghost mini" data-rwdel="${esc(r.id)}">Remove</button>`}</div>`,
+            `<div class="q lvrow${L >= r.lvl ? ' got' : ''}"><span class="lvnum">${L >= r.lvl ? '✓' : r.lvl}</span><div><div class="nm">${esc(r.t)}</div><div class="mt">${L >= r.lvl ? 'Got it' : 'Level ' + r.lvl}</div></div>${L >= r.lvl ? '' : `<button class="ghost mini" data-rwdel="${esc(r.id)}">Remove</button>`}</div>`,
         )
         .join('')
     : '<p class="empty">Set treats for yourself at level milestones. You\'ll be told when you earn one.</p>';
@@ -157,6 +222,17 @@ function renderMine() {
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
   onRender(renderProfs);
+  $('profs').addEventListener('click', e => {
+    const b = e.target.closest('[data-prof]');
+    if (!b) return;
+    profPick = b.dataset.prof;
+    renderProfs();
+    document.querySelector(`[data-prof="${profPick}"]`)?.focus();
+  });
   onRender(renderChar);
+  $('meTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-metab]');
+    if (b) setMeTab(b.dataset.metab);
+  });
   onRender(renderMine);
 }

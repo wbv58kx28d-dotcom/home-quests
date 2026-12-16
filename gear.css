@@ -47,14 +47,96 @@ a.abtn:hover {
   flex-wrap: wrap;
   gap: 6px;
 }
-/* worn slots */
-.aworn {
+/* worn slots: the paper doll (docs/UI-STYLE.md "Armoury") */
+.adoll {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 8px;
-  margin: 10px 0;
+  margin: 10px 0 8px;
 }
-.aslot,
+.acolx {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+}
+.ahero {
+  display: grid;
+  place-items: end center;
+  min-height: 270px;
+  padding-bottom: 14px;
+  border-radius: 12px;
+  background: #2b3a2a center 85% / 744px auto no-repeat;
+  image-rendering: pixelated;
+}
+.ahero svg.hero {
+  filter: drop-shadow(0 4px 0 #0006);
+}
+.alow {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.aslot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 72px;
+  padding: 4px 2px 6px;
+  border-radius: 12px;
+  background: none;
+  border: 2px solid transparent;
+}
+.aslot .gfr {
+  width: 64px;
+  height: 64px;
+  border-width: 3px;
+  border-radius: 10px;
+  background-color: #141317;
+}
+.aslot .gfr.empty {
+  border: 2px dashed var(--line);
+}
+.aslot .an {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--dim);
+}
+.aup {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--d-gr);
+  color: #1b1a1e;
+  font-size: 12px;
+  font-weight: 900;
+}
+/* the pet's gear tip */
+.apettip {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  border-color: #4a9bf0;
+  color: var(--ink);
+}
+.apettip .bubble::after {
+  left: -9px;
+  bottom: 12px;
+  border: 9px solid transparent;
+  border-left: 0;
+  border-right-color: #fffaf0;
+}
+.acard {
+  border-color: var(--rc, var(--line));
+}
 .arow {
   display: flex;
   gap: 10px;
@@ -64,7 +146,9 @@ a.abtn:hover {
   padding: 8px;
   border-radius: 8px;
 }
-.aslot.on,
+.aslot.on {
+  border-color: var(--gold);
+}
 .arow.on {
   border-color: var(--gold);
   box-shadow: 0 0 0 1px var(--gold) inset;
@@ -171,16 +255,6 @@ a.abtn:hover {
   font-size: 22px;
 }
 @media (max-width: 600px) {
-  .aworn {
-    grid-template-columns: 1fr 1fr;
-  }
-  .aslot {
-    flex-direction: column;
-    text-align: center;
-  }
-  .aslot .ai {
-    align-items: center;
-  }
   .acols {
     gap: 8px;
   }
