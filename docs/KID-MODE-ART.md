@@ -49,10 +49,28 @@ Used for any quest of that kind without its own picture, including quests the fa
 | 19 | `s-pz` | Puzzle session | Four jigsaw pieces fitting together, one half lifted |
 | 20 | `s-art` | Art project together | A paint palette with a brush and a crayon |
 
+## D. Secret pictures for the kid sign-in (9)
+
+The "Who's playing?" screen (docs/UI-STYLE.md "Sign-in") shows a 3×3 grid; a kid taps her 3 secret pictures in order. Until these land it uses the 48 px icons named in brackets, which already work. The names are fixed (a kid's saved pictures are stored by name), so keep each picture the same *thing*, just drawn better. Each must be easy to tell apart from the other eight at a glance, on the dark panel `#2e2b33`.
+
+| # | Name | Today (icon) | Describe it as |
+|---|---|---|---|
+| 21 | `pin-heart` | `heart` | A big shiny red heart, no hands |
+| 22 | `pin-boots` | `boots` | A pair of brown adventure boots |
+| 23 | `pin-potion` | `potion` | A round red potion bottle with a cork |
+| 24 | `pin-star` | `star` | A fat golden star with a sparkle (not a gem) |
+| 25 | `pin-sun` | `sun` | A round yellow sun with short rays, no landscape |
+| 26 | `pin-fish` | `fish` | A blue-and-silver fish, side view |
+| 27 | `pin-feather` | `feather` | A white feather with a pale blue tip |
+| 28 | `pin-crystal` | `crystal` | A blue crystal cluster |
+| 29 | `pin-compass` | `compass` | A round brass compass with a red needle |
+
+Files: `art/kid/pin-<name>.png` (64×64), then add each `pin-<name>` to `KID_ART` in `kid.js`.
+
 ## C. Later (not needed now)
 
 A picture for each new real-life quest the family adds can follow the same naming (`art/kid/<quest id>.png`). Kid-proposed quests (stream A, step 5) may want a "my own goal" picture; that will be listed here when it's built.
 
 ## Priority
 
-Make section A first (12 images): it covers every tile. Then B.
+Make section A first (12 images): it covers every tile. Then B. D is optional polish: the sign-in works with today's icons.

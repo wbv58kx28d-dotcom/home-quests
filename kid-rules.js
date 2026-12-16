@@ -58,3 +58,53 @@ export function kidTiles({ dailies = [], repeats = [], chains = [], done = [], s
   for (const q of other) open.push(tile('rep', q.id, q.prof, q.n, q.id, { qid: q.id, icon: q.prof }));
   return [...open, ...shut];
 }
+
+// ---------- secret pictures (the kid's sign-in) ----------
+// On a shared device a grown-up signs in once; then a kid picks her tile on "Who's playing?" and taps her 3
+// secret pictures. Like the PIN, this is a speed bump between siblings, not security (729 combinations, and
+// the hash sits in meta/settings). The order counts and a picture may repeat.
+// Each picture: [id, name read out to a screen reader, fallback icon in art/icons/]. Its own 64 px art
+// (art/kid/pin-<id>.png, docs/KID-MODE-ART.md section D) wins once it is listed in KID_ART.
+export const PICS = [
+  ['heart', 'Heart', 'heart'],
+  ['boots', 'Boots', 'boots'],
+  ['potion', 'Potion', 'potion'],
+  ['star', 'Star', 'star'],
+  ['sun', 'Sun', 'sun'],
+  ['fish', 'Fish', 'fish'],
+  ['feather', 'Feather', 'feather'],
+  ['crystal', 'Crystal', 'crystal'],
+  ['compass', 'Compass', 'compass'],
+];
+export const PICS_LEN = 3;
+const PIC_IDS = new Set(PICS.map(p => p[0]));
+export const picsValid = seq => Array.isArray(seq) && seq.length === PICS_LEN && seq.every(p => PIC_IDS.has(p));
+// the hash is salted with the hero's id, so two kids with the same pictures don't share a hash
+export async function hashPics(cid, seq) {
+  const data = new TextEncoder().encode(`hq-kid-pics:${cid}:${seq.join(',')}`);
+  const buf = await globalThis.crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+// true when the tapped pictures match; a kid with no pictures set comes straight in
+export async function picsMatch(cid, seq, hash) {
+  if (!hash) return true;
+  if (!picsValid(seq)) return false;
+  return (await hashPics(cid, seq)) === hash;
+}
+// the "Who's playing?" tiles: every hero this sign-in may play (its own, and heroes with no login of their
+// own, like a kid's), the grown-up who signed in first, then kids, then the rest by name.
+//   chars: {id: {name, email, kid, level, look}}  email: who signed in
+export function whoTiles(chars, email) {
+  return Object.entries(chars || {})
+    .filter(([, c]) => c && (c.email === email || !c.email))
+    .map(([id, c]) => ({
+      id,
+      name: String(c.name || 'Adventurer'),
+      level: Number(c.level) || 1,
+      kid: !!c.kid,
+      mine: c.email === email,
+    }))
+    .sort((a, b) => b.mine - a.mine || b.kid - a.kid || a.name.localeCompare(b.name));
+}
+// the picker opens on a fresh visit when kid mode is on and a kid's hero can be played here
+export const whoNeeded = ({ kidFlag, tiles, picked }) => !!kidFlag && !picked && tiles.some(t => t.kid);

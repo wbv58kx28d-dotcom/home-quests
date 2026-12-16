@@ -545,7 +545,7 @@ nav a.on {
   color: var(--ink);
   border-color: var(--acc);
 }
-/* the tab bar (phones): Quests, Map, Pets (or Family), Me, More; kids get the first four */
+/* the tab bar (phones): Quests, Map, Pets (or Family), Me, More; kids get Quests, Map, Pets, Treasure, Me */
 #tabbar,
 #moreSheet {
   display: none;

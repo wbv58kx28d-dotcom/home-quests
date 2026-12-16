@@ -423,3 +423,150 @@ body.kid .shopit {
     font-size: 30px;
   }
 }
+
+/* Who's playing? (the picture sign-in, docs/UI-STYLE.md "Sign-in"): no header strip or tab bar */
+.kidwho {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  overflow-y: auto;
+  background: var(--bg);
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+}
+.kidwho[hidden] {
+  display: none;
+}
+body.whoon {
+  overflow: hidden;
+}
+.whoin {
+  max-width: 460px;
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  text-align: center;
+}
+.whologo {
+  margin: 4vh 0 0;
+  font:
+    700 40px 'Pixelify Sans',
+    monospace;
+  color: var(--gold);
+  text-shadow: 0 3px 0 #000;
+}
+.whotag {
+  margin: -8px 0 4px;
+  color: var(--dim);
+}
+.whotiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.whotile {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  background: var(--pan);
+  border: 3px solid var(--line);
+  border-radius: var(--rad);
+  color: var(--ink);
+  font-weight: 800;
+}
+.whotile.on {
+  border-color: var(--mc, var(--acc));
+}
+.whotile.on .whonm {
+  color: var(--mc, var(--acc));
+}
+.wholv {
+  font-family: 'HQ Digits', 'Pixelify Sans', monospace;
+  color: var(--gold);
+  font-size: 18px;
+}
+.whopics {
+  width: 100%;
+}
+.whohi {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 800;
+}
+.whodots {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.whodots i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+}
+.whodots i.on {
+  background: var(--gold);
+}
+.whogrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-width: 300px;
+  margin: 0 auto;
+}
+.whogrid.small {
+  max-width: 220px;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.whopic {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  background: var(--pan2);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+.whopic:active:not(:disabled) {
+  border-color: var(--gold);
+}
+.whopic:disabled {
+  opacity: 0.4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .whopics.shake {
+    animation: kidshake 0.3s;
+  }
+}
+.wholink {
+  font-size: 14px;
+}
+/* Admin: setting a kid's secret pictures */
+.apicsed {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+.apicsseq {
+  display: flex;
+  gap: 8px;
+}
+.apicsslot {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--pan2);
+}
+/* the pet's line on the kid board */
+.krow.kpet {
+  text-decoration: none;
+  color: inherit;
+}
