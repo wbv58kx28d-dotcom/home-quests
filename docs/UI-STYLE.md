@@ -34,4 +34,19 @@ Picked: **B, "Adventure night"**. It keeps today's dark theme and makes the game
 - **Play** section after the quests: two wide cards (Adventure, Treasure), picture left, label right.
 - Real-life quests come first on the screen; the game stays visible (banner, pet, Play) so the 50/50 balance shows.
 - **Tab bar (kid):** four tabs, Quests, Map, Pets, Me; 32px pixel icons; the active tab is orange with a 3px orange
-  line along its top edge. (Shared header and tab bar for all screens: next review step.)
+  line along its top edge.
+
+## Header and tab bar (every screen)
+
+Picked: **A, "Scene strip"** (2026-12-16).
+
+- **Scene strip header**, about 112px tall, on every screen: the region's battle background (`art/battle/<region>.png`,
+  the region she's in on the map), cropped low so the ground shows, with her hero and pet standing small in the middle.
+  It is a short version of the kid board's banner (the kid board keeps its taller banner with the pet's speech bubble).
+- Top left: name + level pill (`Mia · Lv 4`, Pixelify Sans 700). Top right: number pills in Jersey 10, `★ 3` (gold
+  `#ffd95a`) and `AP 2` (blue `#8fc8ff`). Pills are dark translucent (`rgba(20,19,23,.85)`), 16px corners.
+- **XP bar** is a 6px green (`--d-gr`) strip along the bottom edge of the scene, no numbers (numbers stay on Hero).
+- Page title under the strip: Pixelify Sans 700, 24px, gold, 16px side margins.
+- **Tab bar**: `#141317` fill, 1px `--line` top border, 76px tall. Grown-up/full: five tabs, Quests, Map, Pets, Me,
+  More. Kid: four tabs, Quests, Map, Pets, Me (no More). 30-32px pixel icons over a 13-14px 800-weight label; the
+  active tab is orange (`--acc`) with a 3px orange line along its top edge, others `--dim`.
