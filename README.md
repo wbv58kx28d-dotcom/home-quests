@@ -1,5 +1,7 @@
 # Home Quests
 
+**[▶ Play Home Quests](https://wbv58kx28d-dotcom.github.io/home-quests/)**
+
 A family RPG quest board: daily quests, quest chains with bosses, professions with skill levels, and a shared household board. Static site for GitHub Pages; logins and saves use Firebase (Authentication + Firestore).
 
 - `index.html`: the page. `style.css` holds the shared look; each area adds its own stylesheet (`travel.css`, `town.css`, `combat.css`, `lab.css`, `editor.css`, `treasure.css`, `family.css`, `craft.css`, `recipes.css`, `house.css`, `gather.css`, `gear.css`, `pets.css`, `kid.css`), linked in that order
