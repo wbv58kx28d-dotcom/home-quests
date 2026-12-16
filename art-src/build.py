@@ -82,6 +82,8 @@ reg[reg == 255] = -1
 RID = [r['id'] for r in REG]
 
 # organic continent: signed distance to the region union plus noise
+GRASS_TINT = dict(vale=((.92, 1.06, .84), (0, 4, 0)), wood=((.82, .95, .95), (0, 0, 6)), coast=((1.13, 1.08, 1.0), (10, 8, 8)), plains=((1.16, 1.03, .76), (6, 2, 0)),
+                  crag=((.95, .93, .94), (0, 0, 2)), ash=((1.04, .86, .72), (6, 0, 0)), peaks=((.9, 1.0, 1.1), (4, 8, 14)))     # region: (multiply, add) on its grass
 BAND_REACH, EDGE_WANDER = 1.0, .6   # land borders: how far (cells at K=1) one ground breaks up into the next, and how much the edge wanders
 BANDS = {('G', 'R'): .34, ('R', 'G'): .42, ('R', 'N'): .46, ('N', 'R'): .26, ('R', 'A'): .42, ('A', 'R'): .3, ('G', 'S'): .1, ('S', 'G'): .36}      # (ground, patches of): how thick the patches are right at the border
 COAST_GROW, COAST_RAG = 3.5, 15      # cells (at K=1) the land grows past the regions, and how deep the capes and inlets cut
@@ -671,6 +673,13 @@ lv = vnoise_grid(W, H, 90 * K, 501) * .6 + vnoise_grid(W, H, 34 * K, 502) * .4
 fac = .93 + .14 * (lv - lv.min()) / (lv.max() - lv.min())
 arr = np.array(out).astype(np.float32)
 arr[landpx, :3] *= fac[landpx][:, None]
+if TIDY:   # a grass of its own for each region: lush in the Vale, deep in the wood, pale by the sea, dry and warm in Goldmeadow
+    rw = np.stack([up(ndimage.gaussian_filter((reg == k).astype(np.float32), 2.2 * K), Image.BILINEAR) for k in range(len(RID))], -1)
+    rw /= rw.sum(-1, keepdims=True) + 1e-6
+    mul = rw @ np.array([GRASS_TINT[r][0] for r in RID], np.float32); add = rw @ np.array([GRASS_TINT[r][1] for r in RID], np.float32)
+    green = landpx & (arr[..., 1] > arr[..., 0] * 1.04) & (arr[..., 1] > arr[..., 2] * 1.3)
+    arr[green, :3] = arr[green, :3] * mul[green] + add[green]
+    del rw, mul, add
 if TIDY:   # quieter ground texture away from terrain edges, so props, roads and places read first
     AMT = dict(O=0, S=.3, G=.3, M=.22, F=0, R=.6, A=.7, N=.2)
     amt_c = np.vectorize(AMT.get)(TER).astype(np.float32)
