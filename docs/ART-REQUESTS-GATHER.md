@@ -7,6 +7,8 @@ Style: the same as `art/icons/*.png` today ("Storybook detail", anchor `art-src/
 
 **Status (2026-12-16, stream G):** sections 1 and 2 are in and replaced the stand-ins. Section 3 is still open.
 
+**Status 2026-12-16:** sections 1 and 2 are delivered and in use. Section 3's refined goods moved to `docs/ART-REQUESTS-CRAFT.md`; the spot sprites are open, later.
+
 ## 1. New material icons (needed now, on the Gather card behind the gathering switch)
 
 Three materials that only come from gathering spots. Today they are recoloured copies of `herb.png`, `ore.png` and `crystal.png`.

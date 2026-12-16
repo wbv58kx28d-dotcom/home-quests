@@ -6,6 +6,8 @@ Style: the same as `art/icons/*.png` today ("Storybook detail", anchor `art-src/
 
 ## 1. Refined goods and meals (needed now, behind the crafting switch)
 
+**Status 2026-12-16: open.** The six files in `art/icons/` today are copies of the icon in brackets; overwrite them.
+
 Today each is a copy of another icon (in brackets).
 
 | File | What | Look |
@@ -20,3 +22,14 @@ Today each is a copy of another icon (in brackets).
 ## 2. Workshop sign and scenes (nice to have)
 
 The Workshops sheet uses `art/town/smithy.png` for its banner and `art/icons/gear.png` for its town sign. Later, one scene per workshop (`ECONOMY.md` "Art needed"): sawmill, great kitchen, market, glassworks, herbalist, tailor, tannery at 256×144, `art/town/ws_<id>.png`. Not wired yet; say when they exist and the sheet will show the right banner per workshop.
+
+## 3. Later: tool icons (economy G5)
+
+48×48, matching `art/icons/`. One of each; tiers are recoloured by the game. Not wired yet.
+
+| File | Tool | Look |
+|---|---|---|
+| `art/icons/axe.png` | Woodcutter's axe | A short wooden-handled axe with a grey iron head |
+| `art/icons/pick.png` | Pickaxe | A wooden-handled pickaxe, iron head, a chip of stone |
+| `art/icons/rod.png` | Fishing rod | A bent wooden rod with a line and a red-and-white float |
+| `art/icons/sickle.png` | Sickle | A curved iron sickle with a wrapped wooden grip |
