@@ -69,7 +69,7 @@ Short strips, each frame 80×80, saved as one PNG per strip with the frames side
 | `half_real.png` | A small house or book: the real-life half |
 | `half_adventure.png` | A small sword or map: the adventure half |
 | `treat.png` | A pet biscuit |
-| `stable.png` | A stable door, for the town button |
+| `stable.png` | A stable door, for the town button (see Step 5 for where it goes) |
 
 ## Optional
 
@@ -77,6 +77,14 @@ Short strips, each frame 80×80, saved as one PNG per strip with the frames side
 |---|---|
 | `hedgerow.png` | 256×144, matching `art/town/`: a hedgerow at dusk with something rustling, for the starter quest |
 
+## Step 5: the Stable (P3, in the game now with stand-ins)
+
+| File | Size | What |
+|---|---|---|
+| `art/town/stable.png` | 256×144, matching `art/town/smithy.png` and `outfit.png` | Inside a warm stable: straw on the floor, a hanging lantern, three empty wooden stalls, a hay loft. Cosy, no animals in it (the player's pets are drawn by the game). One image serves every town. Until it exists the Stable's banner borrows `trainer.png`. |
+| `art/icons/treat.png` | 48×48, matching `art/icons/` | A pet biscuit shaped like a bone or a paw. Shown next to the treat count on the Pets screen; hidden until it exists. |
+| `art/icons/stable.png` | 48×48, matching `art/icons/` | A red stable door with a horseshoe, for the Stable sign in town. Until it exists the sign uses `heart.png` (change `ic` in `SHOPS.stable`, `shop.js`, when it lands). |
+
 ## Later (not needed yet)
 
-The stable scene (P3), six ability icons (P4) and idle loops (P5) are listed in `docs/PETS.md`. They'll be added here when those phases start.
+Six ability icons (P4) and idle loops (P5) are listed in `docs/PETS.md`. They'll be added here when those phases start.

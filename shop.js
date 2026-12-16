@@ -124,20 +124,40 @@ const SHOPS = {
   },
   mage: { n: 'Mage Tower', sub: 'Learn spells', ic: 'scroll', scene: 'mage', kind: 'spells' },
   trainer: { n: 'Trainer’s Hall', sub: 'Perks and rank training', ic: 'book', scene: 'trainer', kind: 'perks' },
+  // pets (stream I, P3): pets.js draws the sheet through shopExtra('stable'); the sign shows only while flag('pets') is on
+  stable: { n: 'Stable', sub: 'Your pets: swap, colours', ic: 'heart', scene: 'stable', kind: 'stable', flag: 'pets' },
 };
 // each town: its scene, tier (it sells everything up to that tier) and shopkeepers
 const TOWNS = {
   hearth: {
     tier: 1,
-    keep: { smith: 'Brannoc’s Forge', outfit: 'Wren’s Wardrobe', mage: 'Madame Vey', trainer: 'Master Odile' },
+    keep: {
+      smith: 'Brannoc’s Forge',
+      outfit: 'Wren’s Wardrobe',
+      mage: 'Madame Vey',
+      trainer: 'Master Odile',
+      stable: 'Hollyhock Stables',
+    },
   },
   moss: {
     tier: 1,
-    keep: { smith: 'Rootfire Smithy', outfit: 'Lanternleaf Outfitters', mage: 'The Glowcap', trainer: 'Warden Ash' },
+    keep: {
+      smith: 'Rootfire Smithy',
+      outfit: 'Lanternleaf Outfitters',
+      mage: 'The Glowcap',
+      trainer: 'Warden Ash',
+      stable: 'The Fernlight Roost',
+    },
   },
   brine: {
     tier: 2,
-    keep: { smith: 'Anchor & Anvil', outfit: 'Saltwind Tailor', mage: 'Tidecaller Nessa', trainer: 'Captain Hale' },
+    keep: {
+      smith: 'Anchor & Anvil',
+      outfit: 'Saltwind Tailor',
+      mage: 'Tidecaller Nessa',
+      trainer: 'Captain Hale',
+      stable: 'Driftwood Stables',
+    },
   },
   cross: {
     tier: 2,
@@ -146,15 +166,28 @@ const TOWNS = {
       outfit: 'The Market Loom',
       mage: 'Archmage Corvin',
       trainer: 'Guildmaster Pell',
+      stable: 'The King’s Mews',
     },
   },
   anvil: {
     tier: 3,
-    keep: { smith: 'The Great Forge', outfit: 'Gearwright Goods', mage: 'Runesmith Durn', trainer: 'Thane Brega' },
+    keep: {
+      smith: 'The Great Forge',
+      outfit: 'Gearwright Goods',
+      mage: 'Runesmith Durn',
+      trainer: 'Thane Brega',
+      stable: 'Stonehoof Stables',
+    },
   },
   cinder: {
     tier: 3,
-    keep: { smith: 'Obsidian Arms', outfit: 'Emberweave', mage: 'The Ashen Sage', trainer: 'Marshal Kael' },
+    keep: {
+      smith: 'Obsidian Arms',
+      outfit: 'Emberweave',
+      mage: 'The Ashen Sage',
+      trainer: 'Marshal Kael',
+      stable: 'The Cinder Roost',
+    },
   },
 };
 // towns added in the Map editor: shop tier from the region's level (or the place's own tier), and a borrowed scene until they get their own art
@@ -168,6 +201,7 @@ PLACES.filter(p => p.k === 'town' && !TOWNS[p.id]).forEach(p => {
       outfit: `${p.n} Outfitters`,
       mage: `${p.n} Mage Tower`,
       trainer: `${p.n} Training Hall`,
+      stable: `${p.n} Stables`,
     },
   };
 });

@@ -50,6 +50,7 @@ The first three kinds are **dragons, wolves and cats**. More kinds follow the sa
 - **Bad-luck guard:** each miss adds to a counter; the tenth eligible event since the last find always pays out. No find is ever bought with Stars. Finds are never sold for real money or real rewards.
 - **Every kind can be found from the first region on.** The region decides the *colours*: a pet found in the Ashen Wastes arrives with the Ashen palette unlocked, and that palette can't be had any other way. This gives late regions something to offer without making a child wait months for a dragon.
 - **The stable holds six pets.** A find with a full stable waits (one at a time) until there's room. Letting a pet go pays a few treats. For a `kid` character, letting go files a request in the grown-ups' inbox (`asks` with `kind: 'release'`, the same flow as chore checks) and happens only when a grown-up approves; for everyone else it's the usual two-tap confirm with Undo.
+- Built in P3: chances, the guard, stable size, treats for letting go and treats a day are Admin numbers (`petFind*`, `petGuard`, `petSlots`, `petLetGo`, `petTreatDay`). Finished books count as boss steps (they share the 10%). The weekly cache is spotted by its reward text in `afterAward`. Region palettes are `REGION_PALS` in `pets-rules.js`, one per map region for every kind. A hero's only pet can't be let go. Swapping happens only at a town's Stable; the Pets screen lists the stable. A kid's let-go request is settled by `pets.js` from its own listener on `asks` with `kind == 'release'`.
 
 ## Warming up
 
