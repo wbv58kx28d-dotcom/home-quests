@@ -61,7 +61,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `kidPin`, `kidUnlockMin` | Keys in `meta/settings` | A | Hash of the parent PIN; minutes the grown-up screens stay open |
 | `body.kid`, `body.kidlock`, `.kidtile`, `.kidtiles`, `.kidpic`, `.kidcard`, `.kidbig`, `.kidbar`, `.kidh` | CSS classes | A | Kid mode's look; other streams' kid views reuse them (list in `kid.css`) |
 | `art/kid/` | Art folder | A | Kid board pictures (`docs/KID-MODE-ART.md`) |
-| `.scene`, `.pill`, `.xpstrip`, `.bubble`, `button.big`, `.segbar`, `.pghead`, `.krow` | CSS classes | UI pass | The `docs/UI-STYLE.md` look: region scene, dark pills, XP strip, the pet's speech bubble, the orange action button, segmented bar, page title, kid quest row. Reuse them; `style.css` lists them |
+| `.scene`, `.pill`, `.xpstrip`, `.bubble`, `button.big`, `.segbar`, `.pghead`, `.krow`, `.qb`, `.segtabs`, `.ptag` | CSS classes | UI pass | The `docs/UI-STYLE.md` look: region scene, dark pills, XP strip, the pet's speech bubble, the orange action button, segmented bar, page title, kid quest row, small rectangle row button, segmented tabs, outlined profession tag. Reuse them; `style.css` lists them |
 | `body[data-view]` | Attribute | UI pass | The view being shown (`board`, `pets`, ...), set by `nav.js` on every route change |
 
 ## Ground rules
