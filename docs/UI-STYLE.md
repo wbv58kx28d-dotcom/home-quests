@@ -50,3 +50,27 @@ Picked: **A, "Scene strip"** (2026-12-16).
 - **Tab bar**: `#141317` fill, 1px `--line` top border, 76px tall. Grown-up/full: five tabs, Quests, Map, Pets, Me,
   More. Kid: four tabs, Quests, Map, Pets, Me (no More). 30-32px pixel icons over a 13-14px 800-weight label; the
   active tab is orange (`--acc`) with a 3px orange line along its top edge, others `--dim`.
+
+## Pets
+
+Picked: **D, "Outdoor scene, hearts + paw prints"** (2026-12-16), after a second round built from Josh's notes on A-C.
+
+- **Tall scene banner** (about 300px) replaces the short strip on this screen: the outdoor scene for **where she is on
+  the map** (region battle background, e.g. `art/battle/wood.png` near Mossgate, `coast.png` at Port Brine), never
+  an indoor stable. Same pills as the strip, plus a small place tag under the name pill (`Near Mossgate`). Hero on
+  the left, the pet big (about 120px) beside the hero, the XP strip along the bottom edge.
+- **Pet speech bubble** in the banner (from option C): cream `#fffaf0` bubble, dark text, 17px 900 weight, one or two
+  short lines that react to what she just did and nudge the next thing ("That walk was fun! Can we explore the
+  forest next?"). The kid board's bubble uses the same style.
+- Title row: pet name (Pixelify Sans 26px gold) with a gold stage pill on the right (`Young cat`).
+- **Status card** (from option A), two rows, a different symbol for each side so she can tell them apart:
+  - **Real life: hearts** (`♥`, pink `#ff6b7a`), filled per real-life quest, up to the daily cap (5);
+  - **Adventure: paw prints** (light blue `#8fc8ff`), filled per adventure (fights, map, mini-games), same cap;
+  - empty slots `--line` grey; a one-line hint under them ("Hearts come from real-life quests. Paw prints come
+    from adventures.").
+- **Growing up** (from option B): four stage tiles in a row (Baby, Young, then later stages); past stages show the
+  sprite, the current stage has an orange border and orange label, future stages are black silhouettes labelled
+  with the level they need (`Lv 10`). Under it: "84 of 200 to grow into a Grown cat".
+- Big orange **Play with <pet>** button (the house action button: `--acc` fill, 14px corners, 4px darker shadow).
+- Stable row (other pets) can sit under the button; it wasn't part of the picked mockup.
+- Art asks for this screen are in `docs/ART-REQUESTS-UI.md`.
