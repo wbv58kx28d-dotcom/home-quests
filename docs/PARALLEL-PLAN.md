@@ -291,7 +291,7 @@ None right now. Ask new ones one at a time; record the answer here.
 
 | Stream | State | Branch / PR |
 |---|---|---|
-| A. Kid rewards | Steps 1 to 4 done. Next: kid mode (wave 1) | |
+| A. Kid rewards | Steps 1 to 4 done. Kid mode (step 5) in progress | `claude/project-thread-8bck04` |
 | B. Platform | S1, S2 done (PRs 29, 30). S3 open (PR 36) | `claude/project-thread-7g28yq` |
 | C. Quests and board | Not started (wave 3) | |
 | D. World, travel, gathering | Not started (wave 1, after S3: G0 and M1, then G1) | |
