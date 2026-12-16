@@ -20,6 +20,10 @@ src = open('../map.js').read()
 REG = [dict(id=m[0], shape=m[1]) for m in re.findall(r"\{id:'(\w+)',n:'[^']*',lv:\d+,max:\d+,c:'[^']*',bonus:'\w+',shape:'([^']*)'\}", src)]
 from world import load_world      # places, roads and props come from ../world.js (the Map editor)
 WORLD = load_world()
+ART_UP = dict(sky_1='sky_3', sky_2='sky_4')      # a place still on a small early take is painted from its full-size sprite
+if TIDY:
+    for p in WORLD['places']:
+        if p.get('art') in ART_UP and os.path.exists(f"sprites/{ART_UP[p['art']]}.png"): p['art'] = ART_UP[p['art']]
 PL = {p['id']: dict(id=p['id'], r=p['r'], k=p['k'], x=round(p['x']), y=round(p['y']), art=p.get('art') or 'hamlet_11') for p in WORLD['places']}
 ROADS = [(a, b) for a, b, _ in WORLD['roads'] if a in PL and b in PL]
 assert len(REG) == 7 and PL, (len(REG), len(PL))     # places come and go in the Map editor
@@ -303,7 +307,7 @@ if TIDY:                   # beaches only on the sea, one cell wide; lakes keep 
     sea = water & ~lake_c
     near_s = ndimage.binary_dilation(sea, structure=np.ones((3, 3)), iterations=max(1, round(K))) & ~water
     TER[near_s & ~rocky] = Sd
-    TER[near_w & rocky] = R
+    TER[near_w & rocky & ~np.isin(TER, [A, N])] = R
     # Saltreach is a real coast: dunes run inland from its beaches
     dsea_c = ndimage.distance_transform_edt(~sea)
     TER[(reg == RID.index('coast')) & np.isin(TER, [G, F]) & (dsea_c < (2.2 + nX * 5.5) * K)] = Sd
@@ -492,6 +496,7 @@ TER[roadmask_c & (TER == F)] = G
 # ---------- sanitise so every cell is one tileset tile ----------
 PAIRS = {'OS': 'ocean_sand', 'SG': 'sand_grass', 'OG': 'ocean_grass', 'GM': 'grass_meadow', 'GR': 'grass_rock',
          'GF': 'grass_forest', 'RA': 'rock_ash', 'RN': 'rock_snow', 'OR': 'ocean_rock'}
+if TIDY: PAIRS |= {'ON': 'ocean_snow', 'OA': 'ocean_ash'}      # snow and ash meet the sea themselves, without a ring of rock
 def pair(a, b):
     return PAIRS.get(a + b) and (a, b) or PAIRS.get(b + a) and (b, a)
 ADJ = {t: set() for t in 'OSGMFRAN'}
@@ -564,6 +569,7 @@ if TIDY:
         d = np.minimum(np.minimum(yy, h - 1 - yy), np.minimum(xx, w - 1 - xx)) / (h / 2)
         pick = np.random.RandomState(seed).rand(h, w) < np.clip((d - .08) / .45, 0, 1)
         return np.where(pick[..., None], a, b)
+    TEXALT = {G: 'grass_3', R: 'rock_3', A: 'ash_3', N: 'snow_3'}
     for t, (src, ts, want, crop) in TEXSRC.items():
         a = np.array(Image.open(f'vary/raw/tex_{src}.png').convert('RGB')).astype(np.float32)
         if crop: a = a[crop:-crop, crop:-crop]
@@ -573,6 +579,22 @@ if TIDY:
         a = (a - m) / sd_ * np.minimum(sd_, ref.std(0) * 1.15) + ref.mean(0)      # same colours as the tile it replaces
         TEXK[t] = Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert('RGBA')
         TEXK[t, 'flip'] = TEXK[t].transpose(Image.FLIP_LEFT_RIGHT)
+        if t in TEXALT and os.path.exists(f'vary/raw/tex_{TEXALT[t]}.png'):      # a second take of the same ground, mixed in by noise so wide areas don't repeat
+            b_ = seamless(np.array(Image.open(f'vary/raw/tex_{TEXALT[t]}.png').convert('RGB')).astype(np.float32), 7)
+            m2, s2 = b_.reshape(-1, 3).mean(0), b_.reshape(-1, 3).std(0) + 1e-3
+            TEXK[t, 'alt'] = ((b_ - m2) / s2 * np.minimum(s2, ref.std(0) * 1.15) + ref.mean(0)).clip(0, 255)
+    def xtex(name, like=None, mul=(1, 1, 1), add=(0, 0, 0), keep=.85):
+        # one of the extra ground textures (vary/raw/tex_<name>.png). `like`: a base ground whose colour it takes (times mul, plus add),
+        # so it sits in the map's palette; without it the texture keeps its own colours
+        if not os.path.exists(f'vary/raw/tex_{name}.png'): return None
+        a = seamless(np.array(Image.open(f'vary/raw/tex_{name}.png').convert('RGB')).astype(np.float32), 7)
+        if like is not None:
+            tgt = np.asarray(TEXK[like].convert('RGB')).reshape(-1, 3).mean(0) * np.array(mul) + np.array(add)
+            a = (a - a.reshape(-1, 3).mean(0)) * keep + tgt
+        return a.clip(0, 255).astype(np.float32)
+    def lay(tex, m):      # paint texture `tex` wherever mask m is set
+        if tex is None or not m.any(): return
+        ys_, xs_ = np.nonzero(m); gr[ys_, xs_] = tex[ys_ % tex.shape[0], xs_ % tex.shape[1]]
 for j in range(NY - 1):
     for i in range(NX - 1):
         c = {TER[j, i], TER[j, i+1], TER[j+1, i], TER[j+1, i+1]}
@@ -646,11 +668,12 @@ if TIDY:
         sc = up(ndimage.gaussian_filter(I, .5 * K)) + EDGE_WANDER * (pnoise(24 * K, 300 + k) * .6 + pnoise(7 * K, 320 + k) * .4 - .5)
         m = sc > best; best[m] = sc[m]; LABPX[m] = k
     del best, sc
-    base = LABPX.copy()
+    base = LABPX.copy(); BANDPX = {}
     for (a, b), dens in BANDS.items():       # patches of ground b inside ground a, thinning out away from the border
         blob = pnoise(13 * K, 340 + LT.index(b) * 7 + LT.index(a)) * .7 + pnoise(5 * K, 360 + LT.index(b) * 7 + LT.index(a)) * .3
         blob = np.clip((blob - blob.mean()) / blob.std() * .3 + .5, 0, 1)
-        LABPX[(base == LT.index(a)) & (blob < dens * np.clip(wide[b] / .5, 0, 1) ** 2.4)] = LT.index(b)
+        BANDPX[a, b] = (base == LT.index(a)) & (blob < dens * np.clip(wide[b] / .5, 0, 1) ** 2.4)
+        LABPX[BANDPX[a, b]] = LT.index(b)
     del base, blob
     # Goldmeadow's fields: small irregular plots with grass lanes and hedges between, clear of water, places and trails
     from scipy.spatial import cKDTree
@@ -683,6 +706,21 @@ if TIDY:
     for k, t in enumerate(LT):
         tex = np.asarray(TEXK[t].convert('RGB')); m = (LABPX == k) & purepx
         gr[m] = np.tile(tex, (H // tex.shape[0] + 1, W // tex.shape[1] + 1, 1))[:H, :W][m]
+        if (t, 'alt') in TEXK: lay(TEXK[t, 'alt'], m & (pnoise(60 * K, 400 + k) * .7 + pnoise(20 * K, 410 + k) * .3 > .54))
+    # grounds of their own, from the extra textures: each region's grass, the foothills, the frost line, the burnt edge of the Wastes
+    XPX = np.zeros((H, W), bool)                       # painted from an extra texture: the region grass tint leaves these alone
+    def regw(rid): return up(ndimage.gaussian_filter((reg == RID.index(rid)).astype(np.float32), 2.2 * K), Image.BILINEAR)
+    xn = pnoise(34 * K, 421) * .6 + pnoise(11 * K, 422) * .4; xn = (xn - xn.mean()) / xn.std() * .18
+    isG, isR, isS = (LABPX == LT.index(G)) & purepx, (LABPX == LT.index(R)) & purepx, (LABPX == LT.index(Sd)) & purepx
+    forestpx = up((TER_REAL == F).astype(np.float32), Image.NEAREST) > .5
+    for tex, m in ((xtex('drygrass_1', G, *GRASS_TINT['plains'], keep=.5), isG & ~forestpx & (regw('plains') + xn > .5)),
+                   (xtex('meadow_1', G, *GRASS_TINT['vale']), isG & ~forestpx & (regw('vale') + xn * 2.2 > .72)),
+                   (xtex('forestfloor_1', G, (.8, .9, .9), keep=.7), isG & forestpx),
+                   (xtex('dunegrass_1', Sd, (.99, .98, .97), keep=.8), isS & (regw('coast') > .5) & (wide[G] * 2 + xn * 2 > .3)),
+                   (xtex('scree_1', R, (1.04, 1.03, .98), (4, 4, 0)), BANDPX.get((G, R), isG & False) & purepx),
+                   (xtex('frost_1', R, (1.12, 1.14, 1.18), (8, 10, 16)), isR & (wide[N] > .06) & (wide[N] * 1.5 + xn * 1.6 > .5)),
+                   (xtex('scorched_1', A, (1.22, 1.06, .96), (14, 9, 6), keep=.7), isG & (wide[A] > .05) & (wide[A] * 3.2 + xn * 1.6 > .62))):
+        if tex is not None: lay(tex, m); XPX |= m
     if (PLOT >= 0).any():   # each plot its own crop and ripeness; the gold is pulled back a step so the Keep reads first
         pm = PLOT >= 0; k_ = PLOT[pm]; n_ = PLOT.max() + 1; pr = np.random.RandomState(808)
         kind = pr.choice(4, n_, p=[.6, .16, .14, .1])            # ripe wheat, pale barley, green crop, ploughed earth
@@ -696,6 +734,13 @@ if TIDY:
         c[kk == 1] = c[kk == 1] * np.array([1.02, 1.04, 1.12]) + np.array([6, 8, 14])
         gcol = lum[:, None] * np.array([.46, .66, .3]) + np.array([8, 18, 4]); c[kk == 2] = (gcol * np.where(row, .86, 1)[:, None])[kk == 2]
         ecol = lum[:, None] * np.array([.62, .46, .32]) + np.array([14, 8, 6]); c[kk == 3] = (ecol * np.where(row, .8, 1)[:, None])[kk == 3]
+        for kd, name, keep_ in ((2, 'crop_1', .8), (3, 'furrow_1', .7)):      # drawn rows of crops and furrows, where the textures exist
+            tx = xtex(name)
+            if tx is None: continue
+            tx = (tx - tx.reshape(-1, 3).mean(0)) * keep_ + (c[kk == kd].mean(0) if (kk == kd).any() else 0)
+            q_ = kk == kd; turn = rowdir[k_][q_] % 2 == 1                       # half the plots run their rows the other way
+            c[q_] = np.where(turn[:, None], tx[xx2[q_] % 128, yy2[q_] % 128], tx[yy2[q_] % 128, xx2[q_] % 128]) * bright[k_][q_][:, None]
+        XPX |= pm
         gr[pm] = c
         # hedges along most plots: a bumpy dark-green line just outside the field, lit from the top
         hed = (pr.rand(n_) < .7)
@@ -742,7 +787,7 @@ if TIDY:   # a grass of its own for each region: lush in the Vale, deep in the w
     rw = np.stack([up(ndimage.gaussian_filter((reg == k).astype(np.float32), 2.2 * K), Image.BILINEAR) for k in range(len(RID))], -1)
     rw /= rw.sum(-1, keepdims=True) + 1e-6
     mul = rw @ np.array([GRASS_TINT[r][0] for r in RID], np.float32); add = rw @ np.array([GRASS_TINT[r][1] for r in RID], np.float32)
-    green = landpx & (arr[..., 1] > arr[..., 0] * 1.04) & (arr[..., 1] > arr[..., 2] * 1.3)
+    green = landpx & ~XPX & (arr[..., 1] > arr[..., 0] * 1.04) & (arr[..., 1] > arr[..., 2] * 1.3)
     arr[green, :3] = arr[green, :3] * mul[green] + add[green]
     del rw, mul, add
 if TIDY:   # quieter ground texture away from terrain edges, so props, roads and places read first
@@ -802,6 +847,10 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
         glow = np.kron(np.clip(glow, 0, 1), np.ones((q, q), np.float32))[:H, :W]
         bay_ = np.tile(np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - .5, (H // 4 + 1, W // 4 + 1))[:H, :W]
         glow = np.clip(np.floor(glow * 5 + bay_ * .9) / 5, 0, 1) * (landpx & ~LAVAPX)
+        cr_ = xtex('crust_1', A, (1.05, .95, .95), (4, 0, 0), keep=.8)                  # cooled crust beside the flows
+        if cr_ is not None:
+            crm = ndimage.binary_dilation(LAVAPX, iterations=round(5 * K)) & ~LAVAPX & ashpx & (pnoise(5 * K, 957) > .42)
+            ys_, xs_ = np.nonzero(crm); arr[ys_, xs_, :3] = cr_[ys_ % 128, xs_ % 128]
         arr[..., :3] += glow[..., None] * np.array([84, 30, 6], np.float32)
         dlv = ndimage.distance_transform_edt(LAVAPX); ln = pnoise(3 * K, 956)
         core = np.where((dlv > 3.4 * K)[..., None], np.array([255, 204, 84], np.float32), np.where((dlv > 1.5 * K)[..., None], np.array([250, 140, 40], np.float32), np.array([214, 76, 24], np.float32)))
@@ -847,6 +896,10 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
         rgb[rim] = rgb[rim] * .7 + np.array([150, 214, 222]) * .3
         bank = ndimage.binary_dilation(inl, iterations=2) & ~inl & ~seabl
         rgb[bank] = rgb[bank] * np.array([.72, .7, .62])
+        mud = xtex('mud_1', G, (.78, .62, .5), (16, 6, 4), keep=.6)                       # a muddy strip along grassy banks, here and there
+        if mud is not None:
+            mb = ndimage.binary_dilation(inl, iterations=round(2.5 * K)) & ~inl & ~seabl & purepx & (LABPX == LT.index(G)) & (pnoise(9 * K, 958) > .5)
+            ys_, xs_ = np.nonzero(mb); rgb[ys_, xs_] = mud[ys_ % 128, xs_ % 128]
     # cliffs: the mountain plateaus (Ironcrag, Starfall) drop to lower land, and rocky coasts drop to the sea
     HI = [RID.index('crag'), RID.index('peaks')]; ROCKY = HI + [RID.index('ash')]
     PHH = (PH == 'H') if PH is not None else np.zeros((NY, NX), bool); PHL = (PH == 'L') if PH is not None else np.zeros((NY, NX), bool)
@@ -864,6 +917,7 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
     cl = np.array(Image.open('vary/raw/cliff_3.png').convert('RGB')).astype(np.float32)
     cl = (cl - cl.reshape(-1, 3).mean(0)) * .9 + np.array(full_tile('grass_rock', 1).convert('RGB')).astype(np.float32).reshape(-1, 3).mean(0) * .95
     FACE = np.zeros((H, W), bool)
+    CLX = {k: np.array(Image.open(f'vary/raw/cliff_{k}_1.png').convert('RGB')).astype(np.float32) for k in ('snow', 'ash') if os.path.exists(f'vary/raw/cliff_{k}_1.png')}      # cliff faces in the snow and the ash
     def cliffs(high, extra, gaps, tall=1.0, seed=913):
         # a cliff face drops south from every lower edge of `high`
         edge = (high & ~below(high) & ~below(bluepx) & ~below(INLPX)) | extra
@@ -884,7 +938,9 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
         fc = cl[rowi, xs % cl.shape[1]]
         if LABPX is not None:                                                 # a cliff in the snow is pale, frosted rock, not a black line
             sn_w = np.clip(wide[N][ys, xs] * 1.6, 0, 1)[:, None]
-            fc = fc * (1 - sn_w) + (fc * 1.35 + np.array([38, 44, 58], np.float32)) * sn_w
+            if 'snow' in CLX: fc = np.where(sn_w > .45, CLX['snow'][np.clip(rowi, 0, CLX['snow'].shape[0] - 1), xs % CLX['snow'].shape[1]], fc)
+            else: fc = fc * (1 - sn_w) + (fc * 1.35 + np.array([38, 44, 58], np.float32)) * sn_w
+            if 'ash' in CLX: fc = np.where((wide[A][ys, xs] > .8)[:, None], CLX['ash'][np.clip(rowi, 0, CLX['ash'].shape[0] - 1), xs % CLX['ash'].shape[1]], fc)
         rgb[ys, xs] = fc
         ey, ex = np.nonzero(edge); rgb[ey, ex] = rgb[ey, ex] * 1.18 + 6          # sunlit lip
         bottom = (face > 0) & ~np.vstack([face[1:] > 0, np.zeros((1, W), bool)])
@@ -1041,21 +1097,26 @@ def epx(im):
     o[1::2, 0::2] = np.where((D == C) & (D != B) & (C != A), C, v); o[1::2, 1::2] = np.where((B == D) & (B != A) & (D != C), D, v)
     return Image.fromarray(o.view(np.uint8).reshape(o.shape[0], o.shape[1], 4), 'RGBA')
 if TIDY:
-    for k in ('rk1', 'rk3', 'sn1', 'sn3'): DECO[k + 'x2'] = [epx(im) for im in DECO[k]]      # the great peaks at the heart of a range
+    for k in ('rk1', 'rk3', 'sn1', 'sn3'):      # the great peaks at the heart of a range: their own sprites, or the small ones doubled
+        big = 'greatpeak' if k[0] == 'r' else 'greatsnow'
+        DECO[k + 'x2'] = [trim(load(f'{big}_{n}')) for n in (1, 2)] if os.path.exists(f'sprites/{big}_1.png') else [epx(im) for im in DECO[k]]
+    for k, takes in (('ridge', 3), ('snowridge', 3), ('greatpeak', 2), ('greatsnow', 2), ('dune', 2), ('palm', 2), ('boat', 2), ('seastack', 2)):
+        if os.path.exists(f'sprites/{k}_1.png'): DECO[k] = [trim(load(f'{k}_{n}')) for n in range(1, takes + 1)]
 LMIMG = {p: trim(load(PL[p]['art'])) for p in PL}
 if TIDY:
     for p in SUMMITS:
-        if p in LMIMG: LMIMG[p] = epx(LMIMG[p])      # until it has a larger sprite of its own (docs/ART-REQUESTS.md)      # each place's sprite (sprites/<name>.png), chosen in the Map editor
+        if p in LMIMG and LMIMG[p].width < 150: LMIMG[p] = epx(LMIMG[p])      # until it has a larger sprite of its own (docs/ART-REQUESTS.md)      # each place's sprite (sprites/<name>.png), chosen in the Map editor
 # landmark boxes in map units (x0, y0, x1, y1) for the site's tap areas, labels and hero spots
 LMBOX = {p: [round((PL[p]['x'] * S - im.width / 2) / S, 1), round((PL[p]['y'] * S + 20 - im.height) / S, 1),
              round((PL[p]['x'] * S + im.width / 2) / S, 1), round((PL[p]['y'] * S + 20) / S, 1)] for p, im in LMIMG.items()}
 open(ROADS_JS, 'a').write('const LMBOX=' + json.dumps(LMBOX, separators=(',', ':')) + ';\n')
-MOUNTAIN = {'rk1', 'rk2', 'rk3', 'rk4', 'sn1', 'sn2', 'sn3', 'volcano', 'rk1x2', 'rk3x2', 'sn1x2', 'sn3x2'}
+MOUNTAIN = {'rk1', 'rk2', 'rk3', 'rk4', 'sn1', 'sn2', 'sn3', 'volcano', 'rk1x2', 'rk3x2', 'sn1x2', 'sn3x2', 'ridge', 'snowridge', 'greatpeak', 'greatsnow'}
 # terrain each kind may stand on (checked under its whole base)
 STAND = dict(farm={G, M}, cottage={G, M}, cottage2={G, M}, windmill={G, M}, hamlet={G, M}, chapel={G, M}, field={G, M}, lodge={G, F},
              mine={R}, tower={R, A}, tree1={G}, tree2={G, R}, tree3={G}, bush={G, M}, rock={G, R, Sd}, deadtree={R, A}, vent={A},
              wheat={M}, volcano={A, R}, snowpine={N}, rk1={R}, rk2={R}, rk3={R}, rk4={R}, sn1={N, R}, sn2={N, R}, sn3={N, R}, oak={F},
-             rk1x2={R}, rk3x2={R}, sn1x2={N, R}, sn3x2={N, R})
+             rk1x2={R}, rk3x2={R}, sn1x2={N, R}, sn3x2={N, R}, ridge={R}, snowridge={N, R}, greatpeak={R}, greatsnow={N, R},
+             dune={Sd}, palm={Sd}, boat={Sd}, seastack={O})
 occ = CLIFF.copy() if TIDY else np.zeros((H, W), bool)       # everything placed so far (with a small margin); nothing on cliff faces
 occ_m = np.zeros((H, W), bool)     # mountains only
 items = []; log = []
@@ -1203,6 +1264,10 @@ def mountain_ranges(rid, kinds, small, seed):
     for x, y in cands:                                                         # the great peaks first, right on the crest
         if d[y, x] < half[y, x] * .3 and half[y, x] > RANGE_HALF * K * .85 and rng.random() < .4:
             got += place(rng.choice(kinds) + 'x2', x, y + 14 * K, 2, .35)
+    rk_ = 'ridge' if small == 'rk2' else 'snowridge'
+    if rk_ in DECO:                                                            # then runs of joined peaks along the crest
+        for x, y in cands:
+            if d[y, x] < half[y, x] * .5 and rng.random() < .3: got += place(rk_, x, y + 4 * K, 2, .45)
     for x, y in cands:
         t_ = d[y, x] / half[y, x]
         got += place(small if t_ > .8 and rng.random() < .6 else rng.choice(kinds), x, y, 2, RANGE_OVERLAP)
@@ -1238,6 +1303,22 @@ log.append(f"haystacks {scatter(['wheat'], {'plains', 'vale'}, 14, margin=6, tid
 log.append(f"crag rocks {scatter(['rock', 'tree2', 'tree2'], {'crag'}, 14, tidy=.5)}")
 log.append(f"ash things {scatter(['deadtree', 'vent', 'rock', 'deadtree'], {'ash'}, 30, tidy=.5)}")
 log.append(f"snow pines {scatter(['snowpine', 'rock'], {'peaks'}, 18, tidy=.6)}")
+SEAPROP = np.zeros((H, W), bool)
+if TIDY:
+    if 'dune' in DECO: log.append(f"dunes and palms {scatter(['dune', 'dune', 'palm'], {'coast'}, 8, margin=3)}")
+    if 'boat' in DECO: log.append(f"boats {scatter(['boat'], {'coast', 'vale'}, 1.2, margin=8)}")
+    if 'seastack' in DECO:      # sea stacks stand in the water off the rocky coasts
+        rng.seed('sea stacks'); dsea_ , (sy_, sx_) = ndimage.distance_transform_edt(reg < 0, return_indices=True); n_ = 0
+        for _ in range(4000):
+            if n_ >= 11: break
+            x, y = rng.randrange(40, W - 40), rng.randrange(60, H - 20); j, i = min(NY - 1, round(y / T)), min(NX - 1, round(x / T))
+            if not (1.6 * K <= dsea_[j, i] <= 3.4 * K) or RID[reg[sy_[j, i], sx_[j, i]]] not in ('crag', 'ash', 'peaks'): continue
+            im = rng.choice(DECO['seastack']); x0, y0 = x - im.width // 2, y - im.height
+            a = np.array(im)[:, :, 3] > 0; sl = (slice(y0, y0 + im.height), slice(x0, x0 + im.width))
+            if (~water_px[sl] & a).any() or INLPX[sl].any() or road_mask[sl].any() or ndimage.binary_dilation(occ[sl], iterations=1).any(): continue
+            if any(math.hypot(x - q[2], y - q[0]) < 150 * K for q in items if q[4] == 'seastack'): continue
+            occ[sl] |= ndimage.binary_dilation(a, iterations=12); SEAPROP[sl] |= a; items.append((y, im, x0, y0, 'seastack')); n_ += 1
+        log.append(f'sea stacks {n_}')
 log.append(f"shore rocks {scatter(['rock'], {'vale', 'coast', 'plains', 'wood'}, 8, margin=4, tidy=.3)}")
 print('\n'.join(log))
 items.sort(key=lambda t: t[0])
@@ -1254,7 +1335,7 @@ print('AUDIT road pixels on open water (away from places):', len(wet_road), wet_
 bad = 0
 for k1, (y1, im1, x1, yy1, kind1) in enumerate(items):
     a1 = np.array(im1)[:, :, 3] > 0
-    if kind1.startswith('landmark'): continue
+    if kind1.startswith('landmark') or kind1 == 'seastack': continue
     if (a1 & wet_px[yy1:yy1 + im1.height, x1:x1 + im1.width]).any(): bad += 1; print('AUDIT on water:', kind1, x1, yy1)
     if (a1 & road_mask[yy1:yy1 + im1.height, x1:x1 + im1.width]).any(): bad += 1; print('AUDIT on road:', kind1, x1, yy1)
 print('AUDIT object problems:', bad)
@@ -1266,7 +1347,7 @@ lvl_px = np.array(Image.fromarray(lvl * 100).resize((NX * T, NY * T), Image.NEAR
 arr = np.array(out).astype(np.float32)
 if TIDY:     # smooth depth instead of two flat steps, and quieter waves out at sea
     dlp = np.array(Image.fromarray(dl.astype(np.float32)).resize((NX * T, NY * T), Image.BILINEAR))[T // 2:T // 2 + H, T // 2:T // 2 + W]
-    wm = water_px & (dlp > 1.2 * K)
+    wm = water_px & (dlp > 1.2 * K) & ~SEAPROP
     t = np.clip((dlp - 1.2 * K) / (4 * K), 0, 1)
     mean = np.stack([ndimage.uniform_filter(arr[..., c], 31) for c in range(3)], -1)
     calm = mean + (arr[..., :3] - mean) * (1 - .62 * t)[..., None]

@@ -1,5 +1,7 @@
 # Art requests
 
+**Status, 2026-12-15:** everything below was delivered in PR 43. In use by `build.py` now: the Sky Citadel (`sky_3`/`sky_4`), great peaks, ridges, dunes, palms, boats, sea stacks, the `ocean_snow` and `ocean_ash` tile sets, the snow and ash cliff faces, and these textures: dry grass, meadow, forest floor, dune grass, scree, frost, scorched, crust, mud, crop, furrow, and the third takes of grass, rock, snow and ash. `moon_3` and `rift_3` are in the Map editor's art picker. Delivered but not used yet: `jetty_1`, `lavapool_1`, `hedge_1`, `cliff_grass_1`, `tex_ice_1`, `tex_marsh_1`, `tex_cobble_1` (for V8 roads), and the `ocean_cliff` and `ocean_reef` tile sets.
+
 Artwork the map needs that has to be generated in Pixel Lab. Each request says what it is for, the file to save, the size, and a prompt to start from. Style for all of them: the "Storybook detail" look of the existing sprites (anchor: `art-src/style-anchor.png`), three-quarter top-down view, transparent background, no ground plate unless asked for, light from the upper left.
 
 When a file is added, tick it here. The first Pixel Lab pass (2026-12-16, stream G) made every file below; scripts and all candidate takes are in `art-src/requests/` (`gen.py`, `fetch.py`, `pick.py`, `tiles.py`). `hedge_1` was cleaned of the pink flowers Pixel Lab added. `build.py` picks up sprites by file name; the note under each request says whether a code change is needed too.
