@@ -1,10 +1,11 @@
 // Home Quests: World map, camera and travel.
-import { r1, lvlFrom, turnRefund as refundOf } from './rules.js';
+import { r1, apAtLeast, lvlFrom, turnRefund as refundOf } from './rules.js';
 import { $, esc } from './util.js';
 import {
   active,
   award,
   chars,
+  emit,
   fxSum,
   gameDay,
   headerChip,
@@ -73,7 +74,7 @@ function earnAP(n, src, join) {
     arrived = false;
   if (m.to) {
     m.prog = r1(m.prog + n);
-    if (m.prog >= roadLen(m.at, m.to)) arrived = true;
+    if (apAtLeast(m.prog, roadLen(m.at, m.to))) arrived = true;
     else t += ` · ${apf(roadLen(m.at, m.to) - m.prog)} AP to ${PLACE[m.to].n}`;
   } else {
     const room = AP.cap() - m.ap;
@@ -105,12 +106,12 @@ function setOut(dest) {
   m.ap = r1(m.ap - use);
   m.prog = use;
   toast(
-    use >= len
+    apAtLeast(use, len)
       ? `You spend ${apf(use)} AP`
       : `You set out for ${PLACE[dest].n}` +
           (use ? ` (${apf(use)} AP spent, ${apf(len - use)} to go)` : ` (${apf(len)} AP to go)`),
   );
-  if (m.prog >= len) arrive(true);
+  if (apAtLeast(m.prog, len)) arrive(true);
   else {
     save();
     render();
@@ -162,6 +163,8 @@ function arrive(join) {
     nohit: true,
   });
   toast(`${pre ? pre + ' · ' : ''}${first ? 'Discovered' : 'Arrived at'} ${p.n}! ${msg}`);
+  emit('arrive', { place: p.id, first });
+  if (first) emit('discover', { place: p.id });
 }
 function logSteps(total) {
   total = Math.max(0, Math.round(total));
@@ -309,7 +312,7 @@ function mapLayer(art, cstyle) {
   $('worldMap').innerHTML = s;
 }
 const setOutBtn = (id, len) =>
-  `<button class="go" data-setout="${id}">${state.map.ap >= len ? 'Travel now' : 'Set out'} · ${len} AP</button>`;
+  `<button class="go" data-setout="${id}">${apAtLeast(state.map.ap, len) ? 'Travel now' : 'Set out'} · ${len} AP</button>`;
 function apCard() {
   const m = state.map,
     d = AP.today(),

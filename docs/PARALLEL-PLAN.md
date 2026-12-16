@@ -24,7 +24,8 @@ Where this file and a feature plan disagree on *who* or *when*, this file wins. 
 | Kid rewards steps 1 to 4 (Stars, Treasure Shop, savings goal, chore checks) | Done |
 | Module split | Done (PR 26) |
 | Stage 0 S1: safety | Done (PR 29) |
-| Stage 0 S2: plug-in points, `board.js` split | **PR 30, waiting to merge. Everything below waits on it.** |
+| Stage 0 S2: plug-in points, `board.js` split | Done (PR 30) |
+| Stage 0 S3: events, `fxSource`, `meets()`, AP compare, empty wave 1 modules | **Open. Wave 1 waits on it.** |
 | Pets, economy, map plans | Written (`PETS.md`, `ECONOMY.md`, `MAP-REVIEW.md`); nothing built |
 | Everything else in Phase 2 and 3 | Open |
 
@@ -94,20 +95,21 @@ All called from your module's `init()`. The comment block above them in `core.js
 
 `ctx` for the award hooks is `{xp, prof, st, diff, txt, party, boss, stars, notes: []}`. Hooks run in the order they were added.
 
-**Asked for, stream B's next PR (S3, below):**
+**Added in S3** (the comment block in `core.js` lists each event's data):
 
 | Call | Use | Needed by |
 |---|---|---|
-| `on(event, fn)` / `emit(event, data)` | Events: `battleWin` (from `combat.js`), `arrive` and `discover` (from `travel.js`), `levelUp` (from `award()`). More names may be added the same way. | Pets (hearts, finds), bestiary, gathering, streaks |
+| `on(event, fn)` / `emit(event, data)` | Events: `battleWin` (from `combat.js`; `how` says `'battle'` or `'passive'`), `arrive` and `discover` (from `travel.js`; a discovery gets both), `levelUp` (from `award()`). `on()` returns a function that removes the listener. More names may be added the same way. | Pets (hearts, finds), bestiary, gathering, streaks |
 | `fxSource(fn)` | `fn(state)` returns extra `fx` that `fxSum()` adds to gear, perks and today's spell | Pets (abilities), gear (set bonuses, G3b) |
-| `meets(hero, req)` (`req-rules.js`) | One requirement shape, `{lv, st, ilvl, prof, tool}`, returning what is met and what is missing | Places (M1), gathering spots, recipes, elite monsters |
+| `meets(hero, req)`, `heroFrom(state, {ilvl, tool})` (`req-rules.js`) | One requirement shape, `{lv, st, ilvl, prof, tool}` (`st: {all: 8}` for every stat), returning `{ok, met, missing, unknown}`. `heroFrom` builds the hero side from a save | Places (M1), gathering spots, recipes, elite monsters |
+| `apAtLeast(have, need)` (`rules.js`) | Compare AP to the nearest tenth. Use it wherever AP is compared to a cost | Gathering, travel |
 
 Don't patch another module's functions from yours to get these; ask B.
 
 ## Stage 0: get ready to fan out (stream B)
 
 - **S1: safety.** Done (PR 29). Unknown save keys survive, old tabs stop saving over newer saves, rules tests in CI, rules publish on merge, lazy imports stamped, root `*.js` linted as modules.
-- **S2: plug-in points and the `board.js` split.** PR 30. Move only; no behaviour change.
+- **S2: plug-in points and the `board.js` split.** Done (PR 30).
 - **S3: shared groundwork for the new plans** (new; small, about half a day):
   1. `on` / `emit` with the four events above.
   2. `fxSource(fn)`.
@@ -290,7 +292,7 @@ None right now. Ask new ones one at a time; record the answer here.
 | Stream | State | Branch / PR |
 |---|---|---|
 | A. Kid rewards | Steps 1 to 4 done. Next: kid mode (wave 1) | |
-| B. Platform | S1 done (PR 29). S2 open (PR 30). Next: S3 | `claude/project-thread-ffsl0c` |
+| B. Platform | S1, S2 done (PRs 29, 30). S3 open | `claude/project-thread-7g28yq` |
 | C. Quests and board | Not started (wave 3) | |
 | D. World, travel, gathering | Not started (wave 1, after S3: G0 and M1, then G1) | |
 | E. Combat, items, gear, crafting | Not started (wave 1, after S3: G3a gear screen) | |

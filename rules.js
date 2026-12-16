@@ -2,6 +2,8 @@
 // Anything that needs world data (places, roads) takes it as an argument.
 
 export const r1 = n => Math.round(n * 10) / 10;
+// AP is kept to the nearest tenth: compare rounded amounts, so 0.1 + 0.2 always covers a cost of 0.3
+export const apAtLeast = (have, need) => r1(+have || 0) >= r1(+need || 0);
 // Level n needs 100·n XP; returns the level, XP into it and XP it needs
 export const lvlFrom = xp => {
   let l = 1,
