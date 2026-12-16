@@ -57,8 +57,9 @@ Picked: **D, "Outdoor scene, hearts + paw prints"** (2026-12-16), after a second
 
 - **Tall scene banner** (about 300px) replaces the short strip on this screen: the outdoor scene for **where she is on
   the map** (region battle background, e.g. `art/battle/wood.png` near Mossgate, `coast.png` at Port Brine), never
-  an indoor stable. Same pills as the strip, plus a small place tag under the name pill (`Near Mossgate`). Hero on
-  the left, the pet big (about 120px) beside the hero, the XP strip along the bottom edge.
+  an indoor stable. Same pills as the strip, plus a small place tag under the name pill (`Near Mossgate`). **Only the pet** stands in this
+  scene, big (about 140px), on the left: no hero sprite here (a tiny hero next to a big pet looks odd). XP strip along
+  the bottom edge.
 - **Pet speech bubble** in the banner (from option C): cream `#fffaf0` bubble, dark text, 17px 900 weight, one or two
   short lines that react to what she just did and nudge the next thing ("That walk was fun! Can we explore the
   forest next?"). The kid board's bubble uses the same style.
