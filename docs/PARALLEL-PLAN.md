@@ -300,7 +300,7 @@ None right now. Ask new ones one at a time; record the answer here.
 
 | Stream | State | Branch / PR |
 |---|---|---|
-| A. Kid rewards | Steps 1 to 4 done. Kid mode (step 5): PR 37, behind the `kid` flag | `claude/project-thread-8bck04` |
+| A. Kid rewards | Steps 1 to 4 done. Kid mode (step 5) merged in PR 37 (`claude/project-thread-8bck04`), behind the `kid` flag. PR 35 on the roadmap thread built the same step and duplicates it. Next steps (2.10 onward) belong to the roadmap thread | `claude/project-thread-swz80q` |
 | B. Platform | S1, S2 done (PRs 29, 30). S3 open (PR 36) | `claude/project-thread-7g28yq` |
 | C. Quests and board | Not started (wave 3) | |
 | D. World, travel, gathering | G0 (D's part, with M1) and G1 in one PR, behind `flag('gather')`. `has` per town moved to G2, where workshops first read it. Next: M2 to M6 place list | `claude/project-thread-5j7jhj` |
