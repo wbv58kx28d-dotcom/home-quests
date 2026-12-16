@@ -1,0 +1,69 @@
+# New places and trails: a list to paste into the Map editor
+
+The 14 places from `MAP-REVIEW.md` (M3) with the trails for M4 and M5, ready for **Map editor → Places → Add a list of places and trails**. Paste the block, press "Add them to the draft", then drag anything that sits badly and publish. One Undo takes the whole list back.
+
+The spots and trail costs are suggestions made from the painted map, not tested in play. Costs in Ironcrag and beyond follow M6 (15 to 25 AP).
+
+```
+# Ironcrag Highlands
+Gearlock Pass, camp, crag, 12, 655, 268 | A windy saddle where the road climbs out of the meadows into the highlands.
+Deepvein Mine, landmark, crag, 13, 700, 150 | Lantern-lit tunnels that hum with pickaxes, deeper than anyone has mapped.
+Stormwatch Tower, landmark, crag, 15, 925, 215 | A lonely tower on the eastern cliffs that sees every storm before it lands.
+Giant's Stair, camp, crag, 16, 648, 140 | Steps cut for legs much longer than yours, climbing toward the snow.
+
+# Ashen Wastes
+Cinderford, camp, ash, 18, 716, 396 | The last green bank before the ash, and the only bridge for miles.
+Glasswalk, landmark, ash, 19, 790, 478 | A plain of black glass that rings like a bell underfoot.
+Ashfall Camp, camp, ash, 21, 925, 440 | Tents under a sky that never stops snowing grey.
+The Sleeping Caldera, landmark, ash, 23, 820, 572 | A crater so wide the far rim is a rumor. It is only sleeping.
+
+# Starfall Peaks
+Frostgate, camp, peaks, 25, 628, 150 | A gate of blue ice at the foot of the last climb.
+Stargazer's Rest, landmark, peaks, 27, 452, 118 | A ledge where the stars feel close enough to count.
+
+# Saltreach Coast
+Gullwing Sands, camp, coast, 6, 592, 578 | Driftwood fires and a thousand noisy gulls.
+Smuggler's Cove, landmark, coast, 7, 445, 598 | A hidden cove with rope marks on the rocks and no ropes.
+
+# Goldmeadow and the eastern lawn
+Windmill Row, camp, plains, 9, 562, 268 | Seven mills in a line, all turning, none agreeing on the wind.
+Wayfarer's Rest, camp, plains, 10, 640, 432 | A well, a bench and a signboard carved with the names of everyone who passed.
+
+# Trails to the new places
+Crossroads Keep > Windmill Row, 4
+Windmill Row > Gearlock Pass, 8
+Gearlock Pass > Anvilhold, 10
+Anvilhold > Deepvein Mine, 15
+Anvilhold > Stormwatch Tower, 18
+Deepvein Mine > Giant's Stair, 16
+Crossroads Keep > Wayfarer's Rest, 6
+Wayfarer's Rest > Cinderford, 7
+Cinderford > Cinder Keep, 9
+Cinder Keep > Glasswalk, 15
+Cinder Keep > Ashfall Camp, 15
+Glasswalk > The Sleeping Caldera, 18
+Port Brine > Gullwing Sands, 4
+Gullwing Sands > Tidewatch Lighthouse, 3
+Port Brine > Smuggler's Cove, 5
+
+# M4: close the dead ends with loops
+Moonwell Ruins > The Standing Stones, 10
+Dragon's Tooth > Stormwatch Tower, 15
+Ashfall Camp > The Ember Rift, 16
+The Sleeping Caldera > The Ember Rift, 15
+
+# M5: the last leg to the Sky Citadel
+Giant's Stair > Frostgate, 20
+Frostgate > Stargazer's Rest, 22
+Stargazer's Rest > Sky Citadel, 25
+```
+
+## By hand afterwards
+
+The list only adds. These need a tap each in the editor:
+
+- **Remove** the trails the new route replaces: The Standing Stones ↔ Sky Citadel and Anvilhold ↔ Sky Citadel (M5), Crossroads Keep ↔ Anvilhold (now by Gearlock Pass), Crossroads Keep ↔ Cinder Keep (now by Wayfarer's Rest and Cinderford).
+- **Raise** the old far trails to M6 costs if you want them to match: Anvilhold ↔ Dragon's Tooth and Cinder Keep ↔ The Ember Rift.
+- **Pick art** for each new place. They start with the default camp and tower sprites.
+
+Left out on purpose: the Tidewatch to Ember Rift ferry and the second way up from the Caldera. A trail across open sea would be painted as a very long bridge, so those wait for a ferry rule.

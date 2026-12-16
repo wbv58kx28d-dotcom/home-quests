@@ -213,7 +213,11 @@
      <p class="sub" id="edTokenSet" hidden>GitHub token saved on this device. <button type="button" class="link" id="edTokenForget">Remove it</button> · <button type="button" class="link" id="edCopy">Copy world.js</button></p>
     </div></div>
     <div class="card"><header><h2>Checks</h2></header><div class="body" id="edWarn"></div></div>
-    <div class="card"><header><h2>Places</h2></header><div class="body"><p class="sub" id="edCounts"></p><div class="chiprow" id="edPlaces"></div></div></div>
+    <div class="card"><header><h2>Places</h2></header><div class="body"><p class="sub" id="edCounts"></p><div class="chiprow" id="edPlaces"></div>
+     <details class="edimport"><summary>Add a list of places and trails</summary>
+      <p class="sub">One per line. A place: <b>Name, kind, region, level, x, y | description</b> (kind is town, landmark or camp; level, x and y, and the description are optional). A trail: <b>Name &gt; Other name, cost</b>.</p>
+      <textarea id="edImportIn" rows="7" spellcheck="false" placeholder="Gearlock Pass, camp, crag, 12, 655, 265 | A windy saddle where the road climbs into the highlands.&#10;Crossroads Keep &gt; Gearlock Pass, 12"></textarea>
+      <div class="row"><button type="button" id="edImportGo">Add them to the draft</button></div><div id="edImportMsg"></div></details></div></div>
    </div>
   </div>
  </section>

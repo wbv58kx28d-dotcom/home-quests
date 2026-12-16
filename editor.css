@@ -328,3 +328,16 @@ a.btnlink {
 .edprops:has(.edbrushes) {
   max-height: none;
 }
+.edimport {
+  margin-top: 10px;
+}
+.edimport summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.edimport textarea {
+  width: 100%;
+  margin: 6px 0;
+  font: inherit;
+  font-size: 0.85rem;
+}

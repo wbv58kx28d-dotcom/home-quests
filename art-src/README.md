@@ -15,6 +15,17 @@ sea-only beaches, patchwork wheat fields with their own shades, big ground textu
 `S=2 TIDY=0` reproduces the old 2000x1280 map. Noise, widths and prop counts scale with `S`, and place coordinates stay in map units.
 Roads use the same curve math as the site, so the SVG travel line stays on the painted road.
 
+The painting pass from `docs/MAP-REVIEW.md` (V1 to V7, V11), all under `TIDY`. Each has its knobs at the top of the "organic continent" block in `build.py`:
+- Coast (V11): the land grows past the region shapes with capes and inlets (`COAST_GROW`, `COAST_RAG`), islands are listed in `ISLES`, and `SEA_PULL` / `LAND_PUSH` keep a place out at sea or well inland.
+- Rivers and lakes (V4) are painted at pixel level, not as terrain cells: `RIV` gives each river's control points, its half width at the source and at the end, and how far it meanders. Rivers step round every place. Roads, bridges and props read the same pixel masks (`RIVPX`, `LAKEPX`).
+- Land borders (V1): every tile whose four corners are land is repainted from the big textures with a wandering edge (`EDGE_WANDER`) and a band where one ground breaks up into the next (`BANDS`, `BAND_REACH`). Tiles that touch the sea are still Wang tiles.
+- Grass (V6): `GRASS_TINT` per region; Saltreach gets dunes.
+- Wheat (V5): plots are Voronoi cells with bent edges (`PLOT_SIZE`, `PLOT_LANE`, `WHEAT_SAT`), with hedges, clear of water, places and trails.
+- Ash (V7): `ASH_LIFT` lightens the ground; lava follows contour lines of a noise field (`LAVA_W`, `LAVA_POOLS`) and nothing is placed in it.
+- Mountains (V2): ranges along crest lines (`RANGE_SCALE`, `RANGE_HALF`, `RANGE_OVERLAP`), great peaks doubled with Scale2x, a second terrace inside Ironcrag (`TERRACE_SHARE`).
+- Summit (V3): `SUMMITS` lists the places that stand on stepped high ground with a massif behind; their sprite is doubled until a larger one exists (`docs/ART-REQUESTS.md`).
+The site copy is cut to 256 colours by `reduce_colours` (k-means weighted toward hue), which keeps small bright things from drifting.
+
 Map editor publishing: the site's Map editor commits `world.js` to the `map-publish` branch; `.github/workflows/build-map.yml` runs `build.py` on it and commits
 `world.js`, `roads.js`, `art/world.webp`, the fog and the grounding cache to `main`. Grounding new spots needs the `PIXELLAB_TOKEN` repository secret; without it
 a landmark whose surroundings changed is painted without the blended ring. Every random step in `build.py` draws from its own seed, so an edit only changes its own area.
