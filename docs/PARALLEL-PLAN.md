@@ -163,7 +163,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 - **Queue:**
   1. **Economy G0 (D's part) and map M1:** an optional `lv` per place and `canEnter()` using the higher of place and region, through `meets()`; a `gather: {mat, ap, req}` field per place; road lengths to one decimal; `has: [...]` per town in `TOWNS` (agree the `shop.js` lines with E). The three Map editor fields (`lv`, `gather`, decimal road length) go in `editor.js` in the same PR; then give Josh the list of values to enter.
   2. **Economy G1, gathering:** spots at the eight existing places, the Gather card, "keep gathering", `state.pack` with its limit, the three packs (sold at the Outfitter), lab controls. Behind `flag('gather')`. Emit nothing new; listen to `arrive`.
-  3. **Map review M2 to M6:** the list of new places and roads for Josh (*Ask Josh*: the M3 list), then he enters them in the editor in one session. When the new places exist, move the gathering spots to them (Deepvein Mine, Gullwing Sands, Windmill Row, Glasswalk, Stargazer's Rest).
+  3. **Map review M2 to M6:** the list of new places and roads for Josh (M3 list agreed as is), then he enters them in the editor in one session. When the new places exist, move the gathering spots to them (Deepvein Mine, Gullwing Sands, Windmill Row, Glasswalk, Stargazer's Rest).
   4. **Economy G2, town part:** town specialities and the workshop sheets in `town.js`, together with E's crafting.
   5. 2.8 route planning: shortest path by AP over places the hero may enter (`meets()`), in `travel-rules.js` with tests; `state.map.route` as a queue; arriving starts the next leg; "Turn back" clears the route.
   6. 2.6 things to do at landmarks and camps: one interaction per place in `places.js`, each reusing an existing mini-game or reward.
@@ -253,9 +253,7 @@ Four streams at once is the limit, plus B. The bottleneck is Josh: each stream a
 
 ### Open
 
-Ask them one at a time; record the answer here.
-
-1. **Map review M3:** the list of about 14 new places is a suggestion for Josh to edit.
+None right now. Ask new ones one at a time; record the answer here.
 
 ### Decided
 
@@ -265,6 +263,7 @@ Ask them one at a time; record the answer here.
 - **Crafting cost** (2026-12-16): crafting costs gold and materials only, no AP. AP is spent on travel and gathering. Confirms `ECONOMY.md`'s second assumption.
 - **Battles cost AP** (2026-12-16): a fight costs 1 AP (a setting), so battles draw on the same AP as travel and gathering. No separate daily battle cap. Stream E, a small PR in wave 1 or 2.
 - **Balance pass (2.4)** (2026-12-16): take roadmap section 6's tweaks as starting values, all in `settingDefaults()`: boss XP `max(150, minutes × 2)`; battle rewards ×0.75 / ×1 / ×1.25 by challenge; Second Wind becomes 2× XP on the next three quests today; gear drops about 8%, only at or below the region's shop tier, otherwise extra materials (region materials only, per `ECONOMY.md`); dropped gear states its level need. Stream E, one small PR. With the economy plan and the 1 AP fight cost, 2.4 is closed.
+- **New places (M3)** (2026-12-16): use `MAP-REVIEW.md`'s list of 14 as is. Stream D writes names, descriptions, levels and road links for Josh to enter in the Map editor in one session; names can change later in the editor.
 - **Goal:** motivate a 7-year-old to set goals and earn real rewards, with a 50/50 balance between real life and the game. This settles most design questions.
 - **Stars:** real rewards are bought with Stars, a separate currency earned only from real-life quests.
 - **Rules publish automatically** when a PR merges (2026-12-15). Josh's one-time setup: in the Firebase console, Project settings > Service accounts > Generate new private key; then in the GitHub repo, Settings > Secrets and variables > Actions > New repository secret named `FIREBASE_SERVICE_ACCOUNT`, with the whole key file as its value. Without it `rules.yml` skips the publish with a note. It runs only when `firestore.rules` changes on `main`, or by hand (Actions > Publish Firestore rules > Run workflow).
