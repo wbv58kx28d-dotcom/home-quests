@@ -98,6 +98,26 @@ Short strips, each frame 80×80, saved as one PNG per strip with the frames side
 | `abil_battle.png` | A paw print on a round shield |
 | `abil_star.png` | A gold star held in a paw |
 
-## Later (not needed yet)
+**Delivery note (2026-12-16):** Steps 4 to 6 are made (`icons/`, `stable.png`, `hedgerow.png`) but still need copying into `art/icons/` and `art/town/` and the code switched from the stand-ins. That is code work, listed in `docs/ART-REQUESTS-INDEX.md` section 3.
 
-Idle loops (P5) are listed in `docs/PETS.md`. They'll be added here when those phases start.
+## Step 7: idle loops (P5, the pet beside the hero on the map and in battle)
+
+An 8-frame idle loop at 80×80 for stages 1 to 4 of each kind: 12 strips, frames side by side, one PNG per strip. Make them the way the hero idles were (`art-src/battle/s4_anim.py`, Pixel Lab animation from the still): breathing, a tail or wing flick, one blink. Start every strip from the stage sprite in this folder, in the same reference palette (orange / cream / teal) so the masks still cut. Frame 1 and frame 8 should match so the loop is seamless. Same facing as the stage sprites; the map shows the same frames scaled down, so no separate map art is needed.
+
+| Files | What |
+|---|---|
+| `dragon_1_idle.png` to `dragon_4_idle.png` | Breathing, a wing shuffle, a blink; the elder's whiskers sway |
+| `wolf_1_idle.png` to `wolf_4_idle.png` | Breathing, an ear flick, a tail wag, a blink |
+| `cat_1_idle.png` to `cat_4_idle.png` | Breathing, a tail curl, a slow blink |
+
+Masks for every frame are made by script (`atlas.py`), not by Pixel Lab.
+
+## Step 8: battle assist effects (P5, optional)
+
+Short strips at 80×80, normal colours, transparent background. P5 should fall back to a text toast and a flash until they exist.
+
+| File | Frames | What |
+|---|---|---|
+| `fx_ember.png` | 6 | A small burst of orange dragon fire flying left to right, ending in sparks |
+| `fx_guard.png` | 4 | A pale blue paw-print shield popping up and fading |
+| `fx_distract.png` | 6 | A ball of yarn bouncing across with two little stars |

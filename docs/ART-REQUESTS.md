@@ -1,4 +1,6 @@
-# Art requests
+# Art requests: the map
+
+All art requests are indexed in `docs/ART-REQUESTS-INDEX.md`. **Open in this file (2026-12-16):** Bridges and New places.
 
 **Status, 2026-12-15:** everything below was delivered in PR 43. In use by `build.py` now: the Sky Citadel (`sky_3`/`sky_4`), great peaks, ridges, dunes, palms, boats, sea stacks, the `ocean_snow` and `ocean_ash` tile sets, the snow and ash cliff faces, and these textures: dry grass, meadow, forest floor, dune grass, scree, frost, scorched, crust, mud, crop, furrow, and the third takes of grass, rock, snow and ash. `moon_3` and `rift_3` are in the Map editor's art picker. Delivered but not used yet: `jetty_1`, `lavapool_1`, `hedge_1`, `cliff_grass_1`, `tex_ice_1`, `tex_marsh_1`, `tex_cobble_1` (for V8 roads), and the `ocean_cliff` and `ocean_reef` tile sets.
 
@@ -78,6 +80,23 @@ Style as above. Every bridge: three-quarter top-down view like the buildings (so
 | [ ] | `icebridge_h_1.png`, `icebridge_v_1.png` | 64×32, 32×64 | Bridge for Starfall. | A stone bridge covered in snow with icicles hanging from the arch, blue-violet shadows. |
 
 Code needed after the art lands (map thread): pick the bridge by the river's width, its angle at the crossing and the region, in the bridge loop of `build.py`. Any subset helps; the two diagonal stone bridges and the stone arch pair come first.
+
+## New places (open, asked for 2026-12-16)
+
+For the 14 places in `docs/MAP-PLACES.md`. Four already have a good sprite to pick in the Map editor: Deepvein Mine (`mine`), Stormwatch Tower (`tower`), Windmill Row (`windmill`), The Sleeping Caldera (`volcano`). The other ten need their own. 96×96 like `moon_3`, a silhouette that reads at thumbnail size, in `art-src/sprites/`; once added they appear in the Map editor's art picker.
+
+| Done | File (in `art-src/sprites/`) | Place | Prompt to start from |
+|---|---|---|---|
+| [ ] | `gearlock_1.png` | Gearlock Pass (camp, Ironcrag) | A narrow rocky mountain saddle with a wooden gate, a windsock and a small stone hut. |
+| [ ] | `stair_1.png` | Giant's Stair (camp, Ironcrag) | Huge stone steps cut into a grey mountainside, each step taller than a person, a tiny tent at the bottom. |
+| [ ] | `cinderford_1.png` | Cinderford (camp, Ashen edge) | A small stone bridge over a dark stream, green grass on one bank and grey ash on the other, a campfire. |
+| [ ] | `glasswalk_1.png` | Glasswalk (landmark, Ashen) | A flat field of shiny black volcanic glass with sharp cracks and red reflections. |
+| [ ] | `ashfall_1.png` | Ashfall Camp (camp, Ashen) | Three canvas tents under falling grey ash, a lantern on a pole. |
+| [ ] | `frostgate_1.png` | Frostgate (camp, Starfall) | A tall arch of glowing blue ice at the foot of a snowy slope. |
+| [ ] | `stargazer_1.png` | Stargazer's Rest (landmark, Starfall) | A snowy rock ledge with a brass telescope on a tripod and a little bench. |
+| [ ] | `gullwing_1.png` | Gullwing Sands (camp, Saltreach) | A sandy beach with a driftwood fire and white gulls standing around it. |
+| [ ] | `cove_1.png` | Smuggler's Cove (landmark, Saltreach) | A small hidden cove between dark rocks, a cave mouth and a few wooden crates. |
+| [ ] | `wayfarer_1.png` | Wayfarer's Rest (camp, Goldmeadow) | A stone well with a wooden bench and a carved signpost beside it. |
 
 ## Already asked for in MAP-REVIEW (V10)
 
