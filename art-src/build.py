@@ -82,8 +82,9 @@ reg[reg == 255] = -1
 RID = [r['id'] for r in REG]
 
 # organic continent: signed distance to the region union plus noise
-GRASS_TINT = dict(vale=((.92, 1.06, .84), (0, 4, 0)), wood=((.82, .95, .95), (0, 0, 6)), coast=((1.13, 1.08, 1.0), (10, 8, 8)), plains=((1.16, 1.03, .76), (6, 2, 0)),
+GRASS_TINT = dict(vale=((.92, 1.06, .84), (0, 4, 0)), wood=((.82, .95, .95), (0, 0, 6)), coast=((1.13, 1.08, 1.0), (10, 8, 8)), plains=((1.12, 1.03, .8), (5, 2, 0)),
                   crag=((.95, .93, .94), (0, 0, 2)), ash=((1.04, .86, .72), (6, 0, 0)), peaks=((.9, 1.0, 1.1), (4, 8, 14)))     # region: (multiply, add) on its grass
+PLOT_SIZE, PLOT_LANE, WHEAT_SAT = 44, 4.5, .9      # wheat plots: spacing and lane width in px at K=1, and how much of the gold is kept
 BAND_REACH, EDGE_WANDER = 1.0, .6   # land borders: how far (cells at K=1) one ground breaks up into the next, and how much the edge wanders
 BANDS = {('G', 'R'): .34, ('R', 'G'): .42, ('R', 'N'): .46, ('N', 'R'): .26, ('R', 'A'): .42, ('A', 'R'): .3, ('G', 'S'): .1, ('S', 'G'): .36}      # (ground, patches of): how thick the patches are right at the border
 COAST_GROW, COAST_RAG = 3.5, 15      # cells (at K=1) the land grows past the regions, and how deep the capes and inlets cut
@@ -233,7 +234,7 @@ for k, rid in enumerate(RID):
     if rid == 'vale':   t = np.where(nF > .72, F, G if TIDY else np.where(nM > .78, M, G))    # tidy: wheat only in Goldmeadow
     elif rid == 'wood': t = np.where(nF > .30, F, G)
     elif rid == 'coast': t = np.where(nF > .80, F, G)
-    elif rid == 'plains': t = np.where((nM > .45) & (nX > .35), M, np.where(nF > .78, F, G))
+    elif rid == 'plains': t = np.where((nM > (.34 if TIDY else .45)) & (nX > (.2 if TIDY else .35)), M, np.where(nF > .78, F, G))
     elif rid == 'crag': t = np.where(nX > .82, G, R)
     elif rid == 'ash':  t = np.where(nR > .33, A, R)
     elif rid == 'peaks': t = np.where(nR > .28, N, R)
@@ -245,7 +246,8 @@ def majority(TER, keep):
     maj = np.array(list(cats))[cnt.argmax(0)]
     return np.where(keep, TER, maj)
 for _ in range(2): TER = majority(TER, TER == O)
-if TIDY:   # Goldmeadow: a patchwork of rectangular wheat fields with grass lanes between, instead of noisy blobs
+if TIDY: PARCEL = np.full((NY, NX), -1); npar = 0     # Goldmeadow's fields are cut into plots at pixel level, further down
+if False:
     pr = np.random.RandomState(606)
     plains = reg == RID.index('plains')
     TER[plains & (TER == M)] = G
@@ -641,10 +643,61 @@ if TIDY:
         blob = np.clip((blob - blob.mean()) / blob.std() * .3 + .5, 0, 1)
         LABPX[(base == LT.index(a)) & (blob < dens * np.clip(wide[b] / .5, 0, 1) ** 2.4)] = LT.index(b)
     del base, blob
+    # Goldmeadow's fields: small irregular plots with grass lanes and hedges between, clear of water, places and trails
+    from scipy.spatial import cKDTree
+    kM, kG = LT.index(M), LT.index(G)
+    PLOT = np.full((H, W), -1, np.int32); fm = (LABPX == kM) & purepx
+    if fm.any():
+        ys, xs = np.nonzero(fm.any(1))[0], np.nonzero(fm.any(0))[0]
+        y0, y1, x0, x1 = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
+        pr = np.random.RandomState(606); st = PLOT_SIZE * K
+        seeds = np.array([(x + pr.uniform(-.38, .38) * st, y + pr.uniform(-.38, .38) * st)
+                          for y in np.arange(y0 - st, y1 + st, st * .85) for x in np.arange(x0 - st + (st / 2 if int(y / st) % 2 else 0), x1 + st, st)])
+        wxp = (pnoise(20 * K, 371)[y0:y1, x0:x1] - .5) * 26 * K; wyp = (pnoise(20 * K, 372)[y0:y1, x0:x1] - .5) * 26 * K     # bent boundaries
+        gy, gx = np.mgrid[y0:y1, x0:x1]
+        d, idx = cKDTree(seeds).query(np.stack([(gx + wxp).ravel(), (gy + wyp).ravel()], 1), k=2)
+        pid = idx[:, 0].reshape(gy.shape); lane = ((d[:, 1] - d[:, 0]) < PLOT_LANE * K).reshape(gy.shape)
+        keep_ = fm[y0:y1, x0:x1] & ~lane & (pr.rand(len(seeds)) < .88)[pid]
+        clear = ndimage.binary_dilation(INLPX[y0:y1, x0:x1], iterations=round(9 * K))
+        rdm = np.zeros((H, W), bool)
+        for pts in ROADPATH.values():
+            for x, y in resample([(x * S, y * S) for x, y in pts], 3): rdm[int(min(H - 1, y)), int(min(W - 1, x))] = True
+        clear |= ndimage.binary_dilation(rdm[y0:y1, x0:x1], iterations=round(5 * K))
+        for (dx_, dy_, dr_) in discs: clear |= np.hypot(gx - dx_, gy - dy_) < dr_ + 26 * K
+        keep_ &= ~clear
+        area = np.bincount(pid[keep_], minlength=len(seeds)); full = np.bincount(pid[~lane], minlength=len(seeds))
+        keep_ &= (area > .55 * full)[pid] & (area > (st * .45) ** 2)[pid]            # no slivers: a plot that lost too much goes back to grass
+        PLOT[y0:y1, x0:x1] = np.where(keep_, pid, -1)
+        LABPX[fm & (PLOT < 0)] = kG
+        del d, idx, gy, gx, wxp, wyp, rdm
     gr = np.zeros((H, W, 3), np.float32)
     for k, t in enumerate(LT):
         tex = np.asarray(TEXK[t].convert('RGB')); m = (LABPX == k) & purepx
         gr[m] = np.tile(tex, (H // tex.shape[0] + 1, W // tex.shape[1] + 1, 1))[:H, :W][m]
+    if (PLOT >= 0).any():   # each plot its own crop and ripeness; the gold is pulled back a step so the Keep reads first
+        pm = PLOT >= 0; k_ = PLOT[pm]; n_ = PLOT.max() + 1; pr = np.random.RandomState(808)
+        kind = pr.choice(4, n_, p=[.6, .16, .14, .1])            # ripe wheat, pale barley, green crop, ploughed earth
+        bright = pr.uniform(.9, 1.04, n_); warm = pr.uniform(-10, 8, n_); rowdir = pr.randint(0, 4, n_)
+        c = gr[pm]; lum = c @ np.array([.3, .55, .15], np.float32)
+        c = lum[:, None] + (c - lum[:, None]) * WHEAT_SAT
+        c = c * (bright[k_] * .94)[:, None] + np.stack([warm[k_], warm[k_] * .3, -warm[k_] * .6], 1)
+        yy2, xx2 = np.nonzero(pm)
+        row = np.choose(rowdir[k_], [yy2 % 6, xx2 % 6, (xx2 + yy2) % 8, (xx2 - yy2) % 8]) < 2
+        kk = kind[k_]
+        c[kk == 1] = c[kk == 1] * np.array([1.02, 1.04, 1.12]) + np.array([6, 8, 14])
+        gcol = lum[:, None] * np.array([.46, .66, .3]) + np.array([8, 18, 4]); c[kk == 2] = (gcol * np.where(row, .86, 1)[:, None])[kk == 2]
+        ecol = lum[:, None] * np.array([.62, .46, .32]) + np.array([14, 8, 6]); c[kk == 3] = (ecol * np.where(row, .8, 1)[:, None])[kk == 3]
+        gr[pm] = c
+        # hedges along most plots: a bumpy dark-green line just outside the field, lit from the top
+        hed = (pr.rand(n_) < .7)
+        hm = np.zeros((H, W), bool); hm[pm] = hed[k_]
+        ring = ndimage.binary_dilation(hm, iterations=round(2 * K)) & ~pm & purepx & (LABPX == kG)
+        hn = pnoise(2.2 * K, 381)
+        ring &= hn > .3
+        gr[ring] = np.where((hn[ring] > .58)[:, None], np.array([72, 122, 58], np.float32), np.array([44, 88, 46], np.float32))
+        und = np.zeros((H, W), bool); und[1:] = ring[:-1] & ~ring[1:] & ~pm[1:]
+        gr[und] *= .72
+        del pm, hm, ring, und, hn
     def tint(lab, near, mul, add=(0, 0, 0), gain=1.0):      # ground `lab` changes colour as it nears ground `near`
         w_ = (np.clip(wide[near] * gain, 0, 1) * (LABPX == LT.index(lab)))[..., None]
         gr[...] = gr * (1 - w_) + (gr * np.array(mul, np.float32) + np.array(add, np.float32)) * w_
@@ -808,7 +861,10 @@ wet_tile = np.zeros((NY - 1, NX - 1), bool)
 for dj in (0, 1):
     for di in (0, 1): wet_tile |= (TER[dj:NY - 1 + dj, di:NX - 1 + di] == O)
 wet_px = np.kron(wet_tile, np.ones((T, T), bool))[:H, :W] | ndimage.binary_dilation(INLPX, iterations=4)
-ter_px = lambda x, y: TER[min(NY - 1, int(round(y / T))), min(NX - 1, int(round(x / T)))]
+def ter_px(x, y):
+    t = TER[min(NY - 1, int(round(y / T))), min(NX - 1, int(round(x / T)))]
+    if LABPX is not None and t != F and 0 <= int(y) < H and 0 <= int(x) < W and purepx[int(y), int(x)]: return LT[LABPX[int(y), int(x)]]     # the ground as painted
+    return t
 
 # ---------- roads, with bridges where they cross rivers ----------
 g = ImageDraw.Draw(out)
