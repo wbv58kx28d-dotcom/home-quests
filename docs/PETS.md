@@ -123,7 +123,7 @@ The pool is 27 abilities. Three give a Star; the rest are in-game.
 
 | Stat | Ability | What it does |
 |---|---|---|
-| STR | Pack carrier | +3 to the AP pool |
+| STR | Pack carrier | +5 room in the pack |
 | STR | Heavy lifter | 20% chance to keep one ore or wood when forging |
 | END | Trailmate | The first trip of the day costs 1 AP less |
 | END | Long legs | Up to 3 unspent AP carry over the pool limit overnight |
@@ -138,7 +138,7 @@ The pool is 27 abilities. Three give a Star; the rest are in-game.
 
 ### From professions (1 per profession)
 
-Each gives +10% XP on that profession's quests, and a 25% chance of one themed material when such a quest is finished. This is how real-life work in a profession starts feeding crafting.
+Each gives +10% XP on that profession's quests, and a 25% chance of one extra unit when the hero gathers the themed material. Materials come only from gathering spots (`docs/ECONOMY.md`), so an ability adds to a trip and never replaces one.
 
 | Profession | Ability | Material |
 |---|---|---|
@@ -177,7 +177,7 @@ Each kind also has one trait from Baby onward, outside the slots:
 
 - Only the companion's abilities and trait are active.
 - Bonus Stars from pets are capped at **1 a day in total** and sit behind an Admin switch ("Pets can give bonus Stars", on by default), because Stars buy real things. Decided with Josh. A kid's Hearthkeeping Stars still wait for the grown-up's check.
-- Limits so abilities add flavour without breaking the economy: a trip never costs less than 1 AP; extra materials from abilities stop at 3 a day; discounts don't stack past 20%.
+- Limits so abilities add flavour without breaking the economy: a trip never costs less than 1 AP; extra materials from abilities stop at 3 a day; discounts don't stack past 20%. AP amounts are kept to the nearest tenth, so travel abilities can be percentages (see `docs/ECONOMY.md`).
 - An ability that needs a feature that isn't switched on (forging needs `flag('craft')`) isn't offered.
 - Abilities are data in `pets-rules.js`: `{id, from: 'stat:STR' | 'prof:cook' | 'kind:dragon', fx: {...}}`. Most are plain bonuses on keys `fxSum()` already understands (`ap`, `party`, a profession id). The rest listen for events.
 
