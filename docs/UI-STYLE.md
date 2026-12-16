@@ -194,3 +194,22 @@ Picked: **A, "Kid board, grown up"**, with small rectangle buttons instead of th
 - **New offers**: rows with a ghost Accept button.
 - The same small rectangle buttons are used everywhere a grown-up acts on a row (Start, Done, Accept, Fight); the
   big 52px round checks stay on the kid board only.
+
+## Professions
+
+Picked: **B, "Grid + detail"** (2026-12-16).
+
+- Scene strip header, five-tab bar (lives under Me).
+- **Grid**: 2×3 tiles, one per profession (Bardcraft, Tinkering, Cooking, Hearthkeeping, Lore, Fellowship). Each tile
+  has a 64px progress ring in the profession colour (skill out of 100) around its pixel icon, the name, and "skill / cap"
+  in Jersey 10 gold. A gold "Trial!" badge sits on the corner of a tile whose skill has reached its cap. The chosen tile
+  gets a border in its profession colour.
+- **Detail card** under the grid for the chosen profession, bordered in its colour:
+  - icon, name (Pixelify 22px), "Skill 25 of 25 · grows Creativity";
+  - **rank ladder**: four diamonds (Apprentice, Journeyman, Expert, Master), filled for ranks passed, outlined in the
+    profession colour for the current one, grey for locked (labels stay readable, `#9a93a0` or lighter);
+  - **rank trial card** when at the cap (gold border on dark gold): what to do, "150 XP · skill cap goes to 50", and a
+    big orange "Trial done" button; below the cap, a dim line "Trial at 50: …";
+  - the profession's quests, each with its skill-up colour dot and progress on the right, and a one-line dot legend
+    (orange +3, yellow +2, green +1, grey XP only).
+- Profession colours come from `PROF[k].c` in data.js.
