@@ -1,8 +1,20 @@
 // Home Quests: Towns and their shops.
 import { lvlFrom } from './rules.js';
 import { $, esc } from './util.js';
-import { active, castToday, chars, gameDay, loaded, save, settings, state, toast, withUndo } from './core.js';
-import { render } from './board.js';
+import {
+  active,
+  castToday,
+  chars,
+  gameDay,
+  loaded,
+  onRender,
+  render,
+  save,
+  settings,
+  state,
+  toast,
+  withUndo,
+} from './core.js';
 import { canEnter, myLevel, setOutBtn } from './travel.js';
 
 // ---------- towns and shops ----------
@@ -61,6 +73,9 @@ function renderTown() {
   const s2 = $('town').querySelector('.slist');
   if (s2 && shopKey) s2.scrollTop = st;
 }
+// Extra HTML at the end of one shop's sheet: shopExtra('smith', ({ town, tier }) => html). Shop keys are SHOPS's.
+const SHOP_EXTRA = {};
+export const shopExtra = (key, fn) => (SHOP_EXTRA[key] ??= []).push(fn);
 function shopSheet() {
   const S = SHOPS[shopKey],
     T = TOWNS[townId],
@@ -141,6 +156,7 @@ function shopSheet() {
         })
         .join('');
   }
+  (SHOP_EXTRA[shopKey] || []).forEach(fn => (body += fn({ town: townId, tier: T.tier })));
   return `<div class="sheetdim" data-shop-close></div><div class="sheet" role="dialog" aria-label="${esc(S.n)}"><div class="grab"></div><div class="sbanner"><img class="pix" src="art/town/${S.scene}.png" alt=""><div class="stitle">${esc(T.keep[shopKey])}<span>${esc(S.n)}</span></div><button class="sclose" data-shop-close aria-label="Close shop">✕</button></div>
   <div class="sgold">Your gold: ${coin(g)}</div><div class="slist">${body}</div></div>`;
 }
@@ -187,6 +203,9 @@ function buy(spec) {
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  onRender(() => {
+    if (townId) queueMicrotask(renderTown);
+  }, 'before');
   document.addEventListener('click', e => {
     const t = e.target;
     if (!t.closest('#town')) return;
@@ -240,4 +259,4 @@ export function init() {
   });
 }
 
-export { closeTown, coin, ico, openTown, renderTown, townId };
+export { closeTown, coin, ico, openTown };

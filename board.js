@@ -1,5 +1,5 @@
 // Home Quests: The quest board and the other per-hero views, the quest modal, and quest actions.
-import { lvlFrom, color } from './rules.js';
+import { color } from './rules.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   doc,
@@ -9,7 +9,7 @@ import {
   arrayRemove,
   updateDoc,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { $, dkey, esc } from './util.js';
+import { $, esc } from './util.js';
 import {
   CNAME,
   ROMAN,
@@ -17,9 +17,6 @@ import {
   active,
   auth,
   award,
-  castToday,
-  chars,
-  chips,
   findQuest,
   fs,
   gameDay,
@@ -28,9 +25,7 @@ import {
   ironAvail,
   ironObj,
   ironSeq,
-  isOwner,
   lab,
-  liveQuests,
   loaded,
   me,
   merge,
@@ -39,92 +34,29 @@ import {
   onRender,
   others,
   partyMul,
-  playable,
   profile,
   quote,
-  renderers,
+  render,
   rested,
   save,
+  setHTML,
   setState,
   setUnsubs,
   settings,
-  shift,
   starTag,
   stars,
   state,
-  titleFor,
   toast,
   unsubs,
   weekStart,
   withUndo,
 } from './core.js';
+import { bookBlock } from './reading.js';
 import { hourName } from './admin.js';
 import { AP, apf, earnAP } from './travel.js';
 import { buyReward } from './treasure.js';
-import { coin, ico, renderTown, townId } from './town.js';
-import { spawnEncounters } from './combat.js';
 
 // ---------- render ----------
-// render() is guarded: an error shows a banner instead of silently freezing the page
-function render() {
-  if (!loaded) return;
-  try {
-    renderAll();
-    $('broke').hidden = true;
-  } catch (e) {
-    console.error(e);
-    $('broke').hidden = false;
-  }
-}
-function renderAll() {
-  if (townId) queueMicrotask(renderTown);
-  if (spawnEncounters()) save();
-  const L = lvlFrom(state.xp);
-  $('heroSpr').innerHTML = heroSvg(profile.look, 108, true);
-  $('name').textContent = profile.name;
-  const pl = Object.entries(chars).filter(([, c]) => playable(c));
-  $('switchBox').hidden = pl.length < 2 || !!lab;
-  $('switchSel').innerHTML = pl
-    .map(
-      ([id, c]) =>
-        `<option value="${esc(id)}" ${id === active ? 'selected' : ''}>${esc(c.name)}${c.email ? '' : ' (no login)'}</option>`,
-    )
-    .join('');
-  $('lv').textContent = L.l;
-  $('xpbar').style.width = (100 * L.into) / L.need + '%';
-  $('xptxt').textContent = [
-    `${L.into} / ${L.need} XP to level ${L.l + 1}`,
-    `${state.xp} total`,
-    ...chips.map(c => c.text()),
-  ].join(' · ');
-  $('title').textContent = titleFor(L.l);
-  $('chips').innerHTML = `<span>${L.into} / ${L.need} XP</span>` + chips.map(c => c.chip()).join('');
-  $('rest').innerHTML = rested() ? '<span class="badge rest">Rested: next quest 2× XP</span>' : '';
-  $('stats').innerHTML = STATS.map(
-    ([k, n]) => `<div class="stat"><b>${1 + Math.floor(state.statXP[k] / 150)}</b><span>${k} · ${n}</span></div>`,
-  ).join('');
-  renderers.forEach(f => f());
-}
-// Background re-renders (any family member's save) skip a container while someone is typing in it,
-// and catch up when they leave the field. Returns true when the HTML was replaced.
-function setHTML(id, html) {
-  const el = $(id),
-    a = document.activeElement;
-  if (
-    a &&
-    a !== document.body &&
-    el.contains(a) &&
-    /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) &&
-    a.type !== 'checkbox' &&
-    a.type !== 'submit'
-  ) {
-    el.dataset.stale = '1';
-    return false;
-  }
-  el.innerHTML = html;
-  delete el.dataset.stale;
-  return true;
-}
 
 const qRow = ({ icon, col, nm, meta, btn, cls = '' }) =>
   `<div class="q ${cls}">${spr(icon, 28, col)}<div><div class="nm">${nm}</div><div class="mt">${meta}</div></div>${btn}</div>`;
@@ -249,6 +181,12 @@ function chainAvail(q) {
   const nonBoss = open.filter(x => !x.s.boss);
   return { nonBoss, next: nonBoss.slice(0, 3), boss: open.find(x => x.s.boss), d };
 }
+// What a confirmed two-tap button does, for kinds a feature adds: armAction('kind', id => ...). The board
+// saves and redraws afterwards.
+const ARMED = {};
+export const armAction = (kind, fn) => {
+  ARMED[kind] = fn;
+};
 // Two-tap buttons for things that are hard to undo (remove a book, drop a quest): the first tap arms it
 let qArm = '';
 
@@ -282,189 +220,6 @@ function doneBlock(mq) {
   );
   if (!done.length) return '';
   return `<details class="shelf"><summary>Completed quests: ${done.length}</summary>${done.map(q => qRow({ icon: q.prof, col: PROF[q.prof].c, nm: esc(q.n), meta: `${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length > 1 ? 's' : ''} done`, btn: q.type === 'chain' ? `<button class="mini" data-rerun="${esc(q.id)}">Run it again</button>` : '' })).join('')}</details>`;
-}
-function bookBlock() {
-  return (
-    state.books
-      .filter(b => !b.done)
-      .map(b => {
-        const diff = Math.min(100, Math.max(1, Math.round(b.pages / 5)));
-        const [c] = color(diff, state.skill.lore);
-        const pct = Math.round((100 * b.read) / b.pages);
-        return `<div class="q">${spr('lore', 28, PROF.lore.c)}<div><div class="nm"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(b.t)}</div><div class="mt">${b.read} of ${b.pages} pages · ${pct}%${(n => (n ? ` · ${n} ★ a session` : ''))(stars('book'))}</div><div class="bar" style="margin-top:4px;height:8px"><i style="width:${pct}%;background:${PROF.lore.c}"></i></div></div><div style="display:grid;gap:6px"><button data-book="${esc(b.id)}">Log pages</button>${armBtn('bookdel:' + b.id, 'Remove', 'Tap again to remove')}</div></div>`;
-      })
-      .join('') +
-    (() => {
-      const shelf = state.books.filter(b => b.done);
-      return shelf.length
-        ? `<details class="shelf"><summary>Bookshelf: ${shelf.length} finished</summary>${shelf.map(b => `<div class="mt" style="padding:4px 0">${esc(b.t)} · ${b.pages} pages</div>`).join('')}</details>`
-        : '';
-    })() +
-    `<form id="bookForm" class="row" style="margin-top:8px"><label style="flex:3 1 180px">Add a book<input id="bkT" placeholder="Title" required></label><label style="flex:1 1 90px">Pages<input id="bkP" type="number" min="10" value="300" required></label><button>Add book</button></form>`
-  );
-}
-function renderProfs() {
-  $('profs').innerHTML =
-    Object.entries(PROF)
-      .filter(([k]) => k !== 'iron')
-      .map(([k, P]) => {
-        const sk = state.skill[k],
-          cap = state.cap[k];
-        const atCap = sk >= cap && cap < 100;
-        const ri = Math.min(3, Math.floor((cap - 1) / 25));
-        const qs = [...myQuests(), ...houseQuests()].filter(q => q.prof === k);
-        return `<div class="card" style="--pc:${P.c}"><header>${spr(k, 32, P.c)}<h2>${P.n}</h2><span class="badge">${RANKS[ri]}</span></header><div class="body">
-   <div class="skill"><b class="px" style="font-size:22px">${sk}</b><div class="bar"><i style="width:${sk}%"></i></div><span class="sub">/ ${cap}</span></div>
-   ${atCap ? qRow({ icon: 'boss', col: P.c, nm: 'Rank trial: ' + esc(P.trial[ri]), meta: `Unlocks ${RANKS[ri + 1]} (cap ${cap + 25}) · 150 XP${starTag('trial')}`, btn: `<button class="go" data-trial="${k}">Complete trial</button>` }) : `<p class="sub">Next rank trial at skill ${cap}: ${esc(P.trial[ri] || 'Mastered')}</p>`}
-   <div class="sect">Quests</div>${
-     qs
-       .map(q => {
-         const d = (state.prog[q.id] || []).length;
-         const diff = q.steps[Math.min(d, q.steps.length - 1)]?.diff || 1;
-         const [c] = color(diff, sk);
-         return `<div class="mt" style="padding:4px 0"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)} · ${q.type === 'repeat' ? `done ${state.reps[q.id] || 0}×` : q.type === 'daily' ? 'daily' : `${d}/${q.steps.length} steps`}</div>`;
-       })
-       .join('') ||
-     (k === 'lore' ? '<p class="sub">Add books on the Quest board.</p>' : '<p class="sub">No quests yet.</p>')
-   }
-  </div></div>`;
-      })
-      .join('') +
-    `<div class="card"><header><h2>Skill-up colours</h2></header><div class="body"><p class="sub" style="margin-bottom:8px">A quest's colour compares its difficulty to your skill.</p>${[
-      ['or', 'At or above your skill', '+3 skill'],
-      ['ye', 'A bit below your skill', '+2 skill'],
-      ['gr', 'Comfortable', '+1 skill'],
-      ['gy', 'Too easy now', 'No skill, XP still counts'],
-    ]
-      .map(
-        r =>
-          `<div class="mt" style="padding:4px 0"><span class="dot c-${r[0]}" role="img" aria-label="${CNAME[r[0]]} skill-up"></span><b>${CNAME[r[0]]}</b> · ${r[1]} · ${r[2]}</div>`,
-      )
-      .join('')}</div></div>`;
-}
-function renderChar() {
-  {
-    const ct = castToday();
-    let g = `<p>${coin(state.gold)} <span class="sub">Every quest pays 1 gold per ${GOLD_XP} XP. Spend it in town shops.</span></p><p class="starline"><b>★ ${(state.stars || 0).toLocaleString()} Stars</b> <span class="sub">Only real-life quests pay Stars, never battles or games. Save them for real rewards.</span></p><div class="gear">`;
-    for (const sl in SLOTS) {
-      const it = ITEMS[state.equip[sl]];
-      g += `<div class="gslot${it ? '' : ' empty'}">${it ? ico(it.ic, 40) : '<span class="gnone"></span>'}<div><span class="sub">${SLOTS[sl]}</span><b>${it ? esc(it.n) : 'Empty'}</b>${it ? `<span class="sub">${esc(fxText(it.fx))}</span>` : ''}</div></div>`;
-    }
-    g += '</div>';
-    const pk = state.perks.map(id => PERKS[id]).filter(Boolean);
-    g += `<p class="sub" style="margin-top:10px">${ct ? `Spell today: <b>${esc(ct.n)}</b> (${esc(fxText(ct.fx))}). ` : ''}${pk.length ? 'Perks: ' + pk.map(p => esc(p.n)).join(', ') + '.' : 'No perks yet. The Trainer’s Hall teaches them.'}</p>`;
-    const pack = [...new Set(state.inv)].filter(id => ITEMS[id] && !Object.values(state.equip).includes(id));
-    if (pack.length)
-      g +=
-        `<div class="sect">Your pack</div>` +
-        pack
-          .map(id => {
-            const it = ITEMS[id];
-            return `<div class="q">${ico(it.ic, 36)}<div><div class="nm">${esc(it.n)}</div><div class="mt">${esc(SLOTS[it.slot])} · ${esc(fxText(it.fx))}</div></div><button data-pequip="${id}">Equip</button></div>`;
-          })
-          .join('');
-    const mats = Object.entries(state.mats || {}).filter(([, n]) => n > 0);
-    g +=
-      `<div class="sect">Materials</div>` +
-      (mats.length
-        ? `<div class="mats">${mats.map(([k, n]) => `<span title="${esc(MATS[k] || k)}">${ico(k, 32)}<b>${n}</b>${esc(MATS[k] || k)}</span>`).join('')}</div>`
-        : '<p class="sub">Defeated monsters drop materials for crafting.</p>');
-    $('gearBox').innerHTML = g;
-  }
-  const L = lvlFrom(state.xp).l;
-  const vals = STATS.map(([k]) => 1 + Math.floor(state.statXP[k] / 150));
-  const mx = Math.max(5, ...vals);
-  const cx = 160,
-    cy = 150,
-    R = 110;
-  const pt = (i, r) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 6;
-    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-  };
-  let s = '';
-  [1, 0.66, 0.33].forEach(
-    f =>
-      (s += `<polygon points="${STATS.map((_, i) => pt(i, R * f).join(',')).join(' ')}" fill="none" stroke="#3b3741"/>`),
-  );
-  STATS.forEach((st, i) => {
-    const [x, y] = pt(i, R);
-    s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#3b3741"/>`;
-    const [lx, ly] = pt(i, R + 22);
-    s += `<text x="${lx}" y="${ly + 5}" text-anchor="middle" fill="#efe8dd" font-family="HQ Digits,Pixelify Sans,monospace" font-size="15">${st[0]} ${vals[i]}</text>`;
-  });
-  s += `<polygon points="${vals.map((v, i) => pt(i, (R * v) / mx).join(',')).join(' ')}" fill="rgba(255,138,42,.35)" stroke="#ff8a2a" stroke-width="2"/>`;
-  $('radar').innerHTML = s;
-  const t = [
-    ...TITLES.map(t => [`Level ${t[0]}`, t[1], L >= t[0]]),
-    ['Re-entry chapter', 'Iron Initiate', state.iron.ch > 0 || state.iron.tier > 1],
-    ['First book finished', 'Bookworm', state.books.some(b => b.done)],
-    ['First party quest', 'Good Company', state.log.some(l => l.party)],
-    ['Visit 5 places', 'Wayfarer', state.map.visited.length >= 5],
-    ['Visit every place', 'Cartographer', state.map.visited.length >= PLACES.length],
-  ];
-  $('titles').innerHTML = t
-    .map(x => `<span class="${x[2] ? 'got' : ''}" title="${esc(x[0])}">${esc(x[1])}</span>`)
-    .join('');
-  $('rewards').innerHTML = state.rewards.length
-    ? state.rewards
-        .slice()
-        .sort((a, b) => a.lvl - b.lvl)
-        .map(
-          r =>
-            `<div class="q"><span class="badge">Lv ${r.lvl}</span><div class="nm">${esc(r.t)}</div>${L >= r.lvl ? '<span class="badge" style="color:var(--gold)">Earned</span>' : `<button class="ghost mini" data-rwdel="${esc(r.id)}">Remove</button>`}</div>`,
-        )
-        .join('')
-    : '<p class="empty">Set treats for yourself at level milestones. You\'ll be told when you earn one.</p>';
-  if (document.activeElement?.id !== 'pfName') $('pfName').value = profile.name;
-  $('pfIron').checked = profile.iron;
-  $('importCard').hidden = state.xp > 0 && !isOwner;
-}
-function renderMine() {
-  const m = liveQuests().filter(q => q.uid === me.uid);
-  $('mine').innerHTML = m.length
-    ? m
-        .map(
-          q =>
-            `<div class="q">${spr(q.prof, 28, PROF[q.prof].c)}<div><div class="nm">${esc(q.n)}</div><div class="mt">${PROF[q.prof].n} · ${esc(q.type)} · ${{ me: 'just you', offer: 'offered to family', house: 'household board' }[q.scope] || ''}</div></div><button class="ghost mini" data-retire="${esc(q.id)}">Retire</button></div>`,
-        )
-        .join('')
-    : '<p class="empty">Quests you create show up here and on the Quest board.</p>';
-  $('planBox').hidden = !isOwner;
-}
-function renderLog() {
-  const ws = weekStart();
-  const wkXP = state.log.filter(l => dkey(new Date(l.ts - shift())) >= ws).reduce((a, l) => a + l.xp, 0);
-  $('logSum').textContent = `${wkXP} XP this week`;
-  $('logList').innerHTML = state.log.length
-    ? state.log
-        .slice(0, 80)
-        .map(l => {
-          const d = new Date(l.ts);
-          return `<li>${spr(l.prof || 'board', 22, PROF[l.prof]?.c)}<div><div class="nm">${esc(l.t)}</div><div class="mt">${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div></div><span class="xp">+${l.xp}${l.stars ? ` <span class="st">+${l.stars} ★</span>` : ''}</span></li>`;
-        })
-        .join('')
-    : '<li><span></span><div class="empty">Your finished quests will be recorded here.</div><span></span></li>';
-}
-function renderFamily() {
-  if (!loaded) return;
-  const list = Object.entries(chars).sort((a, b) => (b[1].xp || 0) - (a[1].xp || 0));
-  $('party').innerHTML =
-    list
-      .map(
-        ([id, m]) =>
-          `<div class="member">${heroSvg(m.look, 30)}<div><div class="nm">${esc(m.name)}${id === active ? ' (playing)' : ''}${m.email ? '' : ' · no login'}</div><div class="mt">${esc(titleFor(m.level))} · ${Number(m.xp) || 0} XP</div></div><span class="lvb">Lv ${Number(m.level) || 1}</span></div>`,
-      )
-      .join('') || '<p class="empty">No one here yet.</p>';
-}
-function renderFeed(items) {
-  $('feed').innerHTML = items.length
-    ? items
-        .map(f => {
-          const d = new Date(f.ts);
-          return `<li>${heroSvg(f.look, 20)}<div><div class="nm">${esc(f.name)} ${f.xp ? 'finished' : ''} ${esc(f.t)}</div><div class="mt">${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div></div><span class="xp">${f.xp ? '+' + Number(f.xp) : ''}</span></li>`;
-        })
-        .join('')
-    : '<li><span></span><div class="empty">Family quests will show up here.</div><span></span></li>';
 }
 // ---------- quest modal ----------
 const ov = $('ov'),
@@ -515,11 +270,6 @@ export function init() {
     () => `${state.gold.toLocaleString()} gold`,
   );
   onRender(renderBoard);
-  onRender(renderProfs);
-  onRender(renderChar);
-  onRender(renderMine);
-  onRender(renderLog);
-  onRender(renderFamily);
   document.addEventListener('focusout', e => {
     const s = e.target.closest?.('[data-stale]');
     if (s)
@@ -701,37 +451,6 @@ export function init() {
           });
         },
       });
-    } else if (D.book) {
-      const b = state.books.find(x => x.id === D.book);
-      const diff = Math.min(100, Math.max(1, Math.round(b.pages / 5)));
-      openQuest({
-        title: b.t,
-        icon: 'lore',
-        col: PROF.lore.c,
-        sections: [['Reading session', [['Read', '', 'Log the pages you read below.']]]],
-        min: 0,
-        askPages: Math.max(1, b.pages - b.read),
-        onDone: r => {
-          const pg = r.pages;
-          b.read = Math.min(b.pages, b.read + pg);
-          let xp = r.xp,
-            txt = `Read ${pg} pages of ${b.t}`;
-          if (b.read >= b.pages) {
-            b.done = true;
-            xp += 150 * (rested() ? 2 : 1);
-            txt = `Boss defeated: finished ${b.t}`;
-          }
-          award({
-            xp,
-            prof: 'lore',
-            diff,
-            txt,
-            party: r.p,
-            boss: b.done,
-            stars: stars('book') + (b.done ? stars('book-done') : 0),
-          });
-        },
-      });
     } else if (D.accept) {
       state.accepted.push(D.accept);
       toast('Quest accepted');
@@ -746,10 +465,8 @@ export function init() {
       }
       qArm = '';
       const [kind, id] = [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)];
-      if (kind === 'bookdel') {
-        const b = state.books.find(x => x.id === id);
-        state.books = state.books.filter(x => x.id !== id);
-        toast(b ? `Removed ${b.t}. Pages already logged keep their XP.` : 'Removed');
+      if (ARMED[kind]) {
+        ARMED[kind](id);
       } else if (kind === 'buy') {
         buyReward(id);
         return;
@@ -792,18 +509,7 @@ export function init() {
   });
   document.addEventListener('submit', e => {
     const f = e.target;
-    if (f.id === 'bookForm') {
-      e.preventDefault();
-      document.activeElement?.blur();
-      state.books.push({
-        id: 'b' + Date.now(),
-        t: $('bkT').value.trim(),
-        pages: Math.max(10, +$('bkP').value || 300),
-        read: 0,
-      });
-      save();
-      render();
-    } else if (f.id === 'rwForm') {
+    if (f.id === 'rwForm') {
       e.preventDefault();
       const t = $('rwTxt').value.trim();
       if (!t) return;
@@ -887,4 +593,4 @@ export function init() {
   };
 }
 
-export { armBtn, mo, ov, qRow, render, renderFeed, setHTML };
+export { armBtn, mo, openQuest, ov, qRow };

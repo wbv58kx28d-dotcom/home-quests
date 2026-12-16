@@ -2,15 +2,19 @@
 import { fresh } from './rules.js';
 import { $, esc } from './util.js';
 import {
+  FEATURES,
   LAB_ACTS,
   active,
   applyGrants,
   chars,
+  flag,
   flushSave,
   gameDay,
   isOwner,
   lab,
+  labCard,
   labClock,
+  labFlags,
   loadChar,
   loaded,
   merge,
@@ -19,16 +23,17 @@ import {
   ownCid,
   profile,
   quests,
+  render,
   save,
   setActive,
   setLab,
   setLabClock,
+  setLabFlags,
   setProfile,
   setState,
   state,
   toast,
 } from './core.js';
-import { render } from './board.js';
 import { draft, setDraft } from './creator.js';
 import { AP, apf, arrive, cam, earnAP, logSteps, myLevel, setSelPlace } from './travel.js';
 import { setLabAsks } from './treasure.js';
@@ -96,6 +101,7 @@ function labExit() {
   const cid = lab.cid;
   setLab(null);
   setLabAsks({});
+  setLabFlags({});
   setLabClock(0);
   try {
     localStorage.removeItem(LAB_KEY);
@@ -276,6 +282,25 @@ function arcPlay() {
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  // feature switches for this tab only, while test mode is on
+  labCard('Features in this tab', '<div id="labFlags"></div>');
+  onRender(() => {
+    const box = $('labFlags');
+    if (!box) return;
+    box.innerHTML = FEATURES.length
+      ? `<p class="sub">${lab ? 'On or off in this tab only, whatever Admin says.' : 'Start test mode to try a feature here.'}</p>` +
+        FEATURES.map(
+          f =>
+            `<label class="check"><input type="checkbox" data-flag="${esc(f.name)}" ${flag(f.name) ? 'checked' : ''} ${lab ? '' : 'disabled'}> ${esc(f.label)}</label>`,
+        ).join('')
+      : '<p class="sub">No feature switches yet.</p>';
+  });
+  document.addEventListener('change', e => {
+    const k = e.target.dataset?.flag;
+    if (!k || !lab || !e.target.closest('#v-lab')) return;
+    setLabFlags({ ...labFlags, [k]: e.target.checked });
+    render();
+  });
   onRender(renderLab);
   document.addEventListener('hq-battleheroes', () => labPreview(true));
   document.addEventListener('change', e => {
@@ -581,4 +606,4 @@ export function init() {
   };
 }
 
-export { labResume, labStart, labStore, renderLab };
+export { labResume, labStart, labStore };

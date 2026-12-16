@@ -3,6 +3,9 @@
 // order the code ran in when it was one file (listeners registered earlier run first).
 import { init as core } from './core.js';
 import { init as board } from './board.js';
+import { init as hero } from './hero.js';
+import { init as family } from './family.js';
+import { init as reading } from './reading.js';
 import { init as creator } from './creator.js';
 import { init as admin } from './admin.js';
 import { init as travel } from './travel.js';
@@ -11,9 +14,15 @@ import { init as nav } from './nav.js';
 import { init as town } from './town.js';
 import { init as combat } from './combat.js';
 import { init as lab } from './lab.js';
+import { init as craft } from './craft.js';
+import { init as recipes } from './recipes.js';
+import { init as house } from './house.js';
 
 core();
 board();
+hero();
+family();
+reading();
 creator();
 admin();
 travel();
@@ -22,3 +31,6 @@ nav();
 town();
 combat();
 lab();
+craft();
+recipes();
+house();

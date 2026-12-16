@@ -2,8 +2,22 @@
 import { lvlFrom } from './rules.js';
 import { addDoc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { $, esc } from './util.js';
-import { active, fs, lab, loadChar, loaded, me, onRender, profile, save, settings, state, toast } from './core.js';
-import { render } from './board.js';
+import {
+  active,
+  fs,
+  lab,
+  loadChar,
+  loaded,
+  me,
+  onProfile,
+  onRender,
+  profile,
+  render,
+  save,
+  settings,
+  state,
+  toast,
+} from './core.js';
 import { aDraft, setADraft } from './admin.js';
 
 // ---------- Quest Creator ----------
@@ -63,6 +77,8 @@ const setDraft = x => (draft = x);
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  // the admin renamed or re-dressed this hero: start the look editor again from theirs
+  onProfile(() => setDraft(null));
   onRender(renderLooks);
   $('cfProf').innerHTML = Object.entries(PROF)
     .filter(([k]) => k !== 'iron')
@@ -213,4 +229,4 @@ export function init() {
   };
 }
 
-export { draft, looksHtml, renderLooks, setDraft };
+export { draft, looksHtml, setDraft };

@@ -12,6 +12,7 @@ import {
   r1,
   STATE_V,
   tooNew,
+  stateDefaults,
 } from '../rules.js';
 import * as R from '../rules.js';
 
@@ -211,4 +212,12 @@ test('save version: a newer save is flagged, and loading never lowers the versio
   assert.equal(tooNew({ v: STATE_V + 1 }), true);
   assert.equal(mergeState({ v: STATE_V + 1 }, WORLD).v, STATE_V + 1);
   assert.equal(mergeState({}, WORLD).v, STATE_V);
+});
+
+test('stateDefaults adds a feature key to fresh saves and to older saves on load', () => {
+  stateDefaults({ zzTest: { n: 1 } });
+  assert.deepEqual(fresh().zzTest, { n: 1 });
+  assert.notEqual(fresh().zzTest, fresh().zzTest); // each save gets its own copy
+  assert.deepEqual(mergeState({ xp: 3 }, WORLD).zzTest, { n: 1 });
+  assert.deepEqual(mergeState({ zzTest: { n: 5 } }, WORLD).zzTest, { n: 5 });
 });

@@ -36,18 +36,9 @@ import {
   getDocs,
   onSnapshot,
   runTransaction,
-  query,
-  orderBy,
-  limit,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { $, dkey, esc } from './util.js';
-import { render, renderFeed } from './board.js';
-import { setDraft } from './creator.js';
-import { renderAdmin } from './admin.js';
-import { takePending } from './travel.js';
-import { asks, processAsks, seedShop, setAsks, setShop, setShopSeen, shop, shopSeen } from './treasure.js';
-import { encHit } from './combat.js';
 import { labResume, labStart, labStore } from './lab.js';
 
 let settings = {
@@ -58,22 +49,87 @@ let settings = {
   hideStarters: [],
 };
 // ---------- plug-in points ----------
-// A feature plugs in from its own module, in its init(), instead of editing a shared list:
-//   onRender(fn)              draw on every render (renderAll runs these in the order they were added)
-//   headerChip(chip, text)    a header chip (HTML) and its words in the long status line
-//   settingDefaults({...})    default values for the feature's keys in meta/settings
-//   labAct(name, labDo => …)  what a Test lab <button data-labact="name"> does
-const renderers = [];
-const onRender = fn => renderers.push(fn);
+// A feature plugs in from its own module, in its init(), instead of editing shared code or lists.
+// Hooks run in the order they were added (app.js imports and inits modules in a fixed order).
+//   onRender(fn[, 'before'])     draw on every render; 'before' runs ahead of the header (renderAll)
+//   headerChip(chip, text)       a header chip (HTML) and its words in the long status line
+//   settingDefaults({...})       default values for the feature's keys in meta/settings
+//   stateDefaults({...})         (rules.js) the feature's keys in a fresh save; raise STATE_V with it
+//   listen(name, ref, onSnap, {owner})  a Firestore listener from sign-in to sign-out; ref() builds the
+//                                query, onSnap(snapshot) handles it; name is used in "Lost connection to …"
+//   onLoadChar(fn)               fn(cid) after a hero is loaded or reloaded
+//   onProfile(fn)                the admin renamed or re-dressed the hero being played
+//   onReady(fn)                  once after sign-in, when the first render is done
+//   beforeAward(fn), afterAward(fn)  fn(ctx) around paying a reward. ctx = {xp, prof, st, diff, txt, party,
+//                                boss, stars, nohit, quiet, notes: []}. Before: may change ctx.xp / ctx.stars.
+//                                Each note is added to the reward toast.
+//   addView(id, label, {owner})  a new tab: its <section id="v-id">, nav link and route; returns the section
+//   adminCard(id, title, fn)     a card on the Admin tab; fn(body) draws it on every render (owner only)
+//   labCard(title, html)         a card of buttons on the Test lab tab (pair with labAct)
+//   labAct(name, labDo => …)     what a Test lab <button data-labact="name"> does
+//   feature(name, label), flag(name)  a feature switch: Admin turns it on for everyone (meta/settings
+//                                flags), the Test lab for this tab only; flag() says if it is on
+const renderers = [],
+  preRenderers = [];
+export const onRender = (fn, when) => (when === 'before' ? preRenderers : renderers).push(fn);
 const chips = [];
-const headerChip = (chip, text) => chips.push({ chip, text });
-const settingDefaults = o => {
+export const headerChip = (chip, text) => chips.push({ chip, text });
+export const settingDefaults = o => {
   for (const k in o) if (!(k in settings)) settings[k] = o[k];
 };
+const listeners = [];
+export const listen = (name, ref, onSnap, o = {}) => listeners.push({ name, ref, onSnap, owner: !!o.owner });
+const loadHooks = [],
+  profileHooks = [],
+  readyHooks = [];
+export const onLoadChar = fn => loadHooks.push(fn);
+export const onProfile = fn => profileHooks.push(fn);
+export const onReady = fn => readyHooks.push(fn);
+const beforeHooks = [],
+  afterHooks = [];
+export const beforeAward = fn => beforeHooks.push(fn);
+export const afterAward = fn => afterHooks.push(fn);
+const views = [];
+export function addView(id, label, o = {}) {
+  const sec = document.createElement('section');
+  sec.className = 'view';
+  sec.id = 'v-' + id;
+  document.querySelector('main .wrap').append(sec);
+  const a = document.createElement('a');
+  a.href = '#' + id;
+  a.textContent = label;
+  if (o.owner) {
+    a.hidden = true;
+    a.dataset.owner = '';
+  }
+  $('nav').append(a);
+  views.push({ id, owner: !!o.owner });
+  return sec;
+}
+const adminCards = [];
+export function adminCard(id, title, fn) {
+  const c = document.createElement('div');
+  c.className = 'card';
+  c.id = id;
+  c.innerHTML = `<header><h2>${esc(title)}</h2></header><div class="body"></div>`;
+  $('aMore').append(c);
+  adminCards.push({ body: c.querySelector('.body'), fn });
+}
+export function labCard(title, html) {
+  const c = document.createElement('div');
+  c.className = 'card';
+  c.innerHTML = `<header><h2>${esc(title)}</h2></header><div class="body">${html}</div>`;
+  $('labMore').append(c);
+}
 const LAB_ACTS = {};
-const labAct = (name, fn) => {
+export const labAct = (name, fn) => {
   LAB_ACTS[name] = fn;
 };
+const FEATURES = [];
+let labFlags = {};
+export const feature = (name, label) => FEATURES.push({ name, label });
+export const flag = name => (lab && name in labFlags ? !!labFlags[name] : !!settings.flags?.[name]);
+const setLabFlags = x => (labFlags = x);
 const shift = () => (+settings.resetHour || 0) * 3600e3;
 // Test lab: a throwaway hero (lab) and a clock that can jump ahead (labClock, ms); both stay off for everyone else
 let lab = null,
@@ -125,11 +181,6 @@ const isKid = () => !!chars[active]?.kid;
 const starTag = (k, prof) => {
   const n = stars(k);
   return n ? ` · ${n} ★${needsCheck(prof, isKid()) ? ' after a check' : ''}` : '';
-};
-// a feature can hold a quest's Stars back (kid chore checks): fn({prof, txt, stars}) returns a toast note when it took them
-let starGate = null;
-const gateStars = fn => {
-  starGate = fn;
 };
 const myQuests = () => [
   ...STARTER_OFFER.filter(q => state.accepted.includes(q.id)),
@@ -246,6 +297,67 @@ function feed(t, xp) {
   }
   postFeed(t, xp);
 }
+// render() is guarded: an error shows a banner instead of silently freezing the page
+function render() {
+  if (!loaded) return;
+  try {
+    renderAll();
+    $('broke').hidden = true;
+  } catch (e) {
+    console.error(e);
+    $('broke').hidden = false;
+  }
+}
+function renderAll() {
+  preRenderers.forEach(f => f());
+  const L = lvlFrom(state.xp);
+  $('heroSpr').innerHTML = heroSvg(profile.look, 108, true);
+  $('name').textContent = profile.name;
+  const pl = Object.entries(chars).filter(([, c]) => playable(c));
+  $('switchBox').hidden = pl.length < 2 || !!lab;
+  $('switchSel').innerHTML = pl
+    .map(
+      ([id, c]) =>
+        `<option value="${esc(id)}" ${id === active ? 'selected' : ''}>${esc(c.name)}${c.email ? '' : ' (no login)'}</option>`,
+    )
+    .join('');
+  $('lv').textContent = L.l;
+  $('xpbar').style.width = (100 * L.into) / L.need + '%';
+  $('xptxt').textContent = [
+    `${L.into} / ${L.need} XP to level ${L.l + 1}`,
+    `${state.xp} total`,
+    ...chips.map(c => c.text()),
+  ].join(' · ');
+  $('title').textContent = titleFor(L.l);
+  $('chips').innerHTML = `<span>${L.into} / ${L.need} XP</span>` + chips.map(c => c.chip()).join('');
+  $('rest').innerHTML = rested() ? '<span class="badge rest">Rested: next quest 2× XP</span>' : '';
+  $('stats').innerHTML = STATS.map(
+    ([k, n]) => `<div class="stat"><b>${1 + Math.floor(state.statXP[k] / 150)}</b><span>${k} · ${n}</span></div>`,
+  ).join('');
+  renderers.forEach(f => f());
+  if (isOwner) adminCards.forEach(c => c.fn(c.body));
+}
+// Background re-renders (any family member's save) skip a container while someone is typing in it,
+// and catch up when they leave the field. Returns true when the HTML was replaced.
+function setHTML(id, html) {
+  const el = $(id),
+    a = document.activeElement;
+  if (
+    a &&
+    a !== document.body &&
+    el.contains(a) &&
+    /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) &&
+    a.type !== 'checkbox' &&
+    a.type !== 'submit'
+  ) {
+    el.dataset.stale = '1';
+    return false;
+  }
+  el.innerHTML = html;
+  delete el.dataset.stale;
+  return true;
+}
+
 // side effects that must wait out the Undo window (Undo drops them)
 function later(fn) {
   if (feedQ) {
@@ -454,6 +566,7 @@ async function start(u) {
   $('navAdmin').hidden = !isOwner;
   $('navLab').hidden = !isOwner;
   $('navEdit').hidden = !isOwner;
+  document.querySelectorAll('#nav a[data-owner]').forEach(a => (a.hidden = !isOwner));
   if (isOwner) {
     labResume();
     initEditor({
@@ -515,7 +628,7 @@ async function start(u) {
         } else if (!lab && (mine.adminRev || 0) > revSeen) {
           revSeen = mine.adminRev || 0;
           profile = { name: mine.name || profile.name, look: normLook(mine.look), iron: !!mine.iron };
-          setDraft(null);
+          profileHooks.forEach(f => f());
         }
         if (!lab) applyGrants(chars[active]);
         render();
@@ -523,50 +636,7 @@ async function start(u) {
       lost('characters'),
     ),
   );
-  unsubs.push(
-    onSnapshot(
-      collection(fs, 'shop'),
-      s => {
-        setShop({});
-        s.docs.forEach(d => {
-          shop[d.id] = { ...d.data(), id: d.id };
-        });
-        if (!shopSeen) {
-          setShopSeen(true);
-          seedShop();
-        }
-        render();
-      },
-      lost('the Treasure Shop'),
-    ),
-  );
-  unsubs.push(
-    onSnapshot(
-      query(collection(fs, 'asks'), orderBy('at', 'desc'), limit(300)),
-      s => {
-        setAsks({});
-        s.docs.forEach(d => {
-          asks[d.id] = { ...d.data(), id: d.id };
-        });
-        if (!lab) processAsks();
-        render();
-      },
-      lost('reward requests'),
-    ),
-  );
-  unsubs.push(
-    onSnapshot(
-      query(collection(fs, 'feed'), orderBy('ts', 'desc'), limit(40)),
-      s => {
-        try {
-          renderFeed(s.docs.map(d => d.data()));
-        } catch (e) {
-          console.error(e);
-        }
-      },
-      lost('the family feed'),
-    ),
-  );
+  for (const l of listeners) if (!l.owner || isOwner) unsubs.push(onSnapshot(l.ref(), l.onSnap, lost(l.name)));
   unsubs.push(
     onSnapshot(
       doc(fs, 'meta', 'settings'),
@@ -579,25 +649,12 @@ async function start(u) {
       () => {},
     ),
   );
-  if (isOwner)
-    unsubs.push(
-      onSnapshot(
-        doc(fs, 'meta', 'allow'),
-        s => {
-          if (s.exists()) {
-            allow = { emails: [], owner: '', ...s.data() };
-            renderAdmin();
-          }
-        },
-        lost('the allow list'),
-      ),
-    );
   render();
   if (firstRun) {
     location.hash = 'character';
     toast('Welcome! Make your character.');
   }
-  takePending();
+  readyHooks.forEach(f => f());
 }
 // Admin grants (XP given or taken) wait on the character doc until that hero's game applies them once.
 // Grants older than GRANT_DAYS are dropped by the admin's next edit; a hero nobody plays for that long misses them.
@@ -639,7 +696,7 @@ function loadChar(cid, drop) {
     localStorage.setItem('hq-active', cid);
   } catch (e) {}
   applyGrants(c);
-  if (!lab) processAsks();
+  loadHooks.forEach(f => f(cid));
 }
 
 // ---------- XP & completion ----------
@@ -738,17 +795,15 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, boss, stars: sr }
       rb += ' · early riser';
     }
   }
+  sr = Math.max(0, Math.round(+sr || 0));
+  const ctx = { xp, prof, st, diff, txt, party, boss, stars: sr, nohit, quiet, notes: [] };
+  beforeHooks.forEach(f => f(ctx));
+  xp = Math.round(+ctx.xp || 0);
+  sr = Math.max(0, Math.round(+ctx.stars || 0));
   const gold = xp > 0 ? Math.floor(xp / GOLD_XP) : 0;
   state.gold += gold;
   if (gold) rb += ` · +${gold} gold`;
-  sr = Math.max(0, Math.round(+sr || 0));
-  if (sr && starGate) {
-    const note = starGate({ prof, txt, stars: sr });
-    if (note) {
-      rb += note;
-      sr = 0;
-    }
-  }
+  ctx.notes.forEach(n => (rb += ` · ${n}`));
   if (sr) {
     state.stars = (state.stars || 0) + sr;
     rb += ` · +${sr} ★`;
@@ -772,8 +827,8 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, boss, stars: sr }
   state.log = state.log.slice(0, 300);
   state.days[gameDay()] = (state.days[gameDay()] || 0) + 1;
   feed(txt, xp);
-  // finished quests also wear down the monster you're targeting
-  const hit = !nohit && xp > 0 ? encHit(Math.round(xp / 2), 'quests') : '';
+  Object.assign(ctx, { xp, stars: sr, notes: [] });
+  afterHooks.forEach(f => f(ctx));
   const after = lvlFrom(state.xp).l;
   let msg = `+${xp} XP${sk}${rb}`;
   if (after > before && !quiet) {
@@ -781,7 +836,7 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, boss, stars: sr }
     msg = `Level ${after}!` + (rw.length ? ` Reward earned: ${rw.join(', ')}` : '');
     feed(`reached level ${after}`, 0);
   }
-  if (hit) msg += ' · ' + hit;
+  ctx.notes.forEach(n => (msg += ' · ' + n));
   if (!quiet) toast(msg);
   save();
   render();
@@ -819,6 +874,7 @@ const setProfile = x => (profile = x);
 const setState = x => (state = x);
 const setActive = x => (active = x);
 const setUnsubs = x => (unsubs = x);
+const setAllow = x => (allow = x);
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
@@ -858,15 +914,10 @@ export function init() {
 }
 
 export {
-  LAB_ACTS,
-  chips,
-  headerChip,
-  labAct,
-  onRender,
-  renderers,
-  settingDefaults,
   CNAME,
+  FEATURES,
   GRANT_DAYS,
+  LAB_ACTS,
   ROMAN,
   STARTER_OFFER,
   active,
@@ -879,7 +930,6 @@ export {
   feed,
   findQuest,
   flushSave,
-  gateStars,
   fs,
   fxSum,
   gameDay,
@@ -891,6 +941,7 @@ export {
   isOwner,
   lab,
   labClock,
+  labFlags,
   later,
   liveQuests,
   loadChar,
@@ -905,15 +956,18 @@ export {
   ownCid,
   partyMul,
   pendingGrants,
-  playable,
   profile,
   quests,
   quote,
+  render,
   rested,
   save,
   setActive,
+  setAllow,
+  setHTML,
   setLab,
   setLabClock,
+  setLabFlags,
   setProfile,
   setSettings,
   setState,
@@ -928,6 +982,7 @@ export {
   toast,
   toastTxt,
   unsubs,
+  views,
   weekStart,
   withUndo,
 };
