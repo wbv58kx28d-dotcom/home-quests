@@ -289,7 +289,7 @@ None right now. Ask new ones one at a time; record the answer here.
 
 | Stream | State | Branch / PR |
 |---|---|---|
-| A. Kid rewards | Step 5 kid mode and PIN in review | `claude/project-thread-swz80q`, PR 34 |
+| A. Kid rewards | Step 5 kid mode and PIN in review | `claude/project-thread-swz80q`, PR 35 |
 | B. Platform | S1 done (PR 29). S2 open (PR 30). Next: S3 | `claude/project-thread-ffsl0c` |
 | C. Quests and board | Not started (wave 3) | |
 | D. World, travel, gathering | Not started (wave 1, after S3: G0 and M1, then G1) | |
