@@ -4,6 +4,9 @@ For the Pixel Lab session. The code is in place and runs on stand-ins; each file
 
 Style: the same as `art/icons/*.png` today ("Storybook detail", anchor `art-src/style-anchor.png`): 48×48 PNG, transparent background, the item centred with about 3 px clear on each side, read well at 18 to 64 px on a dark panel (`#2e2b33`). The material icons show at 18 px in a line of text, so keep the shape bold.
 
+
+**Status (2026-12-16, stream G):** sections 1 and 2 are in and replaced the stand-ins. Section 3 is still open.
+
 ## 1. New material icons (needed now, on the Gather card behind the gathering switch)
 
 Three materials that only come from gathering spots. Today they are recoloured copies of `herb.png`, `ore.png` and `crystal.png`.

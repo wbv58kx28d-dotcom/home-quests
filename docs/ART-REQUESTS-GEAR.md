@@ -4,6 +4,9 @@ For the Pixel Lab session. The code is in place and runs on stand-ins; each file
 
 Style: the same as `art/icons/*.png` today ("Storybook detail", anchor `art-src/style-anchor.png`): 48×48 PNG, transparent background, the item centred with about 3 px clear on each side, read well at 36 to 64 px on a dark panel (`#2e2b33`).
 
+
+**Status (2026-12-16, stream G):** sections 1 to 3 are in. Section 1 replaced the stand-ins. Section 2's armour was drawn with its dyeable parts in bright red; `art-src/requests/pick.py` cut the masks from the red and turned those parts grey, keeping their light and dark, so recolour them the way `heroPaint()` does (set colour times the grey). Section 3's frames are drawn by `art-src/requests/frames.py` (an exact 4 px rim, the 40×40 window clear except for the gem, which hangs 3 px into it; Pixel Lab's edits redrew the rim too thin at this size, so the gem and flourishes are hand-set pixels). Section 4 is still open.
+
 ## 1. Head and hands icons (needed now, in shops behind the gear switch)
 
 Six items, one icon each. Today the head ones are copies of `hat.png` and the hands ones copies of `fist.png`.

@@ -2,24 +2,24 @@
 
 Artwork the map needs that has to be generated in Pixel Lab. Each request says what it is for, the file to save, the size, and a prompt to start from. Style for all of them: the "Storybook detail" look of the existing sprites (anchor: `art-src/style-anchor.png`), three-quarter top-down view, transparent background, no ground plate unless asked for, light from the upper left.
 
-When a file is added, tick it here. `build.py` picks up sprites by file name; the note under each request says whether a code change is needed too.
+When a file is added, tick it here. The first Pixel Lab pass (2026-12-16, stream G) made every file below; scripts and all candidate takes are in `art-src/requests/` (`gen.py`, `fetch.py`, `pick.py`, `tiles.py`). `hedge_1` was cleaned of the pink flowers Pixel Lab added. `build.py` picks up sprites by file name; the note under each request says whether a code change is needed too.
 
 ## From the map painting pass (MAP-REVIEW V1 to V7, V11)
 
 | Done | File (in `art-src/sprites/`) | Size | What | Prompt to start from |
 |---|---|---|---|---|
-| [ ] | `sky_3.png`, `sky_4.png` | 256×256 | Sky Citadel at its real size. Today `build.py` doubles the 128 px sprite (`SUMMITS`), which is a stand-in. | A grand white castle with gold spires and blue banners on a snowy mountain summit, ringed by clouds, many towers, a stair climbing to the gate. The end of every great journey. |
-| [ ] | `greatpeak_1.png`, `greatpeak_2.png` | 128×128 | Great rock peak for the heart of an Ironcrag range. Today the 64 px `rk1`/`rk3` are doubled. | A single tall jagged brown-grey mountain with two lower shoulders, bare rock, sharp ridges, uneven foot. |
-| [ ] | `greatsnow_1.png`, `greatsnow_2.png` | 128×128 | Great snow peak for Starfall and the summit massif. Today `sn1`/`sn3` are doubled. | A single tall snow-covered mountain with blue-violet shadows and bare rock showing on the steep faces, uneven foot. |
-| [ ] | `ridge_1.png` to `ridge_3.png` | 160×64 | A run of joined peaks, so a range reads as one ridge and not a row of cones. Rock version. | A long mountain ridge of four or five joined brown-grey peaks of different heights, seen from the south, uneven foot. |
-| [ ] | `snowridge_1.png` to `snowridge_3.png` | 160×64 | The same, snow-covered. | A long snowy mountain ridge of four or five joined peaks, blue-violet shadows, uneven foot. |
-| [ ] | `dune_1.png`, `dune_2.png` | 48×32 | Dune with marram grass for Saltreach. | A low pale sand dune with tufts of dry beach grass. |
-| [ ] | `palm_1.png`, `palm_2.png` | 32×48 | Coast tree for Saltreach. | A small windswept palm tree. |
-| [ ] | `boat_1.png`, `boat_2.png` | 32×32 | Small boat drawn up on a beach. | A small wooden rowing boat pulled up on sand, oars inside. |
-| [ ] | `jetty_1.png` | 64×32 | Short jetty for beaches. | A short weathered wooden jetty on posts. |
-| [ ] | `seastack_1.png`, `seastack_2.png` | 32×48 | Rock standing in the sea off the rocky coasts. | A dark sea stack rock rising from the water with white foam at its foot. |
-| [ ] | `lavapool_1.png` | 64×48 | A lava pool with a crust rim, to mix with the painted flows. | A pool of glowing orange lava with a dark cracked rock rim. |
-| [ ] | `hedge_1.png` (texture, `art-src/vary/raw/`) | 128×16, tiles left to right | A hedge strip for the field edges. Today hedges are painted from two greens. | A dense dark-green hedgerow seen from above, bumpy top, tiling horizontally. |
+| [x] | `sky_3.png`, `sky_4.png` | 256×256 | Sky Citadel at its real size. Today `build.py` doubles the 128 px sprite (`SUMMITS`), which is a stand-in. | A grand white castle with gold spires and blue banners on a snowy mountain summit, ringed by clouds, many towers, a stair climbing to the gate. The end of every great journey. |
+| [x] | `greatpeak_1.png`, `greatpeak_2.png` | 128×128 | Great rock peak for the heart of an Ironcrag range. Today the 64 px `rk1`/`rk3` are doubled. | A single tall jagged brown-grey mountain with two lower shoulders, bare rock, sharp ridges, uneven foot. |
+| [x] | `greatsnow_1.png`, `greatsnow_2.png` | 128×128 | Great snow peak for Starfall and the summit massif. Today `sn1`/`sn3` are doubled. | A single tall snow-covered mountain with blue-violet shadows and bare rock showing on the steep faces, uneven foot. |
+| [x] | `ridge_1.png` to `ridge_3.png` | 160×64 | A run of joined peaks, so a range reads as one ridge and not a row of cones. Rock version. | A long mountain ridge of four or five joined brown-grey peaks of different heights, seen from the south, uneven foot. |
+| [x] | `snowridge_1.png` to `snowridge_3.png` | 160×64 | The same, snow-covered. | A long snowy mountain ridge of four or five joined peaks, blue-violet shadows, uneven foot. |
+| [x] | `dune_1.png`, `dune_2.png` | 48×32 | Dune with marram grass for Saltreach. | A low pale sand dune with tufts of dry beach grass. |
+| [x] | `palm_1.png`, `palm_2.png` | 32×48 | Coast tree for Saltreach. | A small windswept palm tree. |
+| [x] | `boat_1.png`, `boat_2.png` | 32×32 | Small boat drawn up on a beach. | A small wooden rowing boat pulled up on sand, oars inside. |
+| [x] | `jetty_1.png` | 64×32 | Short jetty for beaches. | A short weathered wooden jetty on posts. |
+| [x] | `seastack_1.png`, `seastack_2.png` | 32×48 | Rock standing in the sea off the rocky coasts. | A dark sea stack rock rising from the water with white foam at its foot. |
+| [x] | `lavapool_1.png` | 64×48 | A lava pool with a crust rim, to mix with the painted flows. | A pool of glowing orange lava with a dark cracked rock rim. |
+| [x] | `hedge_1.png` (texture, `art-src/vary/raw/`) | 128×16, tiles left to right | A hedge strip for the field edges. Today hedges are painted from two greens. | A dense dark-green hedgerow seen from above, bumpy top, tiling horizontally. |
 
 Code needed after the art lands: the two-file castle needs no change beyond choosing `sky_3` in the Map editor and removing `sky` from the doubling in `SUMMITS`. The great peaks and ridges need a few lines in `mountain_ranges`. Dunes, palms, boats, jetties and sea stacks need a `scatter` line each (and sea stacks a rule that lets them stand in water).
 
@@ -31,36 +31,36 @@ In order of how much each would show:
 
 | Done | File (in `art-src/vary/raw/`) | What it replaces | Prompt to start from |
 |---|---|---|---|
-| [ ] | `tex_scree_1.png` | Foothills: today rock patches on tinted grass | Loose grey stones and gravel scattered over thin dry grass. |
-| [ ] | `tex_drygrass_1.png` | Goldmeadow and the eastern lawn: today the Vale's grass tinted warm | Dry summer grass, straw-yellow and olive, a few seed heads, no flowers. |
-| [ ] | `tex_meadow_1.png` | The Vale: a lusher ground of its own | Lush green meadow thick with small white, yellow and pink wildflowers. |
-| [ ] | `tex_forestfloor_1.png` | Under Whisperwood, and its clearings | Dark mossy forest floor with fallen leaves, roots and small ferns. |
-| [ ] | `tex_dunegrass_1.png` | Saltreach: today sand with grass patches | Pale sand with clumps of blue-green beach grass and a few shells. |
-| [ ] | `tex_scorched_1.png` | The band before the ash: today grass tinted brown | Burnt black-brown earth with ash, charred stubble and a few embers. |
-| [ ] | `tex_crust_1.png` | Around lava flows | Cooled black lava crust with glowing orange cracks. |
-| [ ] | `tex_frost_1.png` | Below the snow line: today rock tinted pale | Grey rock dusted with frost and thin snow in the hollows. |
-| [ ] | `tex_ice_1.png` | Frozen lakes and glacier patches in Starfall | Blue-white glacier ice with fine cracks. |
-| [ ] | `tex_marsh_1.png` | River mouths and lake shores | Wet marsh: dark mud, reeds and small pools. |
-| [ ] | `tex_mud_1.png` | River banks: today a darkened strip | Wet brown riverbank mud with pebbles. |
-| [ ] | `tex_furrow_1.png`, `tex_crop_1.png` | Ploughed and green plots: today flat colour with stripes | Ploughed brown soil in neat straight furrows. / Rows of low leafy green crops in straight lines. |
-| [ ] | `tex_cobble_1.png` | Main roads (V8) | Worn cobblestone road surface, warm grey. |
-| [ ] | `tex_grass_3.png`, `tex_rock_3.png`, `tex_snow_3.png`, `tex_ash_3.png` | A third take of each base ground, mixed in by noise so big areas stop repeating | Same as the existing takes, new seed. |
-| [ ] | `cliff_snow_1.png`, `cliff_ash_1.png`, `cliff_grass_1.png` (128×32, tiles left to right) | Cliff faces: today one rock face, tinted | A vertical cliff face seen from the front: icy blue-white rock / black basalt with red cracks / earthy rock with grass hanging over the top. |
+| [x] | `tex_scree_1.png` | Foothills: today rock patches on tinted grass | Loose grey stones and gravel scattered over thin dry grass. |
+| [x] | `tex_drygrass_1.png` | Goldmeadow and the eastern lawn: today the Vale's grass tinted warm | Dry summer grass, straw-yellow and olive, a few seed heads, no flowers. |
+| [x] | `tex_meadow_1.png` | The Vale: a lusher ground of its own | Lush green meadow thick with small white, yellow and pink wildflowers. |
+| [x] | `tex_forestfloor_1.png` | Under Whisperwood, and its clearings | Dark mossy forest floor with fallen leaves, roots and small ferns. |
+| [x] | `tex_dunegrass_1.png` | Saltreach: today sand with grass patches | Pale sand with clumps of blue-green beach grass and a few shells. |
+| [x] | `tex_scorched_1.png` | The band before the ash: today grass tinted brown | Burnt black-brown earth with ash, charred stubble and a few embers. |
+| [x] | `tex_crust_1.png` | Around lava flows | Cooled black lava crust with glowing orange cracks. |
+| [x] | `tex_frost_1.png` | Below the snow line: today rock tinted pale | Grey rock dusted with frost and thin snow in the hollows. |
+| [x] | `tex_ice_1.png` | Frozen lakes and glacier patches in Starfall | Blue-white glacier ice with fine cracks. |
+| [x] | `tex_marsh_1.png` | River mouths and lake shores | Wet marsh: dark mud, reeds and small pools. |
+| [x] | `tex_mud_1.png` | River banks: today a darkened strip | Wet brown riverbank mud with pebbles. |
+| [x] | `tex_furrow_1.png`, `tex_crop_1.png` | Ploughed and green plots: today flat colour with stripes | Ploughed brown soil in neat straight furrows. / Rows of low leafy green crops in straight lines. |
+| [x] | `tex_cobble_1.png` | Main roads (V8) | Worn cobblestone road surface, warm grey. |
+| [x] | `tex_grass_3.png`, `tex_rock_3.png`, `tex_snow_3.png`, `tex_ash_3.png` | A third take of each base ground, mixed in by noise so big areas stop repeating | Same as the existing takes, new seed. |
+| [x] | `cliff_snow_1.png`, `cliff_ash_1.png`, `cliff_grass_1.png` (128×32, tiles left to right) | Cliff faces: today one rock face, tinted | A vertical cliff face seen from the front: icy blue-white rock / black basalt with red cracks / earthy rock with grass hanging over the top. |
 
 Wang tile sets (16 px, same chained format as `art-src/tiles/`, see `tilesets.json` for the base tile ids):
 
 | Done | File (in `art-src/tiles/`) | Why |
 |---|---|---|
-| [ ] | `ocean_snow` | Snow coasts are ringed with dark rock today because snow can only meet the sea through rock. |
-| [ ] | `ocean_ash` | The same for the Ashen coast. |
-| [ ] | `ocean_cliff` | A tall sea cliff edge for rocky coasts, in place of the short wall. |
-| [ ] | `ocean_reef` | Shallow reef and sandbar edge, for islands and Saltreach. |
+| [x] | `ocean_snow` | Snow coasts are ringed with dark rock today because snow can only meet the sea through rock. |
+| [x] | `ocean_ash` | The same for the Ashen coast. |
+| [x] | `ocean_cliff` | A tall sea cliff edge for rocky coasts, in place of the short wall. |
+| [x] | `ocean_reef` | Shallow reef and sandbar edge, for islands and Saltreach. |
 
-Each texture needs about five lines in `build.py` to use (a new ground in the border painter). The four tile sets need an entry in `PAIRS`.
+Each texture needs about five lines in `build.py` to use (a new ground in the border painter). The four tile sets need an entry in `PAIRS`. They are in `tiles/` and `tilesets.json` (pro mode, chained to the existing ocean, rock, snow and ash base tiles; `art-src/requests/tiles.py`). `ocean_snow`, `ocean_ash` and `ocean_cliff` are 25-tile cliff sets like `ocean_rock`; `ocean_reef` is a flat 16-tile set whose upper terrain is a new reef-and-sandbar ground (its base tile id is in `tilesets.json`, ready to chain to sand).
 
 ## Already asked for in MAP-REVIEW (V10)
 
 | Done | File | Size | What |
 |---|---|---|---|
-| [ ] | `moon_3.png` | 96×96 | Moonwell Ruins with a silhouette that reads at thumbnail size: a bright round pool inside tall broken arches. |
-| [ ] | `rift_3.png` | 96×96 | The Ember Rift, same aim: one long glowing crack with tall dark rocks either side. |
+| [x] | `moon_3.png` | 96×96 | Moonwell Ruins with a silhouette that reads at thumbnail size: a bright round pool inside tall broken arches. |
+| [x] | `rift_3.png` | 96×96 | The Ember Rift, same aim: one long glowing crack with tall dark rocks either side. |

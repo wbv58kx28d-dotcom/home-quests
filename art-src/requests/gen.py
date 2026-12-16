@@ -147,3 +147,77 @@ if __name__ == '__main__':
         for seed in (1, 2, 3):
             go(f'frame/base_s{seed}', dict(description='Pixel art square inventory slot frame border for a fantasy RPG, plain light grey stone-and-metal rim about 4 pixels thick around the very edge of the canvas, rounded corners, the middle completely empty and transparent, flat front view, no gem, no text',
                width=48, height=48, no_background=True, seed=seed))
+    # Second round for takes that missed (too small in the canvas, a white margin, flat or patterned).
+    if 'redo' in what:
+        BIG = ' Large: the mountain fills the whole canvas, its foot touching the bottom edge.'
+        for k, t, s in (('greatpeak', 1, 21), ('greatpeak', 2, 22), ('greatsnow', 2, 22)):
+            w, h, st, _, p = SPR[k]
+            go(f'spr/{k}_{t}_r', dict(description=MAP + p + BIG, width=w, height=h, no_background=True, seed=s,
+               style_image=dict(base64=b64(img(f'../sprites/{st}.png')), usage_description=STYLE)))
+        for t, s in ((1, 21), (2, 22)):
+            w, h, st, _, p = SPR['snowridge']
+            go(f'spr/snowridge_{t}_r', dict(description=MAP + p + ' The peaks taper down to nothing at both ends, with clear space at the sides; the foot is ragged, not a straight line.',
+               width=w, height=h, no_background=True, seed=s, style_image=dict(base64=b64(img(f'../sprites/{st}.png')), usage_description=STYLE)))
+        for k, t, s in (('boat', 1, 21), ('jetty', 1, 22)):
+            w, h, st, _, p = SPR[k]
+            go(f'spr/{k}_{t}_r', dict(description=MAP + p + ' Clean shape, nothing else in the picture.', width=w, height=h, no_background=True, seed=s,
+               style_image=dict(base64=b64(img(f'../sprites/{st}.png')), usage_description=STYLE)))
+        FILL = ' The texture covers the entire canvas right to every edge: no frame, no margin, no white.'
+        for k, d in (('crust', 'cooled black lava crust in irregular plates of different sizes, thin glowing orange cracks wandering between them, organic, not a grid'),
+                     ('drygrass', 'dry summer grass ground, straw-yellow and olive blades in many small uneven clumps, a few seed heads, shading like real grass, no flowers'),
+                     ('furrow', 'ploughed brown soil in neat straight parallel furrows running left to right'),
+                     ('mud', 'wet brown riverbank mud with small pebbles and a few shallow puddles'),
+                     ('crop', 'rows of low leafy green crops in straight parallel lines running left to right on brown soil')):
+            ts, up, _ = TEXS[k]; st = tiled(full_tile(ts, up), 4)
+            for seed in (31, 32):
+                go(f'tex/tex_{k}_1_s{seed}', dict(description=TEX + d + FILL, width=128, height=128, no_background=False, seed=seed,
+                   style_image=dict(base64=b64(st), usage_description='Match this ground tile: same palette family, pixel scale, shading and texture detail, without repeating.')))
+        hedge = img('../sprites/bush_1.png').crop((0, 8, 32, 24))
+        for seed in (31, 32):
+            go(f'tex/hedge_1_s{seed}', dict(description='Seamless horizontally tileable pixel art strip of a dense dark-green hedgerow seen from above, bumpy leafy top, only leaves, no flowers, the hedge runs off both the left and right edges of the canvas',
+               width=128, height=16, no_background=True, seed=seed, style_image=dict(base64=b64(hedge), usage_description=STYLE)))
+    # Kid mode pictures (docs/KID-MODE-ART.md): 64x64, cheerful, read at a glance on a dark panel.
+    KID = {
+     'hearth': 'a broom and a dustpan with a little sparkle', 'fellow': 'two board-game pawns and a red heart',
+     'lore': 'an open storybook with a red bookmark ribbon', 'bard': 'a small wooden ocarina with three music notes floating up',
+     'tink': 'a screwdriver crossed with a small cog, a tiny spark between them', 'cook': 'a mixing bowl with a wooden spoon and a puff of flour',
+     'iron': 'a pair of small sneakers mid-jump with motion lines', 'walk': 'a sneaker on a dotted path with a little flag at the end',
+     'road': 'a tiny compass on a rolled-out map', 'dish': 'a stack of clean plates with soap bubbles',
+     'boss': 'a friendly little green dragon peeking over a golden trophy', 'board': 'a quest scroll with a red wax seal',
+     's-k': 'a shiny kitchen counter with a spray bottle and a sponge', 's-b': 'a sparkling sink and tap with a scrub brush',
+     's-l': 'a sofa with plumped cushions and a toy basket', 's-bd': 'a made bed with a teddy bear on the pillow',
+     's-g': 'a cardboard box with a bike wheel and a broom leaning on it', 's-bg': 'a game board with two pawns and a die',
+     's-pz': 'four jigsaw puzzle pieces fitting together, one half lifted', 's-art': 'a paint palette with a brush and a crayon',
+    }
+    KIDP = ('Cheerful pixel art picture for a 7-year-old, one clear object or tiny scene that fills about 52 px of the canvas, centred, '
+            'warm bright colours, storybook pixel art with soft shading, light from the upper left, outline not too dark, transparent background, no text: ')
+    if 'kid' in what:
+        st = img('../style-anchor.png').crop((96, 96, 160, 160))
+        for k, d in KID.items():
+            for seed in (1, 2):
+                go(f'kid/{k}_s{seed}', dict(description=KIDP + d, width=64, height=64, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(img('../../art/icons/pot.png')), usage_description=STYLE)))
+    # Pets (docs/PETS.md): Grown stage first for Josh's pick, in one reference palette so masks cut cleanly.
+    PETREF = (' Reference colours for recolouring: bright orange coat or scales, cream belly and muzzle, teal eyes, horns or claws. '
+              'Three-quarter view facing right, feet on the ground near the bottom of the canvas, storybook pixel art with soft shading, transparent background.')
+    PET3 = {'dragon': 'A grown dragon: full wings folded, proud stance, spines down the back, long tail.',
+            'wolf': 'A grown wolf: full coat, strong chest, tail level, standing guard.',
+            'cat': 'A grown cat: sleek, sitting tall, tail curled round its paws.'}
+    PETICON = {'egg_dragon': 'a large speckled orange dragon egg with a faint warm glow', 'find_wolf': 'a shy grey wolf pup face peeking out of a hollow log',
+               'find_cat': 'a shy ginger kitten peeking out of a wicker basket', 'heart_full': 'a full glossy red heart', 'heart_empty': 'an empty heart outline, dark inside',
+               'half_real': 'a small cosy house with a book in front of it', 'half_adventure': 'a small sword lying on a rolled map', 'treat': 'a bone-shaped pet biscuit',
+               'stable': 'a wooden stable door with a horseshoe above it', 'abil_travel': 'a winged boot', 'abil_prof': 'a hammer and a quill crossed',
+               'abil_craft': 'an anvil with a spark', 'abil_loot': 'an open treasure chest with gold coins', 'abil_battle': 'a sword and shield', 'abil_star': 'a shining gold star'}
+    if 'pet' in what:
+        mon = img('../../art/mon/goblin.png')
+        for k, d in PET3.items():
+            for seed in (1, 2, 3):
+                go(f'pet/{k}_3_s{seed}', dict(description='Fantasy RPG pet creature sprite. ' + d + PETREF, width=80, height=80, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(mon), usage_description=STYLE)))
+        for k, d in PETICON.items():
+            for seed in (1, 2):
+                go(f'peticon/{k}_s{seed}', dict(description=ICON + d, width=48, height=48, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(img('../../art/icons/pouch.png')), usage_description=STYLE)))
+        go('pet/stable_s1', dict(description='Pixel art scene, inside a warm wooden stable: straw on the floor, a glowing lantern, three empty stalls, cosy storybook style, soft shading, light from the lantern',
+           width=256, height=144, no_background=False, seed=1,
+           style_image=dict(base64=b64(img('../../art/town/smithy.png')), usage_description='Match this town scene: palette, pixel scale, shading and detail.')))

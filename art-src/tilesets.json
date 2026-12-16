@@ -43,5 +43,25 @@
   "id": "24488437-7b59-4407-bb82-831dde063282",
   "lower": "3a507e8a-0954-44f3-984b-bb86af77c804",
   "upper": "75600b8e-6a1e-4488-a1c2-910b0d845b7d"
+ },
+ "ocean_snow": {
+  "id": "61465e41-ab9d-4c2c-9508-5492652e7607",
+  "lower": "3a507e8a-0954-44f3-984b-bb86af77c804",
+  "upper": "4cfaf143-2dcd-4c59-b85c-42db3046ffc0"
+ },
+ "ocean_ash": {
+  "id": "b6a9a159-f9c2-47ea-bc23-8b1671d7338e",
+  "lower": "3a507e8a-0954-44f3-984b-bb86af77c804",
+  "upper": "4615b63f-a86c-4c35-a63f-b7f028e31473"
+ },
+ "ocean_cliff": {
+  "id": "8acd2f4a-2e6a-4821-bb42-3ba450768c18",
+  "lower": "3a507e8a-0954-44f3-984b-bb86af77c804",
+  "upper": "8dab067d-41b6-403a-a7de-6f7cda804e2d"
+ },
+ "ocean_reef": {
+  "id": "887587a6-8972-43fd-9cc6-b814e7d71699",
+  "lower": "3a507e8a-0954-44f3-984b-bb86af77c804",
+  "upper": "0f7af8c7-e050-4a85-b1c5-bd70ee5e7a20"
  }
 }
