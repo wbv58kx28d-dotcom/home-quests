@@ -60,6 +60,25 @@ Wang tile sets (16 px, same chained format as `art-src/tiles/`, see `tilesets.js
 
 Each texture needs about five lines in `build.py` to use (a new ground in the border painter). The four tile sets need an entry in `PAIRS`. They are in `tiles/` and `tilesets.json` (pro mode, chained to the existing ocean, rock, snow and ash base tiles; `art-src/requests/tiles.py`). `ocean_snow`, `ocean_ash` and `ocean_cliff` are 25-tile cliff sets like `ocean_rock`; `ocean_reef` is a flat 16-tile set whose upper terrain is a new reef-and-sandbar ground (its base tile id is in `tilesets.json`, ready to chain to sand).
 
+## Bridges (open, asked for 2026-12-16)
+
+The bridges are the weakest pieces on the map. There are only two, `bridgeh_31` (64×32) and `bridgev_31` (32×64): flat plank decks seen from straight above, one length, east-west or north-south only. Rivers run at every angle and from 14 to 90 px wide, so a bridge often sits askew on a slanting river or overshoots a narrow one. `build.py` now makes trails cross a river square-on where they can, and paints a shadow on the water and stone footings on the banks, but the art is the limit.
+
+Style as above. Every bridge: three-quarter top-down view like the buildings (so the near side shows its arches or posts and it reads as raised, not as a plank lying on the water), transparent background, no water and no ground painted in, the trail surface along the deck in the trail's pale stone colour, both ends finishing in a short ramp that fades into a dirt path.
+
+| Done | File (in `art-src/sprites/`) | Size | What | Prompt to start from |
+|---|---|---|---|---|
+| [ ] | `stonebridge_h_1.png`, `stonebridge_v_1.png` | 96×48, 48×96 | Stone arch bridge for wide rivers (east-west and north-south). | An old grey stone bridge with two low arches over a river, low parapet walls, worn paving on top, moss at the feet, a small ramp at each end. |
+| [ ] | `stonebridge_d1_1.png`, `stonebridge_d2_1.png` | 96×96 | The same bridge on the diagonals: `d1` runs from lower left to upper right, `d2` from upper left to lower right. This is the piece that is missing most. | The same stone arch bridge, running diagonally across the picture from the lower left corner to the upper right corner. |
+| [ ] | `woodbridge_h_1.png`, `woodbridge_v_1.png` | 64×32, 32×64 | Timber bridge for middling rivers, to replace `bridgeh_31`/`bridgev_31`. | A sturdy timber bridge on thick posts, plank deck, rope-and-post handrails, slightly humped. |
+| [ ] | `woodbridge_d1_1.png`, `woodbridge_d2_1.png` | 64×64 | The timber bridge on the two diagonals. | The same timber bridge, running diagonally from the lower left corner to the upper right corner. |
+| [ ] | `footbridge_h_1.png`, `footbridge_v_1.png` | 32×24, 24×32 | Small footbridge for brooks and the thin upper reaches. | A tiny humped wooden footbridge, three planks wide, one handrail. |
+| [ ] | `ford_1.png`, `ford_2.png` | 48×48 | Stepping stones, for trails that cross a brook far from any town. Reads the same at any angle. | A line of five flat grey stepping stones across shallow water, small white ripples round each stone, seen from above. |
+| [ ] | `ashbridge_h_1.png`, `ashbridge_v_1.png` | 64×32, 32×64 | Bridge for the Ashlands, where timber looks wrong. | A black basalt slab bridge with iron chains for rails, faint orange glow underneath. |
+| [ ] | `icebridge_h_1.png`, `icebridge_v_1.png` | 64×32, 32×64 | Bridge for Starfall. | A stone bridge covered in snow with icicles hanging from the arch, blue-violet shadows. |
+
+Code needed after the art lands (map thread): pick the bridge by the river's width, its angle at the crossing and the region, in the bridge loop of `build.py`. Any subset helps; the two diagonal stone bridges and the stone arch pair come first.
+
 ## Already asked for in MAP-REVIEW (V10)
 
 | Done | File | Size | What |

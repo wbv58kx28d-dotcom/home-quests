@@ -192,19 +192,22 @@ RIV = [dict(pts=[(128, 146), (160, 215), (206, 292), (236, 360)], w=(3, 8), amp=
        dict(pts=[(402, 334), (428, 400), (468, 458), (498, 515), (506, 572), (498, 680)], w=(9, 16), amp=10, sea=True),
        dict(pts=[(812, 150), (790, 232), (752, 316), (742, 420), (706, 520), (694, 690)], w=(2.5, 17), amp=16, sea=True)]
 LAKES = [(250, 372, 34, 20), (392, 322, 24, 15), (128, 142, 9, 6)]      # map units: cx, cy, rx, ry
+BRIDGE_SQUARE = 7                     # how strongly a trail prefers to bridge a river where it can cross square
 WATER = dict(rivers=6, lakes=3, spacing=140, mouths=4, mouth_gap=230)      # for a seed: how many rivers, lakes and river mouths, and how far apart rivers start and mouths lie (map units)
 def gen_water(seed):
     # Rivers by rule. Every land cell knows its cheapest way down to the sea over a noisy cost field (a flood from the coast),
     # so a river started anywhere winds through the easy ground, never climbs, never gets stuck, and joins any river it meets.
     r = np.random.RandomState(9000 + seed)
     nz = vnoise_grid(NX, NY, 9 * K, 7000 + seed) * .65 + vnoise_grid(NX, NY, 3.5 * K, 7100 + seed) * .35
-    cost = .3 + 1.8 * (nz - nz.min()) / (nz.max() - nz.min())
+    nz = (nz - nz.min()) / (nz.max() - nz.min())
+    cost = .12 + 4.5 * nz ** 2.2                            # strong contrast between easy and hard ground: rivers wind round the hard ground
     lab_, _ = ndimage.label(land); main = lab_ == np.bincount(lab_[land]).argmax()
     pot = np.full((NY, NX), 1e18); par = {}; pq = []
     shore = main & ndimage.binary_dilation(~land)
     u_ = T / S                                              # map units per cell
     inland = ndimage.distance_transform_edt(main) * u_
     cost *= 1 + 2.5 * np.clip(1 - inland / 28, 0, 1)        # a river doesn't run along the beach
+    for p in PL.values(): cost *= 1 + 8 * (np.hypot(cx_ * u_ - p['x'], cy_ * u_ - p['y']) < 24)      # nor through a town
     # a few river mouths on the coast, well apart; every river has to find its way to one of them, so rivers are long and gather
     sj, si = np.nonzero(shore); mouths = []
     lowland = np.array([rid not in ('crag', 'peaks') for rid in RID] + [False])[reg[sj, si]]
@@ -230,7 +233,10 @@ def gen_water(seed):
         if any(math.hypot(c[0] - a, c[1] - b) * u_ < WATER['spacing'] for a, b in starts): wgt[c] = 0; continue
         path = [c]; joins = None
         while path[-1] in par:
-            if path[-1] in taken and len(path) > 6: joins = taken[path[-1]]; break
+            if path[-1] in taken and len(path) > 6:
+                joins = taken[path[-1]]
+                pp = rivers[joins]['path']; path.append(min(pp, key=lambda q: (q[0] - path[-1][0]) ** 2 + (q[1] - path[-1][1]) ** 2))      # run right into the river it joins
+                break
             path.append(par[path[-1]])
         wgt[c] = 0
         if len(path) * u_ < 90: continue
@@ -239,12 +245,13 @@ def gen_water(seed):
             for dj in (-2, -1, 0, 1, 2):
                 for di in (-2, -1, 0, 1, 2): taken.setdefault((qj + dj, qi + di), len(rivers))
         L = len(path) * u_
-        step = max(2, round(24 / u_)); pts = [(i * u_, j * u_) for j, i in path[::step]]
+        step = max(2, round(14 / u_)); pts = [(i * u_, j * u_) for j, i in path[::step]]
         if pts[-1] != (path[-1][1] * u_, path[-1][0] * u_): pts.append((path[-1][1] * u_, path[-1][0] * u_))
         if joins is None and len(pts) > 1:                  # run on out into the sea, so the mouth opens properly
             (ax, ay), (bx, by) = pts[-2], pts[-1]; n_ = math.hypot(bx - ax, by - ay) or 1; pts.append((bx + (bx - ax) / n_ * 26, by + (by - ay) / n_ * 26))
-        wend = float(np.clip(6 + L / 45, 7, 17)) if joins is None else float(np.clip(5 + L / 60, 6, 9))
-        rivers.append(dict(pts=pts, w=(2.5, wend), amp=float(r.uniform(3, 7)), sea=joins is None, path=path))
+        wend = float(np.clip(8 + L / 40, 10, 17)) if joins is None else float(np.clip(6 + L / 50, 7, 11))
+        if joins is not None: rivers[joins]['w'] = (rivers[joins]['w'][0], min(22, rivers[joins]['w'][1] + 2.5))      # a river grows with what flows into it
+        rivers.append(dict(pts=pts, w=(3.5, wend), amp=float(r.uniform(8, 13)), sea=joins is None, path=path))
     for rv_ in sorted(rivers, key=lambda v: -len(v['path'])):
         if len(lakes) >= WATER['lakes']: break
         j, i = rv_['path'][int(len(rv_['path']) * r.uniform(.3, .6))]; x, y = i * u_, j * u_; rx = float(r.uniform(18, 32))
@@ -268,6 +275,7 @@ def place_disc(p):      # where a place's sprite stands, in px: centre and radiu
     bb = Image.open(f"sprites/{p['art']}.png").convert('RGBA').getbbox(); w, h = bb[2] - bb[0], bb[3] - bb[1]
     return p['x'] * S, p['y'] * S + 20 - h * .45, max(w, h * .8) / 2
 RIVPX = np.zeros((H, W), bool); LAKEPX = np.zeros((H, W), bool); RIVLINES = []
+RTAN = np.zeros((2, H // 8 + 2, W // 8 + 2), np.float32)      # how much a river runs east-west (0) and north-south (1) at each road cell
 if TIDY:
     yy_, xx_ = np.mgrid[0:H, 0:W].astype(np.float32)
     lkn = vnoise_grid(W, H, 22 * K, 931) * .65 + vnoise_grid(W, H, 8 * K, 932) * .35
@@ -301,6 +309,11 @@ if TIDY:
         if rv_.get('sea'): hw *= 1 + 1.6 * np.clip((u - .8) / .2, 0, 1) ** 2     # opens into a mouth
         for (x, y), r in zip(c, hw): rd.ellipse((x - r, y - r, x + r, y + r), fill=255)
         RIVLINES.append((c, hw))
+        tn_ = np.gradient(c, axis=0); tn_ /= np.hypot(tn_[:, 0], tn_[:, 1])[:, None] + 1e-6
+        for (x, y), (tx, ty), r_ in zip(c[::3], tn_[::3], hw[::3]):          # which way the river runs, per 8 px cell
+            j0, j1, i0, i1 = int((y - r_ - 8) // 8), int((y + r_ + 8) // 8) + 1, int((x - r_ - 8) // 8), int((x + r_ + 8) // 8) + 1
+            if j0 < 0 or i0 < 0 or j1 >= RTAN.shape[1] or i1 >= RTAN.shape[2]: continue
+            RTAN[0, j0:j1, i0:i1] = abs(tx); RTAN[1, j0:j1, i0:i1] = abs(ty)
     RIVPX = (np.array(rimg) > 0) & ~LAKEPX
     del rimg
 INLPX = RIVPX | LAKEPX
@@ -495,6 +508,7 @@ def astar(a, b):
             if (inw or qw) and dx and dy: continue          # no diagonal steps into, inside or out of water
             if inw and d != k: continue                     # keep going straight while on the water
             c = cost[q] * USEF[used[q]] * (1.414 if dx and dy else 1)
+            if qw and rivR[q]: c *= 1 + BRIDGE_SQUARE * RTAN[0 if dx else 1, q[0], q[1]] ** 2      # cross where the river runs square to the bridge
             nst = (q, k if qw else -1)
             ng = gc + c
             if ng < best.get(nst, 1e18): best[nst] = ng; prev[nst] = st; heapq.heappush(pq, (ng + h(q), ng, nst))
@@ -603,6 +617,7 @@ for it in range(40):
                 if x == O: continue
                 rest = [t for t in s if t != x]
                 for y in (rest if len(s) > 2 else [step_toward(x, rest[0])]):
+                    if y == O: continue      # never flood land to fix a join: that digs moats along borders
                     ns = set(rest) | {y}
                     if len(ns) > 2 or (len(ns) == 2 and not pair(*ns)): continue
                     sc = (y not in ADJ[x], c.count(x), PREF[y])
@@ -1136,6 +1151,19 @@ for br in BRIDGES:
     else:
         ya, yb = sorted((y0 * 8 + 4, y1 * 8 + 4)); im = bridge_img(False, yb - ya + 12)
         px0, py0 = x0 * 8 + 4 - im.width // 2, ya - 6
+    if TIDY:      # the bridge sits on the map: its shadow falls on the water, and each end rests on a stone footing
+        bw, bh = im.size; oa = np.array(out)
+        sl = (slice(py0 + bh - 3, py0 + bh + 4), slice(px0 + 5, px0 + bw - 5)) if br['horiz'] else (slice(py0 + 5, py0 + bh - 5), slice(px0 + bw - 3, px0 + bw + 4))
+        wsh = water_px[sl]; reg_ = oa[sl]; reg_[wsh, :3] = (reg_[wsh, :3] * .62).astype(np.uint8); oa[sl] = reg_
+        out = Image.fromarray(oa); g = ImageDraw.Draw(out)
+        for end in (0, 1):
+            if br['horiz']: x0_ = px0 - 3 if end == 0 else px0 + bw - 7; box = (x0_, py0 - 2, x0_ + 9, py0 + bh + 2)
+            else: y0_ = py0 - 3 if end == 0 else py0 + bh - 7; box = (px0 - 2, y0_, px0 + bw + 2, y0_ + 9)
+            g.rectangle(box, fill=(132, 128, 120, 255)); g.rectangle((box[0], box[1], box[2], box[1] + 1), fill=(176, 172, 160, 255))
+            g.rectangle((box[0], box[3] - 2, box[2], box[3]), fill=(84, 80, 80, 255))
+            for k_ in range(box[0] + 3, box[2], 5): g.line((k_, box[1] + 2, k_, box[3] - 3), fill=(104, 100, 96, 255))
+            if not br['horiz']:
+                for k_ in range(box[1] + 4, box[3] - 2, 4): g.line((box[0], k_, box[2], k_), fill=(104, 100, 96, 255))
     out.alpha_composite(im, (px0, py0))
     bm = np.array(im)[:, :, 3] > 0
     bridge_mask[py0:py0 + im.height, px0:px0 + im.width] |= bm[:min(im.height, H - py0), :min(im.width, W - px0)]
