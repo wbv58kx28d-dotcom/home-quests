@@ -10,6 +10,7 @@ import {
   mergeState,
   starsFor,
   needsCheck,
+  tooNew,
 } from './rules.js';
 import { initEditor, editorShown } from './editor.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -153,8 +154,19 @@ const findQuest = id => [...STARTER, ...liveQuests()].find(q => q.id === id);
 let saveT = null,
   saveCid = null,
   saving = Promise.resolve();
+// A save written by newer code than this tab's (state.v above STATE_V) must not be overwritten by this
+// tab: it would drop whatever the newer code added. The tab stops saving and asks for a reload.
+let staleCode = false;
+function noteNewerSave(s) {
+  if (staleCode || !tooNew(s)) return;
+  staleCode = true;
+  clearTimeout(saveT);
+  saveT = null;
+  saveCid = null;
+  $('stale').hidden = false;
+}
 function save() {
-  if (!loaded || !active) return;
+  if (!loaded || !active || staleCode) return;
   clearTimeout(saveT);
   if (lab) {
     labStore();
@@ -170,7 +182,7 @@ function writeSave() {
   saveT = null;
   const cid = saveCid;
   saveCid = null;
-  if (!cid || cid !== active || lab || window.WORLD_TRY) return;
+  if (!cid || cid !== active || lab || window.WORLD_TRY || staleCode) return;
   const data = {
     name: profile.name,
     look: profile.look,
@@ -190,6 +202,7 @@ function writeSave() {
         if (!cur.exists()) throw { code: 'not-found' };
         const c = cur.data();
         if ((c.rev || 0) !== base) return { conflict: c };
+        if (tooNew(c.state)) return { conflict: c };
         // the admin may have renamed or re-dressed this hero since we loaded: keep theirs
         if ((c.adminRev || 0) > revSeen) Object.assign(data, { name: c.name, look: c.look, iron: !!c.iron });
         tx.update(ref, { ...data, rev: base + 1 });
@@ -619,6 +632,7 @@ function loadChar(cid, drop) {
   revSeen = c.adminRev || 0;
   stateSeen = c.stateRev || 0;
   revLoaded = c.rev || 0;
+  noteNewerSave(c.state);
   state = merge(c.state);
   profile = { name: c.name || 'Adventurer', look: normLook(c.look), iron: !!c.iron };
   try {

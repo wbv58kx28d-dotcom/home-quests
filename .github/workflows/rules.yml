@@ -1,0 +1,46 @@
+name: Publish Firestore rules
+# When firestore.rules changes on main: test it against the emulator, then publish it to Firebase.
+# Signs in with a service account key stored as the repository secret FIREBASE_SERVICE_ACCOUNT (the whole
+# JSON key file; the account needs the Firebase Rules Admin role). Without the secret the publish step is
+# skipped with a note, and the rules must be pasted into the Firebase console by hand as before.
+# The site and the rules go live a minute or two apart and phones keep old code open, so a rules change
+# must work with both the old and the new site: add, don't tighten.
+on:
+  push:
+    branches: [main]
+    paths: [firestore.rules]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: firestore-rules
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run test:rules
+      - name: Publish the rules
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SA" ]; then
+            echo "::notice::FIREBASE_SERVICE_ACCOUNT is not set, so the rules were not published. Paste firestore.rules into Firebase console > Firestore > Rules, or add the secret (see docs/PARALLEL-PLAN.md)."
+            exit 0
+          fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          project=$(node -e "import('./config.js').then(m => console.log(m.firebaseConfig.projectId))")
+          npx -y firebase-tools deploy --only firestore:rules --project "$project" --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"
