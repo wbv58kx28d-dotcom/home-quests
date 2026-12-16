@@ -293,7 +293,7 @@ Josh set the order on 2026-12-16 (see Decisions): **game depth first, then the r
 2. **Wave 2b, more depth,** as wave 2 streams finish: E's G3b gear stats; D's routes (2.8) and landmarks (2.6); I's P4b; C's edit a quest and Stars in the Quest Creator (parents need it to run the game).
 3. **Wave 3, the real-life half:**
    - A: grown-up rewards (parents earn real rewards too), the wish list, then kid-proposed quests. This is the stated goal of the game: she sets a goal and earns toward it.
-   - H: the library card or the recipe book first (see Decisions, Open).
+   - H: the library card and the recipe book, two threads side by side (decided).
    - F: streaks (kid-safe: never shown as lost) and feed reactions.
    - A: 2.10, parent-set rewards and dailies per character.
 4. **Freeze:** B's 1.13, then 1.10 and 2.11. Fit it between waves; F's 2.2 shared board follows it.
@@ -328,12 +328,11 @@ Nothing here blocks a coding thread today, but each item holds something up.
 
 ### Open
 
-Asked one at a time; the answer is recorded under Decided and this list shortened.
-
-- **Wave 3's first real-life content:** the library card (reading is the example Josh gave) or the recipe book. Recommended: library card first, it is smaller.
+None right now. Ask new ones one at a time; record the answer here.
 
 ### Decided
 
+- **Wave 3's real-life content** (2026-12-16): the library card and the recipe book are built at the same time, as two threads in stream H. They don't share files (`reading.js`; `recipes.js`, `recipes.css`), so each claims its own line in H's Status row.
 - **Kid sign-in** (2026-12-16): a grown-up signs in once on a device and it remembers the family. The sign-in screen then shows the "Who's playing" tiles; a kid taps her tile and her 3 secret pictures and plays her hero on the grown-up's sign-in. Grown-up screens still ask for the parent PIN while a kid's hero is being played. No new Firestore rules. The picture PIN is a speed bump, not security. Her own account on her own device (the earlier decision below) can be added later; it is no longer step 6's first job.
 - **Kids' Treasure tab** (2026-12-16): a fifth tab on the kid tab bar (Quests, Map, Pets, Treasure, Me). Stream A, in the kid path gaps PR.
 - **Grown-ups earn real rewards too** (2026-12-16): parents get real-life rewards from their own Stars, such as extra spending money, a massage, quiet time. The Treasure Shop already gives every hero Stars and lets an item be for one hero; what is missing is in stream A's queue ("Grown-up rewards"). Wave 3.
@@ -379,7 +378,7 @@ Asked one at a time; the answer is recorded under Decided and this list shortene
 | E. Combat, items, gear, crafting | G3a done (PR 38, flag `gearstats`). Next: 1 AP fight cost and balance pass, then G2 crafting (wave 2) | |
 | F. Family and social | Not started (wave 3) | |
 | G. Art and Map editor | Pixel Lab pass done (PR 43). Map art V1 to V7, V11, generator stage 1, seed 2 live (PRs 41, 44, 47 to 49). Next: bridges when the art lands; V8 to V10; editor change preview | |
-| H. Real-life content | Not started (wave 3) | |
+| H. Real-life content | Not started (wave 3: library card and recipe book as two threads) | |
 | I. Pets | P0 to P2 done (PRs 39, 43, 52, flag `pets`). Next: the pets line on the kid board (with A); P3 and P4a (wave 2) | |
 | UI pass | `UI-STYLE.md` (PR 45) applied to every screen (PR 51). Not built: picture sign-in (A step 6), kids' Treasure tab (A) | |
 
