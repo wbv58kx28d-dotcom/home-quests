@@ -1,6 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lvlFrom, titleFor, color, quoteXP, turnRefund, questOk, fresh, mergeState, r1 } from '../rules.js';
+import {
+  lvlFrom,
+  titleFor,
+  color,
+  quoteXP,
+  turnRefund,
+  questOk,
+  fresh,
+  mergeState,
+  r1,
+  STATE_V,
+  tooNew,
+} from '../rules.js';
 import * as R from '../rules.js';
 
 test('levels: level n needs 100·n XP', () => {
@@ -183,4 +195,20 @@ test('chore checks: only Hearthkeeping by a kid needs one; approved pays, not do
     'k',
   );
   assert.equal(s.stars, 2);
+});
+
+test('mergeState keeps keys it does not know, so an older tab never drops a newer feature', () => {
+  const m = mergeState({ xp: 10, craft: { recipes: ['steel'] }, map: { at: 'hearth', extra: 1 } }, WORLD);
+  assert.deepEqual(m.craft, { recipes: ['steel'] });
+  assert.equal(m.map.extra, 1);
+  assert.equal(mergeState(JSON.parse(JSON.stringify(m)), WORLD).craft.recipes[0], 'steel');
+});
+
+test('save version: a newer save is flagged, and loading never lowers the version', () => {
+  assert.equal(tooNew({ v: STATE_V }), false);
+  assert.equal(tooNew({}), false);
+  assert.equal(tooNew(undefined), false);
+  assert.equal(tooNew({ v: STATE_V + 1 }), true);
+  assert.equal(mergeState({ v: STATE_V + 1 }, WORLD).v, STATE_V + 1);
+  assert.equal(mergeState({}, WORLD).v, STATE_V);
 });

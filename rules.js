@@ -63,8 +63,13 @@ export function questOk(q, profs) {
 }
 
 // ---------- saved state ----------
+// STATE_V: the save format this code writes. Raise it by one in the PR that adds a state key, so a tab
+// still running older code sees a newer save (tooNew) and stops saving instead of writing it back
+// without the new key.
+export const STATE_V = 1;
+export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 export const fresh = () => ({
-  v: 1,
+  v: STATE_V,
   xp: 0,
   statXP: { STR: 0, END: 0, FLX: 0, INT: 0, CRE: 0, CHA: 0 },
   skill: { bard: 1, tink: 1, cook: 1, hearth: 1, lore: 1, fellow: 1 },
@@ -128,6 +133,9 @@ export function mergeState(s, { PLACE, PLACES, roadLen, GOLD_XP }) {
     m.prog = 0;
   }
   f.enc = (f.enc || []).filter(e => PLACE[e.at]);
+  // keys this code doesn't know (a newer feature's) are kept, so loading and saving never drops them
+  if (s) for (const k in s) if (!(k in f)) f[k] = s[k];
+  f.v = Math.max(+(s && s.v) || 1, STATE_V);
   return f;
 }
 
