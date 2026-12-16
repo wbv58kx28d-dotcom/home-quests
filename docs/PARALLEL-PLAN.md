@@ -204,7 +204,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
   1. **Economy G0 (D's part) and map M1. Done (PR 40).** `has` per town moved to G2.
   2. **Economy G1, gathering. Done (PR 40)**, behind `flag('gather')`.
   3. **Map review M2 to M6:** the list is written (`MAP-PLACES.md`, with the editor's list import). **Waiting on Josh's paste.** When the new places exist, move the gathering spots to them (Deepvein Mine, Gullwing Sands, Windmill Row, Glasswalk, Stargazer's Rest).
-  - **Map quest markers** (new, from the map tools review; wave 2): bring them in line with the 50/50 rule once Josh has chosen how (see Decisions, Open). Small; `travel.js` plus a few lines in `editor.js`.
+  - **Map quest markers** (new, from the map tools review; wave 2): cap the payout and let a marker point at a real quest (decided, see Decisions). Small; `travel.js` plus a few lines in `editor.js`.
   4. **Economy G2, town part:** town specialities and the workshop sheets in `town.js`, together with E's crafting.
   5. 2.8 route planning: shortest path by AP over places the hero may enter (`meets()`), in `travel-rules.js` with tests; `state.map.route` as a queue; arriving starts the next leg; "Turn back" clears the route.
   6. 2.6 things to do at landmarks and camps: one interaction per place in `places.js`, each reusing an existing mini-game or reward.
@@ -284,7 +284,7 @@ Josh set the order on 2026-12-16 (see Decisions): **game depth first, then the r
 
 1. **Wave 2, game depth:**
    - E: the 1 AP fight cost and the balance pass first (small), then G2 crafting, with D.
-   - D: map quest markers (after Josh's choice); G2's town part (specialities, workshop sheets); the M2 to M6 follow-up once Josh has pasted the places.
+   - D: map quest markers (decided); G2's town part (specialities, workshop sheets); the M2 to M6 follow-up once Josh has pasted the places.
    - I: P3, the stable, then P4a, first abilities.
    - A, alongside: the kid path gaps, then step 6, her own login with the picture sign-in.
    - B, alongside: 1.7.
@@ -329,13 +329,13 @@ Nothing here blocks a coding thread today, but each item holds something up.
 
 Asked one at a time; the answer is recorded under Decided and this list shortened.
 
-- **Map quest markers.** They pay XP and gold for arriving and tapping. Recommended: cap what a marker may pay (about a discovery's worth), and let a marker point at a real quest instead, so the big payout comes from doing the quest.
 - **Kids' Treasure tab.** Recommended: a fifth tab on the kid tab bar.
 - **Picture sign-in on a shared device.** Recommended: a grown-up signs in once on the device, it remembers the family, and kids switch heroes with their pictures.
 - **Wave 3's first real-life content:** the library card (reading is the example Josh gave) or the recipe book. Recommended: library card first, it is smaller.
 
 ### Decided
 
+- **Map quest markers** (2026-12-16): a marker pays a small arrival bonus at most (the Map editor caps XP and gold at about a discovery's worth; existing higher values are clamped when read), and a marker can point at a real quest, so the big reward comes from doing that quest. Stream D, `travel.js` and a few lines in `editor.js`.
 - **Order of the next waves** (2026-12-16): game depth first, then the real-life half, then playtesting. The game should be functionally complete for kids and parents before live play. The kid's login can be built alongside; flags stay off until the playtest. The review had recommended playtesting first; Josh chose otherwise.
 - **Map art pass** (2026-12-16): Fable does the `build.py` painting changes (V1 to V7, V11); Opus does the data, rule and code changes (M-items, V8 to V10). Start a Fable session for stream G's painting PRs.
 - **Head and hands in shops** (2026-12-16): six starter pieces (cap, hood, helm, work gloves, kitchen mitts, gauntlets; Normal and Uncommon) sold at the Outfitter and Blacksmith while `gearstats` is on, so the new slots aren't empty until crafting. Stand-in icons until Pixel Lab art (`docs/ART-REQUESTS-GEAR.md`).
