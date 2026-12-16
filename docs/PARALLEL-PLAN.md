@@ -71,6 +71,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `state.craft` | State key | E | Crafting: `known` (earned crafting recipes; `ECONOMY.md` calls this `state.recipes`, use `state.craft.known` instead), anything else crafting saves |
 | `CRAFT` | Data in `shop.js` | E | Crafting recipe list with workshop type (`ECONOMY.md`'s generalised `FORGE`) |
 | `state.mats` | State key (exists) | D | The pack: gathered materials, monster drops and (G2) refined goods. G1 kept this key rather than add `state.pack`; the limit comes from the worn bag (`equip.pack`) and Strength |
+| `q` (on a quest marker), `qmXp`, `qmGold` | `world.js` field, settings | D | The real quest a marker points at (a quest id), and the caps on a marker's arrival bonus |
 | `state.map.keep`, `state.map.gprog` | Keys in `state.map` | D | Keep gathering: the place id ('' when off) and AP put toward the next unit |
 | `gather` (on a place), `lv` (on a place) | `world.js` fields | D | A gathering spot `{mat, ap}` (`{mat: ''}` turns a default spot off) and the level a place needs. Set in the Map editor; defaults in `gather-rules.js` |
 | `GATHER_SLOTS`, `SHOPS.*.gather` | Data in `shop.js` | D | The pack slot, shown in shops only while `flag('gather')` is on |
@@ -205,7 +206,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
   1. **Economy G0 (D's part) and map M1. Done (PR 40).** `has` per town moved to G2.
   2. **Economy G1, gathering. Done (PR 40)**, behind `flag('gather')`.
   3. **Map review M2 to M6:** the list is written (`MAP-PLACES.md`, with the editor's list import). **Waiting on Josh's paste.** When the new places exist, move the gathering spots to them (Deepvein Mine, Gullwing Sands, Windmill Row, Glasswalk, Stargazer's Rest).
-  - **Map quest markers** (new, from the map tools review; wave 2): cap the payout and let a marker point at a real quest (decided, see Decisions). Small; `travel.js` plus a few lines in `editor.js`.
+  - **Map quest markers. Done:** the arrival bonus is capped at 120 XP and 25 gold (settings `qmXp`, `qmGold`; higher values clamped when read, `qmReward()` in `travel-rules.js`), and a marker can point at a real quest (`q` on the marker, picked in the Map editor). The marker card offers to take the quest or shows it on the board.
   4. **Economy G2, town part:** town specialities and the workshop sheets in `town.js`, together with E's crafting.
   5. 2.8 route planning: shortest path by AP over places the hero may enter (`meets()`), in `travel-rules.js` with tests; `state.map.route` as a queue; arriving starts the next leg; "Turn back" clears the route.
   6. 2.6 things to do at landmarks and camps: one interaction per place in `places.js`, each reusing an existing mini-game or reward.
@@ -374,7 +375,7 @@ None right now. Ask new ones one at a time; record the answer here.
 | A. Kid rewards | Steps 1 to 5 done (kid mode: PR 37, flag `kid`). Next: kid path gaps, then step 6 login | |
 | B. Platform | S1 to S3 done (PRs 29, 30, 36). Deploy retry (PR 50). Next: 1.7 | |
 | C. Quests and board | Not started. Next: edit a quest, Stars in the Creator (wave 2b) | |
-| D. World, travel, gathering | G0 (D's part, M1) and G1 done (PR 40, flag `gather`). `MAP-PLACES.md` written. Next: quest markers; G2's town part with E; M2 to M6 follow-up after Josh's paste | |
+| D. World, travel, gathering | G0 (D's part, M1) and G1 done (PR 40, flag `gather`). `MAP-PLACES.md` written. Quest markers capped and linked to real quests. Next: G2's town part with E; M2 to M6 follow-up after Josh's paste | |
 | E. Combat, items, gear, crafting | G3a done (PR 38, flag `gearstats`). Next: 1 AP fight cost and balance pass, then G2 crafting (wave 2) | |
 | F. Family and social | Not started (wave 3) | |
 | G. Art and Map editor | Pixel Lab pass done (PR 43). Map art V1 to V7, V11, generator stage 1, seed 2 live (PRs 41, 44, 47 to 49). Next: bridges when the art lands; V8 to V10; editor change preview | |
