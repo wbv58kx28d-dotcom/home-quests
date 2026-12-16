@@ -185,7 +185,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
   6. **Economy G3c, armour sets:** the first two regions at Uncommon, the upgrade steps; then one region per PR. Needs D's story quests (3.2) for the recipes, and the Pixel Lab armour trial before committing to full armour art.
   7. **Economy G4, monster and recipe part**, then **G5**: tools and their slot, the ferry (with D), stat gems.
 - **Also:** a fight costs 1 AP and the balance tweaks (both decided, see Decisions), one small PR whenever it fits; the start-battle check uses B's AP compare helper.
-- **Replaced:** 2.1 crafting as a Forge section in the Blacksmith (now G2). 3.6 stats with effects is mostly covered by G3b and the pets' stat abilities; whatever is left is part of the balance question (*Ask Josh*).
+- **Replaced:** 2.1 crafting as a Forge section in the Blacksmith (now G2). 3.6 stats with effects is mostly covered by G3b and the pets' stat abilities; the rest was closed with the balance pass (see Decisions).
 - **Collides with:** D on `town.js` and `shop.js`; I on the Stable entry in `SHOPS`; C on the Character tab.
 
 ### F. Family and social
