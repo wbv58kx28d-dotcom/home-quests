@@ -84,6 +84,10 @@ RID = [r['id'] for r in REG]
 # organic continent: signed distance to the region union plus noise
 GRASS_TINT = dict(vale=((.92, 1.06, .84), (0, 4, 0)), wood=((.82, .95, .95), (0, 0, 6)), coast=((1.13, 1.08, 1.0), (10, 8, 8)), plains=((1.12, 1.03, .8), (5, 2, 0)),
                   crag=((.95, .93, .94), (0, 0, 2)), ash=((1.04, .86, .72), (6, 0, 0)), peaks=((.9, 1.0, 1.1), (4, 8, 14)))     # region: (multiply, add) on its grass
+RANGE_SCALE, RANGE_HALF, RANGE_OVERLAP = 95, 29, .8      # mountain ranges: size of the crest pattern and half width of a range (px at K=1); how much a peak may hide behind its neighbours
+TERRACE_SHARE = .42                  # how much of the highlands' inside steps up a second level
+SUMMITS = dict(sky=[(118, 66, 30, 1.5), (64, 36, 16, 1.8)])      # place: steps of raised ground under it (rx, ry, shift south, cliff height; px at K=1)
+LAND_PUSH = dict(sky=(70, 12))        # place: (reach in map units, strength) growing land around it, so it stands well inside the coast
 ASH_LIFT = (1.3, (20, 15, 17))        # the ash ground: multiply and add
 LAVA_W, LAVA_POOLS = 3.2, 2.3         # lava flows: half width in px at K=1; pools where the pool noise rises above this many deviations
 PLOT_SIZE, PLOT_LANE, WHEAT_SAT = 44, 4.5, .9      # wheat plots: spacing and lane width in px at K=1, and how much of the gold is kept
@@ -102,6 +106,8 @@ if TIDY:   # a ragged coast that fills more of the canvas: the land grows out to
     fld = sd + (COAST_GROW + (n0 - .5) * 16 + (n1 - .5) * 6 + (nc - .5) * COAST_RAG + (nc2 - .5) * 5 + (nc3 - .5) * 12) * K
     for pid, (rr, pull) in SEA_PULL.items():      # places that belong out at sea stay there
         if pid in PL: fld -= pull * K * np.exp(-(np.hypot(cx_ * T / S - PL[pid]['x'], cy_ * T / S - PL[pid]['y']) / rr) ** 2)
+    for pid, (rr, push) in LAND_PUSH.items():
+        if pid in PL: fld += push * K * np.exp(-(np.hypot(cx_ * T / S - PL[pid]['x'], cy_ * T / S - PL[pid]['y']) / rr) ** 2)
     land = fld > 0
     land &= edge > (2.2 + n1 * 3 + nc * 2.5) * K
     isle_c = np.zeros((NY, NX), bool)
@@ -847,38 +853,67 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
     hipx = (up(ndimage.gaussian_filter(hi_c.astype(np.float32), .6 * K)) + .5 * (pnoise(24 * K, 941) * .6 + pnoise(7 * K, 942) * .4 - .5) > .5) & cpx(ndimage.binary_dilation(hi_c)) & ~bluepx   # the plateau edge wanders like the ground borders
     rockpx = cpx(np.isin(reg, ROCKY) & ~PHL & (TER != O)) & ~bluepx
     below = lambda m: np.vstack([m[1:], np.zeros((1, W), bool)])
-    edge = (hipx & ~below(hipx) & ~below(bluepx)) | (rockpx & below(seabl))     # rivers run between banks, not walls
-    edge[-1] = False
     keep = np.zeros((H, W), bool)                 # gaps where trails pass and around places
     for pts in ROADPATH.values():
         for x, y in pts: keep[max(0, int(y * S) - 1):int(y * S) + 2, max(0, int(x * S) - 1):int(x * S) + 2] = True
-    keep = ndimage.binary_dilation(keep, iterations=round(9 * K))
+    keep_road = ndimage.binary_dilation(keep, iterations=round(9 * K)); keep = keep_road.copy()
     for p in PL.values():
         yy, xx = np.ogrid[0:H, 0:W]
         keep |= (xx - p['x'] * S) ** 2 + (yy - p['y'] * S) ** 2 < (34 * K * S / 2) ** 2
-    edge &= ~keep
-    edge = ndimage.binary_opening(edge, structure=np.ones((1, 5)))         # no one-pixel slivers
-    hcol = np.round((6 + 4 * vnoise_grid(W, 1, 40 * K, 913)[0]) * K).astype(int)
-    hmax = int(hcol.max())
     cl = np.array(Image.open('vary/raw/cliff_3.png').convert('RGB')).astype(np.float32)
     cl = (cl - cl.reshape(-1, 3).mean(0)) * .9 + np.array(full_tile('grass_rock', 1).convert('RGB')).astype(np.float32).reshape(-1, 3).mean(0) * .95
-    face = np.zeros((H, W), np.int16); alive = edge.copy()
-    for k in range(1, hmax + 1):
-        alive = np.vstack([np.zeros((1, W), bool), alive[:-1]])     # one row further down
-        alive &= ~hipx & (k <= hcol)[None, :]
-        if not alive.any(): break
-        face[alive] = k
-    ys, xs = np.nonzero(face)
-    rowi = np.clip(((face[ys, xs] - 1) / hcol[xs] * cl.shape[0]).astype(int), 0, cl.shape[0] - 1)
-    rgb[ys, xs] = cl[rowi, xs % cl.shape[1]]
-    ey, ex = np.nonzero(edge); rgb[ey, ex] = rgb[ey, ex] * 1.18 + 6          # sunlit lip
-    bottom = (face > 0) & ~np.vstack([face[1:] > 0, np.zeros((1, W), bool)])
-    by_, bx_ = np.nonzero(bottom)
-    for dy, f in ((1, .62), (2, .75), (3, .88)):                             # shadow at the foot
-        yy = np.clip(by_ + dy, 0, H - 1); ok = face[yy, bx_] == 0
-        rgb[yy[ok], bx_[ok]] *= f
-    CLIFF = ndimage.binary_dilation(face > 0, iterations=3)
-    bluepx &= face == 0
+    FACE = np.zeros((H, W), bool)
+    def cliffs(high, extra, gaps, tall=1.0, seed=913):
+        # a cliff face drops south from every lower edge of `high`
+        edge = (high & ~below(high) & ~below(bluepx) & ~below(INLPX)) | extra
+        edge[-1] = False
+        edge &= ~gaps
+        hcol = np.round((6 + 4 * vnoise_grid(W, 1, 40 * K, seed)[0]) * K * tall).astype(int)
+        face = np.zeros((H, W), np.int16); alive = edge.copy()
+        for k in range(1, int(hcol.max()) + 1):
+            alive = np.vstack([np.zeros((1, W), bool), alive[:-1]])     # one row further down
+            alive &= ~high & ~INLPX & (k <= hcol)[None, :]
+            if not alive.any(): break
+            face[alive] = k
+        lab_, n_ = ndimage.label(face > 0)                                    # no slivers of cliff
+        if n_: face[np.isin(lab_, 1 + np.nonzero(ndimage.sum(face > 0, lab_, range(1, n_ + 1)) < 90 * K * K)[0])] = 0
+        edge &= np.vstack([face[1:] > 0, np.zeros((1, W), bool)])
+        ys, xs = np.nonzero(face)
+        rowi = np.clip(((face[ys, xs] - 1) / hcol[xs] * cl.shape[0]).astype(int), 0, cl.shape[0] - 1)
+        fc = cl[rowi, xs % cl.shape[1]]
+        if LABPX is not None:                                                 # a cliff in the snow is pale, frosted rock, not a black line
+            sn_w = np.clip(wide[N][ys, xs] * 1.6, 0, 1)[:, None]
+            fc = fc * (1 - sn_w) + (fc * 1.35 + np.array([38, 44, 58], np.float32)) * sn_w
+        rgb[ys, xs] = fc
+        ey, ex = np.nonzero(edge); rgb[ey, ex] = rgb[ey, ex] * 1.18 + 6          # sunlit lip
+        bottom = (face > 0) & ~np.vstack([face[1:] > 0, np.zeros((1, W), bool)])
+        by_, bx_ = np.nonzero(bottom)
+        for dy, f in ((1, .62), (2, .75), (3, .88)):                             # shadow at the foot
+            yy = np.clip(by_ + dy, 0, H - 1); ok = face[yy, bx_] == 0
+            rgb[yy[ok], bx_[ok]] *= f
+        FACE[face > 0] = True
+    cliffs(hipx, rockpx & below(seabl), keep)             # rivers run between banks, not walls
+    # height inside the highlands: terraces step up again away from the plateau edge, so the mountains stand on raised ground
+    tn = pnoise(52 * K, 943) * .7 + pnoise(18 * K, 944) * .3
+    inner = ndimage.binary_erosion(hipx, iterations=round(20 * K))
+    inner &= cpx(reg == RID.index('crag')) | cpx(PHH)        # Starfall's height comes from its summit
+    TERRACE = inner & (tn > np.percentile(tn[inner], 100 - TERRACE_SHARE * 100)) if inner.any() else inner
+    TERRACE = ndimage.binary_opening(TERRACE, iterations=round(5 * K))
+    cliffs(TERRACE, np.zeros((H, W), bool), keep, seed=914)
+    # the summit: the Sky Citadel stands on two more steps of rock, the highest ground on the map
+    SUMMIT = []
+    for pid, steps in SUMMITS.items():
+        if pid not in PL: continue
+        sx_, sy_ = PL[pid]['x'] * S, PL[pid]['y'] * S
+        sn_ = pnoise(34 * K, 945)
+        for (rx_, ry_, oy_, tall_) in steps:
+            x0, x1, y0, y1 = int(max(0, sx_ - rx_ * 1.5 * K)), int(min(W, sx_ + rx_ * 1.5 * K)), int(max(0, sy_ - ry_ * 1.5 * K)), int(min(H, sy_ + (oy_ + ry_ * 1.5) * K))
+            m = np.zeros((H, W), bool)
+            m[y0:y1, x0:x1] = np.hypot((xx_[y0:y1, x0:x1] - sx_) / (rx_ * K), (yy_[y0:y1, x0:x1] - sy_ - oy_ * K) / (ry_ * K)) < 1 + (sn_[y0:y1, x0:x1] - .5) * .3
+            m &= landpx & ~bluepx
+            cliffs(m, np.zeros((H, W), bool), keep_road, tall=tall_, seed=915 + len(SUMMIT)); SUMMIT.append(m)
+    CLIFF = ndimage.binary_dilation(FACE, iterations=3)
+    bluepx &= ~FACE
     # shallows and foam along the sea shore (beaches and cliff feet)
     seapx = bluepx
     dl = ndimage.distance_transform_edt(seapx)                 # distance to land (river mouths are not a shore)
@@ -996,23 +1031,37 @@ def degreen(im):
 DECO['volcano'] = [degreen(im) for im in DECO['volcano']]
 for k in ('rk1', 'rk3', 'sn1', 'sn3'):
     DECO[k] = [rough_base(im, n + len(k)) for n, im in enumerate(DECO[k])]
-LMIMG = {p: trim(load(PL[p]['art'])) for p in PL}      # each place's sprite (sprites/<name>.png), chosen in the Map editor
+def epx(im):
+    # Scale2x: doubles pixel art while keeping its diagonals clean, so a doubled sprite sits with the others
+    a = np.array(im.convert('RGBA')); v = a.view(np.uint32)[..., 0]
+    P = np.pad(v, 1, mode='edge'); A, B, C, D = P[:-2, 1:-1], P[1:-1, 2:], P[1:-1, :-2], P[2:, 1:-1]
+    o = np.zeros((v.shape[0] * 2, v.shape[1] * 2), np.uint32)
+    o[0::2, 0::2] = np.where((C == A) & (C != D) & (A != B), A, v); o[0::2, 1::2] = np.where((A == B) & (A != C) & (B != D), B, v)
+    o[1::2, 0::2] = np.where((D == C) & (D != B) & (C != A), C, v); o[1::2, 1::2] = np.where((B == D) & (B != A) & (D != C), D, v)
+    return Image.fromarray(o.view(np.uint8).reshape(o.shape[0], o.shape[1], 4), 'RGBA')
+if TIDY:
+    for k in ('rk1', 'rk3', 'sn1', 'sn3'): DECO[k + 'x2'] = [epx(im) for im in DECO[k]]      # the great peaks at the heart of a range
+LMIMG = {p: trim(load(PL[p]['art'])) for p in PL}
+if TIDY:
+    for p in SUMMITS:
+        if p in LMIMG: LMIMG[p] = epx(LMIMG[p])      # until it has a larger sprite of its own (docs/ART-REQUESTS.md)      # each place's sprite (sprites/<name>.png), chosen in the Map editor
 # landmark boxes in map units (x0, y0, x1, y1) for the site's tap areas, labels and hero spots
 LMBOX = {p: [round((PL[p]['x'] * S - im.width / 2) / S, 1), round((PL[p]['y'] * S + 20 - im.height) / S, 1),
              round((PL[p]['x'] * S + im.width / 2) / S, 1), round((PL[p]['y'] * S + 20) / S, 1)] for p, im in LMIMG.items()}
 open(ROADS_JS, 'a').write('const LMBOX=' + json.dumps(LMBOX, separators=(',', ':')) + ';\n')
-MOUNTAIN = {'rk1', 'rk2', 'rk3', 'rk4', 'sn1', 'sn2', 'sn3', 'volcano'}
+MOUNTAIN = {'rk1', 'rk2', 'rk3', 'rk4', 'sn1', 'sn2', 'sn3', 'volcano', 'rk1x2', 'rk3x2', 'sn1x2', 'sn3x2'}
 # terrain each kind may stand on (checked under its whole base)
 STAND = dict(farm={G, M}, cottage={G, M}, cottage2={G, M}, windmill={G, M}, hamlet={G, M}, chapel={G, M}, field={G, M}, lodge={G, F},
              mine={R}, tower={R, A}, tree1={G}, tree2={G, R}, tree3={G}, bush={G, M}, rock={G, R, Sd}, deadtree={R, A}, vent={A},
-             wheat={M}, volcano={A, R}, snowpine={N}, rk1={R}, rk2={R}, rk3={R}, rk4={R}, sn1={N, R}, sn2={N, R}, sn3={N, R}, oak={F})
+             wheat={M}, volcano={A, R}, snowpine={N}, rk1={R}, rk2={R}, rk3={R}, rk4={R}, sn1={N, R}, sn2={N, R}, sn3={N, R}, oak={F},
+             rk1x2={R}, rk3x2={R}, sn1x2={N, R}, sn3x2={N, R})
 occ = CLIFF.copy() if TIDY else np.zeros((H, W), bool)       # everything placed so far (with a small margin); nothing on cliff faces
 occ_m = np.zeros((H, W), bool)     # mountains only
 items = []; log = []
 def footprint(im, x0, y0):
     a = np.array(im)[:, :, 3] > 0
     return a, (x0, y0, x0 + im.width, y0 + im.height)
-def can_place(kind, im, x0, y0, margin=2):
+def can_place(kind, im, x0, y0, margin=2, maxov=.18):
     if x0 < 2 or y0 < 2 or x0 + im.width > W - 2 or y0 + im.height > H - 2: return False
     a = np.array(im)[:, :, 3] > 0
     sl = (slice(y0, y0 + im.height), slice(x0, x0 + im.width))
@@ -1023,7 +1072,7 @@ def can_place(kind, im, x0, y0, margin=2):
         other = occ[sl] & ~occ_m[sl]
         if (big & other).any(): return False
         ov = (a & occ_m[sl]).sum()
-        if ov > .18 * a.sum(): return False             # ranges may overlap a little, never stack
+        if ov > maxov * a.sum(): return False             # scattered peaks overlap a little; in a range they stand shoulder to shoulder
     elif (big & occ[sl]).any(): return False
     # the base (lowest third of the sprite) must stand on allowed ground
     rows = np.where(a.any(1))[0]; base_top = rows[0] + int((rows[-1] - rows[0]) * .66)
@@ -1037,9 +1086,9 @@ def commit(kind, im, x0, y0, margin=2):
     occ[sl] |= ndimage.binary_dilation(a, iterations=margin) if margin else a
     if kind in MOUNTAIN: occ_m[sl] |= a
     items.append((y0 + im.height, im, x0, y0, kind))
-def place(kind, x, y, margin=2):     # x, y = bottom centre
+def place(kind, x, y, margin=2, maxov=.18):     # x, y = bottom centre
     im = rng.choice(DECO[kind]); x0, y0 = int(x - im.width / 2), int(y - im.height)
-    if can_place(kind, im, x0, y0, margin): commit(kind, im, x0, y0, margin); return True
+    if can_place(kind, im, x0, y0, margin, maxov): commit(kind, im, x0, y0, margin); return True
     return False
 # landmarks first, with a wider berth
 for p in PL.values():
@@ -1133,9 +1182,49 @@ def scatter(kinds, region_ids, count, tries=20000, margin=2, density=None, tidy=
     return n
 ridge = .3 + .7 * np.clip((nR - .35) * 2.2, 0, 1)
 if TIDY: ridge = np.clip((nR - .38) * 3, 0, 1) ** 1.3      # tighter ranges with open valleys between            # mountains cluster along ridges instead of covering everything
-log.append(f"crag mountains {scatter(['rk1', 'rk3'], {'crag'}, 30, tries=40000, density=ridge, tidy=.8)}")
+def mountain_ranges(rid, kinds, small, seed):
+    # ranges, not stamps: peaks stand shoulder to shoulder along the crest lines of a noise field (winding lines that never cross),
+    # the greatest at the heart of the range, small ones at its foot, with a pass wherever a trail goes through
+    rng.seed('range-' + rid)
+    regm = px_of_cells(reg == RID.index(rid))
+    if not regm.any(): return 0
+    n_ = pnoise(RANGE_SCALE * K, seed) * .8 + pnoise(RANGE_SCALE * .35 * K, seed + 1) * .2
+    n_ = (n_ - n_[regm].mean()) / n_[regm].std()
+    gy_, gx_ = np.gradient(n_); gm = np.hypot(gx_, gy_); gm = np.maximum(gm, np.median(gm[regm]) * .7)
+    d = np.minimum(np.abs(n_ + .55), np.abs(n_ - .65)) / gm                   # px to the nearest crest
+    wn = pnoise(44 * K, seed + 2)
+    half = RANGE_HALF * K * np.clip((wn - .3) * 3.2, 0, 1.2)                   # a range swells, thins and breaks
+    ys, xs = np.nonzero(regm.any(1))[0], np.nonzero(regm.any(0))[0]
+    sx, sy = round(15 * K), round(8 * K)
+    cands = [(x + rng.randint(-3, 3) * K + (sx // 2 if (y // sy) % 2 else 0), y + rng.randint(-2, 2) * K) for y in range(ys[0], ys[-1], sy) for x in range(xs[0], xs[-1], sx)]
+    cands = [(int(x), int(y)) for x, y in cands if 0 <= x < W and 0 <= y < H and regm[int(y), int(x)] and d[int(y), int(x)] < half[int(y), int(x)] and not road_wide[int(y), int(x)]]
+    got = 0
+    for x, y in cands:                                                         # the great peaks first, right on the crest
+        if d[y, x] < half[y, x] * .3 and half[y, x] > RANGE_HALF * K * .85 and rng.random() < .4:
+            got += place(rng.choice(kinds) + 'x2', x, y + 14 * K, 2, .35)
+    for x, y in cands:
+        t_ = d[y, x] / half[y, x]
+        got += place(small if t_ > .8 and rng.random() < .6 else rng.choice(kinds), x, y, 2, RANGE_OVERLAP)
+    return got
+if TIDY:
+    road_wide = ndimage.binary_dilation(road_mask, iterations=round(5 * K))       # a pass: the range opens where a trail crosses
+    # the summit massif: great snow peaks behind and beside the Citadel, so it crowns the tallest point on the map
+    for pid in SUMMITS:
+        if pid not in PL: continue
+        sx_, sy_ = PL[pid]['x'] * S, PL[pid]['y'] * S + 20; cw_ = LMIMG[pid].width; rng.seed('summit-' + pid)
+        for (fx, fy, kind) in [(-.62, -.5, 'sn1x2'), (.62, -.52, 'sn3x2'), (-1.08, -.12, 'sn3x2'), (1.1, -.1, 'sn1x2'), (-.2, -.78, 'sn3x2'), (.25, -.8, 'sn1x2'),
+                               (-1.5, .1, 'sn1'), (1.52, .12, 'sn3'), (-.85, .12, 'sn3'), (.88, .14, 'sn1'), (-1.3, -.42, 'sn1'), (1.32, -.44, 'sn3')]:
+            im = rng.choice(DECO[kind]); x0, y0 = int(sx_ + fx * cw_ - im.width / 2), int(sy_ + fy * cw_ * .5 - im.height)
+            if x0 < 2 or y0 < 2 or x0 + im.width > W - 2 or y0 + im.height > H - 2: continue
+            a = np.array(im)[:, :, 3] > 0; sl = (slice(y0, y0 + im.height), slice(x0, x0 + im.width))
+            if (a[-im.height // 4:] & wet_px[sl][-im.height // 4:]).any() or (a & road_mask[sl]).any(): continue
+            occ[sl] |= a; occ_m[sl] |= a; items.append((min(y0 + im.height, sy_ - 2), im, x0, y0, 'landmark-massif'))
+    log.append(f"crag ranges {mountain_ranges('crag', ['rk1', 'rk3'], 'rk2', 961)}")
+    log.append(f"peak ranges {mountain_ranges('peaks', ['sn1', 'sn3'], 'sn2', 965)}")
+else:
+    log.append(f"crag mountains {scatter(['rk1', 'rk3'], {'crag'}, 30, tries=40000, density=ridge, tidy=.8)}")
+    log.append(f"peak mountains {scatter(['sn1', 'sn3', 'sn3', 'sn1'], {'peaks'}, 26, tries=40000, tidy=.8)}")
 log.append(f"crag spires {scatter(['rk4'], {'crag'}, 7, density=ridge, margin=8, tidy=.6)}")
-log.append(f"peak mountains {scatter(['sn1', 'sn3', 'sn3', 'sn1'], {'peaks'}, 26, tries=40000, tidy=.8)}")
 log.append(f"volcanoes {scatter(['volcano'], {'ash'}, (4 if TIDY else 3) / K, margin=10)}")
 # small things, sparse and grouped by noise
 grove = np.clip((nF - .45) * 2.5, 0, 1)
