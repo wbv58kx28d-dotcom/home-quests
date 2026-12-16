@@ -22,6 +22,8 @@ All numbers are starting values and belong in `settingDefaults()`.
 | Top gear | Crafted only, and its recipes are earned from substantial quests. |
 | Armour sets | Each major region has its own set in cloth, leather and metal. A set starts at Uncommon and is improved to higher rarities by further crafting. |
 | Gear storage | Gear has its own inventory and a gear screen. It never takes room in the pack. |
+| Armour slots | Four: head, chest, hands, feet. |
+| Armour on the hero | Icons and outfit colours first; leave room for full armour art and test it with Pixel Lab. |
 | Gathering skills | None. Tools and stats gate spots; real-life professions gate recipes. |
 
 ## The loop
@@ -224,6 +226,18 @@ A new Armoury view, reached from the Character tab.
 - Gear is kept in its own list (`state.inv` today holds owned item ids and `state.equip` the worn ones; they grow into a list of pieces with rarity). It never uses pack room.
 - A kid's view: big pictures, "better" and "not as good" arrows in place of numbers.
 
+### How armour looks on the hero
+
+Decided with Josh: icons and outfit colours first, with room left for full armour art, because wearing armour she can see matters a lot to a young player.
+
+1. **Now: icons.** Twelve base icons (four slots in three armour types) with a colour mask, recoloured per region, inside a rarity-coloured frame.
+2. **Now: outfit colours.** The hero's tunic and pants are already recoloured through a mask (`heroPaint()` in `look.js`). Wearing a set chest piece recolours them to the set's colours, and rarity shows on top: plain at Uncommon, a trim colour at Rare, a soft glow at Epic, a shimmer at Legendary. A "show my own colours" switch keeps the look a player chose.
+3. **Later: full armour.** Kept possible by three provisions made now:
+   - every armour piece carries a `look` id (for example `metal_chest`), unused until art exists;
+   - the hero painter gets an armour layer in its draw order, between body and hair, that draws nothing when the atlas has no such part;
+   - the hero atlas format allows extra part columns with their own masks, the way hair and hats are added today.
+4. **A Pixel Lab trial before committing:** one armour type (metal chest and helm) on one body, standing and in the 8-frame battle pose, made with the same layer method as hair and hats (`art-src/heroes/hero_layers.py`). If the pieces stay aligned across the battle frames and survive recolouring, the full job is three types × four pieces × six bodies, recoloured per region. If not, fall back to whole-outfit variants per armour type.
+
 Existing gear carries over: each of the sixteen current items gets a rarity and an item level from its price and level, and anything a hero owns stays owned and worn.
 
 ## Requirements
@@ -287,11 +301,11 @@ Order: G0 and G1 first, since gathering alone already gives AP a use. G3a can ru
 | Workshop scenes: sawmill, great kitchen, docks and market, glassworks, herbalist, tailor, tannery (the forge reuses `smithy.png`) | 7 | 256×144 | G2 |
 | Armour icons: head, chest, hands, feet in cloth, leather and metal, drawn once with a mask and recoloured per region the way heroes are | 12 | 48×48 | G3a |
 | Rarity frames for item icons: five coloured borders | 5 | 48×48 | G3a |
+| Armour-on-hero trial: metal chest and helm on one body, standing and the 8 battle frames | 1 trial | hero atlas cells | before G3c |
 | Gathering-spot map sprites: grove, fishing pier, field, obsidian field, crystal outcrop (the mine entrance prop exists) | 5 | as landmarks | G1 |
 
 ## Assumed, to confirm
 
 1. The market sells tier 1 and 2 materials but not tier 3.
 2. Crafting costs gold and materials, not AP.
-3. Four armour slots (head, chest, hands, feet).
-4. Sets show as icons on the gear screen; the hero's picture doesn't change with armour. Drawing 84 pieces onto six hero bodies, standing and in battle, would be a very large art job.
+3. Outfit colours come from the set (its region), with rarity shown as trim, glow and shimmer on top. Josh said "colouring the outfit based on the rarity"; if he meant the rarity colour itself (a green, blue, purple or orange outfit), that is a one-line change.
