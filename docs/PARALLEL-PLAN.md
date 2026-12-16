@@ -2,7 +2,7 @@
 
 How work on Home Quests is split so several Claude sessions can work at once with few merge conflicts. Read this before starting a feature. Update your own row in the Status table when your stream starts, opens a PR or finishes.
 
-Last updated: 2026-12-16, reviewed against `main` at `bc8ebdd` (PR 29) and the S2 branch (PR 30). Reconciled with the three feature plans:
+Last updated: 2026-12-16 (evening), whole-project review against `main` at `5f3c359` (PR 51). Wave 1 is merged; "Order" below sets the next waves. Reconciled with the feature plans:
 
 | Doc | What it holds | Streams |
 |---|---|---|
@@ -10,6 +10,10 @@ Last updated: 2026-12-16, reviewed against `main` at `bc8ebdd` (PR 29) and the S
 | `docs/PETS.md` | The pet module, phases P0 to P6, the Pixel Lab art list | I, B (P0) |
 | `docs/ECONOMY.md` | Gathering, town workshops, crafting tied to real-life professions, gear rarity and level, requirements. Phases G0 to G5. **Replaces roadmap 2.1.** | D, E, B (G0) |
 | `docs/MAP-REVIEW.md` | World map critique; changes M1 to M8 (places, roads, gates) and V1 to V11 (how `build.py` paints) | D, G |
+| `docs/MAP-PLACES.md` | The 28-place list and trails, paste-ready for the Map editor's list import, seated for seed 2 | D, G, Josh |
+| `docs/MAP-GENERATOR.md` | The seeded map generator. Stage 1 (coast, islands, rivers, lakes) is built; seed 2 is the live map | G |
+| `docs/UI-STYLE.md` | The look of every screen, from Josh's screen-by-screen picks. **The style source for any new or changed screen** | All |
+| `docs/ART-REQUESTS*.md`, `docs/KID-MODE-ART.md`, `art-src/pets/README.md` | Art asked of Pixel Lab, with a tick when delivered | G, whoever needs art |
 
 Where this file and a feature plan disagree on *who* or *when*, this file wins. Where they disagree on *what*, the feature plan wins; fix this file.
 
@@ -17,17 +21,33 @@ Where this file and a feature plan disagree on *who* or *when*, this file wins. 
 
 | Area | State |
 |---|---|
-| Phase 0 quick fixes | Done |
-| 1.1 to 1.6, 1.8, 1.9, 1.11, 1.14 | Done |
-| 1.12 quest and book management | First part done; editing your own quests is open |
-| 1.7, 1.10, 1.13 | Open (stream B) |
+| Phase 0 quick fixes; 1.1 to 1.6, 1.8, 1.9, 1.11, 1.14 | Done |
+| 1.12 quest and book management | First part done; editing your own quests is open (C) |
+| 1.7, 1.10, 1.13, 2.11 | Open (B). The Firebase SDK is still 10.12.2 |
 | Kid rewards steps 1 to 4 (Stars, Treasure Shop, savings goal, chore checks) | Done |
-| Module split | Done (PR 26) |
-| Stage 0 S1: safety | Done (PR 29) |
-| Stage 0 S2: plug-in points, `board.js` split | Done (PR 30) |
-| Stage 0 S3: events, `fxSource`, `meets()`, AP compare, empty wave 1 modules | **PR 36. Wave 1 waits on it.** |
-| Pets, economy, map plans | Written (`PETS.md`, `ECONOMY.md`, `MAP-REVIEW.md`); nothing built |
-| Everything else in Phase 2 and 3 | Open |
+| Stage 0 (S1, S2, S3) | Done (PRs 29, 30, 36) |
+| Kid mode (A step 5) | Merged (PR 37), flag `kid`, **off** |
+| Gathering G0 (D's part, M1) and G1 | Merged (PR 40), flag `gather`, **off** |
+| Gear model and Armoury G3a | Merged (PR 38), flag `gearstats`, **off** |
+| Pets P0, P1, P2 | Merged (PRs 39, 43, 52), flag `pets`, **off** |
+| Map art V1 to V7, V11; seeded generator stage 1; seed 2 live | Done (PRs 41, 44, 47, 48, 49) |
+| Map places M2 to M6 | List written (`MAP-PLACES.md`); the live map still has the first 14 places. Waiting on Josh's paste in the Map editor |
+| UI style | Reviewed (`UI-STYLE.md`, PR 45) and applied to every screen (PR 51). Not built: the picture sign-in, a kids' Treasure tab |
+| Pixel Lab art | Everything asked for is delivered (PR 43) except the bridges (`ART-REQUESTS.md` "Bridges") |
+| Decided but not built | A fight costs 1 AP; the balance pass (see Decisions). Until these land, battles are free and pay as before |
+| Streams C, F, H | Not started |
+| Firestore rules publish (`rules.yml`) | Has never run: no rules change has reached `main` since it was added, so the `FIREBASE_SERVICE_ACCOUNT` secret is untested |
+
+Flags are listed as shipped (off by default). Josh may have switched some on in Admin; the repo can't see that.
+
+### What the review found (2026-12-16)
+
+1. **Nothing built this week has been played.** Four features sit behind four flags. Every number in them is a guess (trap 6). The next wave's first aim is to get the game in front of the kid and tune from what happens.
+2. **The work so far leans in-game.** Wave 1 was pets, gear, gathering and the map. The real-life half of the 50/50 goal (goals she sets herself, the wish list, recipes, reading, streaks; streams A, H, F, C) has not started. Waves 2 and 3 lean that way on purpose.
+3. **The guards on screen play are decided but missing.** The 1 AP fight cost and the balance pass are not built. Map quest markers pay XP and gold (up to 2,000 each, set in the Map editor) for standing at a place and tapping, with no real task behind them. None are on the live map yet; see Decisions, Open.
+4. **The kid's path has gaps.** No login of her own; no Treasure tab on her tab bar; her pet is on the banner but has no line on her board.
+5. **Josh is the bottleneck, as predicted.** See "Waiting on Josh".
+6. **Platform debt is unchanged.** 1.7 (render per view), 1.10 (offline) and 1.13 (slim character document) are open, and 1.13 gates the shared board (2.2), raids (3.1) and pets P6.
 
 ## Read this first: traps
 
@@ -37,6 +57,9 @@ Where this file and a feature plan disagree on *who* or *when*, this file wins. 
 4. **`core.js` and the feature modules import each other in a circle.** It works because nothing uses another module's exports while the files are first loading. Use other modules' exports only inside functions and `init()`.
 5. **Saves use `runTransaction`**, which fails without a network. Turning on the offline cache (1.10) will not make saves queue on its own.
 6. **None of the plans has been played.** Every number in `PETS.md` and `ECONOMY.md` is a starting value and belongs in `settingDefaults()`.
+7. **Pixel Lab can't be reached from a cloud thread** (the proxy refuses it). Art is never drawn by a coding thread: write the request into an art request doc (see ground rules) and use a stand-in until it lands.
+8. **The deploy can flake** ("no artifact github-pages"). The workflow retries once (PR 50). If it still fails, start a fresh run from Actions; "re-run failed jobs" fails with "multiple artifacts".
+9. **The four flags interact.** `pets` moves Family off the tab bar; `kid` hides More. Test a new screen with every flag on and as a kid hero, since that is how it will be played.
 
 ### Names already taken
 
@@ -73,6 +96,9 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 - **New saved fields:** one top-level key per feature in `state`, registered with `stateDefaults()`, and `state.v` bumped. Never rename or repurpose an existing key. Anything shared by the family, or that can grow without limit, goes in its own collection, not in the hero's save. Add the key to "Names already taken".
 - **Pure logic goes in `<feature>-rules.js`** at the repo root (no DOM, no Firebase imports), with `tests/<feature>.test.js`. Modules that import Firebase from a URL can't be loaded by the tests, so anything worth testing has to live in a rules file. `rules.js` itself is for core maths only.
 - **Never hand-edit `world.js` or `roads.js`.** Content keyed by place goes in your own file, keyed by place id, and must cope with an id that no longer exists.
+- **New art is a request, not a drawing.** Add a row to the right art request doc (`docs/ART-REQUESTS*.md`, `docs/KID-MODE-ART.md`, `art-src/pets/README.md`): file name, size, what it is, a prompt. Josh's Pixel Lab session makes it. A coding thread's art work is post-processing only (masks, palettes, atlases).
+- **New and changed screens follow `docs/UI-STYLE.md`** and reuse its classes (see "Names already taken").
+- **Merging:** a thread may merge its own PR once the checks are green, then confirm the deploy (Josh's standing OK, 2026-12-16). Goal, balance and reward choices still go to Josh first.
 - **Ship behind a flag.** Register it with `feature(name, label)`; a feature that isn't finished merges switched off so `main` stays deployable and Josh turns it on in Admin when he's ready to try it. The Test lab can switch flags per tab.
 - **Every feature gets a Test lab control** (`labAct`, `labCard`) that puts the hero in the state needed to see it.
 - **Real-life quests are never gated.** `award()` never calls `meets()`; no stat, gear, level or pet requirement ever applies to a chore, reading, practice, workout or family quest.
@@ -138,19 +164,20 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 
 - **Owns:** `treasure.js`, `treasure.css`, `kid.js`, `kid.css`, `kid-rules.js`, `shop/*` and `asks/*` in the rules, the `kid` flag on a character.
 - **Queue:**
-  1. Step 5, kid mode: a simpler board for a `kid` character (big pictures, few words, the savings bar up top), and a parent PIN on the grown-up screens. The PIN is a speed bump for a 7-year-old, not security; the rules (`isOwner()`) remain the real lock. Say so in the code comment.
-  2. Step 6, kid's own login (decided: her own email on the family list). What a `kid` login may and may not do: no Admin, no editing Star prices or her own `kid` flag, grown-up screens hidden.
-  3. 2.10, parent-set rewards: fold the old level rewards (`state.rewards`) into the Treasure Shop, and let Admin switch built-in dailies off per character.
-  4. Wish list: a kid asks for something that isn't in the shop (`asks` with `kind: 'wish'`); a grown-up prices it and it appears on her shelf.
-  5. Kid-proposed quests: she writes a goal, a grown-up approves it and attaches Stars (2.3 from the other direction; reuse the inbox).
-  6. When stream I reaches P3: the rules change for `asks` with `kind: 'release'`.
+  1. Step 5, kid mode. **Done (PR 37).**
+  2. Kid path gaps (small, one PR): a Treasure tab on the kid tab bar (see Decisions, Open), and a pets line on the kid board (today's hearts, "ready to grow") when `pets` is on, agreed with I.
+  3. Step 6, kid's own login (decided: her own email on the family list). What a `kid` login may and may not do: no Admin, no editing Star prices or her own `kid` flag, grown-up screens hidden. The sign-in screen is `UI-STYLE.md` "Sign-in" (Who's playing tiles, a 3-picture PIN for a kid). How the picture PIN works on a shared device is open (see Decisions, Open); the picture PIN is a speed bump like the parent PIN, and the rules remain the lock.
+  4. 2.10, parent-set rewards: fold the old level rewards (`state.rewards`) into the Treasure Shop, and let Admin switch built-in dailies off per character.
+  5. Wish list: a kid asks for something that isn't in the shop (`asks` with `kind: 'wish'`); a grown-up prices it and it appears on her shelf.
+  6. Kid-proposed quests: she writes a goal, a grown-up approves it and attaches Stars (2.3 from the other direction; reuse the inbox).
+  7. When stream I reaches P3: the rules change for `asks` with `kind: 'release'`.
 - **Collides with:** C on the board rows; F's shared board (2.2), which reuses the same check flow. Every other stream's kid view (pets, armoury) follows A's kid-mode look; A publishes the CSS classes in its first PR.
 
 ### B. Platform
 
 - **Owns:** `core.js`, `app.js`, `nav.js`, `util.js`, `rules.js`, `req-rules.js`, `chars/*` and `meta/*` in the rules, `deploy.yml`, `checks.yml`, `rules.yml`, `eslint.config.js`.
 - **Queue:**
-  1. S2 (PR 30), then S3.
+  1. S2, S3. **Done (PRs 30, 36).**
   2. 1.7: draw only the visible view; move `spawnEncounters()` and the daily reset out of the render path into a `tick()` run at load, on focus and on day change.
   3. 1.10: offline. Because saves are transactions, add a local outbox: keep the unsaved state in `localStorage`, show "Offline: will save when you're back", retry on reconnect, and run the normal `rev` check then. Update the Firebase SDK in the same PR, in every file that imports it.
   4. Stat totals for G3b, when E asks: one `statTotal(st)` (real-life part + gear part capped at half the real-life part, at least 1) that everything reading a stat uses (AP pool from STR, Road quest AP from END). Pet offers keep using the real-life part.
@@ -163,7 +190,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 
 - **Owns:** `board.js`, `creator.js`, `hero.js`, `quests/*` in the rules.
 - **Queue:**
-  1. Edit a quest you made (rest of 1.12): name, steps, minutes. Progress on a chain must survive an edit; decide and test what happens when a step is removed.
+  1. Edit a quest you made (rest of 1.12): name, steps, minutes. Progress on a chain must survive an edit; decide and test what happens when a step is removed. In the same pass, from the map tools review: the Quest Creator sets a quest's Stars itself (today only Admin can), for grown-ups only.
   2. "Run it again" and templates for finished chains.
   3. 2.9: a first-run tour and a "How it works" view (`addView`).
   4. "Good next quest" line on the board.
@@ -174,9 +201,10 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 
 - **Owns:** `travel.js`, `travel.css`, `town.js`, `town.css`, `map.js`, `mapart.js`, `places.js` (content keyed by place id), `gather.js`, `gather.css`, `travel-rules.js`, `gather-rules.js`.
 - **Queue:**
-  1. **Economy G0 (D's part) and map M1:** an optional `lv` per place and `canEnter()` using the higher of place and region, through `meets()`; a `gather: {mat, ap, req}` field per place; road lengths to one decimal; `has: [...]` per town in `TOWNS` (agree the `shop.js` lines with E). The three Map editor fields (`lv`, `gather`, decimal road length) go in `editor.js` in the same PR; then give Josh the list of values to enter.
-  2. **Economy G1, gathering:** spots at the eight existing places, the Gather card, "keep gathering", the pack limit on `state.mats`, the packs (sold at the Outfitter), lab controls. Behind `flag('gather')`. Emit nothing new; listen to `arrive`.
-  3. **Map review M2 to M6:** the list of new places and roads for Josh (M3 list agreed as is), then he enters them in the editor in one session. When the new places exist, move the gathering spots to them (Deepvein Mine, Gullwing Sands, Windmill Row, Glasswalk, Stargazer's Rest).
+  1. **Economy G0 (D's part) and map M1. Done (PR 40).** `has` per town moved to G2.
+  2. **Economy G1, gathering. Done (PR 40)**, behind `flag('gather')`.
+  3. **Map review M2 to M6:** the list is written (`MAP-PLACES.md`, with the editor's list import). **Waiting on Josh's paste.** When the new places exist, move the gathering spots to them (Deepvein Mine, Gullwing Sands, Windmill Row, Glasswalk, Stargazer's Rest).
+  - **Map quest markers** (new, from the map tools review; wave 2): bring them in line with the 50/50 rule once Josh has chosen how (see Decisions, Open). Small; `travel.js` plus a few lines in `editor.js`.
   4. **Economy G2, town part:** town specialities and the workshop sheets in `town.js`, together with E's crafting.
   5. 2.8 route planning: shortest path by AP over places the hero may enter (`meets()`), in `travel-rules.js` with tests; `state.map.route` as a queue; arriving starts the next leg; "Turn back" clears the route.
   6. 2.6 things to do at landmarks and camps: one interaction per place in `places.js`, each reusing an existing mini-game or reward.
@@ -190,14 +218,14 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 
 - **Owns:** `combat.js`, `combat.css`, `battle.js`, `shop.js`, `craft.js`, `craft.css`, `craft-rules.js`, `gear.js`, `gear.css`, `gear-rules.js`.
 - **Queue:**
-  1. **Economy G3a, gear model and screen:** rarity and item level on every piece; the nine worn slots (the current `armor` slot becomes chest); the Armoury view, reached from the Character tab, with compare; the sixteen existing items carried over (owned stays owned, worn stays worn). Twelve armour icons and five rarity frames can be placeholders. Behind `flag('gearstats')`.
+  1. **Economy G3a, gear model and screen. Done (PR 38)**, behind `flag('gearstats')`.
+  - **Next, before G2:** the 1 AP fight cost and the balance pass (both decided, see Decisions). One small PR, values in `settingDefaults()`, the start-battle check through `apAtLeast()`.
   2. **Economy G2, crafting:** `CRAFT` in `shop.js` (output, materials, gold fee, workshop type, profession skill); `craft-rules.js` with tests; earned recipes in `state.craft.known`; refining; meals; the market; monsters stop dropping gathered materials. Workshop sheets through `shopExtra` and D's town work. Behind `flag('craft')`. Needs D's G1.
   3. **Economy G3b, gear stats:** stat points on gear, capped totals (with B's `statTotal`), "Strength 6 + 3" on the Character tab, set bonuses through `fxSource`.
   4. Bestiary: wins per monster in `state.bestiary`, a card on the Character tab, a title for all of them. Listen to `battleWin`.
   5. Family word lists for Word forge and riddles (`adminCard`, stored in `meta/settings`).
   6. **Economy G3c, armour sets:** the first two regions at Uncommon, the upgrade steps; then one region per PR. Needs D's story quests (3.2) for the recipes, and the Pixel Lab armour trial before committing to full armour art.
   7. **Economy G4, monster and recipe part**, then **G5**: tools and their slot, the ferry (with D), stat gems.
-- **Also:** a fight costs 1 AP and the balance tweaks (both decided, see Decisions), one small PR whenever it fits; the start-battle check uses B's AP compare helper.
 - **Replaced:** 2.1 crafting as a Forge section in the Blacksmith (now G2). 3.6 stats with effects is mostly covered by G3b and the pets' stat abilities; the rest was closed with the balance pass (see Decisions).
 - **Collides with:** D on `town.js` and `shop.js`; I on the Stable entry in `SHOPS`; C on the Character tab.
 
@@ -215,7 +243,8 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 
 - **Owns:** `art-src/`, `editor.js`, `editor.css`, the art data in `look.js`, `world.js`, `roads.js`, `build-map.yml`.
 - **Queue:**
-  1. **Map art pass** from `MAP-REVIEW.md`, one V-item per PR, with before-and-after crops: V1, V2, V4, V7 first, then V5, V6, V11; V3 and new landmark sprites when Pixel Lab art exists. V8 to V10 are rule changes with a clear answer. Decided: a Fable session does V1 to V7 and V11; Opus does V8 to V10.
+  1. **Map art pass. V1 to V7 and V11 done** (PRs 41, 44), plus the seeded generator stage 1 and seed 2 as the live map (PRs 47 to 49). Left: V8 to V10 (rule changes, Opus); wiring the bridge art into `build.py`'s bridge loop when it lands (pick by river width, angle and region); the delivered sprites not yet used (jetty, lavapool, hedge, cliff_grass, ice, marsh, cobble, ocean_cliff, reef).
+  - **Map editor, from the map tools review:** a preview of what a publish will change before it is sent.
   2. The `build.py` fog step for M7, with D.
   3. 3.7 art pipeline in one command (atlases, `HERO_ART` / `BATTLE_ART` as JSON, a `WORLD_S` check). Pets' `PET_ART` follows the same JSON pattern.
   4. Hero painter provisions for armour (economy "How armour looks"): an armour layer in the draw order that draws nothing yet, and room in the hero atlas for extra part columns. Then the Pixel Lab armour trial.
@@ -238,9 +267,9 @@ Plan: `docs/PETS.md`. Everything behind `flag('pets')`.
 
 - **Owns:** `pets.js`, `pets.css`, `pets-rules.js`, `tests/pets.test.js`, `art/pets*`, `art-src/pets/`.
 - **Queue:**
-  1. **P0, art:** `art-src/pets/` and the first atlas (`PETS.md` art list A to C). Start with the three Grown sprites for Josh to pick. Code doesn't wait for this: placeholders behind `petSprite(pet, size)`.
-  2. **P1, first friend:** `pets-rules.js` with tests; `state.pets`; the starter quest; warming up; the hatch and naming moment; both bond halves (listen to `battleWin`, `arrive`, `discover`; real-life hearts through `afterAward`); the Pets view; lab controls. Needs B's S3.
-  3. **P2, growing up:** stages 2 to 4, the palette picker, "ready at level N", recolour for gold.
+  1. **P0, art. Done (PR 43).**
+  2. **P1, first friend. Done (PR 39).**
+  3. **P2, growing up. Done (PR 52):** real art, stages 2 to 4, colours, the Pets screen in `UI-STYLE.md` option D. The Colours button moves to the Stable in P3.
   4. **P3, the stable:** finds from the world with the bad-luck guard, region palettes, six slots, the Stable building in every town (an entry in `SHOPS`, a few lines in E's `shop.js`, agreed with E), letting go (through A's inbox for a kid).
   5. **P4a, abilities, first set:** traits, the three-offer pick, plain bonuses and the bonus Star with its Admin switch and daily cap, through `fxSource` and `beforeAward`.
   6. **P4b, the rest:** material, travel, shop and cache abilities (needs D's G1); forging ones (needs E's G2); swapping at the Stable.
@@ -249,24 +278,60 @@ Plan: `docs/PETS.md`. Everything behind `flag('pets')`.
 
 ## Order
 
-1. **Stage 0:** S1 done; **merge S2 (PR 30)**; then S3 (B alone, about half a day). Nothing else merges into `core.js` in between.
-2. **Wave 1, four streams, as soon as S3 is in:**
-   - A: kid mode (step 5).
-   - D: economy G0 (D's part, with M1), then G1 gathering.
-   - E: economy G3a, the gear screen. It stands on its own.
-   - I: pets P0 and P1.
-   B carries on alongside with 1.7 and 1.10.
-3. **Wave 2,** as wave 1 streams finish: E and D together on G2 (crafting and workshops; needs G1); H (recipe book); F (streaks, reactions); G (the map art pass); D's M2 to M6 once Josh has edited the place list. I continues with P2 when its art is in.
-4. **Freeze:** B's 1.13.
-5. **Wave 3:** C (edit quests, onboarding); D's routes, landmarks and story quests, planned with E's G3c armour sets; F's 2.2 shared board and 3.1 raids; I's P3 to P6; E's G3b, G4, G5.
+**Done:** Stage 0 (S1 to S3). Wave 1: kid mode (A), gathering G0 and G1 (D), the gear screen G3a (E), pets P0 to P2 (I), the map art pass and seed 2 (G), the UI review and its build on every screen.
+
+The waves below are the review's proposal. The goal of wave 2 is Josh's call (see Decisions, Open); until he answers, treat wave 2 as the plan.
+
+1. **Wave 2, "ready for her":** everything a 7-year-old needs to play on her own, and the guards that keep the game honest. All small.
+   - A: the kid path gaps (Treasure tab, pets line on her board), then step 6, her own login with the picture sign-in.
+   - E: the 1 AP fight cost and the balance pass.
+   - D: map quest markers brought in line with 50/50 (after Josh's choice).
+   - C: edit a quest you made, and Stars in the Quest Creator.
+   - B alongside: 1.7.
+2. **Playtest gate.** Josh switches on `kid` and `pets` (then `gather` and `gearstats` when he wants them), sets the parent PIN, and the family plays for about a week. Each stream then does one tuning PR from what was seen: numbers in `settingDefaults()`, wording, anything a kid got stuck on. **No new in-game system starts before this gate.** Bug fixes and real-life features carry on.
+3. **Wave 3, "her own goals" (the real-life half):**
+   - A: wish list, then kid-proposed quests. This is the stated goal of the game: she sets a goal and earns toward it.
+   - H: the recipe book or the library card first (see Decisions, Open).
+   - F: streaks (kid-safe: never shown as lost) and feed reactions.
+   - I: P3, the stable, and P4a, first abilities, tuned by the playtest.
+4. **Freeze:** B's 1.13, then 1.10 and 2.11.
+5. **Wave 4, game depth:** E and D on G2 (crafting and workshops); D's M2 to M6 follow-up once Josh has pasted the places, then routes (2.8) and landmarks (2.6); E's G3b; F's 2.2 shared board; I's P4b and P5; G's V8 to V10 and bridges.
+6. **Later:** story quests (3.2) with armour sets (G3c); raids (3.1); G4, G5; P6; generator stages 2 and 3.
 
 Four streams at once is the limit, plus B. The bottleneck is Josh: each stream asks him questions, he tries each feature, and he enters map data in the editor.
+
+### Goals
+
+How to tell the plan is working. Proposed by the review; Josh sets them.
+
+- **By the end of wave 2:** she can sign in by herself, see her quests, her savings goal and her pet, and ask for a treasure, without a grown-up driving.
+- **Playtest:** in a normal week she finishes real-life quests on at least 5 days, and time in the game is roughly matched by real-life effort. Josh's read of the log decides; nothing in the code enforces it beyond AP.
+- **By the end of wave 3:** she has proposed at least one goal of her own and earned its reward.
+- **Standing:** no in-game feature pays Stars without Josh's OK; no real-life quest is ever gated; `main` stays deployable with every flag off or on.
+
+## Waiting on Josh
+
+Nothing here blocks a coding thread today, but each item holds something up.
+
+| What | Where | Unblocks |
+|---|---|---|
+| Switch on `kid` and `pets`; set the parent PIN | Admin > Features; Admin > Kid mode card | The playtest |
+| Paste the 28 places and trails; remove the 4 old trails listed in the doc | Map editor > "Add a list of places and trails", from `docs/MAP-PLACES.md` | M2 to M6, moving the gathering spots, fog per place (M7) |
+| Bridge art | Pixel Lab, from `docs/ART-REQUESTS.md` "Bridges" (the diagonal and stone arch pairs first) | Bridges that sit square on slanting rivers |
+| Check the `FIREBASE_SERVICE_ACCOUNT` secret | Actions > Publish Firestore rules > Run workflow | The first rules change (step 6 login or pets P3 will bring one) |
+| Close PR 42 | GitHub | Nothing; it is a stale edit to the Status table that this review replaces |
 
 ## Decisions
 
 ### Open
 
-None right now. Ask new ones one at a time; record the answer here.
+Asked one at a time; the answer is recorded under Decided and this list shortened.
+
+- **The goal of wave 2.** Recommended: "ready for her" then the playtest gate, as in Order.
+- **Map quest markers.** They pay XP and gold for arriving and tapping. Recommended: cap what a marker may pay (about a discovery's worth), and let a marker point at a real quest instead, so the big payout comes from doing the quest.
+- **Kids' Treasure tab.** Recommended: a fifth tab on the kid tab bar.
+- **Picture sign-in on a shared device.** Recommended: a grown-up signs in once on the device, it remembers the family, and kids switch heroes with their pictures.
+- **Wave 3's first real-life content:** the library card (reading is the example Josh gave) or the recipe book. Recommended: library card first, it is smaller.
 
 ### Decided
 
@@ -303,12 +368,15 @@ None right now. Ask new ones one at a time; record the answer here.
 
 | Stream | State | Branch / PR |
 |---|---|---|
-| A. Kid rewards | Steps 1 to 4 done. Kid mode (step 5): PR 37, behind the `kid` flag | `claude/project-thread-8bck04` |
-| B. Platform | S1, S2 done (PRs 29, 30). S3 open (PR 36) | `claude/project-thread-7g28yq` |
-| C. Quests and board | Not started (wave 3) | |
-| D. World, travel, gathering | G0 (D's part, with M1) and G1 in one PR, behind `flag('gather')`. `has` per town moved to G2, where workshops first read it. Next: M2 to M6 place list | `claude/project-thread-5j7jhj` |
-| E. Combat, items, gear, crafting | G3a gear screen in a PR. Art asks in `docs/ART-REQUESTS-GEAR.md` | `claude/project-thread-gr75qw` |
-| F. Family and social | Not started (wave 2) | |
-| G. Art and Map editor | Pixel Lab pass (PR 43): all of `ART-REQUESTS*.md` sections marked needed now, kid mode A and B (`art/kid/`, `KID_ART` filled), all pet art (`art-src/pets/`: 15 stage sprites from Josh's picks, hatch and peek strips, icons, stable, hedgerow). For stream I: masks, atlas, wiring. For the map: `build.py` lines to use the new sprites, textures and tile sets | `claude/project-thread-boyqd2` |
-| H. Real-life content | Not started (wave 2) | |
-| I. Pets | P1 done (PR 39). P2 (growing up: real art from `art/pets.png`, stages 2 to 4, growth moment, colour picker, recolour for gold, Pets screen in UI-STYLE option D) on `claude/project-thread-qkuyj1`. Next: P3 the stable, P4a abilities | `claude/project-thread-qkuyj1` |
+| A. Kid rewards | Steps 1 to 5 done (kid mode: PR 37, flag `kid`). Next: kid path gaps, then step 6 login | |
+| B. Platform | S1 to S3 done (PRs 29, 30, 36). Deploy retry (PR 50). Next: 1.7 | |
+| C. Quests and board | Not started. Next: edit a quest, Stars in the Creator (wave 2) | |
+| D. World, travel, gathering | G0 (D's part, M1) and G1 done (PR 40, flag `gather`). `MAP-PLACES.md` written. Next: quest markers; M2 to M6 follow-up after Josh's paste | |
+| E. Combat, items, gear, crafting | G3a done (PR 38, flag `gearstats`). Next: 1 AP fight cost and balance pass; G2 waits for the playtest gate | |
+| F. Family and social | Not started (wave 3) | |
+| G. Art and Map editor | Pixel Lab pass done (PR 43). Map art V1 to V7, V11, generator stage 1, seed 2 live (PRs 41, 44, 47 to 49). Next: bridges when the art lands; V8 to V10; editor change preview | |
+| H. Real-life content | Not started (wave 3) | |
+| I. Pets | P0 to P2 done (PRs 39, 43, 52, flag `pets`). Next: the pets line on the kid board (with A); P3 and P4a after the playtest gate | |
+| UI pass | `UI-STYLE.md` (PR 45) applied to every screen (PR 51). Not built: picture sign-in (A step 6), kids' Treasure tab (A) | |
+
+Finished threads' branches are gone. A new thread for a stream claims its row with its branch and draft PR.

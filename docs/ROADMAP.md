@@ -1,6 +1,8 @@
 # Home Quests: review and roadmap
 
 > Written on 2026-12-14 against commit `d55b5b2`, before `app.js` was split into modules. The item numbers (0.1, 1.7, 2.1...) are what `docs/PARALLEL-PLAN.md` refers to. The `file:line` references point at the old single-file `app.js` and no longer match; much of Phase 0 and Phase 1 is already done. For what is done and what is open, see "Where things stand" in `docs/PARALLEL-PLAN.md`.
+>
+> **Review of 2026-12-16:** Phases 0 and 1 are done except 1.7, 1.10, 1.13 and the editing half of 1.12. Of Phase 2: 2.12, 2.13 (savings goal), 2.3 (as chore checks) and 2.15 (kid mode, behind a flag) are built; 2.1 was replaced by `docs/ECONOMY.md`; 2.4 is decided but not built. Not started: 2.2, 2.5 to 2.11, 2.14, 2.16 to 2.19 and all of Phase 3. The kid guardrails in 5.6 still hold; the daily battle cap there was replaced by the 1 AP fight cost. The next waves and goals are in "Order" in `docs/PARALLEL-PLAN.md`.
 
 Reviewed at commit `d55b5b2` (merge of PR #12, "Map: shallows, river water and cliffs"). The clone is shallow, so only that one commit of history was visible.
 
