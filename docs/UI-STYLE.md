@@ -153,3 +153,24 @@ Picked: **A, "Paper doll"**, with the pet's gear tips from option C (2026-12-16)
 - **Compare card** for the new piece, bordered in its rarity colour: 72px framed icon, "New for your head", name
   (Pixelify), rarity tag, a green "▲ Better" (or grey "Same" / red "▼ Worse") verdict; a small table This / Worn /
   difference for Defence, Item level and Needs level; a big orange **Wear it** and a ghost **Keep in bag**.
+
+## Battle
+
+Picked: **E, "A + pet in the fight"** (2026-12-16). Full screen, no header strip or tab bar (as today).
+
+- **Top bar** over the scene: "‹ Run away" (ghost button, 44px tall) on the left, an Easy / Medium / Hard segmented
+  control on the right (orange = chosen).
+- **Fight scene**, about 270px tall, using the region's battle background. Pet and hero stand on the left facing
+  right, the monster on the right facing left (always facing each other). Sprites stay small (hero about 64px, pet
+  about 46px, monster about 104px) so all three fit. Damage pops in Jersey 10 white with a red drop shadow ("−18",
+  "−27 CRIT!"). A dark pill with a flame icon shows the win streak ("x2 streak").
+- **Pet bubble** in the scene: a short cream speech bubble from the pet that cheers or hints about the current game
+  ("Times tables! You've got this!"), same style as the Pets and Armoury bubbles.
+- **VS bar** under the scene on `#141317`: hero name and green HP bar on the left, orange "VS", monster name and
+  `#ff6b7a` HP bar on the right (fills from the right), HP numbers in Jersey 10 gold.
+- **Chips row**: "Weak to steps" in AP blue on the left; **round dots** on the right ("Rounds" + one dot per round:
+  green won, red lost, orange now, dark to come).
+- **Mini-game card** (standard card): game name in Pixelify gold, a short instruction on the right, a timer bar
+  (blue; gold for reading games), then the game. Answer buttons are big (76px for numbers in a 2×2 grid, 60px full
+  width rows for word answers) with a dark 3D press shadow.
+- One short line under the card explains the rule in kid words.
