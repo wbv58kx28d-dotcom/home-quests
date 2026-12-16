@@ -84,6 +84,8 @@ RID = [r['id'] for r in REG]
 # organic continent: signed distance to the region union plus noise
 GRASS_TINT = dict(vale=((.92, 1.06, .84), (0, 4, 0)), wood=((.82, .95, .95), (0, 0, 6)), coast=((1.13, 1.08, 1.0), (10, 8, 8)), plains=((1.12, 1.03, .8), (5, 2, 0)),
                   crag=((.95, .93, .94), (0, 0, 2)), ash=((1.04, .86, .72), (6, 0, 0)), peaks=((.9, 1.0, 1.1), (4, 8, 14)))     # region: (multiply, add) on its grass
+ASH_LIFT = (1.3, (20, 15, 17))        # the ash ground: multiply and add
+LAVA_W, LAVA_POOLS = 3.2, 2.3         # lava flows: half width in px at K=1; pools where the pool noise rises above this many deviations
 PLOT_SIZE, PLOT_LANE, WHEAT_SAT = 44, 4.5, .9      # wheat plots: spacing and lane width in px at K=1, and how much of the gold is kept
 BAND_REACH, EDGE_WANDER = 1.0, .6   # land borders: how far (cells at K=1) one ground breaks up into the next, and how much the edge wanders
 BANDS = {('G', 'R'): .34, ('R', 'G'): .42, ('R', 'N'): .46, ('N', 'R'): .26, ('R', 'A'): .42, ('A', 'R'): .3, ('G', 'S'): .1, ('S', 'G'): .36}      # (ground, patches of): how thick the patches are right at the border
@@ -698,6 +700,9 @@ if TIDY:
         und = np.zeros((H, W), bool); und[1:] = ring[:-1] & ~ring[1:] & ~pm[1:]
         gr[und] *= .72
         del pm, hm, ring, und, hn
+    am = LABPX == LT.index(A)          # the ash a step lighter and greyer, so lava, places and markers stand out on it
+    gr[am] = gr[am] * ASH_LIFT[0] + np.array(ASH_LIFT[1], np.float32)
+    del am
     def tint(lab, near, mul, add=(0, 0, 0), gain=1.0):      # ground `lab` changes colour as it nears ground `near`
         w_ = (np.clip(wide[near] * gain, 0, 1) * (LABPX == LT.index(lab)))[..., None]
         gr[...] = gr * (1 - w_) + (gr * np.array(mul, np.float32) + np.array(add, np.float32)) * w_
@@ -760,6 +765,46 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
         arr[wm, 0] = arr[wm, 0] * bright[k_] + warm[k_]
         arr[wm, 1] = arr[wm, 1] * bright[k_] + green[k_]
         arr[wm, 2] = arr[wm, 2] * bright[k_] - warm[k_] * .5
+    # ---------- lava: the light of the Ashen Wastes. Winding flows and pools, bright in the middle, with a glow on the ground around ----------
+    LAVAPX = np.zeros((H, W), bool)
+    ashpx = ndimage.binary_erosion((LABPX == LT.index(A)) & purepx, iterations=round(4 * K))
+    if ashpx.any():
+        l1 = pnoise(46 * K, 951) * .75 + pnoise(15 * K, 952) * .25; l2 = pnoise(70 * K, 953); l3 = pnoise(22 * K, 954) * .7 + pnoise(8 * K, 955) * .3
+        l1 = (l1 - l1[ashpx].mean()) / l1[ashpx].std(); l3 = (l3 - l3[ashpx].mean()) / l3[ashpx].std()
+        gy_, gx_ = np.gradient(l1); gm = np.hypot(gx_, gy_); gm = np.maximum(gm, np.median(gm[ashpx]) * .8)      # flat spots must not balloon
+        halfw = LAVA_W * K * np.clip((l2 - .36) * 4, 0, 1.25)                  # flows swell and pinch out
+        flow = (np.abs(l1 + .25) / gm < halfw) | (np.abs(l1 - 1.1) / gm < halfw * .6)   # two contour lines of the noise: flows of even width that wind and never cross
+        pools = l3 > LAVA_POOLS
+        clr = np.zeros((H, W), bool)
+        for pts in ROADPATH.values():
+            for x, y in resample([(x * S, y * S) for x, y in pts], 3): clr[int(min(H - 1, y)), int(min(W - 1, x))] = True
+        clr = ndimage.binary_dilation(clr, iterations=round(7 * K))
+        for (dx_, dy_, dr_) in discs:
+            x0, x1, y0, y1 = int(max(0, dx_ - dr_ - 40)), int(min(W, dx_ + dr_ + 40)), int(max(0, dy_ - dr_ - 40)), int(min(H, dy_ + dr_ + 40))
+            clr[y0:y1, x0:x1] |= np.hypot(xx_[y0:y1, x0:x1] - dx_, yy_[y0:y1, x0:x1] - dy_) < dr_ + 8 * K
+        LAVAPX = ndimage.binary_opening((flow | pools) & ashpx & ~clr & ~INLPX, iterations=1)
+        lab_, n_ = ndimage.label(LAVAPX); sz = ndimage.sum(LAVAPX, lab_, range(1, n_ + 1))
+        LAVAPX = np.isin(lab_, [i + 1 for i, v in enumerate(sz) if v > 260 * K * K])
+        # glow first (quarter size, banded like the shallows), then the lava itself
+        q = 4; small = LAVAPX[::q, ::q].astype(np.float32)
+        glow = ndimage.gaussian_filter(small, 4 * K / q * 2) * 1.9 + ndimage.gaussian_filter(small, 10 * K / q * 2) * .5
+        for p in PL.values():                                                  # the ground glows round the places of the Wastes
+            if p['r'] != 'ash': continue
+            dx_, dy_, dr_ = place_disc(p)
+            glow += .95 * np.exp(-(np.hypot(xx_[::q, ::q] - dx_, yy_[::q, ::q] - (dy_ + dr_ * .35)) / (dr_ * 1.25 + 26 * K)) ** 2)
+        glow = np.kron(np.clip(glow, 0, 1), np.ones((q, q), np.float32))[:H, :W]
+        bay_ = np.tile(np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - .5, (H // 4 + 1, W // 4 + 1))[:H, :W]
+        glow = np.clip(np.floor(glow * 5 + bay_ * .9) / 5, 0, 1) * (landpx & ~LAVAPX)
+        arr[..., :3] += glow[..., None] * np.array([84, 30, 6], np.float32)
+        dlv = ndimage.distance_transform_edt(LAVAPX); ln = pnoise(3 * K, 956)
+        core = np.where((dlv > 3.4 * K)[..., None], np.array([255, 204, 84], np.float32), np.where((dlv > 1.5 * K)[..., None], np.array([250, 140, 40], np.float32), np.array([214, 76, 24], np.float32)))
+        core = np.where(((ln > .74) & (dlv > 2.4 * K))[..., None], np.array([255, 240, 170], np.float32), core)      # hot flecks
+        core = np.where(((ln < .2) & (dlv > 1.6 * K))[..., None], np.array([150, 44, 24], np.float32), core)       # cooling crust drifting on top
+        arr[LAVAPX, :3] = core[LAVAPX]
+        crust = ndimage.binary_dilation(LAVAPX, iterations=max(1, round(K))) & ~LAVAPX
+        arr[crust, :3] = arr[crust, :3] * .25 + np.array([70, 22, 18]) * .75
+        del l1, l2, l3, gy_, gx_, gm, halfw, flow, pools, clr, glow, dlv, ln, core, crust, lab_
+        print('lava px', int(LAVAPX.sum()))
     # ---------- water and height: river water, cliffs, shallows and foam ----------
     def cpx(mask_c):     # corner-grid mask -> pixel mask (nearest corner)
         return np.array(Image.fromarray((mask_c * 255).astype(np.uint8)).resize((NX * T, NY * T), Image.NEAREST))[T // 2:T // 2 + H, T // 2:T // 2 + W] > 0
@@ -861,6 +906,7 @@ wet_tile = np.zeros((NY - 1, NX - 1), bool)
 for dj in (0, 1):
     for di in (0, 1): wet_tile |= (TER[dj:NY - 1 + dj, di:NX - 1 + di] == O)
 wet_px = np.kron(wet_tile, np.ones((T, T), bool))[:H, :W] | ndimage.binary_dilation(INLPX, iterations=4)
+if TIDY: wet_px |= ndimage.binary_dilation(LAVAPX, iterations=3)       # nothing stands in the lava
 def ter_px(x, y):
     t = TER[min(NY - 1, int(round(y / T))), min(NX - 1, int(round(x / T)))]
     if LABPX is not None and t != F and 0 <= int(y) < H and 0 <= int(x) < W and purepx[int(y), int(x)]: return LT[LABPX[int(y), int(x)]]     # the ground as painted
