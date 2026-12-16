@@ -6,6 +6,7 @@ import {
   castToday,
   chars,
   flag,
+  fxSum,
   gameDay,
   loaded,
   onRender,
@@ -19,6 +20,8 @@ import {
 import { canEnter, myLevel, setOutBtn } from './travel.js';
 
 // ---------- towns and shops ----------
+// fx 'shop': percent off shop prices (a pet's Town cat), never more than 20% off
+const priceOf = p => Math.max(1, Math.round(p * (1 - Math.min(20, Math.max(0, fxSum('shop'))) / 100)));
 let townId = '',
   shopKey = '';
 const ico = (ic, sz = 44) => `<img class="pix" src="art/icons/${ic}.png" alt="" width="${sz}" height="${sz}">`;
@@ -88,7 +91,7 @@ function shopSheet() {
   const buyBtn = (x, act) =>
     x.lv > lv
       ? `<button disabled>Lv ${x.lv}</button>`
-      : `<button class="buy" data-buy="${act}:${x.id}" ${g < x.price ? 'disabled' : ''}>${coin(x.price)}</button>`;
+      : `<button class="buy" data-buy="${act}:${x.id}" ${g < priceOf(x.price) ? 'disabled' : ''}>${coin(priceOf(x.price))}</button>`;
   let body = '';
   if (S.kind === 'items') {
     // head and hands only while the Armoury (gear.js) is on
@@ -178,7 +181,7 @@ function buy(spec) {
   } else {
     const x = (kind === 'item' ? ITEMS : kind === 'spell' ? SPELLS : PERKS)[rest[0]];
     if (!x || x.lv > myLevel()) return;
-    price = x.price;
+    price = priceOf(x.price);
     name = x.n;
     apply =
       kind === 'item'

@@ -61,7 +61,8 @@ const AP = {
   min: () => Math.max(1, +settings.apMin || 10),
   day: () => Math.max(0, settings.apDay ?? 10),
   road: () => r1((+settings.roadAP || 5) + 0.1 * (statPts('END') - 1)),
-  cap: () => r1(20 + 0.5 * (statPts('STR') - 1)),
+  // fx 'apcap': more room in the pool (a pet's Long legs)
+  cap: () => r1(20 + 0.5 * (statPts('STR') - 1) + Math.max(0, fxSum('apcap'))),
   today: () => {
     const m = state.map;
     if (!m.apd || m.apd.day !== gameDay()) m.apd = { day: gameDay() };
@@ -118,14 +119,22 @@ function setOut(dest) {
   }
   stopKeep(); // leaving a gathering spot: AP put toward the next unit go back to the pool first
   m.to = dest;
-  const use = r1(Math.min(m.ap, len));
+  // a head start on the road: fx 'trip:<region>' (into that region) and 'tripfirst' (the day's first trip) are AP
+  // off, from a pet's Wingbeat, Pathfinder or Trailmate. A trip never costs less than 1 AP.
+  const d = AP.today();
+  const off = r1(Math.max(0, Math.min(len - 1, fxSum('trip:' + PLACE[dest].r) + (d.trips ? 0 : fxSum('tripfirst')))));
+  d.trips = (d.trips || 0) + 1;
+  const use = r1(Math.min(m.ap, len - off));
   m.ap = r1(m.ap - use);
-  m.prog = use;
+  m.prog = r1(use + off);
+  m.off = off; // not refunded on turning back
+  const aid = off ? ` (your pet saved ${apf(off)} AP)` : '';
   toast(
-    apAtLeast(use, len)
-      ? `You spend ${apf(use)} AP`
+    apAtLeast(m.prog, len)
+      ? `You spend ${apf(use)} AP${aid}`
       : `You set out for ${PLACE[dest].n}` +
-          (use ? ` (${apf(use)} AP spent, ${apf(len - use)} to go)` : ` (${apf(len)} AP to go)`),
+          (use ? ` (${apf(use)} AP spent, ${apf(len - m.prog)} to go)` : ` (${apf(len - m.prog)} AP to go)`) +
+          aid,
   );
   if (apAtLeast(m.prog, len)) arrive(true);
   else {
@@ -134,7 +143,11 @@ function setOut(dest) {
   }
 }
 // Turn back: return to where you set out; the AP spent on the road goes back to the pool, less 1
-const turnRefund = () => refundOf(state.map.prog);
+// fx 'turnfree': turning back refunds everything (a pet's Light step)
+const turnRefund = () => {
+  const spent = Math.max(0, state.map.prog - (+state.map.off || 0));
+  return fxSum('turnfree') > 0 ? spent : refundOf(spent);
+};
 let turnArmed = false;
 const turnBtn = () =>
   `<button class="ghost" data-turnback style="margin-top:8px">${turnArmed ? `Tap again: back to ${esc(PLACE[state.map.at].n)}, +${apf(turnRefund())} AP` : 'Turn back'}</button>`;
@@ -154,6 +167,7 @@ function turnBack() {
   const from = PLACE[m.to].n;
   m.to = '';
   m.prog = 0;
+  m.off = 0;
   selPlace = '';
   toast(`You turned back from the road to ${from}. +${apf(got)} AP back${got < back ? ' (pool full)' : ''}`);
   save();
@@ -168,6 +182,7 @@ function arrive(join) {
   m.at = m.to;
   m.to = '';
   m.prog = 0;
+  m.off = 0;
   selPlace = '';
   const first = !m.visited.includes(p.id);
   if (first) m.visited.push(p.id);

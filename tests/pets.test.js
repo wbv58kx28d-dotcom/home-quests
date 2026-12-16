@@ -24,6 +24,11 @@ import {
   readyToHatch,
   starterReady,
   starterStep,
+  abilityText,
+  finishSwap,
+  forgeBack,
+  gatherExtra,
+  startSwap,
   INTRO,
   introStep,
   REGION_PALS,
@@ -399,7 +404,8 @@ test('27 abilities, every live one has a working effect', () => {
   assert.equal(all.length, 27);
   assert.equal(all.filter(a => a.star).length, 3);
   for (const a of all) assert.match(a.from, /^(stat:(STR|END|FLX|INT|CRE|CHA)|prof:\w+|kind:(dragon|wolf|cat))$/);
-  for (const a of all.filter(x => x.live)) assert.ok(a.fx || a.star || ['packHunter', 'curious'].includes(a.id), a.id);
+  for (const a of all.filter(x => x.live))
+    assert.ok(a.fx || a.star || ['packHunter', 'curious', 'heavyLifter', 'forgeBreath'].includes(a.id), a.id);
 });
 
 test('slots open at Grown, Elder and 800 hearts', () => {
@@ -414,14 +420,15 @@ test('slots open at Grown, Elder and 800 hearts', () => {
 test('three offers: top stat, top profession, the kind; only live ones', () => {
   const { pet } = grown('wolf');
   const o = offerAbilities(pet, { CHA: 50, INT: 10 }, { cook: 9, lore: 3 }, () => 0);
-  assert.deepEqual(o, ['goodCompany', 'kitchenHelper', 'packHunter']);
+  assert.deepEqual(o, ['goodCompany', 'kitchenHelper', 'pathfinder']);
   // STR has nothing live yet: the next stat is used
   assert.equal(offerAbilities(pet, { STR: 99, CRE: 5 }, {}, () => 0)[0], 'muse');
-  // a dragon has no live kind ability yet: the next stat fills the third offer
+  // abilities that need a feature that's off aren't offered: Pack carrier needs gathering
+  assert.ok(!offerAbilities(pet, { STR: 99 }, {}, () => 0).includes('packCarrier'));
+  assert.equal(offerAbilities(pet, { STR: 99 }, {}, () => 0, { gather: true })[0], 'packCarrier');
   const d = grown('dragon').pet;
   const od = offerAbilities(d, { INT: 9, CRE: 5 }, { bard: 4 }, () => 0);
-  assert.equal(od.length, 3);
-  assert.deepEqual(od, ['bookworm', 'singsAlong', 'muse']);
+  assert.deepEqual(od, ['bookworm', 'singsAlong', 'wingbeat']);
   for (const id of od) assert.ok(ABILITIES[id].live);
   // learned ones aren't offered again
   d.abil = ['bookworm'];
@@ -494,4 +501,79 @@ test('battle extras: Tracker, Lucky, Pack hunter, Hoard, the daily cap', () => {
   assert.equal(hoardGold(c.p, 100), 0);
   d.pet.stage = 0;
   assert.equal(hoardGold(d.p, 100), 0); // not before it hatches
+});
+
+// ---------- P4b ----------
+test('gathering: the profession ability finds one more of its material, capped', () => {
+  const { p, pet } = grown('cat');
+  pet.abil = ['kitchenHelper'];
+  assert.equal(
+    gatherExtra(p, 'wood', DAY, () => 0),
+    null,
+  );
+  assert.deepEqual(
+    gatherExtra(p, 'fish', DAY, () => 0.1),
+    { mat: 'fish' },
+  );
+  assert.equal(
+    gatherExtra(p, 'herb', DAY, () => 0.5),
+    null,
+  ); // 25%
+  gatherExtra(p, 'herb', DAY, () => 0.1);
+  gatherExtra(p, 'herb', DAY, () => 0.1);
+  assert.equal(
+    gatherExtra(p, 'herb', DAY, () => 0.1),
+    null,
+  ); // 3 a day
+  pet.abil = ['welcomeParty'];
+  assert.deepEqual(
+    gatherExtra(p, 'ore', DAY, () => 0.1),
+    { mat: 'treat' },
+  ); // treats aren't capped
+  assert.match(abilityText(ABILITIES.kitchenHelper), /herbs or fish when gathering/);
+  assert.equal(abilityText(ABILITIES.kitchenHelper, { gather: false }), '+10% Cooking XP');
+});
+
+test('forging: Heavy lifter and Forge breath give a material back', () => {
+  const { p, pet } = grown('dragon');
+  const e = { ws: 'forge', mats: { ingot: 2, plank: 1 }, item: 'sword' };
+  assert.equal(
+    forgeBack(p, e, DAY, () => 0),
+    '',
+  );
+  pet.abil = ['heavyLifter'];
+  assert.equal(
+    forgeBack(p, { ...e, ws: 'kitchen' }, DAY, () => 0),
+    '',
+  );
+  assert.equal(
+    forgeBack(p, e, DAY, () => 0.1),
+    'ingot',
+  );
+  pet.abil = ['forgeBreath'];
+  assert.equal(
+    forgeBack(p, { ...e, item: '' }, DAY, () => 0.05),
+    '',
+  ); // gear only
+  assert.equal(
+    forgeBack(p, e, DAY, () => 0.05),
+    'ingot',
+  );
+});
+
+test('swapping an ability for a fresh pick', () => {
+  const { pet } = grown('wolf');
+  pet.abil = ['crowdPleaser'];
+  assert.equal(
+    startSwap(pet, 'muse', {}, {}, () => 0),
+    null,
+  );
+  const o = startSwap(pet, 'crowdPleaser', { CHA: 9 }, { cook: 3 }, () => 0);
+  assert.equal(pet.swap, 'crowdPleaser');
+  assert.ok(!o.includes('crowdPleaser'));
+  assert.equal(finishSwap(pet, 'nope'), null);
+  const r = finishSwap(pet, o[1]);
+  assert.equal(r.from.id, 'crowdPleaser');
+  assert.deepEqual(pet.abil, [o[1]]);
+  assert.equal(pet.swap, undefined);
 });

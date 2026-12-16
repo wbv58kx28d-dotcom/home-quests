@@ -6,8 +6,10 @@
 import { r1, apAtLeast } from './rules.js';
 import { esc } from './util.js';
 import {
+  emit,
   feature,
   flag,
+  fxSum,
   labAct,
   labCard,
   loaded,
@@ -35,7 +37,8 @@ const bag = () => {
   const id = ITEMS[k] ? k : (state.inv || []).find(e => e && typeof e === 'object' && e.uid === k)?.id;
   return ITEMS[id]?.pack || 0;
 };
-const cap = () => packCap(bag(), statPts('STR'), +settings.packBase || 20);
+// fx 'pack': more room (a pet's Pack carrier)
+const cap = () => packCap(bag(), statPts('STR'), +settings.packBase || 20) + Math.max(0, Math.round(fxSum('pack')));
 const used = () => packUsed(state.mats);
 const room = () => Math.max(0, cap() - used());
 // room left in the pack for crafting and the market (economy G2); no limit while gathering is off
@@ -63,6 +66,7 @@ function gatherNow(n) {
     m.ap = r1(Math.max(0, m.ap - n * s.ap));
     addMat(s.mat, n);
     toast(`Gathered ${n} ${matN(s.mat)} for ${apf(n * s.ap)} AP · pack ${used()} / ${cap()}`);
+    emit('gather', { mat: s.mat, n, place: m.at });
     save();
     render();
   });
@@ -103,7 +107,10 @@ export function keepEarn(n) {
   const m = state.map,
     s = spot(m.at);
   const k = keepStep(m.gprog || 0, n, s.ap, room());
-  if (k.units) addMat(s.mat, k.units);
+  if (k.units) {
+    addMat(s.mat, k.units);
+    emit('gather', { mat: s.mat, n: k.units, place: m.at });
+  }
   let t = k.units ? ` · gathered ${k.units} ${matN(s.mat)}` : '';
   if (k.full) {
     m.keep = '';
