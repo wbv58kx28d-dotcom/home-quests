@@ -217,10 +217,10 @@ Effort: **S** = under half a day, **M** = one to three days, **L** = a week or m
 
 | # | What | Why | Effort | Depends on |
 |---|---|---|---|---|
-| 2.1 | **Crafting at the Blacksmith.** Now also the place where cooked dishes become battle and travel supplies (section 5.4). | Materials already drop and the UI already promises it | M | 1.4 |
+| 2.1 | **Replaced by `docs/ECONOMY.md`** (gathering, workshops, gear; phases G0 to G5). Original idea: **Crafting at the Blacksmith.** Now also the place where cooked dishes become battle and travel supplies (section 5.4). | Materials already drop and the UI already promises it | M | 1.4 |
 | 2.2 | **A truly shared household board** with claims, cooldowns and shared chain progress | Matches what the board says it is | M | 1.3, 1.13 |
 | 2.3 | **Parent nod (approval) for chosen characters.** *Revised.* XP, gold and skill still land at once so the game responds immediately; only Stars (2.12) wait for a parent's tap. One "Waiting for a nod" card for the parent with Approve all. Details in 5.1. | Protects the real-world value without making a 7-year-old wait for her level-up | M | 1.15, 1.16, 2.12 |
-| 2.4 | **Balance pass.** *Revised.* The in-game list in section 6 still applies. Add: Stars only from real effort (5.1), a per-character daily battle cap, and locked challenge for children. | With real rewards attached, the screen-play loop (section 3.4) becomes the main thing to get right | S to M | 1.4 (tests), 2.12 |
+| 2.4 | **Balance pass.** *Revised; much of it is now settled by `docs/ECONOMY.md`, see Decisions in `PARALLEL-PLAN.md`.* The in-game list in section 6 still applies. Add: Stars only from real effort (5.1), a per-character daily battle cap, and locked challenge for children. | With real rewards attached, the screen-play loop (section 3.4) becomes the main thing to get right | S to M | 1.4 (tests), 2.12 |
 | 2.5 | **Streaks and a weekly family summary.** *Revised:* for kid-mode characters show total active days and "best week", never a streak that can break. | Uses data that is already recorded; see guardrails in 5.6 | S | none |
 | 2.6 | **Things to do at landmarks and camps** | 8 of 14 places are empty after discovery | M | none |
 | 2.7 | **Feed reactions** | Cheap social reward | S | 1.3 |
