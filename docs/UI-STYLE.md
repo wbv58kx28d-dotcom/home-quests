@@ -75,3 +75,21 @@ Picked: **D, "Outdoor scene, hearts + paw prints"** (2026-12-16), after a second
 - Big orange **Play with <pet>** button (the house action button: `--acc` fill, 14px corners, 4px darker shadow).
 - Stable row (other pets) can sit under the button; it wasn't part of the picked mockup.
 - Art asks for this screen are in `docs/ART-REQUESTS-UI.md`.
+
+## Map
+
+Picked: **E, "Big map, trip card"** (2026-12-16), a blend of round-1 options B and C that Josh asked for.
+
+- **Full-width map** under the scene strip (about 320px tall, no frame), zoom buttons top right (44px, dark
+  translucent). Her hero is a round orange-ringed marker; place names are small dark pills; monsters are red-ringed
+  round markers with the monster sprite. The **planned route** is drawn as a dotted orange line.
+- **Trip card** overlaps the bottom of the map by about 30px: "Next trip", `Hearthstead to The Old Mill` (Pixelify
+  22px), a **segmented AP meter** (one light-blue `#8fc8ff` block per AP the trip costs), "2 of 4 AP · 2 more to go",
+  then a big orange **Set out now** button and a ghost **Change** button. Setting out with fewer AP than the trip costs
+  is allowed (AP earned later keep her moving), so the button is never disabled for that.
+- **"You're in" row**: current place name and an orange **Enter town** button.
+- **Monsters nearby**: one row each, sprite in a red-bordered square, name (+ red `Target` tag), red HP bar, where
+  and how long it stays ("On your trip · 3 days left"), orange **Fight** button.
+- **Earn AP** card: steps today with a light-blue bar to the next AP and a ghost **Log** button, then a line for
+  quests ("Every 10 minutes of quests = 1 AP"). This is where real life feeds the trip.
+- Light blue `#8fc8ff` means AP everywhere (header pill, meter, costs).
