@@ -134,3 +134,22 @@ Picked: **A, "Character sheet with tabs"**, with the stat radar added as its own
   Bond `#ff6b7a`.
 - **Level rewards** under the tabs: a numbered circle per level (orange ring = still to come, solid green = got it),
   the reward, and "Level 5" or "Got it" on the right.
+
+## Armoury
+
+Picked: **A, "Paper doll"**, with the pet's gear tips from option C (2026-12-16).
+
+- Scene strip header, page title "Armoury".
+- **Paper doll card**: her hero standing big in the region scene in the middle (about 270px tall); the armour and
+  weapon slots in two columns on each side (left: Head, Hands, Weapon; right: Chest, Feet, Trinket), 64px each with
+  the slot name under it. The other slots (Shield, Pack, Tool) sit in a small row under the card.
+- **Slot frames** show rarity: a 3px border in the rarity colour (Normal `#a7a3ad`, Uncommon `#4fc85a`, Rare
+  `#4a9bf0`, Epic `#b77cf2`, Legendary `#ff8a2a`) around the item icon on a dark tile; empty slots are dashed
+  `--line` borders. Wherever an item is named, its rarity word sits next to it in the same colour (outlined tag), so
+  colour is never the only cue.
+- A slot with something better in the bag gets a small **green ▲ badge** on its top-right corner.
+- **Pet gear tip** (from C): above New gear, a blue-bordered card with the pet and a cream speech bubble that
+  recommends an upgrade in plain words ("Ooh, an Iron Helm! It's better than your cap. Want to wear it?").
+- **Compare card** for the new piece, bordered in its rarity colour: 72px framed icon, "New for your head", name
+  (Pixelify), rarity tag, a green "▲ Better" (or grey "Same" / red "▼ Worse") verdict; a small table This / Worn /
+  difference for Defence, Item level and Needs level; a big orange **Wear it** and a ghost **Keep in bag**.
