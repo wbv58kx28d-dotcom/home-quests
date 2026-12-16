@@ -174,3 +174,23 @@ Picked: **E, "A + pet in the fight"** (2026-12-16). Full screen, no header strip
   (blue; gold for reading games), then the game. Answer buttons are big (76px for numbers in a 2×2 grid, 60px full
   width rows for word answers) with a dark 3D press shadow.
 - One short line under the card explains the rule in kid words.
+
+## Quest board (grown-up)
+
+Picked: **A, "Kid board, grown up"**, with small rectangle buttons instead of the big round checks (2026-12-16).
+
+- Scene strip header and the five-tab bar (Quests, Map, Pets, Me, More).
+- **"Waiting on you" card** first, gold border on a dark gold fill: the kid's quest that needs a check, with Approve
+  (orange) and Not done (ghost) side by side. One card per waiting quest.
+- **Today**: section heading with "2 of 5 done · resets 4 AM", the segmented progress bar from the kid board, then quest
+  rows (icon, name, meta line with time, XP, profession or AP). Each row ends in a **small rectangle button** (44px
+  tall, 12px corners, orange with a 3px dark-orange press shadow): "Done" for quick quests, "Start" for ones that open
+  a quest sheet (Iron Path, chain steps). A finished row turns green-tinted and its button becomes a green ✓ block.
+- Weekly cache as one dim line under the list ("active 3 of 5 days, 2 more opens it").
+- **Iron Path** card: chapter name on the heading's right, step bar (green filled blocks) ending in a red-outlined
+  diamond for the boss, then the next workout row with Start.
+- **Quest chains**: one card each, profession tag in the profession colour (outlined), step bar in that colour with a
+  boss diamond, next step and Start.
+- **New offers**: rows with a ghost Accept button.
+- The same small rectangle buttons are used everywhere a grown-up acts on a row (Start, Done, Accept, Fight); the
+  big 52px round checks stay on the kid board only.
