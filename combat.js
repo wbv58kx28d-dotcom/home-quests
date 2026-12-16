@@ -1,20 +1,33 @@
 // Home Quests: Monsters and battles.
 import { $, esc } from './util.js';
+import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {
+  adminCard,
   afterAward,
   award,
+  beforeAward,
+  castToday,
   emit,
   flag,
+  fs,
   gameDay,
+  isOwner,
+  labAct,
+  labCard,
   onRender,
   profile,
   render,
   save,
   sceneActors,
+  setSettings,
+  settingDefaults,
+  settings,
   state,
   toast,
 } from './core.js';
-import { canEnter, mapDragged, myLevel } from './travel.js';
+import { apAtLeast, r1 } from './rules.js';
+import { BATTLE_DEFAULTS, battleMul, dropPool, fightCost, regionTier, setting, windBoost } from './combat-rules.js';
+import { AP, apf, canEnter, mapDragged, myLevel } from './travel.js';
 import { closeTown } from './town.js';
 import { lootToPack } from './gather.js';
 
@@ -79,23 +92,32 @@ function victory(id, how) {
     const mt = M.loot[mgRand(M.loot.length)];
     got[mt] = (got[mt] || 0) + 1;
   }
-  const { left } = lootToPack(got); // a full pack leaves the rest behind (economy G1)
+  // balance pass: gear about 8% of wins, only up to the region's shop tier; when nothing fits, extra materials
   let drop = null;
-  if (Math.random() < 0.2) {
-    const rl = REGION[M.r].lv,
-      pool = Object.values(ITEMS).filter(
-        x => !state.inv.includes(x.id) && x.lv <= rl + 4 && x.slot !== 'pack' && (SLOTS[x.slot] || flag('gearstats')),
-      );
+  if (Math.random() * 100 < setting(settings, 'dropPct')) {
+    const pool = dropPool(ITEMS, {
+      owned: state.inv,
+      tier: regionTier(REGION[M.r], PLACES, TOWNS),
+      regionLv: REGION[M.r].lv,
+      slotOk: sl => !!SLOTS[sl] || flag('gearstats'),
+    });
     if (pool.length) {
       drop = pool[mgRand(pool.length)];
       state.inv.push(drop.id);
-    }
+    } else
+      for (let k = 2; k > 0; k--) {
+        const mt = M.loot[mgRand(M.loot.length)];
+        got[mt] = (got[mt] || 0) + 1;
+      }
   }
-  const bonus = Math.round(e.max / 10);
+  const { left } = lootToPack(got); // a full pack leaves the rest behind (economy G1)
+  // battle rewards scale with the challenge picked (×0.75 / ×1 / ×1.25); a passive win pays as before
+  const mul = how === 'battle' ? battleMul(state.prefs.math || 'medium', settings) : 1;
+  const bonus = Math.round((e.max / 10) * mul);
   state.gold += bonus;
   state.wins = (state.wins || 0) + 1;
   const msg = award({
-    xp: 20 + Math.round(e.max / 3),
+    xp: Math.round((20 + Math.round(e.max / 3)) * mul),
     prof: null,
     st: how === 'battle' ? 'STR' : 'END',
     txt: `Defeated ${M.n}${how === 'battle' ? ' in battle' : ''}`,
@@ -106,7 +128,7 @@ function victory(id, how) {
     ...Object.entries(got).map(
       ([k, v]) => `${v - (left[k] || 0)} ${MATS[k]}${left[k] ? ` (${left[k]} left behind: pack full)` : ''}`,
     ),
-    ...(drop ? [drop.n + ' (in your pack)'] : []),
+    ...(drop ? [`${drop.n} (${drop.lv > myLevel() ? `needs level ${drop.lv} to wear` : 'in your pack'})`] : []),
     `${bonus} bonus gold`,
   ];
   emit('battleWin', { monster: M.id, region: M.r, at: e.at, how });
@@ -122,7 +144,7 @@ function monRows() {
           P = PLACE[e.at],
           left = ENC_DAYS - encAge(e),
           on = t && t.id === e.id;
-        return `<div class="q mon${on ? ' tgt' : ''}"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${on ? ' <span class="badge tg">Target</span>' : ''}</div><div class="hp"><i style="width:${(100 * e.hp) / e.max}%"></i></div><div class="mt">${e.hp}/${e.max} HP · near ${esc(P.n)} · weak to ${WEAK_TXT[M.weak]} · ${left > 1 ? `leaves in ${left} days` : 'leaves after today'}</div></div><div class="mbtn">${on ? '' : `<button class="qb ghost" data-etarget="${e.id}">Target</button>`}<button class="qb" data-fight="${e.id}">Fight</button></div></div>`;
+        return `<div class="q mon${on ? ' tgt' : ''}"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${on ? ' <span class="badge tg">Target</span>' : ''}</div><div class="hp"><i style="width:${(100 * e.hp) / e.max}%"></i></div><div class="mt">${e.hp}/${e.max} HP · near ${esc(P.n)} · weak to ${WEAK_TXT[M.weak]} · ${left > 1 ? `leaves in ${left} days` : 'leaves after today'}</div></div><div class="mbtn">${on ? '' : `<button class="qb ghost" data-etarget="${e.id}">Target</button>`}<button class="qb" data-fight="${e.id}">${fightLabel()}</button></div></div>`;
       })
       .join('') || '<p class="empty">No monsters nearby. New ones wander in each day.</p>')
   );
@@ -131,14 +153,33 @@ function renderMonsters() {
   $('monList').innerHTML = monRows();
   $('monBadge').textContent = state.wins ? `${state.wins} defeated` : 'New each day';
 }
+// A fight costs AP (balance pass: 1 AP, a setting), taken when it starts, so battles share the AP that travel and
+// gathering use. No daily cap. Monsters worn down by quests and steps (a passive win) cost nothing.
+const fightLabel = () => (fightCost(settings) ? `Fight · ${apf(fightCost(settings))} AP` : 'Fight');
+function payFight() {
+  const c = fightCost(settings),
+    m = state.map;
+  if (!c || !m) return 0;
+  if (!apAtLeast(m.ap, c)) {
+    toast(
+      `A fight costs ${apf(c)} AP and you have ${apf(m.ap || 0)}. Steps and quests earn more, and your quests keep wearing monsters down.`,
+    );
+    return -1;
+  }
+  m.ap = r1(Math.max(0, m.ap - c));
+  return c;
+}
 let bt = null;
 function openBattle(id) {
   const e = (state.enc || []).find(x => x.id === id);
   if (!e) return;
   if (bt && !bt.over && bt.id === id) return;
+  const paid = payFight();
+  if (paid < 0) return;
+  save();
   closeTown();
   const hmax = 60 + 3 * myLevel() + 2 * statPts('END');
-  bt = { id, hp: hmax, max: hmax, streak: 0, round: 0, over: false };
+  bt = { id, hp: hmax, max: hmax, streak: 0, round: 0, over: false, paid };
   renderBattle();
   const b = $('battle');
   b.hidden = false;
@@ -147,6 +188,11 @@ function openBattle(id) {
   setTimeout(nextRound, 350);
 }
 function closeBattle() {
+  // leaving before the first round is decided (a stray tap on the map) gives the fight's AP back
+  if (bt && !bt.over && bt.paid > 0 && !(bt.res || []).length && state.map) {
+    state.map.ap = r1(Math.min(Math.max(AP.cap(), state.map.ap), state.map.ap + bt.paid));
+    save();
+  }
   if (bt) bt.over = true;
   bt = null;
   const b = $('battle');
@@ -303,13 +349,50 @@ function battleEnd(win, t) {
     M = e && MONSTERS[e.m];
   $('mgBox').innerHTML = win
     ? `<div class="bres win"><h3>Victory!</h3><p>${esc(t)}</p><button class="go" data-bclose>Back</button></div>`
-    : `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The ${esc(M.n)} keeps its wounds (${e.hp}/${e.max} HP). Your quests and steps keep wearing it down.</p><div class="row"><button class="go" data-fight="${id}">Fight again</button><button data-bclose>Back</button></div></div>`;
+    : `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The ${esc(M.n)} keeps its wounds (${e.hp}/${e.max} HP). Your quests and steps keep wearing it down.</p><div class="row"><button class="go" data-fight="${id}">${fightCost(settings) ? `Fight again · ${apf(fightCost(settings))} AP` : 'Fight again'}</button><button data-bclose>Back</button></div></div>`;
   if (win) $('bFoe').classList.add('gone');
   save();
 }
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  settingDefaults({ ...BATTLE_DEFAULTS });
+  // Second Wind (balance pass): 2× XP on the next few real-life quests on the day it is cast
+  beforeAward(ctx => {
+    if (!ctx.prof || ctx.quiet || !(ctx.xp > 0)) return;
+    const max = setting(settings, 'windQuests');
+    if (!windBoost(state.cast, gameDay(), !!castToday()?.fx?.wind, max)) return;
+    state.cast.wind = (+state.cast.wind || 0) + 1;
+    ctx.xp *= 2;
+    const n = max - state.cast.wind;
+    ctx.notes.push(`Second Wind 2×${n > 0 ? ` (${n} more today)` : ''}`);
+  });
+  adminCard('aBattle', 'Battles and balance', renderAdmin);
+  labCard(
+    'Battles',
+    `<p class="sub">A fight costs AP (Admin > Battles and balance). Fill or empty the AP pool with the travel buttons above, and bring targets with the monster buttons.</p>
+    <div class="row"><button class="ghost" data-labact="bWind">Cast Second Wind</button><button class="ghost" data-labact="bDrop">Find gear now</button></div>`,
+  );
+  labAct('bWind', labDo =>
+    labDo(() => {
+      state.cast = { day: gameDay(), id: 'wind' };
+    }, 'Second Wind: 2× XP on the next quests today'),
+  );
+  labAct('bDrop', labDo =>
+    labDo(
+      () => {
+        const M = MONSTERS[(state.enc || [])[0]?.m] || MONSTERS.wolf;
+        const pool = dropPool(ITEMS, {
+          owned: state.inv,
+          tier: regionTier(REGION[M.r], PLACES, TOWNS),
+          regionLv: REGION[M.r].lv,
+          slotOk: sl => !!SLOTS[sl] || flag('gearstats'),
+        });
+        if (pool.length) state.inv.push(pool[mgRand(pool.length)].id);
+      },
+      () => `Pack: ${state.inv.length} pieces`,
+    ),
+  );
   // a new day's monsters wander in before anything is drawn
   onRender(() => {
     if (spawnEncounters()) save();
@@ -349,6 +432,8 @@ export function init() {
     if (!b) return;
     const x = ITEMS[b.dataset.pequip];
     if (!x) return;
+    // found gear needs its level, like gear from a shop (roadmap B17, balance pass)
+    if (x.lv > myLevel()) return toast(`${x.n} needs level ${x.lv}`);
     state.equip[x.slot] = x.id;
     toast(`Equipped ${x.n}`);
     save();
@@ -367,6 +452,43 @@ export function init() {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && bt) closeBattle();
   });
+  document.addEventListener('change', e => {
+    const k = e.target.dataset?.batset;
+    if (!k || !isOwner) return;
+    const f = ADMIN_FIELDS.find(x => x[0] === k);
+    const v = Math.max(f[2], Math.min(f[3], +(Math.round((+e.target.value || 0) / f[4]) * f[4]).toFixed(2)));
+    e.target.value = v;
+    setSettings({ ...settings, [k]: v });
+    setDoc(doc(fs, 'meta', 'settings'), settings)
+      .then(() => toast('Saved'))
+      .catch(err => toast('Could not save: ' + (err.code || 'error')));
+  });
+}
+
+// ---------- Admin: the balance numbers ----------
+// [key, label, min, max, step]
+const ADMIN_FIELDS = [
+  ['fightAP', 'AP a fight costs (0 = free)', 0, 10, 0.1],
+  ['battleEasy', 'Battle reward on Easy (×)', 0, 3, 0.05],
+  ['battleMedium', 'Battle reward on Medium (×)', 0, 3, 0.05],
+  ['battleHard', 'Battle reward on Hard (×)', 0, 3, 0.05],
+  ['dropPct', 'Chance a win finds gear (%)', 0, 100, 1],
+  ['bossXP', 'Boss XP at least', 0, 1000, 10],
+  ['bossXPMin', 'Boss XP per minute', 0, 10, 0.5],
+  ['windQuests', 'Second Wind: quests doubled', 0, 10, 1],
+];
+function renderAdmin(body) {
+  const val = k => setting(settings, k);
+  if (body.dataset.drawn) {
+    ADMIN_FIELDS.forEach(([k]) => {
+      const i = body.querySelector(`[data-batset="${k}"]`);
+      if (i && document.activeElement !== i) i.value = val(k);
+    });
+    return;
+  }
+  body.dataset.drawn = '1';
+  body.innerHTML = `<p class="sub">Starting values from the balance pass. Battles take AP from the same pool as travel and gathering; quests and steps that wear a monster down cost nothing.</p>
+    ${ADMIN_FIELDS.map(([k, t, lo, hi, st]) => `<label class="row">${esc(t)} <input type="number" min="${lo}" max="${hi}" step="${st}" data-batset="${k}" value="${val(k)}" style="width:70px"></label>`).join('')}`;
 }
 
 export { bt, closeBattle, encHit, encTarget, monRows, openBattle, spawnEncounters, statPts };

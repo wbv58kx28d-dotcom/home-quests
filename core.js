@@ -821,7 +821,14 @@ function fxSum(k) {
 const rested = () =>
   settings.rested !== false && ((state.last && now() - state.last >= 3 * 864e5) || fxSum('rested') > 0);
 const partyMul = () => 1 + ((Number(settings.partyPct) || 0) + fxSum('party')) / 100;
-const quote = (min, o = {}) => quoteXP(min, { ...o, partyMul: partyMul(), rested: rested() });
+const quote = (min, o = {}) =>
+  quoteXP(min, {
+    ...o,
+    partyMul: partyMul(),
+    rested: rested(),
+    bossMin: settings.bossXP ?? 150,
+    bossPerMin: settings.bossXPMin ?? 2,
+  });
 function award({ xp, prof, st, diff, txt, party, nohit, quiet, boss, stars: sr }) {
   const reg = REGION[PLACE[state.map.at]?.r];
   let rb = '';
