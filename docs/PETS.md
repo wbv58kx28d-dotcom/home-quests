@@ -106,6 +106,7 @@ Pets are recoloured in the browser the way heroes are (`heroPaint()` in `look.js
 - 4 palettes unlock at Young, 4 more at Grown, 2 more at Elder, plus one for each region the kind was found in.
 - A palette choice is free at the moment of growing. Changing later costs gold at the stable, which gives gold another use.
 - Palettes are data only (a name and three colours). No extra art.
+- Built in P2: palettes are `PALETTES` in `pets-rules.js`; the Admin number `petRecolour` (50 gold) is the later-change price. Until the Stable exists (P3) the colour change sits on the Pets screen behind a Colours button.
 
 ## Abilities
 

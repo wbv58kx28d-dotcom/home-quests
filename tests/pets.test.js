@@ -5,7 +5,14 @@ import {
   STAGES,
   addHeart,
   awayLong,
+  PALETTES,
   canGrow,
+  choosePalette,
+  grow,
+  kindPals,
+  palette,
+  petPals,
+  stageUp,
   cleanName,
   companion,
   freshPets,
@@ -169,4 +176,82 @@ test('normPets fills gaps, drops unknown kinds, and keeps fields it does not kno
   assert.equal(n.out, null, 'a companion that is gone is put away');
   assert.equal(n.later, 1);
   assert.equal(n.day.real, 0);
+});
+
+const baby = (kind = 'cat', bond = 0) => {
+  const p = withPet(kind);
+  const pet = p.list[0];
+  pet.stage = 1;
+  pet.name = 'Pip';
+  pet.bond = bond;
+  return pet;
+};
+
+test('palettes: 4 young, 4 grown, 2 elder per kind, unique ids within a kind', () => {
+  for (const k of Object.keys(KINDS)) {
+    assert.deepEqual(
+      [2, 3, 4].map(st => PALETTES[k][st].length),
+      [4, 4, 2],
+      k,
+    );
+    const ids = kindPals(k).map(x => x.id);
+    assert.equal(new Set(ids).size, ids.length, k);
+    assert.equal(ids[0], 'base');
+    for (const x of kindPals(k).slice(1)) {
+      assert.equal(x.c.length, 3);
+      x.c.forEach(c => assert.match(c, /^#[0-9a-f]{6}$/));
+    }
+  }
+  assert.equal(palette('cat', 'nope').id, 'base');
+});
+
+test('grow needs both marks, then unlocks that stage and a free pick', () => {
+  const pet = baby('cat', 60);
+  assert.equal(grow(pet, 3), null, 'level 4 needed');
+  assert.equal(pet.stage, 1);
+  const r = grow(pet, 4);
+  assert.equal(r.from, 1);
+  assert.equal(r.to, 2);
+  assert.deepEqual(r.pals, ['tabby', 'ginger', 'tuxedo', 'cream']);
+  assert.equal(pet.pick, 1);
+  assert.deepEqual(
+    petPals(pet).map(x => x.id),
+    ['base', 'tabby', 'ginger', 'tuxedo', 'cream'],
+  );
+  assert.equal(grow(pet, 99), null, 'not enough bond for Grown');
+  pet.bond = 500;
+  grow(pet, 99);
+  grow(pet, 99);
+  assert.equal(pet.stage, 4);
+  assert.equal(petPals(pet).length, 11);
+  assert.equal(grow(pet, 99), null, 'elder is the last stage');
+  assert.equal(stageUp(pet), null);
+});
+
+test('eggs grow by hatching, not by stageUp', () => {
+  const p = withPet('dragon');
+  assert.equal(stageUp(p.list[0]), null);
+});
+
+test('choosePalette: free once after growing, then costs gold, never a locked one', () => {
+  const pet = baby('wolf', 60);
+  assert.equal(choosePalette(pet, 'grey', 999).why, 'locked');
+  grow(pet, 4);
+  assert.deepEqual(choosePalette(pet, 'snow', 0), { ok: true, cost: 0 });
+  assert.equal(pet.pal, 'snow');
+  assert.equal(pet.pick, undefined);
+  assert.deepEqual(choosePalette(pet, 'grey', 10, 50), { ok: false, cost: 50, why: 'gold' });
+  assert.equal(pet.pal, 'snow');
+  assert.deepEqual(choosePalette(pet, 'grey', 50, 50), { ok: true, cost: 50 });
+  assert.equal(pet.pal, 'grey');
+  assert.deepEqual(choosePalette(pet, 'grey', 0, 50), { ok: true, cost: 0 }, 'keeping the same colours is free');
+  assert.deepEqual(choosePalette(pet, 'base', 50, 50), { ok: true, cost: 50 }, 'back to the colours as found');
+});
+
+test('keeping the colours uses up the free pick', () => {
+  const pet = baby('dragon', 60);
+  grow(pet, 4);
+  assert.deepEqual(choosePalette(pet, 'base', 0), { ok: true, cost: 0 });
+  assert.equal(pet.pick, undefined);
+  assert.equal(choosePalette(pet, 'moss', 0).why, 'gold');
 });

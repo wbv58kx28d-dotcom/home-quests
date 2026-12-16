@@ -37,6 +37,7 @@ export const PET_SETTINGS = {
   petWarm: 6, // hearts to hatch or coax out a new find
   petStarter: 3, // real-life quests for the starter quest
   petAwayDays: 3, // days away before the welcome-back bonus
+  petRecolour: 50, // gold to change colours later (picking at the moment of growing is free)
 };
 
 export const freshPets = () => ({
@@ -156,13 +157,116 @@ export function pickStarter(p, kind, found = {}, need = PET_SETTINGS.petStarter)
   return pet;
 }
 
-// What the next stage needs and what is still missing. Growing itself comes in P2.
+// What the next stage needs and what is still missing.
 export function canGrow(pet, level) {
   if (!pet || pet.stage < 1 || pet.stage >= STAGES.length - 1) return { ok: false, next: null, lv: 0, bond: 0 };
   const next = STAGES[pet.stage + 1];
   const lv = Math.max(0, next.lv - (+level || 0)),
     bond = Math.max(0, next.bond - (+pet.bond || 0));
   return { ok: !lv && !bond, next, lv, bond };
+}
+
+// ---------- colours ----------
+// A palette is three colours for the art's mask zones: [body, second, accent] (docs/PETS.md "Colours").
+// 'base' is the art as drawn. Young unlocks 4, Grown 4 more, Elder 2 more. Data only: no extra art.
+const pal = (id, n, c) => ({ id, n, c });
+export const PALETTES = {
+  dragon: {
+    2: [
+      pal('ember', 'Ember', ['#c8401e', '#f2c890', '#3a3a3a']),
+      pal('moss', 'Moss', ['#4f8a3c', '#e4e0a8', '#c07a2a']),
+      pal('sky', 'Sky', ['#4a86d0', '#eef2f8', '#e0b040']),
+      pal('sand', 'Sand', ['#c8a060', '#f4e6c4', '#8a5a3a']),
+    ],
+    3: [
+      pal('storm', 'Storm', ['#5a6478', '#c8d0dc', '#f0d050']),
+      pal('rose', 'Rose', ['#d06a8a', '#f8dce4', '#8a4ab0']),
+      pal('frost', 'Frost', ['#9ccfe6', '#ffffff', '#4a7ad0']),
+      pal('shadow', 'Shadow', ['#34303e', '#8a8496', '#c03a3a']),
+    ],
+    4: [
+      pal('gold', 'Gold', ['#d8a830', '#fff0c0', '#c04a2a']),
+      pal('starlight', 'Starlight', ['#3a3a8a', '#c8c8f0', '#f0e070']),
+    ],
+  },
+  wolf: {
+    2: [
+      pal('grey', 'Grey', ['#8a8e96', '#e8e8ec', '#3a7ac0']),
+      pal('timber', 'Timber', ['#7a5a3c', '#d8c4a4', '#c04040']),
+      pal('snow', 'Snow', ['#e2e8ee', '#ffffff', '#5a9ad0']),
+      pal('russet', 'Russet', ['#b0502c', '#f0dcc0', '#3a8a5a']),
+    ],
+    3: [
+      pal('midnight', 'Midnight', ['#2c2c3a', '#8a8a9a', '#e0b040']),
+      pal('silver', 'Silver', ['#b8bcc8', '#f4f4f8', '#6a4ab0']),
+      pal('sandstorm', 'Sandstorm', ['#c8a46c', '#f4e8d0', '#c0603a']),
+      pal('ember', 'Ember', ['#c84a2a', '#f8d8a0', '#303030']),
+    ],
+    4: [
+      pal('moonlit', 'Moonlit', ['#4a5a8a', '#dce4f4', '#a8e0f0']),
+      pal('ghost', 'Ghost', ['#dce0ec', '#ffffff', '#7ad0c0']),
+    ],
+  },
+  cat: {
+    2: [
+      pal('tabby', 'Tabby', ['#9a7a54', '#e0d0b0', '#3a9a5a']),
+      pal('ginger', 'Ginger', ['#d87830', '#f8e0b8', '#3a7ac0']),
+      pal('tuxedo', 'Tuxedo', ['#2a2a30', '#f4f4f4', '#d04040']),
+      pal('cream', 'Cream', ['#e8d4b0', '#fff8ec', '#c08a3a']),
+    ],
+    3: [
+      pal('smoke', 'Smoke', ['#6a6a74', '#b8b8c0', '#e0b040']),
+      pal('calico', 'Calico', ['#d89040', '#f8f4ec', '#4a4a4a']),
+      pal('siamese', 'Siamese', ['#efe2c8', '#5a4434', '#4a8ad8']),
+      pal('midnight', 'Midnight', ['#1e1e2a', '#4a4a5e', '#f0d040']),
+    ],
+    4: [
+      pal('starlit', 'Starlit', ['#3a3a7a', '#e4e4ff', '#f0e070']),
+      pal('sunbeam', 'Sunbeam', ['#f0c040', '#fff4d0', '#e06a2a']),
+    ],
+  },
+};
+export const BASE_PAL = { id: 'base', n: 'As found', c: null };
+// every palette of a kind, base first
+export const kindPals = kind => [BASE_PAL, ...[2, 3, 4].flatMap(st => PALETTES[kind]?.[st] || [])];
+export const palette = (kind, id) => kindPals(kind).find(x => x.id === id) || BASE_PAL;
+// the palettes a pet has unlocked, in order
+export const petPals = pet =>
+  pet ? kindPals(pet.kind).filter(x => x.id === 'base' || (pet.pals || []).includes(x.id)) : [];
+
+// Grow one stage when the marks are met: unlocks that stage's palettes and a free colour pick (pet.pick).
+// Returns {pet, from, to, pals: newly unlocked palette ids} or null.
+export function grow(pet, level) {
+  if (!canGrow(pet, level).ok) return null;
+  return stageUp(pet);
+}
+// the stage change itself, without the marks (grow() and the Test lab)
+export function stageUp(pet) {
+  if (!pet || pet.stage < 1 || pet.stage >= STAGES.length - 1) return null;
+  const from = pet.stage,
+    to = from + 1;
+  pet.stage = to;
+  const have = new Set(pet.pals || ['base']);
+  const add = (PALETTES[pet.kind]?.[to] || []).map(x => x.id).filter(id => !have.has(id));
+  pet.pals = [...have, ...add];
+  if (add.length) pet.pick = 1;
+  return { pet, from, to, pals: add };
+}
+
+// Change colours: free once after growing (pet.pick), otherwise it costs gold.
+// Returns {ok, cost, why} and changes the pet only when ok; the caller takes the gold.
+export function choosePalette(pet, id, gold, cost = PET_SETTINGS.petRecolour) {
+  if (!pet || !petPals(pet).some(x => x.id === id)) return { ok: false, cost: 0, why: 'locked' };
+  const free = !!pet.pick;
+  if (id === pet.pal) {
+    if (free) delete pet.pick;
+    return { ok: true, cost: 0 };
+  }
+  const c = free ? 0 : Math.max(0, Math.round(+cost || 0));
+  if ((+gold || 0) < c) return { ok: false, cost: c, why: 'gold' };
+  pet.pal = id;
+  delete pet.pick;
+  return { ok: true, cost: c };
 }
 
 // A real-life quest: anything that pays Stars or belongs to a profession (Iron Path, dailies, quests,
