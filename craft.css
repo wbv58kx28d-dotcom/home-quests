@@ -1,1 +1,38 @@
-/* Crafting at the Blacksmith (stream E) */
+/* Crafting (economy G2, stream E): recipe rows in the Workshops sheet, the Eat button on the Character tab */
+.crow .cneeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 3px;
+}
+.crow .cneeds span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+}
+.crow .cneeds .ok {
+  color: var(--d-gr);
+}
+.crow .cneeds .no {
+  color: var(--dim);
+}
+.crow .cwhy {
+  color: var(--acc);
+  margin-top: 2px;
+}
+.crow.locked > img {
+  filter: grayscale(1) brightness(0.7);
+}
+.crow .ctier {
+  font-style: normal;
+  font-size: 11px;
+  padding: 0 5px;
+  margin-left: 4px;
+  border: 1px solid var(--rc, var(--line));
+  border-radius: 6px;
+  color: var(--rc, var(--dim));
+}
+.mats [data-eat] {
+  margin-top: 4px;
+}

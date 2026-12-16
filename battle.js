@@ -32,6 +32,13 @@ const MATS = {
   grain: 'Grain', // grain, obsidian and star crystal come only from gathering spots (economy G1)
   obsidian: 'Obsidian',
   star: 'Star crystal',
+  // refined goods and meals, made at workshops (economy G2)
+  plank: 'Planks',
+  ingot: 'Iron ingot',
+  leather: 'Leather',
+  ration: 'Trail ration',
+  stew: 'Hearty stew',
+  feast: 'Harbour feast',
 };
 const WEAK_TXT = { steps: 'steps', quests: 'finished quests', battle: 'active battles' };
 const ENC_MAX = 3,

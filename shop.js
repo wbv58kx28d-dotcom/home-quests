@@ -203,3 +203,99 @@ function fxText(fx) {
     )
     .join(' · ');
 }
+
+// ---------- crafting (economy G2, stream E; behind flag 'craft') ----------
+// Workshop types, the real-life profession each belongs to (its skill gates tier 2 and 3), and its stand-in icon.
+const WORKSHOPS = {
+  forge: { n: 'Forge', prof: 'tink', ic: 'sword', sub: 'Ingots, weapons, metal armour' },
+  kitchen: { n: 'Kitchen', prof: 'cook', ic: 'pot', sub: 'Meals for the road' },
+  sawmill: { n: 'Sawmill', prof: 'hearth', ic: 'wood', sub: 'Planks, shields' },
+  tannery: { n: 'Tannery', prof: 'hearth', ic: 'hide', sub: 'Leather, boots, packs' },
+  tailor: { n: 'Tailor', prof: 'fellow', ic: 'jerkin', sub: 'Cloth armour' },
+  herbalist: { n: 'Herbalist', prof: 'lore', ic: 'herb', sub: 'Pouches and remedies' },
+  glassworks: { n: 'Glassworks', prof: 'bard', ic: 'crystal', sub: 'Charms and trinkets' },
+};
+// Which workshops each town has (ECONOMY.md "Towns"). Hearthstead has a small one of each (tier 1 only); a
+// speciality town makes every tier. Stream D's town work may replace this with TOWNS `has`.
+const WORKSHOP_AT = {
+  hearth: Object.keys(WORKSHOPS),
+  moss: ['sawmill', 'herbalist'],
+  brine: ['kitchen', 'tailor'],
+  cross: ['tannery'],
+  anvil: ['forge'],
+  cinder: ['glassworks'],
+};
+// the Workshops sign in every town (the sheet comes from craft.js through shopExtra('workshop')); only while flag('craft') is on
+SHOPS.workshop = {
+  n: 'Workshops',
+  sub: 'Craft gear and meals',
+  ic: 'gear',
+  scene: 'smithy',
+  kind: 'craft',
+  flag: 'craft',
+};
+for (const id in TOWNS) TOWNS[id].keep.workshop ??= `${PLACE[id]?.n || 'Town'} workshops`;
+const MARKET_AT = 'cross'; // buys every material, sells tiers 1 and 2 dear
+// Refined goods and meals live in the pack (state.mats) like gathered materials; their names are in MATS (battle.js).
+// Meals are eaten from the Character tab (ap: AP once) or at the start of a battle (hp: % more HP for that fight).
+const REFINED = ['plank', 'ingot', 'leather', 'ration', 'stew', 'feast'];
+const MEALS = { ration: { ap: 2 }, feast: { ap: 5 }, stew: { hp: 25 } };
+// Profession skill a recipe tier needs (tier 1 none). Skill only grows from real-life quests.
+const CRAFT_SKILL = [0, 0, 20, 45];
+// [id, name, workshop, tier, output (a material or an ITEMS id), count, materials, gold fee, how known]
+// how: 'start' = known from the start; 'boss' = taught by a boss step of a real-life quest in the workshop's profession
+const CRAFT = Object.fromEntries(
+  [
+    // refining
+    ['plank', 'Planks', 'sawmill', 1, 'plank', 1, { wood: 2 }, 2, 'start'],
+    ['ingot', 'Iron ingot', 'forge', 1, 'ingot', 1, { ore: 2 }, 3, 'start'],
+    ['leather', 'Leather', 'tannery', 1, 'leather', 1, { hide: 2 }, 2, 'start'],
+    // meals
+    ['ration', 'Trail ration', 'kitchen', 1, 'ration', 1, { fish: 1, grain: 1 }, 2, 'start'],
+    ['stew', 'Hearty stew', 'kitchen', 1, 'stew', 1, { fish: 1, herb: 1, grain: 1 }, 3, 'start'],
+    ['feast', 'Harbour feast', 'kitchen', 2, 'feast', 1, { fish: 2, grain: 2, herb: 1 }, 6, 'boss'],
+    // tier 1 gear (Normal)
+    ['c-sword', 'Iron short sword', 'forge', 1, 'sword', 1, { ingot: 2, plank: 1 }, 30, 'start'],
+    ['c-shield', 'Oak round shield', 'sawmill', 1, 'shield', 1, { plank: 3 }, 20, 'start'],
+    ['c-jerkin', 'Padded jerkin', 'tailor', 1, 'jerkin', 1, { leather: 1, herb: 2 }, 25, 'start'],
+    ['c-boots', 'Traveler’s boots', 'tannery', 1, 'boots', 1, { leather: 2 }, 20, 'start'],
+    ['c-pouch', 'Herb pouch', 'herbalist', 1, 'pouch', 1, { leather: 1, herb: 3 }, 25, 'start'],
+    ['c-ring', 'Blue-stone ring', 'glassworks', 1, 'ring', 1, { crystal: 1, ingot: 1 }, 25, 'start'],
+    ['c-cap', 'Leather cap', 'tannery', 1, 'cap', 1, { leather: 1 }, 15, 'start'],
+    ['c-gloves', 'Work gloves', 'tannery', 1, 'gloves', 1, { leather: 1 }, 15, 'start'],
+    ['c-hood', 'Scholar’s hood', 'tailor', 1, 'hood', 1, { leather: 1, herb: 1 }, 15, 'start'],
+    ['c-mitts', 'Kitchen mitts', 'tailor', 1, 'mitts', 1, { leather: 1, grain: 1 }, 15, 'start'],
+    ['c-trailpack', 'Trail pack', 'tannery', 1, 'trailpack', 1, { leather: 3, plank: 1 }, 35, 'start'],
+    // tier 2 (Uncommon): earned, speciality towns only
+    ['c-longsword', 'Steel longsword', 'forge', 2, 'longsword', 1, { ingot: 4, plank: 1, fang: 1 }, 90, 'boss'],
+    ['c-chain', 'Chainmail shirt', 'forge', 2, 'chain', 1, { ingot: 5 }, 120, 'boss'],
+    ['c-helm', 'Iron helm', 'forge', 2, 'helm', 1, { ingot: 3 }, 80, 'boss'],
+    ['c-gauntlets', 'Iron gauntlets', 'forge', 2, 'gauntlets', 1, { ingot: 3, leather: 1 }, 80, 'boss'],
+    ['c-kite', 'Lion kite shield', 'sawmill', 2, 'kite', 1, { plank: 4, ingot: 1 }, 80, 'boss'],
+    ['c-wingboots', 'Winged boots', 'tannery', 2, 'wingboots', 1, { leather: 3, crystal: 2 }, 100, 'boss'],
+    ['c-explorerpack', 'Explorer’s pack', 'tannery', 2, 'explorerpack', 1, { leather: 5, plank: 2 }, 120, 'boss'],
+    ['c-lute', 'Golden lute charm', 'glassworks', 2, 'lute', 1, { crystal: 2, plank: 1 }, 70, 'boss'],
+    ['c-goggles', 'Tinker’s goggles', 'glassworks', 2, 'goggles', 1, { crystal: 2, ingot: 1 }, 70, 'boss'],
+    // tier 3 (Rare): earned, speciality towns only
+    ['c-greatsword', 'Runed greatsword', 'forge', 3, 'greatsword', 1, { ingot: 6, obsidian: 2 }, 250, 'boss'],
+    ['c-tower', 'Iron tower shield', 'forge', 3, 'tower', 1, { ingot: 4, plank: 3 }, 200, 'boss'],
+    ['c-dragon', 'Dragonscale mail', 'forge', 3, 'dragon', 1, { ingot: 6, obsidian: 3, fang: 2 }, 500, 'boss'],
+    ['c-amulet', 'Hearthfire amulet', 'glassworks', 3, 'amulet', 1, { star: 2, crystal: 2, ingot: 1 }, 300, 'boss'],
+  ].map(([id, n, ws, tier, out, cnt, mats, gold, how]) => [
+    id,
+    {
+      id,
+      n,
+      ws,
+      tier,
+      out,
+      cnt,
+      mats,
+      gold,
+      how,
+      prof: WORKSHOPS[ws].prof,
+      skill: CRAFT_SKILL[tier],
+      ...(ITEMS[out] ? { item: out } : {}),
+    },
+  ]),
+);

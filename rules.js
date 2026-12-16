@@ -74,7 +74,8 @@ export function questOk(q, profs) {
 // without the new key.
 // 2: gear model (G3a): equip has nine slots and 'armor' became 'chest'.
 // 3: state.pets (pets P1).
-export const STATE_V = 3;
+// 4: state.craft (crafting G2): known = earned crafting recipes.
+export const STATE_V = 4;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};

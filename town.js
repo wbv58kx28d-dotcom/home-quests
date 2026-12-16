@@ -62,6 +62,7 @@ function renderTown() {
   if (!here)
     h += `<p class="tnote">${m.to === townId ? 'You are on the road here.' : 'You are not in ' + esc(P.n) + '.'} Shops open when you arrive.${!m.to && len && canEnter(townId) ? ' ' + setOutBtn(townId, len) : ''}</p>`;
   h += `<h3>Shops</h3><div class="signs">${Object.entries(SHOPS)
+    .filter(([, S]) => !S.flag || flag(S.flag))
     .map(
       ([k, S]) =>
         `<button class="sign" data-shop="${k}" ${here ? '' : 'disabled'}>${ico(S.ic, 48)}<b>${esc(S.n)}</b><span>${esc(S.sub)}</span></button>`,
@@ -148,7 +149,7 @@ function shopSheet() {
           );
         })
         .join('');
-  } else {
+  } else if (S.kind === 'perks') {
     body +=
       `<p class="sub">Perks are permanent. Rank trials for your professions are on the Professions tab.</p>` +
       stock('perks', T.tier)
