@@ -32,7 +32,7 @@ Where this file and a feature plan disagree on *who* or *when*, this file wins. 
 | Pets P0, P1, P2 | Merged (PRs 39, 43, 52), flag `pets`, **off** |
 | Map art V1 to V7, V11; seeded generator stage 1; seed 2 live | Done (PRs 41, 44, 47, 48, 49) |
 | Map places M2 to M6 | List written (`MAP-PLACES.md`); the live map still has the first 14 places. Waiting on Josh's paste in the Map editor |
-| UI style | Reviewed (`UI-STYLE.md`, PR 45) and applied to every screen (PR 51). Not built: the picture sign-in, a kids' Treasure tab |
+| UI style | Reviewed (`UI-STYLE.md`, PR 45) and applied to every screen (PR 51); the picture sign-in and the kids' Treasure tab built by A |
 | Pixel Lab art | Everything asked for is delivered (PR 43) except the bridges (`ART-REQUESTS.md` "Bridges") |
 | Decided but not built | A fight costs 1 AP; the balance pass (see Decisions). Until these land, battles are free and pay as before |
 | Streams C, F, H | Not started |
@@ -83,6 +83,10 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `asks` `kind: 'release'` | Inbox entry type | I (rules change by A) | A kid letting a pet go |
 | `kid.js`, `kid.css`, `kid-rules.js` | Module, stylesheet, rules file | A | Kid mode: the kid board, the parent PIN |
 | `kidPin`, `kidUnlockMin` | Keys in `meta/settings` | A | Hash of the parent PIN; minutes the grown-up screens stay open |
+| `kidPics` | Key in `meta/settings` | A | Map of a kid hero's id to the hash of their 3 secret pictures |
+| `hq-who` (sessionStorage), `hq-kiddev` (localStorage) | Device keys | A | "Who's playing?" was answered in this tab; this device is shared (`'1'`), so each visit asks |
+| `.kidwho`, `.whotile`, `.whogrid`, `.whopic`, `.krow.kpet` | CSS classes | A | The "Who's playing?" screen and its picture grid; the pet's line on the kid board |
+| `petBoardLine()` | Export of `pets.js` | I | `{sprite, text}` or null: the pet's line on the kid board (kid.js reads it through a namespace import) |
 | `body.kid`, `body.kidlock`, `.kidtile`, `.kidtiles`, `.kidpic`, `.kidcard`, `.kidbig`, `.kidbar`, `.kidh` | CSS classes | A | Kid mode's look; other streams' kid views reuse them (list in `kid.css`) |
 | `art/kid/` | Art folder | A | Kid board pictures (`docs/KID-MODE-ART.md`) |
 | `.scene`, `.pill`, `.xpstrip`, `.bubble`, `button.big`, `.segbar`, `.pghead`, `.krow`, `.qb`, `.segtabs`, `.ptag` | CSS classes | UI pass | The `docs/UI-STYLE.md` look: region scene, dark pills, XP strip, the pet's speech bubble, the orange action button, segmented bar, page title, kid quest row, small rectangle row button, segmented tabs, outlined profession tag. Reuse them; `style.css` lists them |
@@ -372,7 +376,7 @@ None right now. Ask new ones one at a time; record the answer here.
 
 | Stream | State | Branch / PR |
 |---|---|---|
-| A. Kid rewards | Steps 1 to 5 done (kid mode: PR 37, flag `kid`). Next: kid path gaps, then step 6 login | |
+| A. Kid rewards | Steps 1 to 5 done (kid mode: PR 37, flag `kid`). Kid path gaps and step 6 picture sign-in built together. Next: 2.10 parent-set rewards | |
 | B. Platform | S1 to S3 done (PRs 29, 30, 36). Deploy retry (PR 50). Next: 1.7 | |
 | C. Quests and board | Not started. Next: edit a quest, Stars in the Creator (wave 2b) | |
 | D. World, travel, gathering | G0 (D's part, M1) and G1 done (PR 40, flag `gather`). `MAP-PLACES.md` written. Quest markers capped and linked to real quests. Next: G2's town part with E; M2 to M6 follow-up after Josh's paste | |
@@ -381,6 +385,6 @@ None right now. Ask new ones one at a time; record the answer here.
 | G. Art and Map editor | Pixel Lab pass done (PR 43). Map art V1 to V7, V11, generator stage 1, seed 2 live (PRs 41, 44, 47 to 49). Next: bridges when the art lands; V8 to V10; editor change preview | |
 | H. Real-life content | Not started (wave 3: library card and recipe book as two threads) | |
 | I. Pets | P0 to P2 done (PRs 39, 43, 52, flag `pets`). Next: the pets line on the kid board (with A); P3 and P4a (wave 2) | |
-| UI pass | `UI-STYLE.md` (PR 45) applied to every screen (PR 51). Not built: picture sign-in (A step 6), kids' Treasure tab (A) | |
+| UI pass | `UI-STYLE.md` (PR 45) applied to every screen (PR 51). Picture sign-in and kids' Treasure tab built by A | |
 
 Finished threads' branches are gone. A new thread for a stream claims its row with its branch and draft PR.

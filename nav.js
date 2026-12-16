@@ -19,8 +19,10 @@ const VIEWS = [
   'mapedit',
 ];
 let pendingSteps = null;
-// the four tabs in the bottom bar; Pets takes Family's place once pets are switched on (Family moves to More)
-const TABS = () => ['board', 'map', flag('pets') ? 'pets' : 'family', 'character'];
+// the four tabs in the bottom bar; Pets takes Family's place once pets are switched on (Family moves to More).
+// Kids get a fifth, Treasure, and no More: Quests, Map, Pets, Treasure, Me
+const kidTabs = () => loaded && flag('kid') && isKid();
+const TABS = () => ['board', 'map', flag('pets') ? 'pets' : 'family', ...(kidTabs() ? ['treasure'] : []), 'character'];
 // the page title under the scene strip; views not listed here (pets, the kid board) draw their own top
 const TITLES = {
   board: 'Quest board',
@@ -41,10 +43,10 @@ function syncTabs() {
   const pets = flag('pets');
   $('tbPets').hidden = !pets;
   $('tbFamily').hidden = pets;
-  // kids get four tabs and no More (the kid board's Play cards lead to the rest)
-  const kid = loaded && flag('kid') && isKid();
+  // kids get five tabs (Treasure in More's place) and no More; the kid board's Play cards lead to the rest
+  const kid = kidTabs();
   $('tbMore').hidden = kid;
-  $('tabbar').classList.toggle('four', kid);
+  $('tbTreasure').hidden = !kid;
   $('tbMore').classList.toggle('on', !TABS().includes(cur));
   const t = TITLES[cur] || '';
   $('pgTitle').textContent = t;

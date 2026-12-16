@@ -4,13 +4,29 @@
 // The PIN is a speed bump for a 7-year-old on a shared tablet, not security. Its hash sits in meta/settings,
 // which everyone on the family list can read. The real lock is the Firestore rules (isOwner()): only a
 // grown-up's account can change settings, the shop or answer requests, whatever this screen shows.
-import { kidTiles, hashPin, pinMatches, pinValid, unlockUntil, unlockedNow } from './kid-rules.js';
+import {
+  PICS,
+  PICS_LEN,
+  hashPics,
+  hashPin,
+  kidTiles,
+  picsMatch,
+  picsValid,
+  pinMatches,
+  pinValid,
+  unlockUntil,
+  unlockedNow,
+  whoNeeded,
+  whoTiles,
+} from './kid-rules.js';
 import { needsCheck } from './rules.js';
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { $, esc } from './util.js';
 import {
   active,
   adminCard,
+  auth,
   chars,
   feature,
   flag,
@@ -22,7 +38,9 @@ import {
   labAct,
   labCard,
   labFlags,
+  loadChar,
   loaded,
+  myEmail,
   myQuests,
   onLoadChar,
   onReady,
@@ -39,6 +57,9 @@ import {
 } from './core.js';
 import { chainAvail, dailyList } from './board.js';
 import { kidGoalInfo } from './treasure.js';
+import { colourOf } from './family.js';
+// a namespace import: petBoardLine() is the pets stream's, and the line stays away until it exists
+import * as pets from './pets.js';
 
 // ---------- lock state ----------
 const KEY = 'hq-kid-unlock';
@@ -153,6 +174,190 @@ function closePin() {
   pinThen = null;
 }
 
+// ---------- Who's playing? (the picture sign-in, docs/UI-STYLE.md "Sign-in") ----------
+// A grown-up signs in once on a shared device (Firebase remembers it). On a fresh visit with kid mode on, this
+// screen asks who is playing: a kid taps her tile and her 3 secret pictures and plays her hero on the
+// grown-up's sign-in; a grown-up's tile asks for the parent PIN. Like the PIN, a speed bump, not security.
+const WHO = 'hq-who';
+let whoSel = '',
+  whoSeq = [],
+  whoFails = 0,
+  whoWait = 0,
+  whoMust = false;
+const picked = () => {
+  try {
+    return !!sessionStorage.getItem(WHO);
+  } catch (e) {
+    return false;
+  }
+};
+const markPicked = on => {
+  try {
+    if (on) sessionStorage.setItem(WHO, '1');
+    else sessionStorage.removeItem(WHO);
+  } catch (e) {}
+};
+// a shared device: a kid's hero has been played here (or a grown-up ticked it in Admin), so each visit asks
+// who's playing; a grown-up's own phone never sees the picker
+const DEV = 'hq-kiddev';
+const sharedDev = () => {
+  try {
+    return localStorage.getItem(DEV) === '1';
+  } catch (e) {
+    return false;
+  }
+};
+const setSharedDev = on => {
+  try {
+    localStorage.setItem(DEV, on ? '1' : '0');
+  } catch (e) {}
+};
+const kidPics = () => (settings.kidPics && typeof settings.kidPics === 'object' ? settings.kidPics : {});
+// pictures, first that exists: the secret picture's own art (art/kid/pin-<id>.png), the matching icon
+function picImg(p, size = 56, alt = '') {
+  const src = KID_ART.has('pin-' + p[0]) ? `art/kid/pin-${p[0]}.png` : `art/icons/${p[2]}.png`;
+  return `<img class="pix" src="${src}" alt="${esc(alt)}" width="${size}" height="${size}">`;
+}
+const PIC = Object.fromEntries(PICS.map(p => [p[0], p]));
+function whoBox() {
+  if ($('kidWho')) return $('kidWho');
+  const d = document.createElement('div');
+  d.id = 'kidWho';
+  d.className = 'kidwho';
+  d.hidden = true;
+  d.setAttribute('role', 'dialog');
+  d.setAttribute('aria-modal', 'true');
+  d.setAttribute('aria-labelledby', 'kidWhoH');
+  document.body.append(d);
+  d.addEventListener('click', whoClick);
+  d.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !whoMust) closeWho();
+  });
+  return d;
+}
+function drawWho() {
+  const d = whoBox(),
+    tiles = whoTiles(chars, myEmail),
+    sel = tiles.find(t => t.id === whoSel),
+    pics = kidPics();
+  const tileHtml = t =>
+    `<button type="button" class="whotile${t.id === whoSel ? ' on' : ''}" data-whotile="${esc(t.id)}" style="--mc:${colourOf(t.id)}" aria-pressed="${t.id === whoSel}">${heroSvg(chars[t.id]?.look, 56, false)}<span class="whonm">${esc(t.name)}</span><span class="wholv">Lv ${t.level}</span></button>`;
+  let card = '';
+  if (sel && sel.kid && pics[sel.id]) {
+    const wait = Date.now() < whoWait;
+    card = `<div class="card whopics"><div class="body">
+  <p class="whohi" id="kidWhoMsg">${wait ? 'Oops! Wait a little, then try again.' : `Hi ${esc(sel.name)}! Tap your ${PICS_LEN} secret pictures`}</p>
+  <div class="whodots" aria-hidden="true">${Array.from({ length: PICS_LEN }, (_, i) => `<i class="${i < whoSeq.length ? 'on' : ''}"></i>`).join('')}</div>
+  <div class="whogrid">${PICS.map(p => `<button type="button" class="whopic" data-whopic="${p[0]}" aria-label="${esc(p[1])}" ${wait ? 'disabled' : ''}>${picImg(p)}</button>`).join('')}</div>
+ </div></div>`;
+  }
+  d.innerHTML = `<div class="whoin">
+ <h1 class="whologo" id="kidWhoH">Home Quests</h1>
+ <p class="whotag">Real quests. Real rewards.</p>
+ <h2 class="kidh">Who's playing?</h2>
+ <div class="whotiles">${tiles.map(tileHtml).join('')}</div>
+ ${card}
+ <button type="button" class="linkish wholink" data-whoout>Grown-up with another account? Sign in with Google or email</button>
+ ${whoMust ? '' : '<button type="button" class="ghost mini" data-whox>Cancel</button>'}
+</div>`;
+}
+function openWho(must, sel = '') {
+  whoMust = !!must;
+  whoSel = sel;
+  whoSeq = [];
+  whoBox().hidden = false;
+  document.body.classList.add('whoon');
+  drawWho();
+  $('kidWho')
+    .querySelector(sel ? '.whopic' : '.whotile')
+    ?.focus();
+}
+function closeWho() {
+  const d = $('kidWho');
+  if (d) d.hidden = true;
+  document.body.classList.remove('whoon');
+  whoSel = '';
+  whoSeq = [];
+}
+// play this hero: the hero switch's own path (creator.js loads it), past this module's PIN check
+let passing = false;
+function play(cid) {
+  markPicked(true);
+  closeWho();
+  if (chars[cid]?.kid) setUnlock(0);
+  if (cid === active) {
+    render();
+    return;
+  }
+  const s = $('switchSel');
+  if (s && [...s.options].some(o => o.value === cid)) {
+    s.value = cid;
+    passing = true;
+    try {
+      s.dispatchEvent(new Event('change', { bubbles: true }));
+    } finally {
+      passing = false;
+    }
+  } else {
+    loadChar(cid);
+    render();
+  }
+}
+async function whoClick(e) {
+  const t = e.target.closest('[data-whotile]'),
+    p = e.target.closest('[data-whopic]');
+  if (e.target.closest('[data-whox]')) closeWho();
+  else if (e.target.closest('[data-whoout]'))
+    askPin(() => {
+      markPicked(false);
+      closeWho();
+      signOut(auth);
+    });
+  else if (t) {
+    const id = t.dataset.whotile,
+      c = chars[id];
+    if (!c) return;
+    if (c.kid && kidPics()[id]) {
+      whoSel = id;
+      whoSeq = [];
+      drawWho();
+      $('kidWho').querySelector('.whopic')?.focus();
+    } else if (!c.kid && (kidLocked() || (whoMust && settings.kidPin))) askPin(() => play(id));
+    else play(id);
+  } else if (p && whoSel && whoSeq.length < PICS_LEN && Date.now() >= whoWait) {
+    whoSeq.push(p.dataset.whopic);
+    drawWho();
+    if (whoSeq.length < PICS_LEN) {
+      $('kidWho').querySelector(`[data-whopic="${p.dataset.whopic}"]`)?.focus();
+      return;
+    }
+    const id = whoSel;
+    if (await picsMatch(id, whoSeq, kidPics()[id])) {
+      whoFails = 0;
+      play(id);
+      toast(`Hi ${chars[id]?.name || 'there'}! Let's go!`);
+      return;
+    }
+    whoSeq = [];
+    if (++whoFails >= 3) {
+      whoFails = 0;
+      whoWait = Date.now() + 30e3;
+      setTimeout(() => !$('kidWho')?.hidden && drawWho(), 30e3 + 50);
+    }
+    drawWho();
+    const m = $('kidWhoMsg');
+    if (m && Date.now() >= whoWait) m.textContent = 'Not quite! Try again.';
+    const card = $('kidWho').querySelector('.whopics');
+    card?.classList.add('shake');
+    $('kidWho').querySelector('.whopic')?.focus();
+  }
+}
+// on a fresh visit (each new tab), once signed in
+function whoOnReady() {
+  if (sharedDev() && whoNeeded({ kidFlag: flag('kid'), tiles: whoTiles(chars, myEmail), picked: picked() }))
+    openWho(true);
+}
+
 // ---------- the kid board ----------
 // pictures, first that exists: kid-mode art for this quest (art/kid/<quest id>.png), kid-mode art for its
 // kind (art/kid/<icon>.png), the matching Pixel Lab icon, the board's little drawn sprite.
@@ -222,11 +427,25 @@ function savingsHtml() {
  <div class="kgrow"><div class="bar kidbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings for ${esc(g.item.name)}"><i style="width:${g.pct}%"></i></div><span class="kidbig">${Math.min(g.stars, g.cost)}/${g.cost}</span></div>
  <p class="kidleft">${g.ready ? 'You did it! Go get it' : `${g.left} more ★ to go!`}</p>${coming}</div></div></a>`;
 }
+// the pet's line (today's hearts, "ready to grow"), from the pets stream, when pets are on
+function petLine() {
+  if (!flag('pets') || typeof pets.petBoardLine !== 'function') return '';
+  let l = null;
+  try {
+    l = pets.petBoardLine();
+  } catch (e) {
+    console.warn('pets line', e);
+  }
+  if (!l || !l.text) return '';
+  return `<a class="krow kpet" href="#pets"><span class="kidpic">${l.sprite || ''}</span><span class="kt"><span class="kn">${esc(l.text)}</span><span class="km">Visit your pet</span></span></a>`;
+}
 function renderKid() {
   const box = $('kidBoard');
   if (!box) return;
   const on = kidOn();
   box.hidden = !on;
+  // a kid switches with "Switch player" (and their pictures), not the grown-up's menu
+  if (on) $('switchBox').hidden = true;
   if (!on) {
     box.innerHTML = '';
     return;
@@ -236,7 +455,11 @@ function renderKid() {
     : kidLocked()
       ? '<button type="button" class="ghost mini" data-kidunlock>🔒 Grown-ups</button>'
       : '<button type="button" class="ghost mini" data-kidlock>Lock for kids</button>';
-  const foot = `<div class="kidfoot"><button type="button" class="linkish" data-kidfull>${full ? 'Back to the big pictures' : 'Show the whole board'}</button>${lockBtn}</div>`;
+  const who =
+    whoTiles(chars, myEmail).length > 1
+      ? '<button type="button" class="ghost mini" data-who>Switch player</button>'
+      : '';
+  const foot = `<div class="kidfoot">${who}<button type="button" class="linkish" data-kidfull>${full ? 'Back to the big pictures' : 'Show the whole board'}</button>${lockBtn}</div>`;
   if (full) {
     box.innerHTML = foot;
     return;
@@ -273,7 +496,7 @@ function renderKid() {
       : left
         ? `${left} more quest${left > 1 ? 's' : ''} today. You've got this!`
         : 'All done today! Time for an adventure?');
-  box.innerHTML = `${savingsHtml()}
+  box.innerHTML = `${savingsHtml()}${petLine()}
  <div class="khead"><h2 class="kidh">Today</h2><span class="kcount">${doneN + waitN} of ${tiles.length}</span></div>
  ${tiles.length ? `<div class="segbar" aria-hidden="true">${st.map(x => `<i class="${x}"></i>`).join('')}</div>` : ''}
  <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}</div>
@@ -304,7 +527,11 @@ function drawAdmin(body) {
  <p class="sub">The PIN is a speed bump for a shared tablet, not a lock: only grown-ups' accounts can change anything, whatever the screen shows.</p>
  <p id="aKidState" style="margin:10px 0"></p>
  <form id="aKidPin" class="row" novalidate><label>New PIN (4 to 6 digits)<input id="aKidPinIn" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6"></label><button class="go">Set PIN</button><button type="button" class="ghost" id="aKidPinDel">Remove PIN</button></form>
- <div class="row" style="margin-top:10px"><label>Grown-up screens stay open for (minutes)<input id="aKidMin" type="number" min="1" max="240"></label></div>`;
+ <div class="row" style="margin-top:10px"><label>Grown-up screens stay open for (minutes)<input id="aKidMin" type="number" min="1" max="240"></label></div>
+ <h3 style="margin-top:16px">Secret pictures</h3>
+ <p class="sub">On a shared device a grown-up signs in once. Each new visit then opens "Who's playing?": a kid taps their tile and their ${PICS_LEN} secret pictures (in order) and plays their hero; a grown-up's tile asks for the PIN. A kid with no pictures set comes straight in.</p>
+ <label class="check"><input type="checkbox" id="aKidDev"> This device is shared: ask "Who's playing?" on each visit (set by itself once a kid plays here)</label>
+ <div id="aKidPics"></div>`;
     $('aKidPin').onsubmit = async e => {
       e.preventDefault();
       const v = $('aKidPinIn').value.trim();
@@ -316,6 +543,10 @@ function drawAdmin(body) {
       $('aKidPinIn').value = '';
     };
     $('aKidPinDel').onclick = () => saveSet({ kidPin: '' }, 'PIN removed.');
+    $('aKidDev').onchange = e => {
+      setSharedDev(e.target.checked);
+      toast(e.target.checked ? 'This device will ask who is playing.' : 'This device will not ask who is playing.');
+    };
     $('aKidMin').onchange = e =>
       saveSet({ kidUnlockMin: Math.max(1, Math.min(240, Math.round(+e.target.value) || 30)) }, 'Saved.');
   }
@@ -327,7 +558,59 @@ function drawAdmin(body) {
     settings.kidPin ? 'A PIN is set.' : 'No PIN yet.',
     kids.length ? `Kids: ${kids.map(esc).join(', ')}.` : 'No hero is ticked as a kid yet.',
   ].join(' ');
+  drawPicsAdmin();
+  $('aKidDev').checked = sharedDev();
   if (document.activeElement !== $('aKidMin')) $('aKidMin').value = Math.round(+settings.kidUnlockMin) || 30;
+}
+// setting a kid's secret pictures: tap 3 in order, then Save
+let picsFor = '',
+  picsSeq = [];
+function drawPicsAdmin() {
+  const box = $('aKidPics');
+  if (!box) return;
+  const pics = kidPics(),
+    kids = Object.entries(chars).filter(([, c]) => c.kid && !c.email);
+  box.innerHTML =
+    (kids.length
+      ? kids
+          .map(
+            ([id, c]) =>
+              `<div class="q"><span class="sic" aria-hidden="true">${heroSvg(c.look, 30)}</span><div><div class="nm">${esc(c.name)}</div><div class="mt">${pics[id] ? 'Pictures set' : 'No pictures yet: comes straight in'}</div></div><div class="qbs"><button type="button" class="qb" data-apics="${esc(id)}">${pics[id] ? 'Change' : 'Set pictures'}</button>${pics[id] ? `<button type="button" class="qb ghost" data-apicsdel="${esc(id)}">Remove</button>` : ''}</div></div>`,
+          )
+          .join('')
+      : '<p class="empty">No kid hero without a login yet. Tick "This is a kid" on a hero in Characters.</p>') +
+    (picsFor && chars[picsFor]
+      ? `<div class="apicsed"><p class="sub">Pictures for <b>${esc(chars[picsFor].name)}</b>, in order. Pick them together, or show the kid after.</p>
+ <div class="apicsseq" aria-live="polite">${Array.from({ length: PICS_LEN }, (_, i) => `<span class="apicsslot">${whoSeqImg(picsSeq[i])}</span>`).join('')}</div>
+ <div class="whogrid small">${PICS.map(p => `<button type="button" class="whopic" data-apic="${p[0]}" aria-label="${esc(p[1])}" ${picsSeq.length >= PICS_LEN ? 'disabled' : ''}>${picImg(p, 40)}</button>`).join('')}</div>
+ <div class="row" style="margin-top:8px"><button type="button" class="go mini" data-apicsave ${picsValid(picsSeq) ? '' : 'disabled'}>Save</button><button type="button" class="ghost mini" data-apicsclr>Start over</button><button type="button" class="ghost mini" data-apicsx>Cancel</button></div></div>`
+      : '');
+}
+const whoSeqImg = id => (id && PIC[id] ? picImg(PIC[id], 40, PIC[id][1]) : '');
+async function picsAdminClick(e) {
+  if (!isOwner || kidLocked()) return;
+  const b = e.target.closest('[data-apics],[data-apicsdel],[data-apic],[data-apicsave],[data-apicsclr],[data-apicsx]');
+  if (!b) return;
+  if (b.dataset.apics) {
+    picsFor = b.dataset.apics;
+    picsSeq = [];
+  } else if (b.dataset.apicsdel) {
+    saveSet({ kidPics: { ...kidPics(), [b.dataset.apicsdel]: '' } }, 'Secret pictures removed.');
+  } else if (b.dataset.apic) {
+    if (picsSeq.length < PICS_LEN) picsSeq.push(b.dataset.apic);
+  } else if ('apicsave' in b.dataset) {
+    if (!picsValid(picsSeq) || !picsFor) return;
+    const id = picsFor,
+      h = await hashPics(id, picsSeq);
+    saveSet({ kidPics: { ...kidPics(), [id]: h } }, `Secret pictures saved for ${chars[id]?.name || 'the kid'}.`);
+    picsFor = '';
+    picsSeq = [];
+  } else if ('apicsclr' in b.dataset) picsSeq = [];
+  else {
+    picsFor = '';
+    picsSeq = [];
+  }
+  drawPicsAdmin();
 }
 function saveSet(o, msg) {
   if (!isOwner) return;
@@ -339,7 +622,7 @@ function saveSet(o, msg) {
 // side effects (event listeners, first draw), run by app.js in order
 export function init() {
   feature('kid', 'Kid mode: a simple board for kids and a PIN on grown-up screens');
-  settingDefaults({ kidPin: '', kidUnlockMin: 30 });
+  settingDefaults({ kidPin: '', kidUnlockMin: 30, kidPics: {} });
   const box = document.createElement('div');
   box.id = 'kidBoard';
   box.className = 'kidboard';
@@ -348,10 +631,20 @@ export function init() {
   onRender(renderLock, 'before');
   onRender(renderKid);
   adminCard('aKid', 'Kid mode', drawAdmin);
+  document.addEventListener('click', e => {
+    if (e.target.closest('#aKidPics')) picsAdminClick(e);
+  });
   addEventListener('hashchange', guard);
   onReady(guard);
+  onReady(whoOnReady);
   // switching to a kid's hero locks again; a reload of the same hero doesn't
   onLoadChar(cid => {
+    // the first kid played here makes this a shared device (unless a grown-up said no in Admin)
+    if (chars[cid]?.kid && flag('kid')) {
+      try {
+        if (localStorage.getItem(DEV) === null) setSharedDev(true);
+      } catch (e) {}
+    }
     if (cid !== lastCid && chars[cid]?.kid && unlockT) setUnlock(0);
     if (cid !== lastCid) full = false;
     lastCid = cid;
@@ -361,14 +654,15 @@ export function init() {
     'change',
     e => {
       const s = e.target;
-      if (s.id !== 'switchSel' || !kidLocked() || chars[s.value]?.kid) return;
-      const to = s.value;
+      if (s.id !== 'switchSel' || passing || !kidLocked()) return;
+      const to = s.value,
+        kid = chars[to]?.kid;
+      // to another kid: her secret pictures, if she has them; to a grown-up: the PIN
+      if (kid && !kidPics()[to]) return;
       e.stopImmediatePropagation();
       s.value = active;
-      askPin(() => {
-        s.value = to;
-        s.dispatchEvent(new Event('change', { bubbles: true }));
-      });
+      if (kid) openWho(false, to);
+      else askPin(() => play(to));
     },
     true,
   );
@@ -378,7 +672,8 @@ export function init() {
       full = !full;
       render();
       if (!full) $('kidBoard')?.scrollIntoView({ block: 'start' });
-    } else if (e.target.closest('[data-kidunlock]')) askPin();
+    } else if (e.target.closest('[data-who]')) openWho(false);
+    else if (e.target.closest('[data-kidunlock]')) askPin();
     else if (e.target.closest('[data-kidlock]')) lockNow();
   });
   labCard(
