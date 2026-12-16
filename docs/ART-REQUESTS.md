@@ -23,6 +23,41 @@ When a file is added, tick it here. `build.py` picks up sprites by file name; th
 
 Code needed after the art lands: the two-file castle needs no change beyond choosing `sky_3` in the Map editor and removing `sky` from the doubling in `SUMMITS`. The great peaks and ridges need a few lines in `mountain_ranges`. Dunes, palms, boats, jetties and sea stacks need a `scatter` line each (and sea stacks a rule that lets them stand in water).
 
+## Ground textures and tile sets, for more fidelity and variety
+
+The painter now fills all land from 128×128 ground textures (`art-src/vary/raw/tex_*.png`) and uses the 16 px Wang tile sets only where land meets the sea. So textures buy the most: each one below gives a border band or a region its own ground in place of a tint. All textures: 128×128, top-down, flat, no objects taller than a tuft, no border, made to tile.
+
+In order of how much each would show:
+
+| Done | File (in `art-src/vary/raw/`) | What it replaces | Prompt to start from |
+|---|---|---|---|
+| [ ] | `tex_scree_1.png` | Foothills: today rock patches on tinted grass | Loose grey stones and gravel scattered over thin dry grass. |
+| [ ] | `tex_drygrass_1.png` | Goldmeadow and the eastern lawn: today the Vale's grass tinted warm | Dry summer grass, straw-yellow and olive, a few seed heads, no flowers. |
+| [ ] | `tex_meadow_1.png` | The Vale: a lusher ground of its own | Lush green meadow thick with small white, yellow and pink wildflowers. |
+| [ ] | `tex_forestfloor_1.png` | Under Whisperwood, and its clearings | Dark mossy forest floor with fallen leaves, roots and small ferns. |
+| [ ] | `tex_dunegrass_1.png` | Saltreach: today sand with grass patches | Pale sand with clumps of blue-green beach grass and a few shells. |
+| [ ] | `tex_scorched_1.png` | The band before the ash: today grass tinted brown | Burnt black-brown earth with ash, charred stubble and a few embers. |
+| [ ] | `tex_crust_1.png` | Around lava flows | Cooled black lava crust with glowing orange cracks. |
+| [ ] | `tex_frost_1.png` | Below the snow line: today rock tinted pale | Grey rock dusted with frost and thin snow in the hollows. |
+| [ ] | `tex_ice_1.png` | Frozen lakes and glacier patches in Starfall | Blue-white glacier ice with fine cracks. |
+| [ ] | `tex_marsh_1.png` | River mouths and lake shores | Wet marsh: dark mud, reeds and small pools. |
+| [ ] | `tex_mud_1.png` | River banks: today a darkened strip | Wet brown riverbank mud with pebbles. |
+| [ ] | `tex_furrow_1.png`, `tex_crop_1.png` | Ploughed and green plots: today flat colour with stripes | Ploughed brown soil in neat straight furrows. / Rows of low leafy green crops in straight lines. |
+| [ ] | `tex_cobble_1.png` | Main roads (V8) | Worn cobblestone road surface, warm grey. |
+| [ ] | `tex_grass_3.png`, `tex_rock_3.png`, `tex_snow_3.png`, `tex_ash_3.png` | A third take of each base ground, mixed in by noise so big areas stop repeating | Same as the existing takes, new seed. |
+| [ ] | `cliff_snow_1.png`, `cliff_ash_1.png`, `cliff_grass_1.png` (128×32, tiles left to right) | Cliff faces: today one rock face, tinted | A vertical cliff face seen from the front: icy blue-white rock / black basalt with red cracks / earthy rock with grass hanging over the top. |
+
+Wang tile sets (16 px, same chained format as `art-src/tiles/`, see `tilesets.json` for the base tile ids):
+
+| Done | File (in `art-src/tiles/`) | Why |
+|---|---|---|
+| [ ] | `ocean_snow` | Snow coasts are ringed with dark rock today because snow can only meet the sea through rock. |
+| [ ] | `ocean_ash` | The same for the Ashen coast. |
+| [ ] | `ocean_cliff` | A tall sea cliff edge for rocky coasts, in place of the short wall. |
+| [ ] | `ocean_reef` | Shallow reef and sandbar edge, for islands and Saltreach. |
+
+Each texture needs about five lines in `build.py` to use (a new ground in the border painter). The four tile sets need an entry in `PAIRS`.
+
 ## Already asked for in MAP-REVIEW (V10)
 
 | Done | File | Size | What |
