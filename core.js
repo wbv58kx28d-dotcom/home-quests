@@ -339,7 +339,7 @@ function renderAll() {
   $('xptxt').textContent = [
     `${L.into} / ${L.need} XP to level ${L.l + 1}`,
     `${state.xp} total`,
-    ...chips.map(c => c.text()),
+    ...chips.map(c => c.text()).filter(Boolean),
   ].join(' · ');
   $('title').textContent = titleFor(L.l);
   $('chips').innerHTML = `<span>${L.into} / ${L.need} XP</span>` + chips.map(c => c.chip()).join('');

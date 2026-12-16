@@ -70,7 +70,8 @@ export function questOk(q, profs) {
 // still running older code sees a newer save (tooNew) and stops saving instead of writing it back
 // without the new key.
 // 2: gear model (G3a): equip has nine slots and 'armor' became 'chest'.
-export const STATE_V = 2;
+// 3: state.pets (pets P1).
+export const STATE_V = 3;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};
