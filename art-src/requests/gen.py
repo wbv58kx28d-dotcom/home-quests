@@ -1,0 +1,236 @@
+# Pixel Lab generations for docs/ART-REQUESTS*.md (map sprites, ground textures, icons, frames).
+# Queues every candidate once (job ids in jobs.json); fetch.py downloads them into cand/, pick.py
+# copies the chosen take to its real path. Run from art-src/requests.
+import sys, os, re, json, base64, io, time
+sys.path.insert(0, '..')
+from pl import call
+from PIL import Image
+J = 'jobs.json'; jobs = json.load(open(J)) if os.path.exists(J) else {}
+def b64(im):
+    b = io.BytesIO(); im.save(b, 'PNG'); return base64.b64encode(b.getvalue()).decode()
+def img(p): return Image.open(p).convert('RGBA')
+def full_tile(name, upper):
+    meta = json.load(open(f'../tiles/{name}.json')); sheet = img(f'../tiles/{name}.png')
+    want = 1 if upper else 0
+    for t in meta['tileset_data']['tiles']:
+        p = t['pattern_4x4']
+        if all(p[f'row_{r}'][q] == want for r in (1, 2) for q in (1, 2)):
+            bb = t['bounding_box']; return sheet.crop((bb['x'], bb['y'], bb['x'] + 16, bb['y'] + 16))
+def tiled(tile, nx, ny=None):
+    ny = ny or nx; im = Image.new('RGBA', (16 * nx, 16 * ny))
+    for y in range(ny):
+        for x in range(nx): im.paste(tile, (16 * x, 16 * y))
+    return im
+def go(key, args):
+    if key in jobs: return
+    for _ in range(30):
+        r = call('create_image_pro_flash', args)
+        t = r.get('result', r).get('content', [{}])[0].get('text', json.dumps(r))
+        m = re.search(r'"?job_id"?:\s*"?([0-9a-f-]{36})', t)
+        if m: jobs[key] = m.group(1); json.dump(jobs, open(J, 'w'), indent=1); print('queued', key); return
+        print('retry', key, t[:160]); time.sleep(20)
+STYLE = 'Match this art style: palette, soft shading, dark outline, pixel scale and amount of detail.'
+MAP = 'Fantasy RPG overworld map sprite, three-quarter top-down view, light from the upper left, storybook pixel art with soft shading, transparent background, no ground plate: '
+ICON = 'Fantasy RPG inventory item icon, single object centred with a small margin, bold readable silhouette, dark outline, storybook pixel art with soft shading, light from the upper left, transparent background: '
+TEX = 'Seamless tileable top-down pixel art ground texture filling the whole square, flat, nothing taller than a tuft, no border, even lighting: '
+
+# --- map sprites (ART-REQUESTS.md) ---  key: (w, h, style sprite, takes, prompt)
+SPR = {
+ 'sky': (256, 256, 'sky_1', (3, 4), 'A grand white castle with gold spires and blue banners on a snowy mountain summit, ringed by clouds, many towers, a stair climbing to the gate. The end of every great journey.'),
+ 'greatpeak': (128, 128, 'rk1_31', (1, 2), 'A single tall jagged brown-grey mountain with two lower shoulders, bare rock, sharp ridges, uneven foot.'),
+ 'greatsnow': (128, 128, 'sn1_31', (1, 2), 'A single tall snow-covered mountain with blue-violet shadows and bare rock showing on the steep faces, uneven foot.'),
+ 'ridge': (160, 64, 'rk1_31', (1, 2, 3), 'A long mountain ridge of four or five joined brown-grey rocky peaks of different heights, seen from the south, filling the width, uneven foot.'),
+ 'snowridge': (160, 64, 'sn1_31', (1, 2, 3), 'A long snowy mountain ridge of four or five joined peaks of different heights, blue-violet shadows, seen from the south, filling the width, uneven foot.'),
+ 'dune': (48, 32, 'bush_1', (1, 2), 'A low pale sand dune with tufts of dry beach grass.'),
+ 'palm': (32, 48, 'tree1_1', (1, 2), 'A small windswept palm tree, curved trunk, green fronds.'),
+ 'boat': (32, 32, 'rock_1', (1, 2), 'A small wooden rowing boat pulled up on sand, oars inside.'),
+ 'jetty': (64, 32, 'bridgeh_31', (1,), 'A short weathered wooden jetty on posts, plank deck running left to right.'),
+ 'seastack': (32, 48, 'rock_1', (1, 2), 'A dark sea stack rock rising from the water with white foam at its foot.'),
+ 'lavapool': (64, 48, 'vent_1', (1,), 'A pool of glowing orange lava with a dark cracked rock rim.'),
+ 'moon': (96, 96, 'moon_1', (3,), 'Moonwell Ruins with a strong silhouette that reads at thumbnail size: a bright glowing round moon pool inside a ring of tall broken stone arches, grass around.'),
+ 'rift': (96, 96, 'rift_1', (3,), 'The Ember Rift with a strong silhouette that reads at thumbnail size: one long glowing orange crack in dark ground, with tall jagged dark rocks standing either side.'),
+}
+# --- ground textures (128x128) ---  key: (tileset, upper?, prompt)
+TEXS = {
+ 'scree': ('grass_rock', True, 'loose grey stones and gravel scattered over thin dry grass'),
+ 'drygrass': ('grass_meadow', True, 'dry summer grass, straw-yellow and olive, a few seed heads, no flowers'),
+ 'meadow': ('sand_grass', True, 'lush green meadow grass thick with small white, yellow and pink wildflowers'),
+ 'forestfloor': ('grass_forest', True, 'dark mossy forest floor with fallen leaves, roots and small ferns'),
+ 'dunegrass': ('ocean_sand', True, 'pale beach sand with clumps of blue-green beach grass and a few shells'),
+ 'scorched': ('rock_ash', True, 'burnt black-brown earth with ash, charred stubble and a few embers'),
+ 'crust': ('rock_ash', True, 'cooled black lava crust with thin glowing orange cracks'),
+ 'frost': ('rock_snow', False, 'grey rock dusted with frost and thin snow in the hollows'),
+ 'ice': ('rock_snow', True, 'blue-white glacier ice with fine cracks'),
+ 'marsh': ('sand_grass', True, 'wet marsh: dark mud, green reeds and small dark pools of water'),
+ 'mud': ('ocean_sand', True, 'wet brown riverbank mud with small pebbles'),
+ 'furrow': ('grass_meadow', True, 'ploughed brown soil in neat straight parallel furrows running left to right'),
+ 'crop': ('grass_meadow', True, 'rows of low leafy green crops in straight parallel lines running left to right on brown soil'),
+ 'cobble': ('grass_rock', True, 'worn cobblestone road surface, warm grey stones'),
+ 'grass': ('sand_grass', True, 'short meadow grass with a few tiny pale flowers and slightly darker grass tufts, uneven natural patches'),
+ 'rock': ('grass_rock', True, 'grey-purple rocky ground with cracks, small stones and gravel'),
+ 'snow': ('rock_snow', True, 'soft white snow ground with gentle blue shadows and drifts'),
+ 'ash': ('rock_ash', True, 'dark scorched volcanic ash ground with a few faint glowing ember cracks'),
+}
+TEX_TAKE = {'grass': 3, 'rock': 3, 'snow': 3, 'ash': 3}  # third takes; the rest are _1
+CLIFFS = {
+ 'snow': ('rock_snow', True, 'icy blue-white rock with frozen ledges and icicles'),
+ 'ash': ('rock_ash', True, 'black basalt rock with glowing red cracks'),
+ 'grass': ('grass_rock', True, 'earthy brown rock with green grass hanging over the top edge'),
+}
+# --- icons (48x48) ---
+ICONS = {
+ 'cap': 'a brown leather cap with simple stitched seams',
+ 'hood': "a soft cloth scholar's hood, deep blue with a little gold trim",
+ 'helm': 'a plain round iron helm with a nose guard',
+ 'gloves': 'a pair of tan leather work gloves',
+ 'mitts': 'a pair of quilted cloth oven mitts, red and cream',
+ 'gauntlets': 'a pair of riveted iron gauntlets',
+ 'grain': 'a tied sheaf of golden wheat with a few loose ears, bold shape',
+ 'obsidian': 'a chunk of glossy black volcanic glass with sharp facets and a faint red glint, bold shape',
+ 'star': 'a pale gold softly glowing crystal shard with a tiny star sparkle, bold shape',
+ 'trailpack': 'a brown canvas backpack with a rolled blanket strapped on top',
+ 'explorerpack': 'a large green framed backpack with side pouches, a lantern and a coil of rope',
+}
+# Armour bases: the dyeable parts are drawn bright red so a mask can be cut from them.
+ARMOUR = {
+ 'cloth_head': 'a soft cloth hood, the cloth bright red',
+ 'cloth_chest': 'a simple cloth tunic robe with a rope belt, the cloth bright red',
+ 'cloth_hands': 'a pair of cloth hand wraps, the cloth bright red',
+ 'cloth_feet': 'a pair of soft cloth shoes, the cloth bright red',
+ 'leather_head': 'a leather cap, the leather dyed bright red, brass buckle',
+ 'leather_chest': 'a leather jerkin vest with laces, the leather dyed bright red, brass buckles',
+ 'leather_hands': 'a pair of leather bracers, the leather dyed bright red, brass studs',
+ 'leather_feet': 'a pair of tall leather boots, the leather dyed bright red, brass buckles',
+ 'metal_head': 'a steel knight helm with a bright red plume and red cloth trim, the metal plain grey steel',
+ 'metal_chest': 'a steel breastplate over chain mail with a bright red cloth sash, the metal plain grey steel',
+ 'metal_hands': 'a pair of steel gauntlets with bright red cloth cuffs, the metal plain grey steel',
+ 'metal_feet': 'a pair of steel sabatons armoured boots with bright red cloth trim, the metal plain grey steel',
+}
+if __name__ == '__main__':
+    what = sys.argv[1:] or ['spr', 'tex', 'icon', 'armour', 'frame']
+    if 'spr' in what:
+        for k, (w, h, st, takes, p) in SPR.items():
+            for t in takes:
+                go(f'spr/{k}_{t}', dict(description=MAP + p, width=w, height=h, no_background=True, seed=t,
+                   style_image=dict(base64=b64(img(f'../sprites/{st}.png')), usage_description=STYLE)))
+    if 'tex' in what:
+        for k, (ts, up, d) in TEXS.items():
+            st = tiled(full_tile(ts, up), 4)
+            t0 = TEX_TAKE.get(k, 1)
+            for seed in (t0, t0 + 10):  # two candidates per texture
+                go(f'tex/tex_{k}_{t0}_s{seed}', dict(description=TEX + d, width=128, height=128, no_background=False, seed=seed,
+                   style_image=dict(base64=b64(st), usage_description='Match this ground tile: same palette family, pixel scale, shading and texture detail, without repeating.')))
+        for k, (ts, up, d) in CLIFFS.items():
+            st = tiled(full_tile(ts, up), 4, 2)
+            for seed in (1, 2):
+                go(f'tex/cliff_{k}_1_s{seed}', dict(description='Seamless horizontally tileable pixel art strip of a cliff face seen from the front, top-down RPG overworld style, lit from the top-left, lighter at the top edge and darker toward the bottom, filling the whole canvas edge to edge, no sky: ' + d,
+                   width=128, height=32, no_background=False, seed=seed,
+                   style_image=dict(base64=b64(st), usage_description='Match this ground tile: palette, pixel scale and shading.')))
+        hedge = img('../sprites/bush_1.png').crop((0, 8, 32, 24))
+        for seed in (1, 2):
+            go(f'tex/hedge_1_s{seed}', dict(description='Seamless horizontally tileable pixel art strip of a dense dark-green hedgerow seen from above, bumpy leafy top, filling the whole strip edge to edge',
+               width=128, height=16, no_background=True, seed=seed,
+               style_image=dict(base64=b64(hedge), usage_description=STYLE)))
+    if 'icon' in what:
+        st = img('../../art/icons/pouch.png')
+        for k, d in ICONS.items():
+            for seed in (1, 2):
+                go(f'icon/{k}_s{seed}', dict(description=ICON + d, width=48, height=48, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(st), usage_description=STYLE)))
+    if 'armour' in what:
+        st = img('../../art/icons/jerkin.png')
+        for k, d in ARMOUR.items():
+            for seed in (1, 2):
+                go(f'armour/{k}_s{seed}', dict(description=ICON + d, width=48, height=48, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(st), usage_description=STYLE)))
+    if 'frame' in what:
+        for seed in (1, 2, 3):
+            go(f'frame/base_s{seed}', dict(description='Pixel art square inventory slot frame border for a fantasy RPG, plain light grey stone-and-metal rim about 4 pixels thick around the very edge of the canvas, rounded corners, the middle completely empty and transparent, flat front view, no gem, no text',
+               width=48, height=48, no_background=True, seed=seed))
+    # Second round for takes that missed (too small in the canvas, a white margin, flat or patterned).
+    if 'redo' in what:
+        BIG = ' Large: the mountain fills the whole canvas, its foot touching the bottom edge.'
+        for k, t, s in (('greatpeak', 1, 21), ('greatpeak', 2, 22), ('greatsnow', 2, 22)):
+            w, h, st, _, p = SPR[k]
+            go(f'spr/{k}_{t}_r', dict(description=MAP + p + BIG, width=w, height=h, no_background=True, seed=s,
+               style_image=dict(base64=b64(img(f'../sprites/{st}.png')), usage_description=STYLE)))
+        for t, s in ((1, 21), (2, 22)):
+            w, h, st, _, p = SPR['snowridge']
+            go(f'spr/snowridge_{t}_r', dict(description=MAP + p + ' The peaks taper down to nothing at both ends, with clear space at the sides; the foot is ragged, not a straight line.',
+               width=w, height=h, no_background=True, seed=s, style_image=dict(base64=b64(img(f'../sprites/{st}.png')), usage_description=STYLE)))
+        for k, t, s in (('boat', 1, 21), ('jetty', 1, 22)):
+            w, h, st, _, p = SPR[k]
+            go(f'spr/{k}_{t}_r', dict(description=MAP + p + ' Clean shape, nothing else in the picture.', width=w, height=h, no_background=True, seed=s,
+               style_image=dict(base64=b64(img(f'../sprites/{st}.png')), usage_description=STYLE)))
+        FILL = ' The texture covers the entire canvas right to every edge: no frame, no margin, no white.'
+        for k, d in (('crust', 'cooled black lava crust in irregular plates of different sizes, thin glowing orange cracks wandering between them, organic, not a grid'),
+                     ('drygrass', 'dry summer grass ground, straw-yellow and olive blades in many small uneven clumps, a few seed heads, shading like real grass, no flowers'),
+                     ('furrow', 'ploughed brown soil in neat straight parallel furrows running left to right'),
+                     ('mud', 'wet brown riverbank mud with small pebbles and a few shallow puddles'),
+                     ('crop', 'rows of low leafy green crops in straight parallel lines running left to right on brown soil')):
+            ts, up, _ = TEXS[k]; st = tiled(full_tile(ts, up), 4)
+            for seed in (31, 32):
+                go(f'tex/tex_{k}_1_s{seed}', dict(description=TEX + d + FILL, width=128, height=128, no_background=False, seed=seed,
+                   style_image=dict(base64=b64(st), usage_description='Match this ground tile: same palette family, pixel scale, shading and texture detail, without repeating.')))
+        hedge = img('../sprites/bush_1.png').crop((0, 8, 32, 24))
+        for seed in (31, 32):
+            go(f'tex/hedge_1_s{seed}', dict(description='Seamless horizontally tileable pixel art strip of a dense dark-green hedgerow seen from above, bumpy leafy top, only leaves, no flowers, the hedge runs off both the left and right edges of the canvas',
+               width=128, height=16, no_background=True, seed=seed, style_image=dict(base64=b64(hedge), usage_description=STYLE)))
+    # Kid mode pictures (docs/KID-MODE-ART.md): 64x64, cheerful, read at a glance on a dark panel.
+    KID = {
+     'hearth': 'a broom and a dustpan with a little sparkle', 'fellow': 'two board-game pawns and a red heart',
+     'lore': 'an open storybook with a red bookmark ribbon', 'bard': 'a small wooden ocarina with three music notes floating up',
+     'tink': 'a screwdriver crossed with a small cog, a tiny spark between them', 'cook': 'a mixing bowl with a wooden spoon and a puff of flour',
+     'iron': 'a pair of small sneakers mid-jump with motion lines', 'walk': 'a sneaker on a dotted path with a little flag at the end',
+     'road': 'a tiny compass on a rolled-out map', 'dish': 'a stack of clean plates with soap bubbles',
+     'boss': 'a friendly little green dragon peeking over a golden trophy', 'board': 'a quest scroll with a red wax seal',
+     's-k': 'a shiny kitchen counter with a spray bottle and a sponge', 's-b': 'a sparkling sink and tap with a scrub brush',
+     's-l': 'a sofa with plumped cushions and a toy basket', 's-bd': 'a made bed with a teddy bear on the pillow',
+     's-g': 'a cardboard box with a bike wheel and a broom leaning on it', 's-bg': 'a game board with two pawns and a die',
+     's-pz': 'four jigsaw puzzle pieces fitting together, one half lifted', 's-art': 'a paint palette with a brush and a crayon',
+    }
+    KIDP = ('Cheerful pixel art picture for a 7-year-old, one clear object or tiny scene that fills about 52 px of the canvas, centred, '
+            'warm bright colours, storybook pixel art with soft shading, light from the upper left, outline not too dark, transparent background, no text: ')
+    if 'kid' in what:
+        st = img('../style-anchor.png').crop((96, 96, 160, 160))
+        for k, d in KID.items():
+            for seed in (1, 2):
+                go(f'kid/{k}_s{seed}', dict(description=KIDP + d, width=64, height=64, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(img('../../art/icons/pot.png')), usage_description=STYLE)))
+    # Pets (docs/PETS.md): Grown stage first for Josh's pick, in one reference palette so masks cut cleanly.
+    PETREF = (' Reference colours for recolouring: bright orange coat or scales, cream belly and muzzle, teal eyes, horns or claws. '
+              'Three-quarter view facing right, feet on the ground near the bottom of the canvas, storybook pixel art with soft shading, transparent background.')
+    PET3 = {'dragon': 'A grown dragon: full wings folded, proud stance, spines down the back, long tail.',
+            'wolf': 'A grown wolf: full coat, strong chest, tail level, standing guard.',
+            'cat': 'A grown cat: sleek, sitting tall, tail curled round its paws.'}
+    PETICON = {'egg_dragon': 'a large speckled orange dragon egg with a faint warm glow', 'find_wolf': 'a shy grey wolf pup face peeking out of a hollow log',
+               'find_cat': 'a shy ginger kitten peeking out of a wicker basket', 'heart_full': 'a full glossy red heart', 'heart_empty': 'an empty heart outline, dark inside',
+               'half_real': 'a small cosy house with a book in front of it', 'half_adventure': 'a small sword lying on a rolled map', 'treat': 'a bone-shaped pet biscuit',
+               'stable': 'a wooden stable door with a horseshoe above it', 'abil_travel': 'a winged boot', 'abil_prof': 'a hammer and a quill crossed',
+               'abil_craft': 'an anvil with a spark', 'abil_loot': 'an open treasure chest with gold coins', 'abil_battle': 'a sword and shield', 'abil_star': 'a shining gold star'}
+    if 'pet' in what:
+        mon = img('../../art/mon/goblin.png')
+        for k, d in PET3.items():
+            for seed in (1, 2, 3):
+                go(f'pet/{k}_3_s{seed}', dict(description='Fantasy RPG pet creature sprite. ' + d + PETREF, width=80, height=80, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(mon), usage_description=STYLE)))
+        for k, d in PETICON.items():
+            for seed in (1, 2):
+                go(f'peticon/{k}_s{seed}', dict(description=ICON + d, width=48, height=48, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(img('../../art/icons/pouch.png')), usage_description=STYLE)))
+        go('pet/stable_s1', dict(description='Pixel art scene, inside a warm wooden stable: straw on the floor, a glowing lantern, three empty stalls, cosy storybook style, soft shading, light from the lantern',
+           width=256, height=144, no_background=False, seed=1,
+           style_image=dict(base64=b64(img('../../art/town/smithy.png')), usage_description='Match this town scene: palette, pixel scale, shading and detail.')))
+    # Wolf and cat again: the accent is eyes and a collar, never horns (art-src/pets/README.md).
+    if 'pet2' in what:
+        mon = img('../../art/mon/goblin.png')
+        REF2 = (' Reference colours for recolouring: bright orange coat, cream underfur, muzzle and paws, teal eyes and a teal collar. No horns. '
+                'Three-quarter view facing right, feet on the ground near the bottom of the canvas, storybook pixel art with soft shading, transparent background.')
+        for k, d in (('wolf', 'A grown wolf with no horns: full coat, strong chest, tail level, standing guard.'),
+                     ('cat', 'A grown house cat with no horns: sleek, sitting tall, tail curled round its paws.')):
+            for seed in (11, 12, 13):
+                go(f'pet/{k}_3_s{seed}', dict(description='Fantasy RPG pet animal sprite, a natural animal. ' + d + REF2, width=80, height=80, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(mon), usage_description=STYLE)))
+        go('pet/hedgerow_s1', dict(description='Pixel art scene: a green hedgerow beside a country lane at dusk, warm sunset sky, something small rustling in the leaves of the hedge, cosy storybook style, soft shading',
+           width=256, height=144, no_background=False, seed=1,
+           style_image=dict(base64=b64(img('../../art/town/smithy.png')), usage_description='Match this town scene: palette, pixel scale, shading and detail.')))

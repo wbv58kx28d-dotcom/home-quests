@@ -9,6 +9,8 @@ Kid mode (stream A) shows each quest as a big picture tile, 64 px on screen. Unt
 - One clear object or a small scene a 7-year-old recognises at a glance. No text, no hands holding things unless the list says so.
 - Cheerful, warm colours; it sits on a dark panel (`#25232a`), so avoid very dark outlines on dark objects.
 
+**Status (2026-12-16, stream G):** sections A and B are in (`art/kid/`, all 20 names in `KID_ART`). Sources: `art-src/requests/` (`gen.py` section `kid`, every candidate take in `cand/kid/`).
+
 ## Where the files go
 
 - Final PNGs: `art/kid/<name>.png`, with the name exactly as in the tables below.
