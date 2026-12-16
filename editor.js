@@ -9,6 +9,7 @@ import {
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { MAT_TIER, SPOTS } from './gather-rules.js';
+import { DEF_ART, parseImport, worldText } from './editor-rules.js';
 
 const S = 4; // world.webp px per map unit (build.py S)
 const REPO = 'wbv58kx28d-dotcom/home-quests',
@@ -83,7 +84,6 @@ const PLACE_ART = [
   'dock_11',
   'dock_12',
 ];
-const DEF_ART = { town: 'hamlet_11', mark: 'tower_11', camp: 'bramble_2' };
 // props: build.py's DECO kinds, two takes each
 const PROPS = [
   [
@@ -1068,6 +1068,29 @@ function tapTrail(pid) {
   select('road', roadKey(r));
   ctx.toast(`Trail added: ${r[2]} AP`);
 }
+// a pasted list of places and trails (editor-rules.js reads it): everything it could read goes in as one undo step
+function importList() {
+  const res = parseImport($('edImportIn').value, W, REGIONS);
+  if (res.places.length || res.roads.length)
+    edit(() => {
+      W.places.push(...res.places);
+      res.roads.forEach(r => W.roads.push([r[0], r[1], r[2] || apFor(r[0], r[1])]));
+    });
+  const said = [];
+  if (res.places.length || res.roads.length)
+    said.push(
+      `Added ${res.places.length} place${res.places.length === 1 ? '' : 's'} and ${res.roads.length} trail${res.roads.length === 1 ? '' : 's'}. Undo takes them all back.`,
+    );
+  if (res.auto.length) said.push(`No spot given, so drag these into place: ${res.auto.join(', ')}.`);
+  $('edImportMsg').innerHTML =
+    (said.length ? `<p class="sub">${esc(said.join(' '))}</p>` : '') +
+    (res.errors.length
+      ? `<ul class="edwarn">${res.errors.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
+      : said.length
+        ? ''
+        : '<p class="sub">Nothing to add.</p>');
+  if (!res.errors.length && said.length) $('edImportIn').value = '';
+}
 function delSel() {
   if (!sel) return;
   const { t, id } = sel;
@@ -1316,17 +1339,6 @@ const token = () => {
     return '';
   }
 };
-function worldText(w) {
-  const line = o => JSON.stringify(o);
-  let s =
-    '// The world map content: places, trails, props, monster spots and quest markers (map units, 1000 x 640).\n// Written by the Map editor (owner tab) and read by the game and art-src/build.py. The object is plain JSON.\nconst WORLD={"v":1,\n';
-  const ks = ['places', 'roads', 'props', 'spots', 'marks'];
-  ks.forEach((k, i) => {
-    const a = w[k] || [];
-    s += ` "${k}":[${a.length ? '\n  ' + a.map(line).join(',\n  ') + '\n ' : ''}]${i < ks.length - 1 ? ',' : ''}\n`;
-  });
-  return s + '};\n';
-}
 async function gh(path, opt = {}, auth = true) {
   const h = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
   if (auth) h.Authorization = 'Bearer ' + token();
@@ -1608,6 +1620,7 @@ export async function initEditor(c) {
       return;
     }
     if (b.id === 'edPlay') return playTest();
+    if (b.id === 'edImportGo') return importList();
     if (b.id === 'edCopy') {
       navigator.clipboard?.writeText(worldText(W)).then(
         () => ctx.toast('world.js copied'),

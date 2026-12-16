@@ -1,0 +1,109 @@
+// Map editor rules with no page in them, so they can be tested: the world.js text that Publish sends,
+// and the reader for a pasted list of places and trails.
+
+// the sprite a new place starts with, by kind
+export const DEF_ART = { town: 'hamlet_11', mark: 'tower_11', camp: 'bramble_2' };
+
+// world.js as the game and art-src/build.py read it: one line per thing, then the painted terrain if there is any
+export function worldText(w) {
+  const line = o => JSON.stringify(o);
+  const parts = ['places', 'roads', 'props', 'spots', 'marks'].map(k => {
+    const a = w[k] || [];
+    return ` "${k}":[${a.length ? '\n  ' + a.map(line).join(',\n  ') + '\n ' : ''}]`;
+  });
+  if (w.paint && (w.paint.ter || w.paint.hi)) parts.push(` "paint":${line(w.paint)}`);
+  return (
+    '// The world map content: places, trails, props, monster spots and quest markers (map units, 1000 x 640).\n// Written by the Map editor (owner tab) and read by the game and art-src/build.py. The object is plain JSON.\nconst WORLD={"v":1,\n' +
+    parts.join(',\n') +
+    '\n};\n'
+  );
+}
+
+const KIND_WORDS = { town: 'town', settlement: 'town', mark: 'mark', landmark: 'mark', camp: 'camp' };
+const norm = s =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/^the\s+/, '')
+    .replace(/[^a-z0-9]+/g, '');
+
+// A pasted list, one thing per line:
+//   Name, kind, region, level, x, y | description      a place (level, x and y, and the description are optional)
+//   Name > Other name, 12                              a trail and its cost in Action Points (cost optional)
+// Lines starting with # are notes. Returns what to add and what could not be read; nothing here changes the world.
+export function parseImport(text, world, regions) {
+  const places = [],
+    roads = [],
+    errors = [];
+  const all = () => world.places.concat(places);
+  const find = name => {
+    const k = norm(name);
+    return all().find(p => p.id === String(name).trim() || norm(p.n) === k);
+  };
+  const newId = name => {
+    const b = norm(name).slice(0, 10) || 'place';
+    let id = b,
+      k = 2;
+    while (all().some(p => p.id === id)) id = b + k++;
+    return id;
+  };
+  const region = word => {
+    const k = norm(word);
+    return k && regions.find(r => r.id === k || norm(r.n) === k || norm(r.n).startsWith(k));
+  };
+  const lines = String(text || '').split(/\r?\n/);
+  const trails = [];
+  lines.forEach((raw, i) => {
+    const ln = raw.trim(),
+      at = `Line ${i + 1}`;
+    if (!ln || ln.startsWith('#')) return;
+    if (ln.includes('>')) return trails.push([ln, at]);
+    const [head, ...desc] = ln.split('|');
+    const f = head.split(',').map(s => s.trim());
+    const [name, kindW, regW, ...rest] = f;
+    const k = KIND_WORDS[norm(kindW)],
+      r = region(regW),
+      nums = rest.filter(s => s !== '').map(Number);
+    if (!name) return errors.push(`${at}: no name.`);
+    if (!k) return errors.push(`${at}: “${kindW || ''}” is not a kind. Use town, landmark or camp.`);
+    if (!r) return errors.push(`${at}: “${regW || ''}” is not a region.`);
+    if (nums.some(n => !Number.isFinite(n)) || nums.length > 3)
+      return errors.push(`${at}: after the region come up to three numbers: level, x, y.`);
+    if (find(name)) return errors.push(`${at}: there is already a place called ${name}.`);
+    const lv = nums.length === 1 || nums.length === 3 ? Math.round(nums[0]) : 0;
+    let [x, y] = nums.length >= 2 ? nums.slice(-2) : [null, null];
+    if (x === null) {
+      // no spot given: near the middle of the region's places, stepped so a batch doesn't pile up
+      const mine = all().filter(p => p.r === r.id),
+        n = places.filter(p => p.auto).length;
+      x = (mine.length ? mine.reduce((s, p) => s + p.x, 0) / mine.length : 500) + ((n % 4) - 1.5) * 34;
+      y = (mine.length ? mine.reduce((s, p) => s + p.y, 0) / mine.length : 320) + 40 + Math.floor(n / 4) * 34;
+    }
+    const p = {
+      id: newId(name),
+      n: name.slice(0, 60),
+      r: r.id,
+      k,
+      x: Math.max(10, Math.min(990, Math.round(x))),
+      y: Math.max(10, Math.min(630, Math.round(y))),
+      d: desc.join('|').trim(),
+      art: DEF_ART[k],
+    };
+    if (lv >= 1) p.lv = Math.min(99, lv);
+    if (nums.length < 2) p.auto = true;
+    places.push(p);
+  });
+  trails.forEach(([ln, at]) => {
+    const m = ln.match(/^(.*?)>(.*?)(?:,\s*(\d+(?:\.\d+)?))?\s*$/);
+    const a = m && find(m[1].trim()),
+      b = m && find(m[2].trim());
+    if (!m || !a || !b)
+      return errors.push(`${at}: can’t find ${!m ? 'a trail here' : !a ? m[1].trim() : m[2].trim()}.`);
+    if (a === b) return errors.push(`${at}: a trail needs two different places.`);
+    const has = r => (r[0] === a.id && r[1] === b.id) || (r[0] === b.id && r[1] === a.id);
+    if (world.roads.some(has) || roads.some(has)) return errors.push(`${at}: ${a.n} and ${b.n} already have a trail.`);
+    roads.push([a.id, b.id, m[3] ? Math.max(1, Math.min(60, Math.round(+m[3]))) : 0]);
+  });
+  const auto = places.filter(p => p.auto).map(p => p.n);
+  places.forEach(p => delete p.auto);
+  return { places, roads, errors, auto };
+}

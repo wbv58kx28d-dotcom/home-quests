@@ -132,6 +132,7 @@ for p in PL.values():
     for jj in range(j - rr, j + rr + 1):
         for ii in range(i - rr, i + rr + 1):
             if math.hypot(jj - j, ii - i) > rr + .5: continue
+            if not (0 <= jj < NY and 0 <= ii < NX): continue      # a place near the frame
             if reg[jj, ii] < 0: land[jj, ii] = True; reg[jj, ii] = reg[iy[jj, ii], ix[jj, ii]]
 
 # region borders wobble too: reassign each land corner to the region of a noise-displaced point
