@@ -17,6 +17,8 @@ Art the pets need (plan: `docs/PETS.md`, "Art asset list"). This file is the req
 
 Keep other colours (outline, nest, log, basket, eye whites) out of those three hue families so the zones cut cleanly.
 
+**Status (2026-12-16, stream G):** step 4's icons are in `icons/`, plus the six ability icons for P4, the stable scene (`stable.png`) and the optional `hedgerow.png`. Step 1's takes are in `../requests/cand/pet/` waiting for Josh's pick; steps 2 and 3 follow from it.
+
 ## Step 1: three Grown sprites for Josh to pick (do these first)
 
 80×80 canvas, creature about 62 px tall. Make two or three takes of each and let Josh choose before going on.

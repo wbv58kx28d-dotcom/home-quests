@@ -59,3 +59,14 @@ if __name__ == '__main__':
     for k, s in ARMOUR.items(): armour(f'cand/armour/{k}_s{s}.png', f'{ICO}/armour/{k}')
     hedge('cand/tex/hedge_1_s2.png', f'{RAW}/hedge_1')
     print('copied', len(PICK), '+', len(ARMOUR), 'armour + hedge')
+KID = {'hearth': 1, 'fellow': 1, 'lore': 1, 'bard': 2, 'tink': 1, 'cook': 1, 'iron': 2, 'walk': 1, 'road': 1, 'dish': 1, 'boss': 1, 'board': 1,
+       's-k': 2, 's-b': 2, 's-l': 1, 's-bd': 1, 's-g': 1, 's-bg': 1, 's-pz': 1, 's-art': 1}
+PETICON = {'egg_dragon': 1, 'find_wolf': 1, 'find_cat': 2, 'heart_full': 2, 'heart_empty': 1, 'half_real': 1, 'half_adventure': 1,
+           'treat': 1, 'stable': 1, 'abil_travel': 1, 'abil_prof': 1, 'abil_craft': 1, 'abil_loot': 1, 'abil_battle': 1, 'abil_star': 2}
+def kid_and_pets():
+    os.makedirs('../../art/kid', exist_ok=True); os.makedirs('../pets/icons', exist_ok=True)
+    for k, s in KID.items(): shutil.copy(f'cand/kid/{k}_s{s}.png', f'../../art/kid/{k}.png')
+    for k, s in PETICON.items(): shutil.copy(f'cand/peticon/{k}_s{s}.png', f'../pets/icons/{k}.png')
+    shutil.copy('cand/pet/stable_s1.png', '../pets/stable.png'); shutil.copy('cand/pet/hedgerow_s1.png', '../pets/hedgerow.png')
+    print('kid', len(KID), 'pet icons', len(PETICON))
+if __name__ == '__main__': kid_and_pets()

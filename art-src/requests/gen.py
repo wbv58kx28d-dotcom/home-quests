@@ -221,3 +221,16 @@ if __name__ == '__main__':
         go('pet/stable_s1', dict(description='Pixel art scene, inside a warm wooden stable: straw on the floor, a glowing lantern, three empty stalls, cosy storybook style, soft shading, light from the lantern',
            width=256, height=144, no_background=False, seed=1,
            style_image=dict(base64=b64(img('../../art/town/smithy.png')), usage_description='Match this town scene: palette, pixel scale, shading and detail.')))
+    # Wolf and cat again: the accent is eyes and a collar, never horns (art-src/pets/README.md).
+    if 'pet2' in what:
+        mon = img('../../art/mon/goblin.png')
+        REF2 = (' Reference colours for recolouring: bright orange coat, cream underfur, muzzle and paws, teal eyes and a teal collar. No horns. '
+                'Three-quarter view facing right, feet on the ground near the bottom of the canvas, storybook pixel art with soft shading, transparent background.')
+        for k, d in (('wolf', 'A grown wolf with no horns: full coat, strong chest, tail level, standing guard.'),
+                     ('cat', 'A grown house cat with no horns: sleek, sitting tall, tail curled round its paws.')):
+            for seed in (11, 12, 13):
+                go(f'pet/{k}_3_s{seed}', dict(description='Fantasy RPG pet animal sprite, a natural animal. ' + d + REF2, width=80, height=80, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(mon), usage_description=STYLE)))
+        go('pet/hedgerow_s1', dict(description='Pixel art scene: a green hedgerow beside a country lane at dusk, warm sunset sky, something small rustling in the leaves of the hedge, cosy storybook style, soft shading',
+           width=256, height=144, no_background=False, seed=1,
+           style_image=dict(base64=b64(img('../../art/town/smithy.png')), usage_description='Match this town scene: palette, pixel scale, shading and detail.')))
