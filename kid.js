@@ -156,7 +156,28 @@ function closePin() {
 // pictures, first that exists: kid-mode art for this quest (art/kid/<quest id>.png), kid-mode art for its
 // kind (art/kid/<icon>.png), the matching Pixel Lab icon, the board's little drawn sprite.
 // docs/KID-MODE-ART.md lists the art; add each file's name here when it lands in art/kid/.
-const KID_ART = new Set(['hearth', 'fellow', 'lore', 'bard', 'tink', 'cook', 'iron', 'walk', 'road', 'dish', 'boss', 'board', 's-k', 's-b', 's-l', 's-bd', 's-g', 's-bg', 's-pz', 's-art']);
+const KID_ART = new Set([
+  'hearth',
+  'fellow',
+  'lore',
+  'bard',
+  'tink',
+  'cook',
+  'iron',
+  'walk',
+  'road',
+  'dish',
+  'boss',
+  'board',
+  's-k',
+  's-b',
+  's-l',
+  's-bd',
+  's-g',
+  's-bg',
+  's-pz',
+  's-art',
+]);
 const ICON = {
   lore: 'book',
   bard: 'lute',
