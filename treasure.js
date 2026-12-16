@@ -205,10 +205,11 @@ function kidGoalInfo() {
   const st = state.stars || 0,
     it = state.goal && shop[state.goal],
     item = it && it.active !== false ? it : null;
-  const checkN = allAsks()
-    .filter(a => a.cid === active && a.status === 'asked' && a.kind === 'check')
-    .reduce((s, a) => s + (+a.stars || 0), 0);
-  return { stars: st, item, cost: item ? +item.cost || 0 : 0, checkN, ...goalProgress(st, item?.cost) };
+  const checks = allAsks().filter(a => a.cid === active && a.status === 'asked' && a.kind === 'check');
+  const checkN = checks.reduce((s, a) => s + (+a.stars || 0), 0);
+  // the quests waiting for a check, by name (the kid board shows those rows as waiting)
+  const checkNames = checks.map(a => String(a.name || ''));
+  return { stars: st, item, cost: item ? +item.cost || 0 : 0, checkN, checkNames, ...goalProgress(st, item?.cost) };
 }
 function renderTreasure() {
   const st = state.stars || 0,

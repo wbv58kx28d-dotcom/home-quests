@@ -75,11 +75,29 @@ let settings = {
 //                                discover {place} from travel.js, after arrive, the first visit only
 //                                levelUp {from, to} from award(), after the reward is paid (quiet ones too)
 //                                Add a new event the same way, and list it here.
+//   sceneActor(fn)               fn(size) returns HTML for a sprite that stands beside the hero in the scene
+//                                strip and the kid board's banner (the pet), or ''
+//   sceneBubble(fn)              fn() returns one short line for the speech bubble on the kid board's banner,
+//                                or ''; the first non-empty answer wins
 //   fxSource(fn)                 fn(state) returns extra fx ({all: 5, ap: 10, ...}) that fxSum() adds to
 //                                gear, perks and today's spell (pets' abilities, gear set bonuses)
 const renderers = [],
   preRenderers = [];
 export const onRender = (fn, when) => (when === 'before' ? preRenderers : renderers).push(fn);
+const actors = [],
+  bubbles = [];
+export const sceneActor = fn => actors.push(fn);
+export const sceneBubble = fn => bubbles.push(fn);
+// the region of the map the hero is in: the scene strip, banners and battles use its art/battle/<region>.png
+export const sceneRegion = () => PLACE[state?.map?.at]?.r || 'vale';
+export const sceneActors = size => actors.map(f => f(size) || '').join('');
+export const sceneLine = () => {
+  for (const f of bubbles) {
+    const t = f();
+    if (t) return t;
+  }
+  return '';
+};
 const chips = [];
 export const headerChip = (chip, text) => chips.push({ chip, text });
 export const settingDefaults = o => {
@@ -324,7 +342,9 @@ function render() {
 function renderAll() {
   preRenderers.forEach(f => f());
   const L = lvlFrom(state.xp);
-  $('heroSpr').innerHTML = heroSvg(profile.look, 108, true);
+  $('scene').style.backgroundImage = `url(art/battle/${sceneRegion()}.png)`;
+  $('heroSpr').innerHTML = heroSvg(profile.look, 48, false);
+  $('scenePet').innerHTML = sceneActors(40);
   $('name').textContent = profile.name;
   const pl = Object.entries(chars).filter(([, c]) => playable(c));
   $('switchBox').hidden = pl.length < 2 || !!lab;
@@ -336,13 +356,14 @@ function renderAll() {
     .join('');
   $('lv').textContent = L.l;
   $('xpbar').style.width = (100 * L.into) / L.need + '%';
+  $('xpwrap').setAttribute('aria-valuenow', String(Math.round((100 * L.into) / L.need)));
   $('xptxt').textContent = [
     `${L.into} / ${L.need} XP to level ${L.l + 1}`,
     `${state.xp} total`,
     ...chips.map(c => c.text()).filter(Boolean),
   ].join(' · ');
   $('title').textContent = titleFor(L.l);
-  $('chips').innerHTML = `<span>${L.into} / ${L.need} XP</span>` + chips.map(c => c.chip()).join('');
+  $('chips').innerHTML = chips.map(c => c.chip()).join('');
   $('rest').innerHTML = rested() ? '<span class="badge rest">Rested: next quest 2× XP</span>' : '';
   $('stats').innerHTML = STATS.map(
     ([k, n]) => `<div class="stat"><b>${1 + Math.floor(state.statXP[k] / 150)}</b><span>${k} · ${n}</span></div>`,

@@ -57,9 +57,8 @@
 body.labon nav {
   border-bottom: 3px solid var(--gold);
 }
-body.labon .portrait {
-  border-color: var(--gold);
-  border-style: dashed;
+body.labon #scene {
+  border-bottom: 3px dashed var(--gold);
 }
 #v-lab {
   display: none;

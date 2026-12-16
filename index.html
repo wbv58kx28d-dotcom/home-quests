@@ -36,22 +36,26 @@
 <div id="labBar" hidden><span id="labBarTxt"></span><a href="#lab">Test lab</a><button type="button" class="mini" data-labact="exit">Exit test mode</button></div>
 <div id="stale" role="alert" hidden><span>A newer version of Home Quests saved this hero. Reload to get it; nothing here is saved until you do.</span><button type="button" class="mini" onclick="location.reload()">Reload</button></div>
 <div id="broke" role="alert" hidden><span>Something on this page broke. Your progress is safe.</span><button type="button" class="mini" onclick="location.reload()">Reload</button></div>
-<section id="hero" class="band"><div class="wrap">
- <div class="portrait"><span id="heroSpr"></span><span class="lv" id="lv">1</span></div>
- <div class="who">
-  <h1 id="name"></h1>
-  <div class="title" id="title">Wanderer</div>
-  <div class="bar"><i id="xpbar" style="width:0"></i></div>
+<section id="hero">
+ <div class="scene" id="scene">
+  <div class="actors"><span id="heroSpr"></span><span id="scenePet"></span></div>
+  <div class="pill whopill"><span id="name"></span> · Lv <span id="lv">1</span></div>
+  <div class="pills" id="chips"></div>
+  <p class="bubble right" id="sceneBubble"></p>
+  <div class="xpstrip" role="progressbar" aria-label="XP to the next level" aria-valuemin="0" aria-valuemax="100" id="xpwrap"><i id="xpbar" style="width:0"></i></div>
+ </div>
+ <div class="wrap heroinfo">
+  <div class="title" id="title" hidden>Wanderer</div>
   <label id="switchBox" class="switch" hidden>Playing as <select id="switchSel"></select></label>
   <div class="xpline"><span id="xptxt">0 / 100 XP</span><span><span id="rest"></span> <span id="sync"></span></span></div>
-  <div class="chips" id="chips"></div>
+  <div class="stats" id="stats"></div>
  </div>
- <div class="stats" id="stats"></div>
-</div></section>
+</section>
 <nav><div class="wrap" id="nav">
- <a href="#board">Quest board</a><a href="#map">Map</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Character</a><a href="#treasure" id="navTreasure">Treasure</a><a href="#creator">Quest Creator</a><a href="#log">Log</a><a href="#admin" id="navAdmin" hidden>Admin</a><a href="#lab" id="navLab" hidden>Test lab</a><a href="#mapedit" id="navEdit" hidden>Map editor</a>
+ <a href="#board">Quests</a><a href="#map">Map</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Me</a><a href="#treasure" id="navTreasure">Treasure</a><a href="#creator">Quest Creator</a><a href="#log">Log</a><a href="#admin" id="navAdmin" hidden>Admin</a><a href="#lab" id="navLab" hidden>Test lab</a><a href="#mapedit" id="navEdit" hidden>Map editor</a>
 </div></nav>
 <main class="band"><div class="wrap">
+ <h1 class="pghead" id="pgTitle" hidden></h1>
  <section class="view" id="v-board">
   <div class="grid">
    <div style="display:grid;gap:20px">
@@ -295,11 +299,12 @@
 </div>
 <!-- phones: the main tabs sit in a bar at the bottom; "More" opens the rest -->
 <nav id="tabbar" aria-label="Main">
- <a href="#board"><img class="pix" src="art/icons/scroll.png" alt="" width="24" height="24">Board</a>
- <a href="#map"><img class="pix" src="art/icons/compass.png" alt="" width="24" height="24">Map</a>
- <a href="#family"><img class="pix" src="art/icons/heart.png" alt="" width="24" height="24">Family</a>
- <a href="#character"><img class="pix" src="art/icons/shield.png" alt="" width="24" height="24">Hero</a>
- <button type="button" id="tbMore" aria-expanded="false" aria-controls="moreSheet"><img class="pix" src="art/icons/pouch.png" alt="" width="24" height="24">More</button>
+ <a href="#board"><img class="pix" src="art/icons/scroll.png" alt="" width="32" height="32">Quests</a>
+ <a href="#map"><img class="pix" src="art/icons/compass.png" alt="" width="32" height="32">Map</a>
+ <a href="#pets" id="tbPets" hidden><img class="pix" src="art/icons/heart.png" alt="" width="32" height="32">Pets</a>
+ <a href="#family" id="tbFamily"><img class="pix" src="art/icons/mugs.png" alt="" width="32" height="32">Family</a>
+ <a href="#character"><img class="pix" src="art/icons/shield.png" alt="" width="32" height="32">Me</a>
+ <button type="button" id="tbMore" aria-expanded="false" aria-controls="moreSheet"><img class="pix" src="art/icons/pouch.png" alt="" width="32" height="32">More</button>
 </nav>
 <div id="moreSheet" hidden></div>
 <div id="ov"><div id="mo"></div></div>

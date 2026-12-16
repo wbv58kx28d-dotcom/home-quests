@@ -5,7 +5,9 @@
      .kidcard   a card with bigger type        .kidbig   a big number (Stars, counts)
      .kidtiles  a grid of big picture tiles    .kidtile  one tile (<button> or <a>): .kidpic + .kn (+ .kstar)
      .kidpic    a 64 px picture                .kidbar   a fat progress bar (with .bar)
-     .kidh      a short section heading */
+     .kidh      a short section heading
+   .krow      a quest row: .kidpic + .kt (.kn name, .km Star line) + .kbtn (52 px round button);
+              .wait (gold, waiting for a grown-up's check) and .done (green) */
 
 .kidboard {
   display: grid;
@@ -160,6 +162,193 @@ img.kidpic {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+/* the banner: the scene strip grows on the kid board, with the pet's speech bubble (docs/UI-STYLE.md "Kid board") */
+body.kid:not(.kidfull)[data-view='board'] #scene {
+  height: 210px;
+}
+body.kid:not(.kidfull)[data-view='board'] #scene .actors {
+  left: auto;
+  right: 18%;
+  transform: none;
+}
+body.kid:not(.kidfull)[data-view='board'] #scene svg.hero {
+  width: 72px;
+  height: 114px;
+}
+#sceneBubble {
+  display: none;
+}
+body.kid:not(.kidfull)[data-view='board'] #sceneBubble:not(:empty) {
+  display: block;
+}
+#sceneBubble {
+  max-width: min(230px, 58%);
+}
+/* the savings goal card */
+a.kidsave {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.kgoal {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.kgt {
+  flex: 1;
+}
+.kgl {
+  color: var(--dim);
+  font-size: 15px;
+  font-weight: 800;
+}
+.kgrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.kgrow .bar.kidbar {
+  flex: 1;
+  margin: 0;
+  height: 22px;
+  border: 2px solid var(--line);
+}
+.kgrow .bar.kidbar i {
+  background: var(--gold);
+}
+.kidsave .kidleft {
+  font-size: 16px;
+  margin-top: 6px;
+}
+.kstarpic {
+  color: #ffd95a;
+}
+/* Today: count, segmented bar and the quest rows */
+.khead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.kcount {
+  font:
+    400 22px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: #ffd95a;
+}
+.krows {
+  display: grid;
+  gap: 8px;
+}
+.krow {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 84px;
+  padding: 10px 12px;
+  background: var(--pan);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+}
+button.krow:hover {
+  border-color: var(--acc);
+}
+.krow .kt {
+  display: grid;
+  gap: 2px;
+}
+.krow .kn {
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.krow .km {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffd95a;
+}
+.krow .kbtn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 900;
+  background: var(--acc);
+  color: #1b1a1e;
+  box-shadow: 0 4px 0 #b55a12;
+}
+button.krow:active .kbtn {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #b55a12;
+}
+.krow.wait {
+  background: #2b2618;
+  border-color: #6b5a2a;
+}
+.krow.wait .km {
+  color: var(--gold);
+}
+.krow.wait .kbtn {
+  background: none;
+  box-shadow: none;
+  border: 3px dashed var(--gold);
+}
+.krow.done {
+  background: #1f2a20;
+  border-color: #2f5a33;
+}
+.krow.done .kidpic {
+  opacity: 0.5;
+}
+.krow.done .km {
+  color: var(--d-gr);
+}
+.krow.done .kbtn {
+  background: var(--d-gr);
+  box-shadow: none;
+}
+/* Play: two wide cards */
+.kplay {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.kplaycard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: var(--pan);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.kplaycard:hover {
+  border-color: var(--acc);
+}
+.kplaycard .kn {
+  font-size: 18px;
+  font-weight: 900;
+}
+.kplaycard .kidpic {
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+.kplaycard .kidstar {
+  font-size: 46px;
 }
 
 /* the PIN box */

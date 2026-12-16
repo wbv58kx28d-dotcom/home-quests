@@ -28,6 +28,7 @@ import {
   onReady,
   onRender,
   render,
+  sceneLine,
   setLabFlags,
   settingDefaults,
   settings,
@@ -197,23 +198,29 @@ function pic(icon, prof, qid) {
   return `<span class="kidpic">${spr(ART[icon] ? icon : 'board', 56, PROF[prof]?.c)}</span>`;
 }
 const BTN = { daily: 'data-daily', rep: 'data-rep', step: 'data-step' };
-function tileHtml(t) {
-  const star = t.stars ? `<span class="kstar">★ ${t.stars}${t.check ? '<small>after a check</small>' : ''}</span>` : '';
-  return t.done
-    ? `<div class="kidtile done">${pic(t.icon, t.prof, t.qid)}<span class="kn">${esc(t.n)}</span><span class="kdone">✓ Done</span></div>`
-    : `<button type="button" class="kidtile" ${BTN[t.kind]}="${esc(t.id)}">${pic(t.icon, t.prof, t.qid)}<span class="kn">${esc(t.n)}</span>${star}</button>`;
+// a quest row (docs/UI-STYLE.md "Kid board"): picture, name, Star line and a big round button on the right.
+// waiting = done but its Stars wait for a grown-up's check
+const rowState = (t, waiting) => (t.done ? (t.check ? 'wait' : 'ok') : waiting.has(t.n) ? 'wait' : '');
+function rowHtml(t, st) {
+  const pic_ = pic(t.icon, t.prof, t.qid);
+  if (st === 'wait')
+    return `<div class="krow wait">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">A grown-up will check</span></span><span class="kbtn" aria-label="Waiting for a check"></span></div>`;
+  if (st === 'ok')
+    return `<div class="krow done">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">Done${t.stars ? ` · ★ ${t.stars} earned` : ''}</span></span><span class="kbtn" aria-label="Done">✓</span></div>`;
+  const star = t.stars ? `★ ${t.stars}${t.check ? ' after a check' : ''}` : t.of ? esc(t.of) : 'Tap when done';
+  return `<button type="button" class="krow" ${BTN[t.kind]}="${esc(t.id)}">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">${star}</span></span><span class="kbtn" aria-hidden="true">✓</span></button>`;
 }
 function savingsHtml() {
   const g = kidGoalInfo();
-  const coming = g.checkN ? `<p class="kidwait">🧹 ${g.checkN} ★ coming after a grown-up checks</p>` : '';
+  const coming = g.checkN ? `<p class="kidwait">${g.checkN} ★ coming after a grown-up checks</p>` : '';
   if (!g.item)
-    return `<div class="card kidcard kidsave"><div class="body"><div class="kidbig">★ ${g.stars.toLocaleString()}</div>
- <a class="btnlink go" href="#treasure">Pick a treasure to save for</a>${coming}</div></div>`;
-  return `<div class="card kidcard kidsave"><div class="body">
- <div class="kidgoal"><span class="kidgic" aria-hidden="true">${esc(g.item.icon || '🎁')}</span>
-  <div><div class="kidgnm">${esc(g.item.name)}</div><div class="kidbig">★ ${Math.min(g.stars, g.cost)} <small>of ${g.cost}</small></div></div></div>
- <div class="bar kidbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings for ${esc(g.item.name)}"><i style="width:${g.pct}%"></i></div>
- <p class="kidleft">${g.ready ? '<a class="btnlink go" href="#treasure">You did it! Go get it</a>' : `${g.left} more ★ to go!`}</p>${coming}</div></div>`;
+    return `<div class="card kidcard kidsave"><div class="body kgoal"><span class="kidgic kstarpic" aria-hidden="true">★</span>
+ <div class="kgt"><div class="kgl">Your Stars</div><div class="kidbig">${g.stars.toLocaleString()}</div>
+ <a class="btnlink go" href="#treasure">Pick a treasure to save for</a>${coming}</div></div></div>`;
+  return `<a class="card kidcard kidsave" href="#treasure"><div class="body kgoal"><span class="kidgic" aria-hidden="true">${esc(g.item.icon || '🎁')}</span>
+ <div class="kgt"><div class="kgl">Saving for</div><div class="kidgnm">${esc(g.item.name)}</div>
+ <div class="kgrow"><div class="bar kidbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings for ${esc(g.item.name)}"><i style="width:${g.pct}%"></i></div><span class="kidbig">${Math.min(g.stars, g.cost)}/${g.cost}</span></div>
+ <p class="kidleft">${g.ready ? 'You did it! Go get it' : `${g.left} more ★ to go!`}</p>${coming}</div></div></a>`;
 }
 function renderKid() {
   const box = $('kidBoard');
@@ -253,13 +260,27 @@ function renderKid() {
     stars,
     check: prof => needsCheck(prof, isKid()),
   });
+  const waiting = new Set(kidGoalInfo().checkNames || []);
+  const st = tiles.map(t => rowState(t, waiting));
+  const doneN = st.filter(x => x === 'ok').length,
+    waitN = st.filter(x => x === 'wait').length,
+    left = tiles.length - doneN - waitN;
+  // the pet's nudge on the banner; a generic line until a pet says something
+  $('sceneBubble').textContent =
+    sceneLine() ||
+    (!tiles.length
+      ? 'Ask a grown-up for a quest!'
+      : left
+        ? `${left} more quest${left > 1 ? 's' : ''} today. You've got this!`
+        : 'All done today! Time for an adventure?');
   box.innerHTML = `${savingsHtml()}
- <h2 class="kidh">Today</h2>
- <div class="kidtiles">${tiles.map(tileHtml).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}</div>
+ <div class="khead"><h2 class="kidh">Today</h2><span class="kcount">${doneN + waitN} of ${tiles.length}</span></div>
+ ${tiles.length ? `<div class="segbar" aria-hidden="true">${st.map(x => `<i class="${x}"></i>`).join('')}</div>` : ''}
+ <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}</div>
  <h2 class="kidh">Play</h2>
- <div class="kidtiles kidplay">
-  <a class="kidtile" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
-  <a class="kidtile" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>
+ <div class="kplay">
+  <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
+  <a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>
  </div>${foot}`;
 }
 
