@@ -311,4 +311,4 @@ None right now. Ask new ones one at a time; record the answer here.
 | F. Family and social | Not started (wave 2) | |
 | G. Art and Map editor | Pixel Lab pass (PR 43): all of `ART-REQUESTS*.md` sections marked needed now, kid mode A and B (`art/kid/`, `KID_ART` filled), all pet art (`art-src/pets/`: 15 stage sprites from Josh's picks, hatch and peek strips, icons, stable, hedgerow). For stream I: masks, atlas, wiring. For the map: `build.py` lines to use the new sprites, textures and tile sets | `claude/project-thread-boyqd2` |
 | H. Real-life content | Not started (wave 2) | |
-| I. Pets | P1 (first friend) and P0 art requests open (PR 39), behind `flag('pets')`. Next: P2 when the art is in | `claude/project-thread-kol64e` |
+| I. Pets | P1 done (PR 39). P2 (growing up: real art from `art/pets.png`, stages 2 to 4, growth moment, colour picker, recolour for gold, Pets screen in UI-STYLE option D) on `claude/project-thread-qkuyj1`. Next: P3 the stable, P4a abilities | `claude/project-thread-qkuyj1` |

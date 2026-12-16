@@ -8,6 +8,11 @@ import {
   KIND_IDS,
   PET_SETTINGS,
   addHeart,
+  choosePalette,
+  grow,
+  palette,
+  petPals,
+  stageUp,
   awayLong,
   canGrow,
   cleanName,
@@ -72,22 +77,107 @@ const petName = pet =>
 const on_ = () => flag('pets');
 
 // ---------- the pet's picture ----------
-// Placeholder until the Pixel Lab atlas lands (art-src/pets/README.md): the kind's first letter in a
-// coloured circle, bigger at each stage, an egg shape for an egg and a peeking circle for a shy foundling.
-// Keep every drawing going through petSprite() so the atlas can replace it in one place.
+// The Pixel Lab sprites live in art/pets.png (body + colour mask per kind and stage, made by
+// art-src/pets/atlas.py) with their reference colours in art/pets.json. A palette recolours each mask
+// zone the way heroes are recoloured (shift() in look.js keeps the shading). Until the atlas has loaded
+// (or if it fails) a placeholder is drawn: the kind's first letter in a coloured circle, sized by stage.
+// Keep every drawing going through petSprite() so there is one place to change.
+const petArt = { ready: false, meta: null, px: null, cache: new Map() };
+function loadPetArt() {
+  if (typeof document === 'undefined' || petArt.meta) return;
+  fetch('art/pets.json')
+    .then(r => (r.ok ? r.json() : Promise.reject(new Error('pets.json ' + r.status))))
+    .then(
+      meta =>
+        new Promise((ok, bad) => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const x = c.getContext('2d', { willReadFrequently: true });
+            x.drawImage(img, 0, 0);
+            petArt.meta = meta;
+            petArt.px = x.getImageData(0, 0, c.width, c.height);
+            petArt.ready = true;
+            ok();
+          };
+          img.onerror = () => bad(new Error('pets.png'));
+          img.src = 'art/pets.png';
+        }),
+    )
+    .then(() => render())
+    .catch(e => console.warn('pet art not loaded, using placeholders', e));
+}
+const ZONE_I = { body: 0, second: 1, accent: 2 };
+// one stage sprite in one palette, as a data URL (cached)
+function petUrl(kind, stage, palId) {
+  const A = petArt.meta,
+    row = A.kinds.indexOf(kind);
+  if (row < 0 || stage < 0 || stage >= A.stages) return '';
+  const pal = palette(kind, palId),
+    key = kind + stage + '|' + pal.id;
+  let url = petArt.cache.get(key);
+  if (url) return url;
+  const W = A.w,
+    H = A.h,
+    P = petArt.px,
+    d = P.data,
+    ref = A.ref[kind][stage];
+  const tgt = pal.c && typeof shift === 'function' ? pal.c.map(c => hexHsl(c)) : null;
+  const out = new ImageData(W, H),
+    o = out.data;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = ((row * H + y) * P.width + stage * W + x) * 4;
+      if (!d[i + 3]) continue;
+      const m = ((row * H + y) * P.width + (A.stages + stage) * W + x) * 4;
+      let c = [d[i], d[i + 1], d[i + 2]];
+      if (tgt)
+        for (const z of A.zones) {
+          const zi = ZONE_I[z];
+          if (d[m + zi] > 127) {
+            if (ref[z]) c = shift(c[0], c[1], c[2], ref[z], tgt[zi]);
+            break;
+          }
+        }
+      const j = (y * W + x) * 4;
+      o[j] = c[0];
+      o[j + 1] = c[1];
+      o[j + 2] = c[2];
+      o[j + 3] = d[i + 3];
+    }
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  cv.getContext('2d').putImageData(out, 0, 0);
+  url = cv.toDataURL();
+  petArt.cache.set(key, url);
+  return url;
+}
+// o: {cls: extra classes, pal: draw in this palette instead of the pet's own, sil: black silhouette}
 const STAGE_SCALE = [0.6, 0.55, 0.68, 0.84, 1];
 function petSprite(pet, size = 80, o = {}) {
   if (!pet) return '';
-  const K = KINDS[pet.kind],
-    s = Math.round(size * (STAGE_SCALE[pet.stage] ?? 1));
-  const shape = pet.stage === 0 ? (pet.kind === 'dragon' ? 'egg' : 'peek') : 'body';
+  const K = KINDS[pet.kind];
   const label = esc(pet.name || stageName(pet));
-  return `<span class="petspr ${shape}${o.cls ? ' ' + o.cls : ''}" style="--pc:${K.c};--ps:${s}px;width:${size}px;height:${size}px" role="img" aria-label="${label}"><i>${pet.stage === 0 && pet.kind === 'dragon' ? '' : K.n[0]}</i></span>`;
+  const cls = `petspr${o.cls ? ' ' + o.cls : ''}${o.sil ? ' sil' : ''}`;
+  if (petArt.ready) {
+    const url = petUrl(pet.kind, pet.stage ?? 1, o.pal ?? pet.pal ?? 'base');
+    if (url)
+      return `<span class="${cls} art" style="width:${size}px;height:${size}px" role="img" aria-label="${label}"><img class="pix" src="${url}" alt="" width="${size}" height="${size}" draggable="false"></span>`;
+  }
+  const s = Math.round(size * (STAGE_SCALE[pet.stage] ?? 1));
+  const shape = pet.stage === 0 ? (pet.kind === 'dragon' ? 'egg' : 'peek') : 'body';
+  return `<span class="${cls} ${shape}" style="--pc:${K.c};--ps:${s}px;width:${size}px;height:${size}px" role="img" aria-label="${label}"><i>${pet.stage === 0 && pet.kind === 'dragon' ? '' : K.n[0]}</i></span>`;
 }
 
-// ---------- hearts ----------
+// ---------- hearts and paw prints ----------
+// Real life is hearts, adventure is paw prints (docs/UI-STYLE.md "Pets"), so a child can tell them apart.
+const PAW =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.6" ry="4.6"/><ellipse cx="5.2" cy="10.4" rx="2.3" ry="2.9"/><ellipse cx="9.4" cy="5.9" rx="2.3" ry="3"/><ellipse cx="14.6" cy="5.9" rx="2.3" ry="3"/><ellipse cx="18.8" cy="10.4" rx="2.3" ry="2.9"/></svg>';
 const heartRow = (n, max, cls) =>
-  `<span class="phearts ${cls}" aria-label="${n} of ${max} hearts">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'full' : ''}">♥</i>`).join('')}</span>`;
+  `<span class="phearts ${cls}" role="img" aria-label="${n} of ${max} ${cls === 'play' ? 'paw prints' : 'hearts'}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'full' : ''}">${cls === 'play' ? PAW : '♥'}</i>`).join('')}</span>`;
 function todayHalves() {
   const p = P();
   rollDay(p, gameDay());
@@ -110,8 +200,43 @@ const readyNote = pet =>
     ? 'Your dragon egg is wobbling! Open Pets'
     : `The shy ${KINDS[pet.kind].baby} is peeking out! Open Pets`;
 
+// What the pet says in its speech bubble (and on the kid board): reacts to the day, nudges the next thing.
+// Never sad, hungry or ill (docs/PETS.md "Guardrails").
+function petNudge() {
+  if (!on_()) return '';
+  const p = P(),
+    pet = companion(p);
+  if (!pet) return '';
+  const d = todayHalves(),
+    max = num('petHalf');
+  if (pet.stage === 0)
+    return readyToHatch(pet, opts().warm)
+      ? pet.kind === 'dragon'
+        ? 'Crack… crack… Open Pets!'
+        : 'I’m ready to come out!'
+      : pet.kind === 'dragon'
+        ? 'It’s warm in here. Keep me cosy!'
+        : 'Hello? Is it safe out there?';
+  const g = canGrow(pet, level());
+  if (g.ok) return `I feel bigger! Can I grow into a ${g.next.n.toLowerCase()} ${KINDS[pet.kind].n.toLowerCase()}?`;
+  if (pet.pick) return 'Which colours should I wear?';
+  if (d.real < max && d.play < max) return 'What shall we do today? A quest or an adventure?';
+  if (d.real < max) return 'That was fun! Can we do a real-life quest now?';
+  if (d.play < max) return 'Great job today! Can we go exploring?';
+  if (g.next && !g.bond && g.lv) return `When you reach level ${g.next.lv}, I can grow!`;
+  return 'What a day! I love being your friend.';
+}
+
 // ---------- the Pets view ----------
+// docs/UI-STYLE.md "Pets", option D: a tall outdoor scene for where the hero is with only the pet in it and
+// a speech bubble, the name and stage, hearts + paw prints, the growth tiles, then the Play button.
 let view = null;
+const placeNow = () => (typeof PLACE !== 'undefined' && state.map?.at && PLACE[state.map.at]) || null;
+const sceneRegion = () => {
+  const pl = placeNow();
+  return pl && typeof REGION !== 'undefined' && REGION[pl.r] ? pl.r : 'vale';
+};
+const kindStage = pet => (pet.stage ? `${stageName(pet)} ${KINDS[pet.kind].n.toLowerCase()}` : stageName(pet));
 function renderPets() {
   const link = document.querySelector('#nav a[href="#pets"]');
   if (link) link.hidden = !on_();
@@ -131,17 +256,29 @@ function renderPets() {
       max = num('petHalf');
     const g = canGrow(pet, level());
     const hatchable = readyToHatch(pet, opts().warm);
-    h += `<div class="card petmain"><div class="body">
-      <div class="petstage">${petSprite(pet, kid ? 200 : 160, { cls: hatchable ? 'wobble' : '' })}</div>
-      <div class="petinfo">
-        <h2>${esc(petName(pet))}</h2>
-        <p class="sub">${esc(stageName(pet))}${pet.stage ? ' ' + esc(KINDS[pet.kind].n.toLowerCase()) : ''}${kid ? '' : ` · ${pet.bond || 0} hearts in all`}</p>
-        <div class="phalf"><span class="phl"><img class="pix" src="art/icons/heart.png" alt="" width="20" height="20">Real life</span>${heartRow(Math.min(d.real, max), max, 'real')}</div>
-        <div class="phalf"><span class="phl"><img class="pix" src="art/icons/compass.png" alt="" width="20" height="20">Adventure</span>${heartRow(Math.min(d.play, max), max, 'play')}</div>
+    const pl = placeNow();
+    const strip =
+      pet.stage === 0
+        ? (100 * Math.min(pet.warm || 0, opts().warm)) / opts().warm
+        : g.next
+          ? (100 * Math.min(pet.bond || 0, g.next.bond)) / g.next.bond
+          : 100;
+    h += `<div class="pbanner scene" style="background-image:url(art/battle/${sceneRegion()}.png)">
+      <div class="ppills"><span class="pill">${esc(petName(pet))}</span>${pl ? `<span class="pill ptag">Near ${esc(pl.n)}</span>` : ''}</div>
+      <div class="ppet">${petSprite(pet, kid ? 168 : 150, { cls: hatchable ? 'wobble' : '' })}</div>
+      <div class="bubble left pbubble">${esc(petNudge())}</div>
+      <div class="xpstrip"><i style="width:${strip.toFixed(1)}%"></i></div>
+    </div>
+    <div class="card petmain"><div class="body">
+      <div class="ptitle"><h2>${esc(petName(pet))}</h2><span class="pstagepill">${esc(kindStage(pet))}</span></div>
+      <div class="pstatus">
+        <div class="phalf"><span class="phl">Real life</span>${heartRow(Math.min(d.real, max), max, 'real')}</div>
+        <div class="phalf"><span class="phl">Adventure</span>${heartRow(Math.min(d.play, max), max, 'play')}</div>
         <p class="sub">${halfHint(pet, d, max)}</p>
-        ${pet.stage === 0 ? warmBlock(pet, hatchable) : growBlock(pet, g, kid)}
-        <div class="row">${pet.stage ? `<button data-petplay>${esc('Play with ' + pet.name)}</button>` : ''}</div>
-      </div></div></div>`;
+      </div>
+      ${pet.stage === 0 ? warmBlock(pet, hatchable) : growBlock(pet, g, kid)}
+      ${pet.stage ? `<div class="row pacts"><button class="big" data-petplay>${esc('Play with ' + pet.name)}</button>${petPals(pet).length > 1 ? `<button class="ghost" data-petcolours>${pet.pick ? 'Pick new colours' : 'Colours'}</button>` : ''}</div>` : ''}
+    </div></div>`;
   }
   const rest = p.list.filter(x => x !== pet);
   if (rest.length)
@@ -152,8 +289,7 @@ function renderPets() {
 }
 function halfHint(pet, d, max) {
   const nm = esc(pet.name || 'Your pet');
-  if (d.real < max && d.play < max)
-    return 'Real-life quests fill the first row. Battles, new places and playing together fill the second.';
+  if (d.real < max && d.play < max) return 'Hearts come from real-life quests. Paw prints come from adventures.';
   if (d.real < max) return `${nm} would love some real-life quests with you.`;
   if (d.play < max) return `${nm} wants to go adventuring.`;
   return `${nm} had a wonderful day with you.`;
@@ -162,16 +298,38 @@ function warmBlock(pet, hatchable) {
   const need = opts().warm,
     w = Math.min(pet.warm || 0, need);
   if (hatchable)
-    return `<div class="row"><button class="big" data-pethatch="${esc(pet.id)}">${pet.kind === 'dragon' ? 'It’s hatching!' : 'It’s coming out!'}</button></div>`;
+    return `<div class="row pacts"><button class="big" data-pethatch="${esc(pet.id)}">${pet.kind === 'dragon' ? 'It’s hatching!' : 'It’s coming out!'}</button></div>`;
   return `<p>${pet.kind === 'dragon' ? 'Keep the egg warm' : 'Help it feel safe'}: <b>${w} / ${need}</b> hearts</p><div class="bar pbar"><i style="width:${(100 * w) / need}%"></i></div>`;
 }
+// Growing up: one tile per stage from Baby on. Past stages show the sprite, the current one is outlined,
+// later ones are silhouettes with the level they need.
 function growBlock(pet, g, kid) {
-  if (!g.next) return '';
-  const lvNeed = g.next.lv,
-    bondNeed = g.next.bond;
-  const pct = Math.min(100, (100 * (pet.bond || 0)) / bondNeed);
-  const miss = [g.lv ? `level ${lvNeed}` : '', g.bond ? `${g.bond} more hearts` : ''].filter(Boolean).join(' and ');
-  return `<p class="sub">Next: <b>${esc(g.next.n)}</b>${kid ? '' : ` at level ${lvNeed} and ${bondNeed} hearts`}</p><div class="bar pbar"><i style="width:${pct}%"></i></div><p class="sub">${g.ok ? `Ready to grow! (Growing up arrives in a coming update.)` : `Needs ${miss}.`}</p>`;
+  const tiles = STAGES.slice(1)
+    .map((st, i) => {
+      const n = i + 1,
+        now_ = n === pet.stage,
+        past = n < pet.stage;
+      const spr = petSprite({ ...pet, stage: n }, 56, { sil: !past && !now_ });
+      const lab = past || now_ ? st.n : n === pet.stage + 1 && g.ok ? 'Ready!' : `Lv ${st.lv}`;
+      return `<div class="ptile${now_ ? ' now' : past ? ' past' : ' later'}">${spr}<span>${esc(lab)}</span></div>`;
+    })
+    .join('');
+  let line = '',
+    act = '';
+  if (!g.next) line = `${esc(pet.name)} is fully grown. Bond keeps growing: ${pet.bond || 0} hearts in all.`;
+  else {
+    const into = `${g.next.n.toLowerCase()} ${KINDS[pet.kind].n.toLowerCase()}`;
+    const have = Math.min(pet.bond || 0, g.next.bond);
+    if (g.ok) {
+      line = `${esc(pet.name)} is ready to grow into a ${esc(into)}!`;
+      act = `<div class="row pacts"><button class="big pgrowbtn" data-petgrow>Grow up!</button></div>`;
+    } else if (!g.bond) line = `Ready to grow at level ${g.next.lv}`;
+    else
+      line =
+        `${have} of ${g.next.bond} to grow into a ${esc(into)}` +
+        (g.lv && !kid ? ` <span class="sub">(and level ${g.next.lv})</span>` : '');
+  }
+  return `<div class="pgrow"><h3>Growing up</h3><div class="ptiles">${tiles}</div><p class="pgline">${line}</p>${act}</div>`;
 }
 function starterCard(p) {
   const need = starterNeed(),
@@ -214,6 +372,8 @@ function boardLine(p) {
   const nm = esc(petName(pet));
   let t;
   if (readyToHatch(pet, opts().warm)) t = esc(readyNote(pet).replace(' Open Pets', ''));
+  else if (canGrow(pet, level()).ok) t = `${nm} is ready to grow up!`;
+  else if (pet.pick) t = `${nm} would like new colours`;
   else if (pet.stage === 0) t = `${nm} is warming up: ${Math.min(pet.warm || 0, opts().warm)} / ${opts().warm} hearts`;
   else if (d.real < max) t = `${nm} would love a real-life quest`;
   else if (d.play < max) t = `${nm} wants to go adventuring`;
@@ -276,6 +436,56 @@ function openHatch(id) {
   const inp = $('petNameIn');
   inp.select();
 }
+// Growing up: old sprite, a flash, the new one, then the free colour pick.
+function openGrow() {
+  const pet = companion(P());
+  if (!pet) return;
+  const r = grow(pet, level());
+  if (!r) return;
+  save();
+  const into = `${STAGES[r.to].n.toLowerCase()} ${KINDS[pet.kind].n.toLowerCase()}`;
+  overlay(`<div class="phatch pgrowing">
+      <div class="pmoment">${petSprite({ ...pet, stage: r.from }, 160, { cls: 'wobble' })}</div>
+      <div class="pflash"></div>
+      <div class="pmoment after">${petSprite(pet, 160, { cls: 'pop' })}</div>
+    </div>
+    <h2 class="pcap">${esc(pet.name)} grew into a ${esc(into)}!</h2>
+    <div class="pafter">${pet.pick ? palPicker(pet, true) : '<div class="row"><button class="big" data-petclose>Hooray!</button></div>'}</div>`);
+}
+// Colour picker: every unlocked palette shown on the pet itself. Free right after growing, gold otherwise.
+function palPicker(pet, free) {
+  const cost = num('petRecolour');
+  const pals = petPals(pet);
+  const head = free
+    ? `<p>${pet.stage >= 2 && pet.pick ? 'New colours unlocked! ' : ''}Pick ${esc(pet.name)}'s colours. This one's free.</p>`
+    : `<p>Changing colours costs <b>${cost} gold</b>. You have ${(state.gold || 0).toLocaleString()}.</p>`;
+  return `${head}<div class="ppals">${pals
+    .map(
+      x =>
+        `<button class="ppal${x.id === pet.pal ? ' on' : ''}" data-petpal="${esc(x.id)}" aria-pressed="${x.id === pet.pal}">${petSprite(pet, 88, { pal: x.id })}<b>${esc(x.n)}</b>${x.c ? `<span class="pdots">${x.c.map(c => `<i style="background:${c}"></i>`).join('')}</span>` : '<span class="pdots sub">as found</span>'}</button>`,
+    )
+    .join('')}</div>
+    <div class="row"><button class="ghost" data-petpal="${esc(pet.pal || 'base')}">${free ? 'Keep these colours' : 'Close'}</button></div>`;
+}
+function openColours() {
+  const pet = companion(P());
+  if (!pet || petPals(pet).length < 2) return;
+  overlay(`<h2>${esc(pet.name)}'s colours</h2>${palPicker(pet, !!pet.pick)}`);
+}
+function pickPal(id) {
+  const pet = companion(P());
+  if (!pet) return closeOverlay();
+  const keep = id === pet.pal;
+  const r = choosePalette(pet, id, state.gold || 0, num('petRecolour'));
+  if (!r.ok) {
+    toast(r.why === 'gold' ? `That costs ${r.cost} gold. Quests pay gold!` : 'Those colours are not unlocked yet');
+    return;
+  }
+  if (r.cost) state.gold = Math.max(0, (state.gold || 0) - r.cost);
+  save();
+  closeOverlay();
+  if (!keep) toast(`${pet.name} looks wonderful in ${palette(pet.kind, id).n}!${r.cost ? ` (−${r.cost} gold)` : ''}`);
+}
 function openPlay() {
   const pet = companion(P());
   if (!pet || !pet.stage || typeof MINIGAMES === 'undefined') return;
@@ -307,6 +517,7 @@ const ADMIN_FIELDS = [
   ['petWarm', 'Hearts to hatch a find', 1, 60],
   ['petStarter', 'Real-life quests for the starter quest', 1, 10],
   ['petAwayDays', 'Days away before the welcome-back bonus', 1, 30],
+  ['petRecolour', 'Gold to change colours later', 0, 1000],
 ];
 function renderAdmin(body) {
   if (body.dataset.drawn) {
@@ -326,6 +537,7 @@ const LAB_HTML = `<p class="sub">Turn on Pets for this tab under Features first.
   <div class="row">${KIND_IDS.map(k => `<button class="ghost" data-labact="petFind-${k}">Find a ${k}</button>`).join('')}</div>
   <div class="row"><button class="ghost" data-labact="petStarter">Starter quest ready</button><button class="ghost" data-labact="petWarm">Ready to hatch</button></div>
   <div class="row"><button class="ghost" data-labact="petReal">+10 real-life hearts</button><button class="ghost" data-labact="petPlay">+10 adventure hearts</button><button class="ghost" data-labact="petStage">Jump a stage</button></div>
+  <div class="row"><button class="ghost" data-labact="petGrowReady">Ready to grow</button><button class="ghost" data-labact="petPal">Free colour pick</button></div>
   <div class="row"><button class="ghost" data-labact="petDay">Clear today's hearts</button><button class="ghost" data-labact="petSwap">Next companion</button><button class="ghost" data-labact="petClear">Clear pets</button></div>`;
 function labActs() {
   KIND_IDS.forEach(k =>
@@ -363,8 +575,21 @@ function labActs() {
       if (pet.stage === 0) {
         pet.warm = Math.max(pet.warm || 0, opts().warm);
         hatch(P(), pet.id, pet.name || KINDS[pet.kind].names[0], opts().warm);
-      } else if (pet.stage < STAGES.length - 1) pet.stage++;
+      } else stageUp(pet);
     }, 'Jumped a stage'),
+  );
+  labAct('petGrowReady', labDo =>
+    labDo(() => {
+      const pet = companion(P());
+      const g = pet && canGrow(pet, 0);
+      if (g && g.next) pet.bond = Math.max(pet.bond || 0, g.next.bond);
+    }, 'Bond is at the next mark (the level still counts)'),
+  );
+  labAct('petPal', labDo =>
+    labDo(() => {
+      const pet = companion(P());
+      if (pet && pet.stage >= 2) pet.pick = 1;
+    }, 'The next colour change is free'),
   );
   labAct('petDay', labDo =>
     labDo(() => {
@@ -390,7 +615,8 @@ function labActs() {
 export function init() {
   stateDefaults({ pets: freshPets() });
   settingDefaults({ ...PET_SETTINGS });
-  feature('pets', 'Pets: starter quest, hatching and bond hearts');
+  feature('pets', 'Pets: starter quest, hatching, bond hearts and growing up');
+  loadPetArt();
   view = addView('pets', 'Pets');
   onRender(renderPets);
   onRender(renderBoardLine);
@@ -410,24 +636,32 @@ export function init() {
   );
 
   // real-life quests: one heart each (the welcome-back bonus fills the half), or a step of the starter quest
-  let away = false;
+  let away = false,
+    wasReady = false;
+  const growReady = () => on_() && canGrow(companion(P()), level()).ok;
   beforeAward(() => {
     away = on_() && settings.rested !== false && awayLong(state.last, now(), Math.max(1, num('petAwayDays')));
+    wasReady = growReady();
   });
   afterAward(ctx => {
     const back = away;
     away = false;
-    if (!on_() || !isRealLife(ctx)) return;
+    if (!on_()) return;
     const p = P();
-    if (!p.list.length && p.starter !== 2) {
-      if (starterStep(p, starterNeed())) ctx.notes.push('Something is rustling in the hedgerow! Open Pets');
-      else ctx.notes.push(`Hedgerow ${p.sq} / ${starterNeed()}`);
-      return;
+    if (isRealLife(ctx)) {
+      if (!p.list.length && p.starter !== 2) {
+        if (starterStep(p, starterNeed())) ctx.notes.push('Something is rustling in the hedgerow! Open Pets');
+        else ctx.notes.push(`Hedgerow ${p.sq} / ${starterNeed()}`);
+        return;
+      }
+      const r = addHeart(p, 'real', gameDay(), { ...opts(), fill: back });
+      if (r.got) {
+        ctx.notes.push(`${petName(r.pet)} +${r.got} ♥${back && r.got > 1 ? ' (welcome back!)' : ''}`);
+        if (r.ready) ctx.notes.push(readyNote(r.pet));
+      }
     }
-    const r = addHeart(p, 'real', gameDay(), { ...opts(), fill: back });
-    if (!r.got) return;
-    ctx.notes.push(`${petName(r.pet)} +${r.got} ♥${back && r.got > 1 ? ' (welcome back!)' : ''}`);
-    if (r.ready) ctx.notes.push(readyNote(r.pet));
+    // a heart or a level-up can make the companion ready to grow
+    if (!wasReady && growReady()) ctx.notes.push(`${petName(companion(p))} is ready to grow up! Open Pets`);
   });
 
   // the adventure half: battles won, places reached (a discovery is an arrival too)
@@ -443,13 +677,18 @@ export function init() {
   labActs();
 
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-petlook],[data-petpick],[data-pethatch],[data-petplay],[data-petclose]');
+    const b = e.target.closest(
+      '[data-petlook],[data-petpick],[data-pethatch],[data-petplay],[data-petclose],[data-petgrow],[data-petcolours],[data-petpal]',
+    );
     if (!b || !on_()) return;
     const D = b.dataset;
     if ('petlook' in D) return openStarter();
     if ('petclose' in D) return closeOverlay();
     if ('pethatch' in D) return openHatch(D.pethatch);
     if ('petplay' in D) return openPlay();
+    if ('petgrow' in D) return openGrow();
+    if ('petcolours' in D) return openColours();
+    if (D.petpal) return pickPal(D.petpal);
     if (D.petpick) {
       const pet = pickStarter(P(), D.petpick, { at: now(), place: state.map?.at || '' }, starterNeed());
       if (!pet) return closeOverlay();
@@ -492,4 +731,4 @@ export function init() {
   });
 }
 
-export { petSprite };
+export { petSprite, petNudge };

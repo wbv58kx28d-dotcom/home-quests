@@ -17,7 +17,7 @@ Art the pets need (plan: `docs/PETS.md`, "Art asset list"). This file is the req
 
 Keep other colours (outline, nest, log, basket, eye whites) out of those three hue families so the zones cut cleanly.
 
-**Status (2026-12-16, stream G):** steps 1 to 4 are in this folder. Josh picked Grown dragon A, wolf C and cat B (all takes: `../requests/cand/pet/`); the other stages are Pixel Lab edits of those (`../requests/petstages.py`), the strips edits of stage 0 (`../requests/strips.py`). The egg, log and basket at stage 0 came out larger than 28 px; scale them in the atlas if they look too big. Also here: the six P4 ability icons in `icons/`, `stable.png` (P3) and the optional `hedgerow.png`. Still for the pets stream: `extract.py` (masks) and `atlas.py`.
+**Status (2026-12-16, stream G):** steps 1 to 4 are in this folder. Josh picked Grown dragon A, wolf C and cat B (all takes: `../requests/cand/pet/`); the other stages are Pixel Lab edits of those (`../requests/petstages.py`), the strips edits of stage 0 (`../requests/strips.py`). The egg, log and basket at stage 0 came out larger than 28 px; scale them in the atlas if they look too big. Also here: the six P4 ability icons in `icons/`, `stable.png` (P3) and the optional `hedgerow.png`. Masks and atlas: `python3 atlas.py` (numpy, scipy, pillow) cuts the orange / cream / teal zones into masks and writes `../../art/pets.png` (row per kind; stage sprites, then their masks) and `../../art/pets.json` (reference colours). `pets.js` loads both and recolours in the browser. Stage 0 only recolours the egg or the face peeking out (`BOX0`), never the nest, log or basket. `PREVIEW=1` writes a mask check sheet to `/tmp/pet-masks.png`.
 
 ## Step 1: three Grown sprites for Josh to pick (do these first)
 
