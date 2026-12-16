@@ -1,10 +1,12 @@
 // Home Quests: World map, camera and travel.
-import { r1, lvlFrom, turnRefund as refundOf } from './rules.js';
+import { r1, apAtLeast, lvlFrom, turnRefund as refundOf } from './rules.js';
 import { $, esc } from './util.js';
+import { placeLv } from './travel-rules.js';
 import {
   active,
   award,
   chars,
+  emit,
   fxSum,
   gameDay,
   headerChip,
@@ -31,12 +33,19 @@ import { siteUrl } from './admin.js';
 import { pendingSteps, setPendingSteps } from './nav.js';
 import { ico, openTown } from './town.js';
 import { encHit, monRows, openBattle, statPts } from './combat.js';
+import { gatherCard, keepEarn, spotLine, stopKeep } from './gather.js';
 
 // ---------- world map & travel ----------
 let selPlace = '',
   selQM = '';
 const myLevel = () => lvlFrom(state.xp).l;
-const canEnter = id => myLevel() >= REGION[PLACE[id].r].lv;
+// the level a place needs: its own (Map editor) or its region's, whichever is higher (map review M1)
+const lvOf = id => placeLv(PLACE[id], REGION[PLACE[id]?.r]?.lv);
+const canEnter = id => myLevel() >= lvOf(id);
+const lockTxt = id =>
+  lvOf(id) > (REGION[PLACE[id].r]?.lv || 1)
+    ? `${PLACE[id].n} opens at level ${lvOf(id)}`
+    : `${REGION[PLACE[id].r].n} opens at level ${lvOf(id)}`;
 // Action Points (AP) pay for travel. Steps, quests, reading and the daily Road quest earn them.
 // AP go straight down the road you're on; otherwise they wait in your pool (20 AP, +0.5 per STR point).
 const apf = n => r1(n).toLocaleString();
@@ -70,12 +79,14 @@ function earnAP(n, src, join) {
   if (pct && src !== 'lab') n *= 1 + pct / 100;
   n = r1(n);
   let t = `+${apf(n)} AP`,
-    arrived = false;
+    arrived = false,
+    g;
   if (m.to) {
     m.prog = r1(m.prog + n);
-    if (m.prog >= roadLen(m.at, m.to)) arrived = true;
+    if (apAtLeast(m.prog, roadLen(m.at, m.to))) arrived = true;
     else t += ` · ${apf(roadLen(m.at, m.to) - m.prog)} AP to ${PLACE[m.to].n}`;
-  } else {
+  } else if ((g = keepEarn(n)) !== null) t += g;
+  else {
     const room = AP.cap() - m.ap;
     m.ap = r1(Math.min(AP.cap(), m.ap + n));
     t += room < n ? ` · pool full (${apf(m.ap)} AP)` : ` · ${apf(m.ap)} AP ready`;
@@ -97,20 +108,21 @@ function setOut(dest) {
   const len = roadLen(m.at, dest);
   if (!len) return;
   if (!canEnter(dest)) {
-    toast(`${REGION[PLACE[dest].r].n} opens at level ${REGION[PLACE[dest].r].lv}`);
+    toast(lockTxt(dest));
     return;
   }
+  stopKeep(); // leaving a gathering spot: AP put toward the next unit go back to the pool first
   m.to = dest;
   const use = r1(Math.min(m.ap, len));
   m.ap = r1(m.ap - use);
   m.prog = use;
   toast(
-    use >= len
+    apAtLeast(use, len)
       ? `You spend ${apf(use)} AP`
       : `You set out for ${PLACE[dest].n}` +
           (use ? ` (${apf(use)} AP spent, ${apf(len - use)} to go)` : ` (${apf(len)} AP to go)`),
   );
-  if (m.prog >= len) arrive(true);
+  if (apAtLeast(m.prog, len)) arrive(true);
   else {
     save();
     render();
@@ -162,6 +174,8 @@ function arrive(join) {
     nohit: true,
   });
   toast(`${pre ? pre + ' · ' : ''}${first ? 'Discovered' : 'Arrived at'} ${p.n}! ${msg}`);
+  emit('arrive', { place: p.id, first });
+  if (first) emit('discover', { place: p.id });
 }
 function logSteps(total) {
   total = Math.max(0, Math.round(total));
@@ -251,7 +265,7 @@ function mapLayer(art, cstyle) {
     const seen = m.visited.includes(p.id);
     const [x0, y0, x1, y1] = placeBox(p),
       pad = Math.max(3, 14 * inv - (x1 - x0) / 2);
-    s += `<g data-place="${p.id}" class="place${selPlace === p.id ? ' sel' : ''}${p.id === m.at ? ' here' : ''}${lv < (REGIONS.find(r => r.id === p.r)?.lv || 0) ? ' locked' : ''}"><rect x="${x0 - pad}" y="${y0 - pad}" width="${x1 - x0 + 2 * pad}" height="${y1 - y0 + 2 * pad}" rx="6" fill="transparent" stroke="${selPlace === p.id ? '#f4c34f' : 'none'}" stroke-width="${2 * inv}"/><text x="${(x0 + x1) / 2}" y="${y1 + pad + 13 * inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen ? '' : ' ?'}</text></g>`;
+    s += `<g data-place="${p.id}" class="place${selPlace === p.id ? ' sel' : ''}${p.id === m.at ? ' here' : ''}${lv < lvOf(p.id) ? ' locked' : ''}"><rect x="${x0 - pad}" y="${y0 - pad}" width="${x1 - x0 + 2 * pad}" height="${y1 - y0 + 2 * pad}" rx="6" fill="transparent" stroke="${selPlace === p.id ? '#f4c34f' : 'none'}" stroke-width="${2 * inv}"/><text x="${(x0 + x1) / 2}" y="${y1 + pad + 13 * inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen ? '' : ' ?'}</text></g>`;
   });
   // monsters waiting near places
   // overworld scale (Josh's pick B): small figures with a soft ground shadow, big invisible tap areas
@@ -274,7 +288,7 @@ function mapLayer(art, cstyle) {
   // quest markers from the Map editor (hidden under fog and once done)
   (WORLD.marks || []).forEach(q => {
     const P = PLACE[q.at];
-    if (!P || (state.qm || []).includes(q.id) || lv < (REGION[P.r]?.lv || 0)) return;
+    if (!P || (state.qm || []).includes(q.id) || lv < lvOf(P.id)) return;
     const w = 14 * hk,
       hit = Math.max(w, 30 * inv);
     s += `<g class="qmk${selQM === q.id ? ' sel' : ''}" data-qm="${q.id}"><title>${esc(q.n)}</title><rect x="${q.x - hit / 2}" y="${q.y - w - hit / 2 + w / 2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(q.x, q.y, w)}<path d="M${q.x},${q.y} l${-w * 0.42},${-w * 0.72} a${w * 0.48},${w * 0.48} 0 1,1 ${w * 0.84},0 z" fill="${selQM === q.id ? '#ffe08a' : '#f4c34f'}" stroke="#2a1a08" stroke-width="${w * 0.07}"/><text x="${q.x}" y="${q.y - w * 0.8}" text-anchor="middle" class="qbang" style="font-size:${w * 0.66}px">!</text></g>`;
@@ -309,7 +323,7 @@ function mapLayer(art, cstyle) {
   $('worldMap').innerHTML = s;
 }
 const setOutBtn = (id, len) =>
-  `<button class="go" data-setout="${id}">${state.map.ap >= len ? 'Travel now' : 'Set out'} · ${len} AP</button>`;
+  `<button class="go" data-setout="${id}">${apAtLeast(state.map.ap, len) ? 'Travel now' : 'Set out'} · ${apf(len)} AP</button>`;
 function apCard() {
   const m = state.map,
     d = AP.today(),
@@ -326,7 +340,7 @@ function apCard() {
     .join(' · ');
   return `<div class="card apcard"><header>${spr('boot', 22, '#7fd3ff')}<h2>Action Points</h2><span class="badge">${apf(m.ap)} / ${apf(cap)} AP</span></header><div class="body">
   <div class="bar ap"><i style="width:${Math.min(100, (100 * m.ap) / cap)}%"></i></div>
-  <p class="sub" style="margin-top:6px">${m.to ? 'You are on the road, so new AP go straight into the journey.' : 'Roads cost AP. Setting out spends what you have, and AP you earn after that keep you moving.'}</p>
+  <p class="sub" style="margin-top:6px">${m.to ? 'You are on the road, so new AP go straight into the journey.' : m.keep === m.at && m.keep ? 'You are gathering here, so new AP go into it.' : 'Roads cost AP. Setting out spends what you have, and AP you earn after that keep you moving.'}</p>
   <p class="sub">Earned today: ${src || 'nothing yet'}.</p>
   <ul class="aphow"><li><b>Steps:</b> 1 AP per ${AP.steps().toLocaleString()}</li><li><b>Quests:</b> 1 AP per ${AP.min()} minutes, +${AP.boss} for a boss, reading 1 per ${AP.pages} pages (${apf(left)} of ${AP.day()} left today)</li><li><b>Road quest:</b> ${apf(AP.road())} AP a day</li>${fxSum('ap') ? `<li><b>Gear and spells:</b> +${fxSum('ap')}% on all AP</li>` : ''}</ul>
   <p class="sub">Your pool holds ${apf(cap)} AP (20, plus 0.5 for each Strength point above 1).</p></div></div>`;
@@ -370,10 +384,10 @@ function renderMap() {
   let h = `<div class="card"><header>${spr(here.k, 24, '#ff8a2a')}<h2>${to ? 'On the road' : esc(here.n)}</h2><span class="badge">${esc(reg.n)}</span></header><div class="body">`;
   if (to) {
     const len = roadLen(m.at, m.to);
-    h += `<p>From <b>${esc(here.n)}</b> to <b>${esc(to.n)}</b></p><div class="bar"><i style="width:${(100 * m.prog) / len}%"></i></div><p class="sub" style="margin-top:6px">${apf(m.prog)} of ${len} AP · ${apf(len - m.prog)} to go. Every Action Point you earn moves you along.</p>${turnBtn()}`;
+    h += `<p>From <b>${esc(here.n)}</b> to <b>${esc(to.n)}</b></p><div class="bar"><i style="width:${(100 * m.prog) / len}%"></i></div><p class="sub" style="margin-top:6px">${apf(m.prog)} of ${apf(len)} AP · ${apf(len - m.prog)} to go. Every Action Point you earn moves you along.</p>${turnBtn()}`;
   } else
     h += `<p class="sub">${esc(here.d)}</p><p class="sub">Region bonus here: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP.</p>${here.k === 'town' ? `<button class="go" data-town="${here.id}">Enter ${esc(here.n)}</button>` : ''}`;
-  h += `</div></div>` + apCard();
+  h += `</div></div>` + gatherCard() + apCard();
   h += `<div class="card"><header>${ico('fang', 22)}<h2>Monsters nearby</h2></header><div class="body">${monRows()}</div></div>`;
   const QM = (WORLD.marks || []).find(q => q.id === selQM);
   if (QM) {
@@ -393,8 +407,8 @@ function renderMap() {
     const seen = m.visited.includes(sel.id);
     const hh = h;
     h =
-      `<div class="card" id="selCard"><header>${spr(sel.k, 24, '#c58cff')}<h2>${esc(sel.n)}</h2><span class="badge">${{ town: 'Settlement', mark: 'Landmark', camp: 'Waypoint' }[sel.k]}</span></header><div class="body"><p class="sub">${esc(R2.n)} · level ${R2.lv}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}</p><p class="sub">${esc(sel.d)}</p>
-  ${!len ? '<p class="sub">No road from where you are. Travel through a neighbouring place.</p>' : !canEnter(sel.id) ? `<p class="sub">Opens at level ${R2.lv}.</p>` : m.to ? '<p class="sub">Finish your current journey first.</p>' : setOutBtn(sel.id, len)}</div></div>` +
+      `<div class="card" id="selCard"><header>${spr(sel.k, 24, '#c58cff')}<h2>${esc(sel.n)}</h2><span class="badge">${{ town: 'Settlement', mark: 'Landmark', camp: 'Waypoint' }[sel.k]}</span></header><div class="body"><p class="sub">${esc(R2.n)} · level ${lvOf(sel.id)}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}</p><p class="sub">${esc(sel.d)}</p>${spotLine(sel.id)}
+  ${!len ? '<p class="sub">No road from where you are. Travel through a neighbouring place.</p>' : !canEnter(sel.id) ? `<p class="sub">Opens at level ${lvOf(sel.id)}.</p>` : m.to ? '<p class="sub">Finish your current journey first.</p>' : setOutBtn(sel.id, len)}</div></div>` +
       hh;
   }
   h += `<div class="card"><header><h2>Roads from ${esc(here.n)}</h2></header><div class="body">${roadsFrom(m.at)
@@ -405,7 +419,7 @@ function renderMap() {
         icon: P.k,
         col: ok ? '#e3b35b' : '#8a8790',
         nm: esc(P.n) + (m.visited.includes(P.id) ? '' : ' (new)'),
-        meta: `${r.len} AP · ${esc(REGION[P.r].n)}${ok ? '' : ' · level ' + REGION[P.r].lv}`,
+        meta: `${apf(r.len)} AP · ${esc(REGION[P.r].n)}${ok ? '' : ' · level ' + lvOf(P.id)}`,
         cls: ok ? '' : 'lock',
         btn: ok && !m.to ? `<button data-setout="${P.id}">Set out</button>` : '',
       });
@@ -763,6 +777,7 @@ export {
   canEnter,
   earnAP,
   logSteps,
+  lvOf,
   mapDragged,
   mapSeen,
   myLevel,

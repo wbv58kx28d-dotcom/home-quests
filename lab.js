@@ -12,6 +12,7 @@ import {
   gameDay,
   isOwner,
   lab,
+  labAct,
   labCard,
   labClock,
   labFlags,
@@ -20,6 +21,8 @@ import {
   merge,
   now,
   onRender,
+  emit,
+  on,
   ownCid,
   profile,
   quests,
@@ -282,6 +285,27 @@ function arcPlay() {
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  // game events (on / emit): the last few that fired in this tab, and a button that sends a test one
+  const EVENTS = ['battleWin', 'arrive', 'discover', 'levelUp'],
+    seen = [];
+  labCard(
+    'Game events',
+    `<p class="sub">The last events this tab heard: ${EVENTS.join(', ')}.</p><ul class="sub" id="labEvents"><li>None yet.</li></ul><div class="row"><button class="ghost" data-labact="emitArrive">Send a test arrive</button></div>`,
+  );
+  const showEvents = () => {
+    const ul = $('labEvents');
+    if (ul) ul.innerHTML = seen.map(x => `<li>${esc(x)}</li>`).join('') || '<li>None yet.</li>';
+  };
+  EVENTS.forEach(ev =>
+    on(ev, d => {
+      seen.unshift(`${new Date().toLocaleTimeString()} ${ev} ${JSON.stringify(d)}`);
+      seen.length = Math.min(seen.length, 8);
+      showEvents();
+    }),
+  );
+  labAct('emitArrive', labDo =>
+    labDo(() => emit('arrive', { place: state.map.at, first: false, test: true }), 'Sent a test arrive'),
+  );
   // feature switches for this tab only, while test mode is on
   labCard('Features in this tab', '<div id="labFlags"></div>');
   onRender(() => {

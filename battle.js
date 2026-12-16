@@ -29,6 +29,9 @@ const MATS = {
   fang: 'Fang',
   hide: 'Hide',
   crystal: 'Crystal',
+  grain: 'Grain', // grain, obsidian and star crystal come only from gathering spots (economy G1)
+  obsidian: 'Obsidian',
+  star: 'Star crystal',
 };
 const WEAK_TXT = { steps: 'steps', quests: 'finished quests', battle: 'active battles' };
 const ENC_MAX = 3,

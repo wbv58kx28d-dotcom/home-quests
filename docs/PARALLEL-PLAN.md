@@ -24,7 +24,8 @@ Where this file and a feature plan disagree on *who* or *when*, this file wins. 
 | Kid rewards steps 1 to 4 (Stars, Treasure Shop, savings goal, chore checks) | Done |
 | Module split | Done (PR 26) |
 | Stage 0 S1: safety | Done (PR 29) |
-| Stage 0 S2: plug-in points, `board.js` split | **PR 30, waiting to merge. Everything below waits on it.** |
+| Stage 0 S2: plug-in points, `board.js` split | Done (PR 30) |
+| Stage 0 S3: events, `fxSource`, `meets()`, AP compare, empty wave 1 modules | **PR 36. Wave 1 waits on it.** |
 | Pets, economy, map plans | Written (`PETS.md`, `ECONOMY.md`, `MAP-REVIEW.md`); nothing built |
 | Everything else in Phase 2 and 3 | Open |
 
@@ -46,12 +47,20 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `recipes` | Firestore collection, `recipes.js` | H | The real family cook book |
 | `state.craft` | State key | E | Crafting: `known` (earned crafting recipes; `ECONOMY.md` calls this `state.recipes`, use `state.craft.known` instead), anything else crafting saves |
 | `CRAFT` | Data in `shop.js` | E | Crafting recipe list with workshop type (`ECONOMY.md`'s generalised `FORGE`) |
-| `state.pack` | State key | D | Gathered materials and refined goods, with the pack limit |
-| `state.inv`, `state.equip` | State keys (exist) | E | Grow into gear pieces with rarity and level (G3a). Never repurpose: migrate in place, keeping old ids readable |
+| `state.mats` | State key (exists) | D | The pack: gathered materials, monster drops and (G2) refined goods. G1 kept this key rather than add `state.pack`; the limit comes from the worn bag (`equip.pack`) and Strength |
+| `state.map.keep`, `state.map.gprog` | Keys in `state.map` | D | Keep gathering: the place id ('' when off) and AP put toward the next unit |
+| `gather` (on a place), `lv` (on a place) | `world.js` fields | D | A gathering spot `{mat, ap}` (`{mat: ''}` turns a default spot off) and the level a place needs. Set in the Map editor; defaults in `gather-rules.js` |
+| `GATHER_SLOTS`, `SHOPS.*.gather` | Data in `shop.js` | D | The pack slot, shown in shops only while `flag('gather')` is on |
+| `state.inv`, `state.equip` | State keys (exist) | E | Gear (G3a, `gear-rules.js`): `inv` holds catalogue ids and pieces of their own `{uid, id, r, ilvl}`; `equip` has nine slots (`armor` became `chest`, moved by `mergeState()`, `STATE_V` 2) and holds an id or a uid |
+| `armoury` | View | E | Reached from the Character tab, no nav link |
 | `state.pets` | State key | I | See `PETS.md` "Data" |
 | `state.bestiary` | State key | E | Wins per monster |
 | `craft`, `gather`, `gearstats`, `pets`, `kid` | Flags | E, D, E, I, A | |
 | `asks` `kind: 'release'` | Inbox entry type | I (rules change by A) | A kid letting a pet go |
+| `kid.js`, `kid.css`, `kid-rules.js` | Module, stylesheet, rules file | A | Kid mode: the kid board, the parent PIN |
+| `kidPin`, `kidUnlockMin` | Keys in `meta/settings` | A | Hash of the parent PIN; minutes the grown-up screens stay open |
+| `body.kid`, `body.kidlock`, `.kidtile`, `.kidtiles`, `.kidpic`, `.kidcard`, `.kidbig`, `.kidbar`, `.kidh` | CSS classes | A | Kid mode's look; other streams' kid views reuse them (list in `kid.css`) |
+| `art/kid/` | Art folder | A | Kid board pictures (`docs/KID-MODE-ART.md`) |
 
 ## Ground rules
 
@@ -94,20 +103,21 @@ All called from your module's `init()`. The comment block above them in `core.js
 
 `ctx` for the award hooks is `{xp, prof, st, diff, txt, party, boss, stars, notes: []}`. Hooks run in the order they were added.
 
-**Asked for, stream B's next PR (S3, below):**
+**Added in S3** (the comment block in `core.js` lists each event's data):
 
 | Call | Use | Needed by |
 |---|---|---|
-| `on(event, fn)` / `emit(event, data)` | Events: `battleWin` (from `combat.js`), `arrive` and `discover` (from `travel.js`), `levelUp` (from `award()`). More names may be added the same way. | Pets (hearts, finds), bestiary, gathering, streaks |
+| `on(event, fn)` / `emit(event, data)` | Events: `battleWin` (from `combat.js`; `how` says `'battle'` or `'passive'`), `arrive` and `discover` (from `travel.js`; a discovery gets both), `levelUp` (from `award()`). `on()` returns a function that removes the listener. More names may be added the same way. | Pets (hearts, finds), bestiary, gathering, streaks |
 | `fxSource(fn)` | `fn(state)` returns extra `fx` that `fxSum()` adds to gear, perks and today's spell | Pets (abilities), gear (set bonuses, G3b) |
-| `meets(hero, req)` (`req-rules.js`) | One requirement shape, `{lv, st, ilvl, prof, tool}`, returning what is met and what is missing | Places (M1), gathering spots, recipes, elite monsters |
+| `meets(hero, req)`, `heroFrom(state, {ilvl, tool})` (`req-rules.js`) | One requirement shape, `{lv, st, ilvl, prof, tool}` (`st: {all: 8}` for every stat), returning `{ok, met, missing, unknown}`. `heroFrom` builds the hero side from a save | Places (M1), gathering spots, recipes, elite monsters |
+| `apAtLeast(have, need)` (`rules.js`) | Compare AP to the nearest tenth. Use it wherever AP is compared to a cost | Gathering, travel |
 
 Don't patch another module's functions from yours to get these; ask B.
 
 ## Stage 0: get ready to fan out (stream B)
 
 - **S1: safety.** Done (PR 29). Unknown save keys survive, old tabs stop saving over newer saves, rules tests in CI, rules publish on merge, lazy imports stamped, root `*.js` linted as modules.
-- **S2: plug-in points and the `board.js` split.** PR 30. Move only; no behaviour change.
+- **S2: plug-in points and the `board.js` split.** Done (PR 30).
 - **S3: shared groundwork for the new plans** (new; small, about half a day):
   1. `on` / `emit` with the four events above.
   2. `fxSource(fn)`.
@@ -123,7 +133,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 
 ### A. Kid rewards
 
-- **Owns:** `treasure.js`, `treasure.css`, `shop/*` and `asks/*` in the rules, the `kid` flag on a character.
+- **Owns:** `treasure.js`, `treasure.css`, `kid.js`, `kid.css`, `kid-rules.js`, `shop/*` and `asks/*` in the rules, the `kid` flag on a character.
 - **Queue:**
   1. Step 5, kid mode: a simpler board for a `kid` character (big pictures, few words, the savings bar up top), and a parent PIN on the grown-up screens. The PIN is a speed bump for a 7-year-old, not security; the rules (`isOwner()`) remain the real lock. Say so in the code comment.
   2. Step 6, kid's own login (decided: her own email on the family list). What a `kid` login may and may not do: no Admin, no editing Star prices or her own `kid` flag, grown-up screens hidden.
@@ -162,7 +172,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 - **Owns:** `travel.js`, `travel.css`, `town.js`, `town.css`, `map.js`, `mapart.js`, `places.js` (content keyed by place id), `gather.js`, `gather.css`, `travel-rules.js`, `gather-rules.js`.
 - **Queue:**
   1. **Economy G0 (D's part) and map M1:** an optional `lv` per place and `canEnter()` using the higher of place and region, through `meets()`; a `gather: {mat, ap, req}` field per place; road lengths to one decimal; `has: [...]` per town in `TOWNS` (agree the `shop.js` lines with E). The three Map editor fields (`lv`, `gather`, decimal road length) go in `editor.js` in the same PR; then give Josh the list of values to enter.
-  2. **Economy G1, gathering:** spots at the eight existing places, the Gather card, "keep gathering", `state.pack` with its limit, the three packs (sold at the Outfitter), lab controls. Behind `flag('gather')`. Emit nothing new; listen to `arrive`.
+  2. **Economy G1, gathering:** spots at the eight existing places, the Gather card, "keep gathering", the pack limit on `state.mats`, the packs (sold at the Outfitter), lab controls. Behind `flag('gather')`. Emit nothing new; listen to `arrive`.
   3. **Map review M2 to M6:** the list of new places and roads for Josh (M3 list agreed as is), then he enters them in the editor in one session. When the new places exist, move the gathering spots to them (Deepvein Mine, Gullwing Sands, Windmill Row, Glasswalk, Stargazer's Rest).
   4. **Economy G2, town part:** town specialities and the workshop sheets in `town.js`, together with E's crafting.
   5. 2.8 route planning: shortest path by AP over places the hero may enter (`meets()`), in `travel-rules.js` with tests; `state.map.route` as a queue; arriving starts the next leg; "Turn back" clears the route.
@@ -258,6 +268,7 @@ None right now. Ask new ones one at a time; record the answer here.
 ### Decided
 
 - **Map art pass** (2026-12-16): Fable does the `build.py` painting changes (V1 to V7, V11); Opus does the data, rule and code changes (M-items, V8 to V10). Start a Fable session for stream G's painting PRs.
+- **Head and hands in shops** (2026-12-16): six starter pieces (cap, hood, helm, work gloves, kitchen mitts, gauntlets; Normal and Uncommon) sold at the Outfitter and Blacksmith while `gearstats` is on, so the new slots aren't empty until crafting. Stand-in icons until Pixel Lab art (`docs/ART-REQUESTS-GEAR.md`).
 - **Outfit colours** (2026-12-16): a set chest piece recolours the outfit to the set's region colours; rarity shows on top as trim (Rare), a soft glow (Epic) and a shimmer (Legendary). Confirms `ECONOMY.md`'s third assumption.
 - **Market** (2026-12-16): the Crossroads Keep market buys every material and sells tier 1 and 2 materials only, at a high price. Tier 3 (obsidian, star crystal) is gathered only. Confirms `ECONOMY.md`'s first assumption.
 - **Crafting cost** (2026-12-16): crafting costs gold and materials only, no AP. AP is spent on travel and gathering. Confirms `ECONOMY.md`'s second assumption.
@@ -289,12 +300,12 @@ None right now. Ask new ones one at a time; record the answer here.
 
 | Stream | State | Branch / PR |
 |---|---|---|
-| A. Kid rewards | Steps 1 to 4 done. Next: kid mode (wave 1) | |
-| B. Platform | S1 done (PR 29). S2 open (PR 30). Next: S3 | `claude/project-thread-ffsl0c` |
+| A. Kid rewards | Steps 1 to 4 done. Kid mode (step 5): PR 37, behind the `kid` flag | `claude/project-thread-8bck04` |
+| B. Platform | S1, S2 done (PRs 29, 30). S3 open (PR 36) | `claude/project-thread-7g28yq` |
 | C. Quests and board | Not started (wave 3) | |
-| D. World, travel, gathering | Not started (wave 1, after S3: G0 and M1, then G1) | |
-| E. Combat, items, gear, crafting | Not started (wave 1, after S3: G3a gear screen) | |
+| D. World, travel, gathering | G0 (D's part, with M1) and G1 in one PR, behind `flag('gather')`. `has` per town moved to G2, where workshops first read it. Next: M2 to M6 place list | `claude/project-thread-5j7jhj` |
+| E. Combat, items, gear, crafting | G3a gear screen in a PR. Art asks in `docs/ART-REQUESTS-GEAR.md` | `claude/project-thread-gr75qw` |
 | F. Family and social | Not started (wave 2) | |
 | G. Art and Map editor | Not started (wave 2: map art pass) | |
 | H. Real-life content | Not started (wave 2) | |
-| I. Pets | Plan written. Not started (wave 1, after S3: P0, P1) | |
+| I. Pets | P1 (first friend) and P0 art requests open (PR 39), behind `flag('pets')`. Next: P2 when the art is in | `claude/project-thread-kol64e` |

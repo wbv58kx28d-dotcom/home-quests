@@ -1,0 +1,187 @@
+/* Home Quests: Gear: rarity, item level, the Armoury screen (ECONOMY.md G3a, stream E). */
+.armoury {
+  display: grid;
+  gap: 20px;
+}
+/* an item icon in a frame of its rarity's colour; placeholder for the Pixel Lab rarity frames */
+.gfr {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  padding: 3px;
+  border: 2px solid var(--rc, var(--line));
+  border-radius: 8px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rc, transparent) 22%, transparent), transparent 70%);
+}
+.gfr.empty {
+  width: calc(var(--sz, 40px) + 10px);
+  height: calc(var(--sz, 40px) + 10px);
+  border: 1px dashed var(--line);
+  background: none;
+}
+.rtag {
+  color: var(--rc);
+  font-weight: 700;
+}
+a.abtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--pan2);
+  color: var(--ink);
+  text-decoration: none;
+}
+a.abtn.mini {
+  min-height: 36px;
+  padding: 4px 10px;
+}
+a.abtn:hover {
+  border-color: var(--acc);
+}
+/* Character tab summary */
+.gsum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* worn slots */
+.aworn {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.aslot,
+.arow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+}
+.aslot.on,
+.arow.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold) inset;
+}
+.aslot.empty .ai b {
+  opacity: 0.6;
+}
+.ai {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.ai b {
+  font-size: 15px;
+}
+.arow.locked .gfr {
+  opacity: 0.55;
+}
+.alist {
+  display: grid;
+  gap: 6px;
+}
+.asort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.asort select {
+  min-height: 36px;
+  padding: 4px 8px;
+}
+.acard .row {
+  align-items: center;
+}
+.aoffrow {
+  margin-bottom: 10px;
+  align-items: center;
+}
+/* better / not as good arrows */
+.garrow {
+  flex: none;
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.g-up {
+  color: #6fd679;
+}
+.g-down {
+  color: #ef7a6b;
+}
+.g-side,
+.g-same {
+  color: var(--dim);
+}
+/* compare */
+.acols {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.acol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  flex: 1;
+  max-width: 200px;
+}
+.avs .garrow {
+  font-size: 18px;
+}
+.acmp {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+.acmp th,
+.acmp td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.acmp thead th {
+  color: var(--dim);
+  font-weight: 600;
+}
+.acmp tbody th {
+  font-weight: 600;
+}
+/* a kid's view: bigger pictures, words not numbers */
+.armoury.kid .ai b {
+  font-size: 18px;
+}
+.armoury.kid .garrow {
+  font-size: 17px;
+}
+.armoury.kid .avs .garrow {
+  font-size: 22px;
+}
+@media (max-width: 600px) {
+  .aworn {
+    grid-template-columns: 1fr 1fr;
+  }
+  .aslot {
+    flex-direction: column;
+    text-align: center;
+  }
+  .aslot .ai {
+    align-items: center;
+  }
+  .acols {
+    gap: 8px;
+  }
+}

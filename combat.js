@@ -1,8 +1,9 @@
 // Home Quests: Monsters and battles.
 import { $, esc } from './util.js';
-import { afterAward, award, gameDay, onRender, profile, render, save, state, toast } from './core.js';
+import { afterAward, award, emit, flag, gameDay, onRender, profile, render, save, state, toast } from './core.js';
 import { canEnter, mapDragged, myLevel } from './travel.js';
 import { closeTown } from './town.js';
+import { lootToPack } from './gather.js';
 
 // ---------- monsters and battles ----------
 // Monsters wander in near you each day. Finished quests and steps wear down your target;
@@ -65,11 +66,13 @@ function victory(id, how) {
     const mt = M.loot[mgRand(M.loot.length)];
     got[mt] = (got[mt] || 0) + 1;
   }
-  for (const k in got) state.mats[k] = (state.mats[k] || 0) + got[k];
+  const { left } = lootToPack(got); // a full pack leaves the rest behind (economy G1)
   let drop = null;
   if (Math.random() < 0.2) {
     const rl = REGION[M.r].lv,
-      pool = Object.values(ITEMS).filter(x => !state.inv.includes(x.id) && x.lv <= rl + 4);
+      pool = Object.values(ITEMS).filter(
+        x => !state.inv.includes(x.id) && x.lv <= rl + 4 && x.slot !== 'pack' && (SLOTS[x.slot] || flag('gearstats')),
+      );
     if (pool.length) {
       drop = pool[mgRand(pool.length)];
       state.inv.push(drop.id);
@@ -87,10 +90,13 @@ function victory(id, how) {
     quiet: true,
   });
   const loot = [
-    ...Object.entries(got).map(([k, v]) => `${v} ${MATS[k]}`),
+    ...Object.entries(got).map(
+      ([k, v]) => `${v - (left[k] || 0)} ${MATS[k]}${left[k] ? ` (${left[k]} left behind: pack full)` : ''}`,
+    ),
     ...(drop ? [drop.n + ' (in your pack)'] : []),
     `${bonus} bonus gold`,
   ];
+  emit('battleWin', { monster: M.id, region: M.r, at: e.at, how });
   return `Defeated ${M.n}! ${msg} · Loot: ${loot.join(', ')}`;
 }
 function monRows() {
