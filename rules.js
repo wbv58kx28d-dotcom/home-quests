@@ -25,9 +25,12 @@ export function color(diff, skill) {
   if (diff >= skill - 20) return ['gr', 1];
   return ['gy', 0];
 }
-// XP for a quest step: 2 per minute (+10 with every objective ticked), 150 for a boss; party and rested multiply
-export function quoteXP(min, { boss, allObj, party, partyMul = 1, rested } = {}) {
-  let xp = boss ? 150 : min * 2 + (allObj ? 10 : 0);
+// XP for a quest step: 2 per minute (+10 with every objective ticked); a boss pays max(bossMin, minutes × bossPerMin)
+// (balance pass 2.4: 150 and 2, settings bossXP and bossXPMin); party and rested multiply
+export const bossXP = (min, bossMin = 150, bossPerMin = 2) =>
+  Math.round(Math.max(+bossMin || 0, (+min || 0) * (+bossPerMin || 0)));
+export function quoteXP(min, { boss, allObj, party, partyMul = 1, rested, bossMin, bossPerMin } = {}) {
+  let xp = boss ? bossXP(min, bossMin, bossPerMin) : min * 2 + (allObj ? 10 : 0);
   if (party) xp = Math.round(xp * partyMul);
   if (rested) xp *= 2;
   return xp;
