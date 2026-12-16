@@ -4,7 +4,7 @@ The look Josh picked during the screen-by-screen UI review. Each screen got thre
 of it he liked, are recorded here so coding threads can apply one consistent style. Mockups (all screens, one page
 each): the Home Quests UI review design canvas (link in the review thread).
 
-This doc grows one screen at a time. Nothing here is built yet: a coding thread applies it when it works on the
+The review covered every player-facing screen (Admin, Lab and the Map editor were skipped). Nothing here is built yet: a coding thread applies it when it works on the
 screen. Mockups only use art that is already in the repo; new art goes as requests in an `ART-REQUESTS*.md` doc.
 
 ## Foundations (from the kid board pick, 2026-12-16)
@@ -229,3 +229,35 @@ Picked: **B, "Party banner"** (2026-12-16). Lives under More for grown-ups.
 - **Feed rows** in one card: 40px round avatar ringed in the member colour, "**Mia** finished Daily walk" with the
   name in the member colour, a dim line with time and reward, and the quest's icon on the right. My log uses the same
   rows without the avatar and with "+XP" in Jersey 10 gold on the right, plus "XP this week" in the tab's header.
+
+## Quest Creator
+
+Picked: **C, "Live preview"** (2026-12-16). Lives under More.
+
+- Scene strip header, five-tab bar.
+- **Preview** at the top, inside a dashed `#4a4552` frame labelled "PREVIEW · how it shows on your board": the quest
+  card exactly as the grown-up board draws it (icon, name, profession tag, step bar with boss diamond, next step and
+  Start). It updates as the form changes.
+- **Folding sections** below, one card each, the open one bordered orange:
+  - **Basics**: goal, profession, type (Chain, One-off, Repeat, Daily). Collapsed it shows a one-line summary and a
+    green ✓ once filled.
+  - **Steps**: numbered rows (name, minutes, a skill-up colour dot with "difficulty N", a red boss diamond that is
+    filled on the boss step, a ⋮ menu). Under the list, two ghost buttons: "+ Add step" and "Plan with Claude"
+    (copy the planning prompt, paste the answer back).
+  - **Sharing**: who it's for (Just me, Offer to the family, Household) and Party quest.
+- A big orange **Create quest** button at the end.
+
+## Sign-in
+
+Picked: **B, "Who's playing + secret pictures"** (2026-12-16). This is a proposal for the kid's own login (plan stream A
+step 6). Today the gate is email or Google only, and the hero is chosen in a menu after sign-in.
+
+- No header strip or tab bar. Logo "Home Quests" in Pixelify gold with a dark drop shadow, and the tagline under it.
+- **Who's playing?**: a tile per family member (hero sprite, name, level in Jersey 10 gold). The chosen tile gets a
+  border and name in their member colour.
+- **Kid**: a card "Hi Mia! Tap your 3 secret pictures", three progress dots, and a 3×3 grid of pixel-art pictures
+  (pets, chest, boots, potion, …) as a picture PIN.
+- **Grown-up**: tapping a grown-up's tile, or the link "Grown-up? Sign in with Google or email" under the grid, opens
+  the usual Google, email and password form.
+- Open design question for the coding thread: how a picture PIN signs in on a shared family device (for example, a
+  grown-up signs in once and the device remembers the family, then kids switch with their pictures).
