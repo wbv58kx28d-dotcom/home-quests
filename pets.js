@@ -30,6 +30,8 @@ import {
   stageName,
   starterReady,
   starterStep,
+  INTRO,
+  introStep,
   STAGES,
   canLetGo,
   feedTreat,
@@ -111,7 +113,7 @@ const num = k => {
   return Number.isFinite(v) && v >= 0 ? v : PET_SETTINGS[k];
 };
 const opts = () => ({ max: num('petHalf'), warm: Math.max(1, num('petWarm')) });
-const starterNeed = () => Math.max(1, num('petStarter'));
+const starterNeed = () => INTRO.length;
 const level = () => lvlFrom(state.xp).l;
 const petName = pet =>
   pet.name || (pet.stage === 0 ? (pet.kind === 'dragon' ? 'Your dragon egg' : 'A shy ' + KINDS[pet.kind].baby) : '');
@@ -437,14 +439,30 @@ function pickAbility(id) {
   closeOverlay();
   toast(`${pet.name} learned ${a.n}!`);
 }
+// The intro: three steps that teach the game (a real-life quest, a trip on the map, a game), then the pick.
+const INTRO_TIP = {
+  real: 'Do any real-life quest on your board: a chore, some reading, practice. Real-life quests give Stars ★ for real rewards, and Action Points (AP) for the map.',
+  map: 'Open the Map and set out for a place next door. Roads cost AP; your first trip is on us. Steps and quests earn more AP later.',
+  play: 'Something is peeking out of the hedge! Play a quick game to coax it out. The same games are how you fight monsters.',
+};
 function starterCard(p) {
   const need = starterNeed(),
     n = Math.min(+p.sq || 0, need);
   const ready = starterReady(p, need);
+  const st = introStep(p);
+  const steps = INTRO.map(
+    (x, i) =>
+      `<li class="${i < n ? 'done' : i === n ? 'now' : ''}"><i>${i < n ? '✓' : i + 1}</i><span>${esc(x.n)}</span></li>`,
+  ).join('');
+  let act = '';
+  if (ready) act = '<div class="row"><button class="big" data-petlook>Look in the hedgerow</button></div>';
+  else if (st?.id === 'play') act = '<div class="row"><button class="big" data-petcoax>Coax it out</button></div>';
+  else if (st?.id === 'map') act = '<div class="row"><a class="btnlink" href="#map">Open the Map</a></div>';
   return `<div class="card pstart"><header><img class="pix" src="art/icons/herb.png" alt="" width="24" height="24"><h2>A sound in the hedgerow</h2></header><div class="body">
-    <p>${ready ? 'Something is rustling in the hedgerow by your home. Go and look!' : `Something is rustling in the hedgerow. Finish ${need} real-life quests and it may come out to meet you.`}</p>
-    <div class="psteps">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? 'done' : ''}">${i < n ? '✓' : i + 1}</i>`).join('')}</div>
-    ${ready ? '<div class="row"><button class="big" data-petlook>Look in the hedgerow</button></div>' : ''}
+    <p>${ready ? 'It came out! Go and see who it is.' : 'Something is rustling in the hedgerow by your home. Three things will help it feel brave enough to meet you.'}</p>
+    <ol class="pintro">${steps}</ol>
+    ${st ? `<p class="ptip">${esc(INTRO_TIP[st.id])}</p>` : ''}
+    ${act}
   </div></div>`;
 }
 
@@ -482,9 +500,10 @@ function boardText(p) {
   if (!pet) {
     if (p.starter === 2) return '';
     const need = starterNeed();
-    return starterReady(p, need)
+    const st = introStep(p);
+    return starterReady(p, need) || !st
       ? 'Something is rustling in the hedgerow!'
-      : `A sound in the hedgerow: ${Math.min(+p.sq || 0, need)} / ${need} real-life quests`;
+      : `A sound in the hedgerow: ${st.n.toLowerCase()} (step ${Math.min(+p.sq || 0, need) + 1} of ${need})`;
   }
   const d = todayHalves(),
     max = num('petHalf');
@@ -631,6 +650,44 @@ function openPlay() {
     });
   } catch (e) {
     console.error('pet play game failed', e);
+    closeOverlay();
+  }
+}
+
+// ---------- the intro ----------
+// After the first step: enough AP in the pool for the cheapest road from here (the first trip is a gift).
+function introAP() {
+  const m = state.map;
+  if (!m || m.to || typeof ROADS === 'undefined') return 0;
+  const lens = ROADS.filter(r => r[0] === m.at || r[1] === m.at).map(r => +r[2] || 0);
+  if (!lens.length) return 0;
+  const need = Math.min(...lens) - (+m.ap || 0);
+  if (need <= 0) return 0;
+  m.ap = Math.round(((+m.ap || 0) + need) * 10) / 10;
+  return Math.round(need * 10) / 10;
+}
+// The third step: one mini-game, win or lose, coaxes the find out.
+function openCoax() {
+  const p = P();
+  if (introStep(p)?.id !== 'play' || typeof MINIGAMES === 'undefined') return;
+  const games = MINIGAMES.filter(g => typeof g === 'function');
+  if (!games.length) return;
+  const tok = {};
+  playTok = tok;
+  overlay(
+    `<div class="pplay"><div class="ptop"><h2>Coax it out</h2><button class="ghost" data-petclose>Later</button></div><p class="sub">Win or lose, a friendly game shows it you're kind. This is how battles work too.</p><div class="mg" id="petMg"></div><p class="sub" id="petPlayMsg"></p></div>`,
+  );
+  const g = games[Math.floor(Math.random() * games.length)];
+  try {
+    g($('petMg'), state.prefs?.math || 'medium', win => {
+      if (playTok !== tok) return;
+      if (starterStep(P(), 'play')) save();
+      const m = $('petPlayMsg');
+      if (m)
+        m.innerHTML = `${win ? 'Well played!' : 'Good try!'} The leaves part… <button class="big" data-petlook>Look in the hedgerow</button>`;
+    });
+  } catch (e) {
+    console.error('coax game failed', e);
     closeOverlay();
   }
 }
@@ -822,7 +879,6 @@ export function petBoardLine() {
 const ADMIN_FIELDS = [
   ['petHalf', 'Hearts a day from each half', 0, 20],
   ['petWarm', 'Hearts to hatch a find', 1, 60],
-  ['petStarter', 'Real-life quests for the starter quest', 1, 10],
   ['petAwayDays', 'Days away before the welcome-back bonus', 1, 30],
   ['petRecolour', 'Gold to change colours later', 0, 1000],
   ['petFindDiscover', 'Find chance on discovering a place (%)', 0, 100],
@@ -1032,8 +1088,10 @@ export function init() {
     }
     if (isRealLife(ctx)) {
       if (!p.list.length && p.starter !== 2) {
-        if (starterStep(p, starterNeed())) ctx.notes.push('Something is rustling in the hedgerow! Open Pets');
-        else ctx.notes.push(`Hedgerow ${p.sq} / ${starterNeed()}`);
+        if (starterStep(p, 'real')) {
+          const ap = introAP();
+          ctx.notes.push(`Hedgerow step 1 done!${ap ? ` +${ap} AP for your first trip.` : ''} Next: travel on the map`);
+        }
         return;
       }
       const r = addHeart(p, 'real', gameDay(), { ...opts(), fill: back });
@@ -1055,6 +1113,13 @@ export function init() {
     if (f) later_(() => toast(f));
   });
   on('arrive', () => {
+    // the intro's second step: any trip on the map
+    if (on_() && starterStep(P(), 'map')) {
+      save();
+      render();
+      toast(`${toastTxt ? toastTxt + ' · ' : ''}Hedgerow step 2 done! Something is peeking out. Open Pets`);
+      return;
+    }
     const r = playHeart('arrive');
     if (r && r.got)
       toast(`${toastTxt ? toastTxt + ' · ' : ''}${petName(r.pet)} +1 ♥${r.ready ? ' · ' + readyNote(r.pet) : ''}`);
@@ -1094,13 +1159,14 @@ export function init() {
 
   document.addEventListener('click', e => {
     const b = e.target.closest(
-      '[data-petlook],[data-petpick],[data-pethatch],[data-petplay],[data-petclose],[data-petgrow],[data-petcolours],[data-petpal],[data-petout],[data-pettreat],[data-petabil],[data-petlearn]',
+      '[data-petlook],[data-petpick],[data-pethatch],[data-petplay],[data-petclose],[data-petgrow],[data-petcolours],[data-petpal],[data-petout],[data-pettreat],[data-petabil],[data-petlearn],[data-petcoax]',
     );
     if (!b || !on_()) return;
     const D = b.dataset;
     if (D.petout) return takeOut(D.petout);
     if ('pettreat' in D) return giveTreat();
     if ('petabil' in D) return openAbilities();
+    if ('petcoax' in D) return openCoax();
     if (D.petlearn) return pickAbility(D.petlearn);
     if ('petlook' in D) return openStarter();
     if ('petclose' in D) return closeOverlay();

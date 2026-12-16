@@ -35,7 +35,6 @@ export const stageName = (pet, kind = KINDS[pet?.kind]) =>
 export const PET_SETTINGS = {
   petHalf: 5, // hearts a day from each half (real life, adventure)
   petWarm: 6, // hearts to hatch or coax out a new find
-  petStarter: 3, // real-life quests for the starter quest
   petAwayDays: 3, // days away before the welcome-back bonus
   petRecolour: 50, // gold to change colours later (picking at the moment of growing is free)
   // P3, the stable: finds from the world (percent chance per eligible event) and the bad-luck guard
@@ -158,18 +157,27 @@ export function hatch(p, id, name, warm = PET_SETTINGS.petWarm) {
   return pet;
 }
 
-// The starter quest "A sound in the hedgerow": a few real-life quests, then a choice of the three kinds.
-// Only while the hero has no pet yet. Returns true when this quest finished the count.
-export function starterStep(p, need = PET_SETTINGS.petStarter) {
-  if (p.starter === 2 || p.list.length) return false;
-  const was = +p.sq || 0;
-  p.sq = Math.min(need, was + 1);
+// The starter quest "A sound in the hedgerow": a three-step introduction that teaches how the game plays
+// (Josh, 2026-12-16), then a choice of the three kinds. Only while the hero has no pet yet.
+// 1. real: a real-life quest (Stars, AP). 2. map: a trip on the map (roads cost AP). 3. play: a mini-game to coax
+// the find out (the same games fight monsters). p.sq counts the steps done.
+export const INTRO = [
+  { id: 'real', n: 'Do a real-life quest' },
+  { id: 'map', n: 'Travel on the map' },
+  { id: 'play', n: 'Play a game to coax it out' },
+];
+export const introStep = p => (!p || p.starter === 2 || p.list.length ? null : INTRO[+p.sq || 0] || null);
+// One thing done: counts only when it is the step the intro is on. Returns true when it moved the intro on.
+export function starterStep(p, kind) {
+  const st = introStep(p);
+  if (!st || st.id !== kind) return false;
+  p.sq = (+p.sq || 0) + 1;
   p.starter = 1;
-  return was < need && p.sq >= need;
+  return true;
 }
-export const starterReady = (p, need = PET_SETTINGS.petStarter) =>
+export const starterReady = (p, need = INTRO.length) =>
   !!p && p.starter !== 2 && !p.list.length && (+p.sq || 0) >= need;
-export function pickStarter(p, kind, found = {}, need = PET_SETTINGS.petStarter) {
+export function pickStarter(p, kind, found = {}, need = INTRO.length) {
   if (!starterReady(p, need) || !KINDS[kind]) return null;
   const pet = newPet(p, kind, { ...found, how: 'starter' });
   p.starter = 2;
