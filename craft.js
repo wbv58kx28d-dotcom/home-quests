@@ -5,8 +5,10 @@ import { r1, stateDefaults } from './rules.js';
 import { esc } from './util.js';
 import {
   afterAward,
+  emit,
   feature,
   flag,
+  fxSum,
   labAct,
   labCard,
   loaded,
@@ -75,7 +77,13 @@ function why(r, miss) {
       return '';
   }
 }
+// fx 'forgefee': percent off the Forge's gold fee (a pet's Tinker's helper), never more than 20% off
+const withFee = r =>
+  r.ws === 'forge' && fxSum('forgefee') > 0
+    ? { ...r, gold: Math.round(r.gold * (1 - Math.min(20, fxSum('forgefee')) / 100)) }
+    : r;
 function recipeRow(r, tierHere) {
+  r = withFee(r);
   const miss = craftCheck(r, {
     known: C().known,
     mats: state.mats,
@@ -168,7 +176,7 @@ function learn(id) {
 
 // ---------- doing it ----------
 function make(id) {
-  const r = CRAFT[id],
+  const r = CRAFT[id] && withFee(CRAFT[id]),
     town = state.map?.at;
   if (!r || !on_() || state.map?.to) return;
   const tierHere = workshopsIn(town, WORKSHOP_AT)[r.ws] || 0;
@@ -188,6 +196,7 @@ function make(id) {
     state.mats = out.mats;
     state.gold = out.gold;
     if (out.item) state.inv.push(out.item);
+    emit('craft', { id: r.id, ws: r.ws, mats: { ...r.mats }, item: out.item });
     state.log.unshift({ t: `Crafted ${r.n}`, xp: 0, prof: null, ts: Date.now(), gold: -r.gold });
     const x = out.item && ITEMS[out.item];
     toast(

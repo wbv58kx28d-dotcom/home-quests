@@ -52,6 +52,12 @@ import {
   needsAbility,
   offerAbilities,
   petFx,
+  abilityText,
+  cancelSwap,
+  finishSwap,
+  forgeBack,
+  gatherExtra,
+  startSwap,
 } from './pets-rules.js';
 import { lootToPack } from './gather.js';
 import {
@@ -405,35 +411,86 @@ function abilBlock(pet) {
   const next = pet.stage < 3 ? 'Grown' : pet.stage < 4 ? 'Elder' : (pet.abil || []).length < 3 ? '800 hearts' : '';
   return `<div class="pabil"><h3>Abilities</h3>
     <div class="parow trait"><span class="paic">✦</span><div><b>${esc(tr.n)}</b><span class="sub">${esc(tr.d)}</span></div></div>
-    ${learned.map(a => `<div class="parow">${abilIcon(a)}<div><b>${esc(a.n)}</b><span class="sub">${esc(a.d)}</span></div></div>`).join('')}
+    ${learned.map(a => `<div class="parow">${abilIcon(a)}<div><b>${esc(a.n)}</b><span class="sub">${esc(abilityText(a, fl()))}</span></div></div>`).join('')}
     ${open ? `<div class="row pacts"><button class="big" data-petabil>Choose a new ability!</button></div>` : next ? `<p class="sub">${learned.length ? 'Another ability' : 'A first ability'} at ${esc(next)}.</p>` : ''}
   </div>`;
 }
+const fl = () => ({ gather: flag('gather'), craft: flag('craft') });
+const offerHtml = (pet, head) =>
+  `${head}<div class="poffers">${pet.offer
+    .map(id => {
+      const a = ABILITIES[id];
+      const src = a.from.startsWith('kind:')
+        ? `${KINDS[pet.kind].n} only`
+        : a.from.startsWith('stat:')
+          ? 'From your stats'
+          : 'From your profession';
+      return `<button class="poffer" data-petlearn="${esc(id)}">${abilIcon(a)}<b>${esc(a.n)}</b><span>${esc(abilityText(a, fl()))}</span><span class="sub">${esc(src)}</span></button>`;
+    })
+    .join('')}</div>
+    <div class="row"><button class="ghost" data-petclose>Later</button></div>`;
 // the three offers, kept on the pet until one is picked so they don't change between visits
+let abilPet = '';
 function openAbilities() {
   const pet = companion(P());
   if (!pet || !needsAbility(pet)) return;
-  if (!Array.isArray(pet.offer) || !pet.offer.length || pet.offer.some(id => !ABILITIES[id]?.live)) {
-    pet.offer = offerAbilities(pet, state.statXP || {}, state.skill || {});
+  abilPet = pet.id;
+  if (pet.swap || !Array.isArray(pet.offer) || !pet.offer.length || pet.offer.some(id => !ABILITIES[id]?.live)) {
+    cancelSwap(pet);
+    pet.offer = offerAbilities(pet, state.statXP || {}, state.skill || {}, Math.random, fl());
     save();
   }
-  overlay(`<h2>${esc(pet.name)} can learn something new!</h2><p>Pick one. It shows how you play: your best stat, your best profession, and a ${esc(KINDS[pet.kind].n.toLowerCase())} special.</p>
-    <div class="poffers">${pet.offer
-      .map(id => {
-        const a = ABILITIES[id];
-        const src = a.from.startsWith('kind:')
-          ? `${KINDS[pet.kind].n} only`
-          : a.from.startsWith('stat:')
-            ? 'From your stats'
-            : 'From your profession';
-        return `<button class="poffer" data-petlearn="${esc(id)}">${abilIcon(a)}<b>${esc(a.n)}</b><span>${esc(a.d)}</span><span class="sub">${esc(src)}</span></button>`;
-      })
-      .join('')}</div>
-    <div class="row"><button class="ghost" data-petclose>Later</button></div>`);
+  overlay(
+    offerHtml(
+      pet,
+      `<h2>${esc(pet.name)} can learn something new!</h2><p>Pick one. It shows how you play: your best stat, your best profession, and a ${esc(KINDS[pet.kind].n.toLowerCase())} special.</p>`,
+    ),
+  );
+}
+// At the Stable: forget one ability for a fresh pick, for gold (paid when the new one is picked)
+function openSwap(id) {
+  const pet = P().list.find(x => x.id === id);
+  if (!pet || !liveAbilities(pet).length) return;
+  abilPet = pet.id;
+  overlay(`<h2>Teach ${esc(pet.name)} something new</h2><p>Pick the ability to swap. ${esc(pet.name)} then gets three fresh offers. It costs <b>${num('petAbilSwap')} gold</b> when you choose; you have ${(state.gold || 0).toLocaleString()}.</p>
+    <div class="poffers">${liveAbilities(pet)
+      .map(
+        a =>
+          `<button class="poffer" data-petforget="${esc(a.id)}">${abilIcon(a)}<b>${esc(a.n)}</b><span>${esc(abilityText(a, fl()))}</span><span class="sub">Swap this one</span></button>`,
+      )
+      .join('')}</div><div class="row"><button class="ghost" data-petclose>Keep them all</button></div>`);
+}
+function forgetPick(abilId) {
+  const pet = P().list.find(x => x.id === abilPet);
+  if (!pet) return closeOverlay();
+  if ((state.gold || 0) < num('petAbilSwap')) return toast(`That costs ${num('petAbilSwap')} gold. Quests pay gold!`);
+  startSwap(pet, abilId, state.statXP || {}, state.skill || {}, Math.random, fl());
+  if (!pet.offer?.length) {
+    cancelSwap(pet);
+    return toast('There is nothing new to learn right now');
+  }
+  save();
+  overlay(
+    offerHtml(
+      pet,
+      `<h2>Instead of ${esc(ABILITIES[abilId].n)}…</h2><p>Pick one for ${num('petAbilSwap')} gold, or keep things as they are.</p>`,
+    ),
+  );
 }
 function pickAbility(id) {
-  const pet = companion(P());
-  const a = pet && learnAbility(pet, id);
+  const pet = P().list.find(x => x.id === abilPet) || companion(P());
+  if (!pet) return closeOverlay();
+  if (pet.swap) {
+    const cost = num('petAbilSwap');
+    if ((state.gold || 0) < cost) return toast(`That costs ${cost} gold. Quests pay gold!`);
+    const r = finishSwap(pet, id);
+    if (!r) return closeOverlay();
+    state.gold = Math.max(0, (state.gold || 0) - cost);
+    save();
+    closeOverlay();
+    return toast(`${pet.name} learned ${r.to.n} instead of ${r.from.n} (−${cost} gold)`);
+  }
+  const a = learnAbility(pet, id);
   if (!a) return closeOverlay();
   save();
   closeOverlay();
@@ -539,6 +596,12 @@ function overlay(html) {
 }
 function closeOverlay() {
   playTok = null;
+  // a swap left half-done costs nothing and changes nothing
+  const sw = state.pets?.list?.find(x => x.swap);
+  if (sw) {
+    cancelSwap(sw);
+    save();
+  }
   if (!ov) return;
   ov.hidden = true;
   ov.innerHTML = '';
@@ -763,6 +826,7 @@ function stableSheet() {
         : `<button data-petout="${esc(x.id)}" ${x.rel ? 'disabled' : ''}>Take out</button>`;
       if (x.stage && petPals(x).length > 1)
         btns += `<button class="ghost" data-petcolours="${esc(x.id)}">Colours</button>`;
+      if (liveAbilities(x).length) btns += `<button class="ghost" data-petswap="${esc(x.id)}">Swap an ability</button>`;
       if (x.rel) btns += '<span class="sub">Waiting for a grown-up</span>';
       else if (canLetGo(p, x.id))
         btns += armBtn(
@@ -775,7 +839,7 @@ function stableSheet() {
     .join('');
   return `<div class="sect">Your pets (${p.list.length} / ${slots})</div>${rows}
     ${p.wait ? `<p class="pwait">${petSprite({ kind: p.wait.kind, stage: 0 }, 40)}<span>${esc(waitText(p.wait))} Let a pet go to make room.</span></p>` : ''}
-    <p class="sub">The pet that's with you bonds, grows and helps on adventures. Changing colours costs ${cost} gold. ${kid ? 'Letting a pet go needs a grown-up to say yes.' : `Letting a pet go gives ${num('petLetGo')} treats.`}</p>`;
+    <p class="sub">The pet that's with you bonds, grows and helps on adventures. Changing colours costs ${cost} gold; swapping an ability costs ${num('petAbilSwap')}. ${kid ? 'Letting a pet go needs a grown-up to say yes.' : `Letting a pet go gives ${num('petLetGo')} treats.`}</p>`;
 }
 function takeOut(id) {
   const p = P();
@@ -890,6 +954,7 @@ const ADMIN_FIELDS = [
   ['petLetGo', 'Treats for letting a pet go', 0, 20],
   ['petTreatDay', 'Treats a pet can eat a day', 0, 10],
   ['petStarCap', 'Bonus Stars from pets a day (all pets together)', 0, 3],
+  ['petAbilSwap', 'Gold to swap an ability at the Stable', 0, 2000],
 ];
 function renderAdmin(body) {
   if (body.dataset.drawn) {
@@ -1129,6 +1194,39 @@ export function init() {
     if (f) toast(`${toastTxt ? toastTxt + ' · ' : ''}${f}`);
   });
 
+  // gathering and forging with abilities out: an extra material now and then
+  on('gather', e => {
+    if (!on_()) return;
+    const p = P(),
+      pet = companion(p);
+    const r = gatherExtra(p, e?.mat, gameDay());
+    if (!r) return;
+    let t;
+    if (r.mat === 'treat') {
+      p.treats = (+p.treats || 0) + 1;
+      t = `${petName(pet)} found a treat!`;
+    } else {
+      const { left } = lootToPack({ [r.mat]: 1 });
+      if (left?.[r.mat]) return;
+      t = `${petName(pet)} found 1 more ${typeof MATS !== 'undefined' ? MATS[r.mat] || r.mat : r.mat}!`;
+    }
+    save();
+    later_(() => toast(t));
+  });
+  on('craft', e => {
+    if (!on_()) return;
+    const p = P();
+    const k = forgeBack(p, e, gameDay());
+    if (!k) return;
+    const { left } = lootToPack({ [k]: 1 });
+    if (left?.[k]) return;
+    save();
+    render();
+    later_(() =>
+      toast(`${petName(companion(p))} saved you 1 ${typeof MATS !== 'undefined' ? MATS[k] || k : k} at the forge!`),
+    );
+  });
+
   // the Stable in every town (shop.js SHOPS.stable): its sheet is drawn here
   shopExtra('stable', () => stableSheet());
   armAction('petgo', id => doLetGo(id));
@@ -1159,7 +1257,7 @@ export function init() {
 
   document.addEventListener('click', e => {
     const b = e.target.closest(
-      '[data-petlook],[data-petpick],[data-pethatch],[data-petplay],[data-petclose],[data-petgrow],[data-petcolours],[data-petpal],[data-petout],[data-pettreat],[data-petabil],[data-petlearn],[data-petcoax]',
+      '[data-petlook],[data-petpick],[data-pethatch],[data-petplay],[data-petclose],[data-petgrow],[data-petcolours],[data-petpal],[data-petout],[data-pettreat],[data-petabil],[data-petlearn],[data-petcoax],[data-petswap],[data-petforget]',
     );
     if (!b || !on_()) return;
     const D = b.dataset;
@@ -1167,6 +1265,8 @@ export function init() {
     if ('pettreat' in D) return giveTreat();
     if ('petabil' in D) return openAbilities();
     if ('petcoax' in D) return openCoax();
+    if (D.petswap) return openSwap(D.petswap);
+    if (D.petforget) return forgetPick(D.petforget);
     if (D.petlearn) return pickAbility(D.petlearn);
     if ('petlook' in D) return openStarter();
     if ('petclose' in D) return closeOverlay();

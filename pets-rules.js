@@ -46,6 +46,7 @@ export const PET_SETTINGS = {
   petSlots: 6, // pets the stable holds
   petLetGo: 3, // treats for letting a pet go
   petTreatDay: 2, // treats a pet can eat a day (1 heart each, outside the daily limits)
+  petAbilSwap: 150, // gold to swap one ability for a fresh pick at the Stable
   petStarCap: 1, // bonus Stars a day from pets' abilities, all pets together (Admin switch petStars turns them off)
 };
 
@@ -419,12 +420,25 @@ export function settleRelease(p, ask, treats, slots) {
 const ab = (id, n, from, t, d, o = {}) => ({ id, n, from, t, d, ...o });
 export const ABILITIES = Object.fromEntries(
   [
-    ab('packCarrier', 'Pack carrier', 'stat:STR', 'loot', '+5 room in the pack'),
-    ab('heavyLifter', 'Heavy lifter', 'stat:STR', 'craft', '20% chance to keep one ore or wood when forging'),
-    ab('trailmate', 'Trailmate', 'stat:END', 'travel', 'The first trip of the day costs 1 AP less'),
-    ab('longLegs', 'Long legs', 'stat:END', 'travel', 'Up to 3 unspent AP carry over the pool limit overnight'),
+    ab('packCarrier', 'Pack carrier', 'stat:STR', 'loot', '+5 room in the pack', {
+      fx: { pack: 5 },
+      needs: 'gather',
+      live: true,
+    }),
+    ab('heavyLifter', 'Heavy lifter', 'stat:STR', 'craft', 'A 20% chance to get one material back when forging', {
+      needs: 'craft',
+      live: true,
+    }),
+    ab('trailmate', 'Trailmate', 'stat:END', 'travel', 'The first trip of the day costs 1 AP less', {
+      fx: { tripfirst: 1 },
+      live: true,
+    }),
+    ab('longLegs', 'Long legs', 'stat:END', 'travel', '+3 room in your AP pool', { fx: { apcap: 3 }, live: true }),
     ab('quickPaws', 'Quick paws', 'stat:FLX', 'battle', '+10% time in timed mini-games'),
-    ab('lightStep', 'Light step', 'stat:FLX', 'travel', '"Turn back" on a journey is free and refunds all the AP'),
+    ab('lightStep', 'Light step', 'stat:FLX', 'travel', '"Turn back" on a journey refunds all the AP', {
+      fx: { turnfree: 1 },
+      live: true,
+    }),
     ab(
       'bookworm',
       'Bookworm’s friend',
@@ -441,20 +455,41 @@ export const ABILITIES = Object.fromEntries(
       star: { prof: ['bard', 'tink'] },
       live: true,
     }),
-    ab('tinker', 'Tinker’s helper', 'stat:CRE', 'craft', 'Forge gold fees cost 15% less'),
+    ab('tinker', 'Tinker’s helper', 'stat:CRE', 'craft', 'Forge gold fees cost 15% less', {
+      fx: { forgefee: 15 },
+      needs: 'craft',
+      live: true,
+    }),
     ab('goodCompany', 'Good company', 'stat:CHA', 'star', '+1 Star on the first quest of the day done with family', {
       star: { party: true },
       live: true,
     }),
     ab('crowdPleaser', 'Crowd-pleaser', 'stat:CHA', 'prof', '+5% XP on party quests', { fx: { party: 5 }, live: true }),
-    // professions: +10% XP on that profession's quests now; the extra gathered material comes with P4b
-    ab('singsAlong', 'Sings along', 'prof:bard', 'prof', '+10% Bardcraft XP', { fx: { bard: 10 }, live: true }),
-    ab('fetcher', 'Fetcher', 'prof:tink', 'prof', '+10% Tinkering XP', { fx: { tink: 10 }, live: true }),
-    ab('kitchenHelper', 'Kitchen helper', 'prof:cook', 'prof', '+10% Cooking XP', { fx: { cook: 10 }, live: true }),
-    ab('tidyPaws', 'Tidy paws', 'prof:hearth', 'prof', '+10% Hearthkeeping XP', { fx: { hearth: 10 }, live: true }),
-    ab('pageTurner', 'Page turner', 'prof:lore', 'prof', '+10% Lore XP', { fx: { lore: 10 }, live: true }),
+    // professions: +10% XP on that profession's quests, and a 25% chance of one more of their material when gathering
+    ab('singsAlong', 'Sings along', 'prof:bard', 'prof', '+10% Bardcraft XP', {
+      fx: { bard: 10 },
+      mat: ['crystal'],
+      live: true,
+    }),
+    ab('fetcher', 'Fetcher', 'prof:tink', 'prof', '+10% Tinkering XP', { fx: { tink: 10 }, mat: ['ore'], live: true }),
+    ab('kitchenHelper', 'Kitchen helper', 'prof:cook', 'prof', '+10% Cooking XP', {
+      fx: { cook: 10 },
+      mat: ['herb', 'fish'],
+      live: true,
+    }),
+    ab('tidyPaws', 'Tidy paws', 'prof:hearth', 'prof', '+10% Hearthkeeping XP', {
+      fx: { hearth: 10 },
+      mat: ['wood'],
+      live: true,
+    }),
+    ab('pageTurner', 'Page turner', 'prof:lore', 'prof', '+10% Lore XP', {
+      fx: { lore: 10 },
+      mat: ['crystal'],
+      live: true,
+    }),
     ab('welcomeParty', 'Welcome party', 'prof:fellow', 'prof', '+10% Fellowship XP', {
       fx: { fellow: 10 },
+      mat: ['treat'],
       live: true,
     }),
     // only that kind
@@ -464,17 +499,47 @@ export const ABILITIES = Object.fromEntries(
       'kind:dragon',
       'travel',
       'Trips into Ironcrag, the Ashen Wastes and Starfall cost 1 AP less',
+      {
+        fx: { 'trip:crag': 1, 'trip:ash': 1, 'trip:peaks': 1 },
+        live: true,
+      },
     ),
-    ab('forgeBreath', 'Forge breath', 'kind:dragon', 'craft', '10% chance a forged item needs one material fewer'),
+    ab(
+      'forgeBreath',
+      'Forge breath',
+      'kind:dragon',
+      'craft',
+      'A 10% chance a forged piece of gear gives one material back',
+      {
+        needs: 'craft',
+        live: true,
+      },
+    ),
     ab('ember', 'Ember', 'kind:dragon', 'battle', 'Battle assist: one free hit per battle'),
-    ab('pathfinder', 'Pathfinder', 'kind:wolf', 'travel', 'Trips into Whisperwood and Goldmeadow cost 1 AP less'),
+    ab('pathfinder', 'Pathfinder', 'kind:wolf', 'travel', 'Trips into Whisperwood and Goldmeadow cost 1 AP less', {
+      fx: { 'trip:wood': 1, 'trip:plains': 1 },
+      live: true,
+    }),
     ab('packHunter', 'Pack hunter', 'kind:wolf', 'loot', '+1 fang or hide from a battle win', { live: true }),
     ab('guard', 'Guard', 'kind:wolf', 'battle', 'Battle assist: blocks one hit per battle'),
-    ab('townCat', 'Town cat', 'kind:cat', 'loot', 'Town shop prices are 5% lower'),
+    ab('townCat', 'Town cat', 'kind:cat', 'loot', 'Town shop prices are 5% lower', { fx: { shop: 5 }, live: true }),
     ab('curious', 'Curious', 'kind:cat', 'loot', 'Finding a new pet is half again as likely', { live: true }),
     ab('distract', 'Distract', 'kind:cat', 'battle', 'Battle assist: extra time on one mini-game per battle'),
   ].map(a => [a.id, a]),
 );
+// what an ability says, with the gathering part when it has one
+const MAT_WORD = {
+  crystal: 'crystal',
+  ore: 'iron ore',
+  herb: 'herbs',
+  fish: 'fish',
+  wood: 'wood',
+  treat: 'a pet treat',
+};
+export const abilityText = (a, flags = {}) =>
+  a.mat && flags.gather !== false
+    ? `${a.d}, and a 25% chance of ${a.mat[0] === 'treat' ? '' : 'one more '}${a.mat.map(m => MAT_WORD[m] || m).join(' or ')} when gathering`
+    : a.d;
 // Built-in traits, one per kind from Baby on, outside the slots.
 export const TRAITS = {
   dragon: { id: 'hoard', n: 'Hoard', d: '+5% gold from battles (at least 1)' },
@@ -499,12 +564,15 @@ const ranked = (ids, score) =>
 // Three offers for a pet: [top stat's, top profession's, the kind's]. A source with nothing left to offer moves on
 // to the next highest stat or profession; if the kind has nothing live yet, the next stat or profession fills in.
 // stats: {STR: xp, ...}; skills: {bard: level, ...}; rng picks between two abilities of one stat or kind.
-export function offerAbilities(pet, stats = {}, skills = {}, rng = Math.random) {
+// flags: {gather, craft}: abilities that need a feature that's off aren't offered.
+export function offerAbilities(pet, stats = {}, skills = {}, rng = Math.random, flags = {}) {
   if (!pet || !KINDS[pet.kind]) return [];
   const have = new Set(pet.abil || []);
   const taken = new Set();
   const open = from =>
-    Object.values(ABILITIES).filter(a => a.live && a.from === from && !have.has(a.id) && !taken.has(a.id));
+    Object.values(ABILITIES).filter(
+      a => a.live && a.from === from && !have.has(a.id) && !taken.has(a.id) && (!a.needs || flags[a.needs]),
+    );
   const pickFrom = from => {
     const l = open(from);
     if (!l.length) return null;
@@ -584,3 +652,63 @@ export const hoardGold = (p, gold) =>
   companion(p)?.kind === 'dragon' && companion(p).stage > 0 && gold > 0 ? Math.max(1, Math.round(gold * 0.05)) : 0;
 // the cat's Curious: finds are half again as likely
 export const findMul = p => (hasAbility(companion(p), 'curious') ? 1.5 : 1);
+
+// ---------- P4b: the rest ----------
+// Gathering with a profession ability out: a 25% chance of one more of its material (or a treat for Welcome party).
+// Returns {mat: id or 'treat'} or null. Counts toward the day's material cap (treats don't).
+export function gatherExtra(p, mat, today, rng = Math.random) {
+  const pet = companion(p);
+  if (!pet || !pet.stage) return null;
+  const d = rollDay(p, today);
+  for (const a of liveAbilities(pet)) {
+    if (!a.mat) continue;
+    if (a.mat[0] === 'treat') {
+      if (rng() < 0.25) return { mat: 'treat' };
+      continue;
+    }
+    if (!a.mat.includes(mat) || (d.mats || 0) >= MAT_CAP) continue;
+    if (rng() < 0.25) {
+      d.mats = (d.mats || 0) + 1;
+      return { mat };
+    }
+  }
+  return null;
+}
+// Forging with Heavy lifter (20%) or Forge breath (10%, gear only): one of the recipe's materials back.
+// e: craft.js's event {ws, mats, item}. Returns the material id, or ''. Counts toward the day's material cap.
+export function forgeBack(p, e, today, rng = Math.random) {
+  const pet = companion(p);
+  if (!pet || !pet.stage || !e || e.ws !== 'forge') return '';
+  const ids = Object.keys(e.mats || {});
+  if (!ids.length) return '';
+  const d = rollDay(p, today);
+  if ((d.mats || 0) >= MAT_CAP) return '';
+  const hit =
+    (hasAbility(pet, 'heavyLifter') && rng() < 0.2) || (hasAbility(pet, 'forgeBreath') && e.item && rng() < 0.1);
+  if (!hit) return '';
+  d.mats = (d.mats || 0) + 1;
+  return ids[Math.min(ids.length - 1, Math.floor(rng() * ids.length))];
+}
+// Swap one learned ability for a fresh pick (at the Stable, for gold): pet.swap holds the one to forget.
+export function startSwap(pet, oldId, stats, skills, rng, flags) {
+  if (!pet || !(pet.abil || []).includes(oldId)) return null;
+  pet.swap = oldId;
+  pet.offer = offerAbilities(pet, stats, skills, rng, flags);
+  return pet.offer;
+}
+export function finishSwap(pet, newId) {
+  if (!pet || !pet.swap || !(pet.offer || []).includes(newId) || !ABILITIES[newId]?.live) return null;
+  const i = (pet.abil || []).indexOf(pet.swap);
+  if (i < 0) return null;
+  const old = pet.swap;
+  pet.abil = pet.abil.map((x, j) => (j === i ? newId : x));
+  delete pet.swap;
+  delete pet.offer;
+  return { from: ABILITIES[old], to: ABILITIES[newId] };
+}
+export const cancelSwap = pet => {
+  if (pet) {
+    delete pet.swap;
+    delete pet.offer;
+  }
+};

@@ -74,6 +74,8 @@ let settings = {
 //                                arrive {place, first} from travel.js, every arrival (a discovery too)
 //                                discover {place} from travel.js, after arrive, the first visit only
 //                                levelUp {from, to} from award(), after the reward is paid (quiet ones too)
+//                                gather {mat, n, place} from gather.js, units gathered at a spot
+//                                craft {id, ws, mats, item} from craft.js, after something is made
 //                                Add a new event the same way, and list it here.
 //   sceneActor(fn)               fn(size) returns HTML for a sprite that stands beside the hero in the scene
 //                                strip and the kid board's banner (the pet), or ''
