@@ -123,7 +123,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 
 ### A. Kid rewards
 
-- **Owns:** `treasure.js`, `treasure.css`, `shop/*` and `asks/*` in the rules, the `kid` flag on a character.
+- **Owns:** `treasure.js`, `treasure.css`, `kid.js`, `shop/*` and `asks/*` in the rules, the `kid` flag on a character.
 - **Queue:**
   1. Step 5, kid mode: a simpler board for a `kid` character (big pictures, few words, the savings bar up top), and a parent PIN on the grown-up screens. The PIN is a speed bump for a 7-year-old, not security; the rules (`isOwner()`) remain the real lock. Say so in the code comment.
   2. Step 6, kid's own login (decided: her own email on the family list). What a `kid` login may and may not do: no Admin, no editing Star prices or her own `kid` flag, grown-up screens hidden.
@@ -289,7 +289,7 @@ None right now. Ask new ones one at a time; record the answer here.
 
 | Stream | State | Branch / PR |
 |---|---|---|
-| A. Kid rewards | Steps 1 to 4 done. Next: kid mode (wave 1) | |
+| A. Kid rewards | Step 5 kid mode and PIN in review | `claude/project-thread-swz80q`, PR 34 |
 | B. Platform | S1 done (PR 29). S2 open (PR 30). Next: S3 | `claude/project-thread-ffsl0c` |
 | C. Quests and board | Not started (wave 3) | |
 | D. World, travel, gathering | Not started (wave 1, after S3: G0 and M1, then G1) | |

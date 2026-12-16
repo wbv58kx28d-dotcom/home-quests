@@ -17,6 +17,7 @@ import { init as lab } from './lab.js';
 import { init as craft } from './craft.js';
 import { init as recipes } from './recipes.js';
 import { init as house } from './house.js';
+import { init as kid } from './kid.js';
 
 core();
 board();
@@ -34,3 +35,4 @@ lab();
 craft();
 recipes();
 house();
+kid();

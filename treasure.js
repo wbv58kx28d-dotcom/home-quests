@@ -438,4 +438,4 @@ export function init() {
   });
 }
 
-export { buyReward, setLabAsks };
+export { buyReward, goalBlock, setLabAsks };

@@ -153,3 +153,77 @@
   color: #ffd95a;
   text-decoration: none;
 }
+
+/* Kid mode (kid.js): fewer tabs, bigger targets, the savings goal on top */
+#kidGrown {
+  margin: 6px 0 0;
+}
+#kidGoal {
+  margin-bottom: 20px;
+  border-color: #6b5a1e;
+}
+#kidGoal .goal {
+  margin-top: 0;
+}
+#pinOv {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.6);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+#pinOv[hidden] {
+  display: none;
+}
+.pinbox {
+  width: min(360px, 100%);
+}
+#pinIn {
+  font-size: 28px;
+  letter-spacing: 12px;
+  text-align: center;
+  width: 100%;
+  margin: 8px 0;
+}
+#tabbar .kidonly {
+  display: none;
+}
+.tbstar {
+  font-size: 22px;
+  line-height: 24px;
+  color: #ffd95a;
+}
+.kidmode #nav a[href='#professions'],
+.kidmode #nav a[href='#creator'],
+.kidmode #nav a[href='#log'],
+.kidmode #nav a[href='#admin'],
+.kidmode #nav a[href='#lab'],
+.kidmode #nav a[href='#mapedit'],
+.kidmode #inboxCard,
+.kidmode #treasureCard,
+.kidmode #ironCard {
+  display: none !important;
+}
+.kidmode #tabbar .kidonly {
+  display: flex;
+}
+.kidmode #tabbar a[href='#family'],
+.kidmode #tbMore {
+  display: none;
+}
+.kidmode .q .nm {
+  font-size: 18px;
+}
+.kidmode .q button {
+  min-height: 48px;
+  font-size: 17px;
+  padding: 0 18px;
+}
+.kidmode .shopit .nm {
+  font-size: 18px;
+}
+.kidmode .sic {
+  font-size: 36px;
+}
