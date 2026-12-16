@@ -1,7 +1,7 @@
 // Home Quests: World map, camera and travel.
 import { r1, apAtLeast, lvlFrom, turnRefund as refundOf } from './rules.js';
 import { $, esc } from './util.js';
-import { placeLv } from './travel-rules.js';
+import { QM_CAP, placeLv, qmLink, qmReward } from './travel-rules.js';
 import {
   active,
   award,
@@ -10,9 +10,14 @@ import {
   fxSum,
   gameDay,
   headerChip,
+  houseQuests,
+  labAct,
+  labCard,
   lab,
   loadChar,
   loaded,
+  myQuests,
+  offers,
   onReady,
   onRender,
   ownCid,
@@ -399,11 +404,13 @@ function renderMap() {
   if (QM) {
     const P = PLACE[QM.at],
       done = (state.qm || []).includes(QM.id),
-      there = m.at === QM.at && !m.to;
+      there = m.at === QM.at && !m.to,
+      rw = qmReward(QM, qmCap()),
+      pay = `${rw.xp} XP${rw.gold ? ` + ${rw.gold} gold` : ''}`;
     h =
-      `<div class="card" id="qmCard"><header>${ico('scroll', 22)}<h2>${esc(QM.n)}</h2><span class="badge">Quest</span></header><div class="body"><p>${esc(QM.d || '')}</p>
-   <p class="sub">At ${esc(P?.n || '?')} · ${+QM.xp || 0} XP${+QM.gold ? ` + ${+QM.gold} gold` : ''}</p>
-   ${done ? '<p class="sub">Done.</p>' : there ? `<button class="go" data-qmdone="${QM.id}">Complete quest</button>` : `<p class="sub">Travel to ${esc(P?.n || 'it')} to take this on.</p>`}</div></div>` +
+      `<div class="card" id="qmCard"><header>${ico('scroll', 22)}<h2>${esc(QM.n)}</h2><span class="badge">Map quest</span></header><div class="body"><p>${esc(QM.d || '')}</p>
+   <p class="sub">At ${esc(P?.n || '?')} · ${pay} for getting there</p>${qmLinkHtml(QM)}
+   ${done ? '<p class="sub">Found.</p>' : there ? `<button class="go" data-qmdone="${QM.id}">Claim ${pay}</button>` : `<p class="sub">Travel to ${esc(P?.n || 'it')} to find it.</p>`}</div></div>` +
       h;
   }
   const sel = PLACE[selPlace];
@@ -563,6 +570,19 @@ function pickPlace(id) {
   if (c && innerWidth < 900) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+// the caps on a marker's arrival bonus (Admin can change them in meta/settings)
+const qmCap = () => ({ xp: +(settings.qmXp ?? QM_CAP.xp) || 0, gold: +(settings.qmGold ?? QM_CAP.gold) || 0 });
+// the real-life quest a marker points at, where the big reward is
+function qmLinkHtml(QM) {
+  const { st, quest: q } = qmLink(QM, { mine: myQuests(), house: houseQuests(), offers: offers() }, state.prog);
+  if (!st) return '';
+  const nm = `<b>${esc(q.n)}</b>`;
+  if (st === 'done') return `<p>Real quest: ${nm} · done ✓</p>`;
+  if (st === 'offer')
+    return `<p>Real quest: ${nm}. The big reward is for doing it for real.</p><div class="row"><button class="qb" data-accept="${esc(q.id)}">Take this quest</button></div>`;
+  return `<p>Real quest: ${nm}. The big reward is for doing it for real.</p><div class="row"><button class="qb ghost" data-qmboard>See it on the board</button></div>`;
+}
+
 function completeQM(id) {
   const q = (WORLD.marks || []).find(x => x.id === id),
     m = state.map;
@@ -570,13 +590,15 @@ function completeQM(id) {
   withUndo(() => {
     state.qm = [...(state.qm || []), id];
     selQM = '';
-    const msg = award({ xp: Math.max(0, +q.xp || 0), prof: null, txt: `Quest: ${q.n}` });
-    const g = Math.max(0, +q.gold || 0);
-    if (g) {
-      state.gold += g;
-      state.log[0].gold = (state.log[0].gold || 0) + g;
-      toast(msg + ` · +${g} quest gold`);
+    const rw = qmReward(q, qmCap());
+    const msg = award({ xp: rw.xp, prof: null, txt: `Map quest: ${q.n}` });
+    if (rw.gold) {
+      state.gold += rw.gold;
+      state.log[0].gold = (state.log[0].gold || 0) + rw.gold;
     }
+    const link = qmLink(q, { mine: myQuests(), house: houseQuests(), offers: offers() }, state.prog);
+    const next = link.st === 'board' || link.st === 'offer' ? ` · Now do “${link.quest.n}” for real!` : '';
+    if (rw.gold || next) toast(msg + (rw.gold ? ` · +${rw.gold} gold` : '') + next);
     save();
     render();
   });
@@ -588,7 +610,41 @@ const setSelPlace = x => (selPlace = x);
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
   onReady(takePending);
-  settingDefaults({ apSteps: 1000, apMin: 10, apDay: 10, roadAP: 5 });
+  settingDefaults({ apSteps: 1000, apMin: 10, apDay: 10, roadAP: 5, qmXp: QM_CAP.xp, qmGold: QM_CAP.gold });
+  labCard(
+    'Map quest markers',
+    `<p class="sub">A marker pays at most ${QM_CAP.xp} XP and ${QM_CAP.gold} gold (settings <b>qmXp</b>, <b>qmGold</b>) and can point at a real quest. Drop a test marker where you stand, linked to the first open offer or board quest, then tap it on the map.</p>
+    <div class="row"><button class="ghost" data-labact="qmDrop">Drop a test marker here</button><button class="ghost" data-labact="qmForget">Forget found markers</button></div>`,
+  );
+  labAct('qmDrop', labDo =>
+    labDo(
+      () => {
+        const P = PLACE[state.map.at],
+          q = offers()[0] || myQuests()[0] || houseQuests()[0];
+        WORLD.marks = (WORLD.marks || []).filter(x => x.id !== 'labqm');
+        WORLD.marks.push({
+          id: 'labqm',
+          x: P.x + 18,
+          y: P.y - 6,
+          n: 'Test marker',
+          d: 'A marker from the Test lab, paying more than the cap.',
+          at: P.id,
+          xp: 2000,
+          gold: 2000,
+          q: q?.id || '',
+        });
+        state.qm = (state.qm || []).filter(x => x !== 'labqm');
+        selQM = 'labqm';
+      },
+      () => 'Test marker dropped (set to 2,000 XP and gold, so the cap shows)',
+    ),
+  );
+  labAct('qmForget', labDo =>
+    labDo(
+      () => (state.qm = []),
+      () => 'Found markers forgotten',
+    ),
+  );
   headerChip(
     () => `<span class="a">➤ ${apf(state.map.ap)} AP</span>`,
     () => `${apf(state.map.ap)} AP`,
@@ -770,6 +826,10 @@ export function init() {
     if (e.target.closest('[data-selclear]') && loaded) {
       selPlace = '';
       renderMap();
+    }
+    if (e.target.closest('[data-qmboard]')) {
+      location.hash = 'board';
+      return;
     }
     const q = e.target.closest('[data-qmdone]');
     if (q && loaded) completeQM(q.dataset.qmdone);

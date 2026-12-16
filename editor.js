@@ -10,6 +10,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { MAT_TIER, SPOTS } from './gather-rules.js';
 import { DEF_ART, parseImport, worldText } from './editor-rules.js';
+import { QM_CAP } from './travel-rules.js';
 
 const S = 4; // world.webp px per map unit (build.py S)
 const REPO = 'wbv58kx28d-dotcom/home-quests',
@@ -24,6 +25,11 @@ const esc = s =>
   );
 const clone = o => JSON.parse(JSON.stringify(o));
 const rid = () => Math.random().toString(36).slice(2, 8);
+// a quest marker's arrival bonus caps, from the game's settings (decided 2026-12-16)
+const qmCap = () => {
+  const c = ctx?.qmCap?.() || {};
+  return { xp: +(c.xp ?? QM_CAP.xp) || 0, gold: +(c.gold ?? QM_CAP.gold) || 0 };
+};
 const KINDS = { town: 'Settlement', mark: 'Landmark', camp: 'Camp' };
 // sprites a place can use (art-src/sprites/<name>.png): every landmark take, plus small buildings
 const PLACE_ART = [
@@ -767,9 +773,14 @@ function panel() {
    <p class="sub">Linked to ${esc(at?.n || '?')}${at ? ` (${Math.round(Math.hypot(at.x - sp.x, at.y - sp.y))} units away)` : ''}.</p>
    <div class="row"><button type="button" data-edact="del">Remove spot</button></div></div>`;
   } else if (sel.t === 'qmark') {
-    const q = it;
+    const q = it,
+      cap = qmCap(),
+      real = (ctx.quests?.() || []).filter(x => x && x.id && x.n);
     h = `<div class="edform">${fld('n', 'Quest title', q.n)}<label>What to do<textarea data-f="d" rows="3">${esc(q.d)}</textarea></label>
-   <div class="row"><label>Near<select data-f="at">${W.places.map(p => opt(p.id, p.n, q.at)).join('')}</select></label>${fld('xp', 'XP', q.xp || 0, 'number', 'min="0" max="2000" step="5"')}${fld('gold', 'Gold', q.gold || 0, 'number', 'min="0" max="2000" step="5"')}</div>
+   <div class="row"><label>Near<select data-f="at">${W.places.map(p => opt(p.id, p.n, q.at)).join('')}</select></label>${fld('xp', 'XP', q.xp || 0, 'number', `min="0" max="${cap.xp}" step="5"`)}${fld('gold', 'Gold', q.gold || 0, 'number', `min="0" max="${cap.gold}" step="5"`)}</div>
+   <p class="sub">Paid once for getting there: at most ${cap.xp} XP and ${cap.gold} gold (about a discovery's worth). Higher values are cut to that in the game.</p>
+   <label>Real quest<select data-f="q">${opt('', 'None', q.q || '')}${real.map(x => opt(x.id, x.n, q.q || '')).join('')}${q.q && !real.some(x => x.id === q.q) ? opt(q.q, 'Removed quest', q.q) : ''}</select></label>
+   <p class="sub">The marker points at this real-life quest; the big reward comes from doing it.</p>
    <div class="row"><button type="button" data-edact="del">Remove marker</button></div></div>`;
   }
   $('edSelTitle').textContent = !it
@@ -876,6 +887,11 @@ function warnings() {
   });
   (W.marks || []).forEach(s => {
     if (!placeById(s.at)) out.push(`Quest marker “${s.n}” is linked to a removed place.`);
+    const cap = qmCap();
+    if ((+s.xp || 0) > cap.xp || (+s.gold || 0) > cap.gold)
+      out.push(`Quest marker “${s.n}” pays more than the cap (${cap.xp} XP, ${cap.gold} gold); the game pays the cap.`);
+    if (s.q && ctx.quests && !ctx.quests().some(x => x.id === s.q))
+      out.push(`Quest marker “${s.n}” points at a removed real quest.`);
   });
   $('edWarn').innerHTML = out.length
     ? `<ul class="edwarn">${out.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
@@ -949,11 +965,12 @@ function onField(e) {
   }
   if (k === 'lv') v = v === '' ? '' : Math.max(1, Math.min(99, Math.round(+v || 1)));
   if (['x', 'y', 'xp', 'gold', 'v'].includes(k)) v = Math.round(+v || 0);
+  if (sel.t === 'qmark' && (k === 'xp' || k === 'gold')) v = Math.max(0, Math.min(qmCap()[k], v));
   if (k === 'x') v = Math.max(10, Math.min(990, v));
   if (k === 'y') v = Math.max(10, Math.min(630, v));
   if (k === 'tier') v = v ? +v : '';
   if (it[k] === v) return;
-  const structural = ['k', 'r', 'at', 'v', 'tier', 'scene', 'lv'].includes(k) || (sel.t === 'prop' && k === 'k');
+  const structural = ['k', 'r', 'at', 'v', 'tier', 'scene', 'lv', 'q'].includes(k) || (sel.t === 'prop' && k === 'k');
   // typing coalesces into one undo step per field
   if (e.type === 'input' && lastField === k + sel.id) {
     it[k] = v;
@@ -963,7 +980,7 @@ function onField(e) {
   lastField = e.type === 'input' ? k + sel.id : '';
   edit(() => {
     const x = getSel();
-    if (v === '' && (k === 'tier' || k === 'scene' || k === 'lv')) delete x[k];
+    if (v === '' && (k === 'tier' || k === 'scene' || k === 'lv' || k === 'q')) delete x[k];
     else x[k] = v;
   }, !structural);
 }

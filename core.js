@@ -607,6 +607,8 @@ async function start(u) {
       fs: () => fs,
       isOwner: () => isOwner,
       toast,
+      quests: () => [...STARTER.filter(shown), ...liveQuests()],
+      qmCap: () => ({ xp: settings.qmXp, gold: settings.qmGold }),
       labStart: () => {
         if (!lab) labStart('copy');
       },
