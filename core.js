@@ -38,7 +38,7 @@ import {
   runTransaction,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { $, dkey, esc } from './util.js';
+import { $, dkey, esc, makeBus } from './util.js';
 import { labResume, labStart, labStore } from './lab.js';
 
 let settings = {
@@ -69,6 +69,14 @@ let settings = {
 //   labAct(name, labDo => …)     what a Test lab <button data-labact="name"> does
 //   feature(name, label), flag(name)  a feature switch: Admin turns it on for everyone (meta/settings
 //                                flags), the Test lab for this tab only; flag() says if it is on
+//   on(event, fn), emit(event, data)  game events; on() returns a function that removes the listener.
+//                                battleWin {monster, region, at, how: 'battle'|'passive'} from combat.js
+//                                arrive {place, first} from travel.js, every arrival (a discovery too)
+//                                discover {place} from travel.js, after arrive, the first visit only
+//                                levelUp {from, to} from award(), after the reward is paid (quiet ones too)
+//                                Add a new event the same way, and list it here.
+//   fxSource(fn)                 fn(state) returns extra fx ({all: 5, ap: 10, ...}) that fxSum() adds to
+//                                gear, perks and today's spell (pets' abilities, gear set bonuses)
 const renderers = [],
   preRenderers = [];
 export const onRender = (fn, when) => (when === 'before' ? preRenderers : renderers).push(fn);
@@ -130,6 +138,11 @@ let labFlags = {};
 export const feature = (name, label) => FEATURES.push({ name, label });
 export const flag = name => (lab && name in labFlags ? !!labFlags[name] : !!settings.flags?.[name]);
 const setLabFlags = x => (labFlags = x);
+const bus = makeBus();
+export const on = bus.on;
+export const emit = bus.emit;
+const fxSources = [];
+export const fxSource = fn => fxSources.push(fn);
 const shift = () => (+settings.resetHour || 0) * 3600e3;
 // Test lab: a throwaway hero (lab) and a clock that can jump ahead (labClock, ms); both stay off for everyone else
 let lab = null,
@@ -770,6 +783,16 @@ function fxSum(k) {
   });
   const sp = castToday();
   if (sp && sp.fx[k]) t += sp.fx[k];
+  for (const f of fxSources) {
+    let fx;
+    try {
+      fx = f(state);
+    } catch (e) {
+      console.error('fxSource failed', e);
+    }
+    const v = Number(fx?.[k]);
+    if (isFinite(v)) t += v;
+  }
   return t;
 }
 const rested = () =>
@@ -838,6 +861,7 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, boss, stars: sr }
   }
   ctx.notes.forEach(n => (msg += ' · ' + n));
   if (!quiet) toast(msg);
+  if (after > before) emit('levelUp', { from: before, to: after });
   save();
   render();
   return msg;

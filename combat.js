@@ -1,6 +1,6 @@
 // Home Quests: Monsters and battles.
 import { $, esc } from './util.js';
-import { afterAward, award, gameDay, onRender, profile, render, save, state, toast } from './core.js';
+import { afterAward, award, emit, gameDay, onRender, profile, render, save, state, toast } from './core.js';
 import { canEnter, mapDragged, myLevel } from './travel.js';
 import { closeTown } from './town.js';
 
@@ -91,6 +91,7 @@ function victory(id, how) {
     ...(drop ? [drop.n + ' (in your pack)'] : []),
     `${bonus} bonus gold`,
   ];
+  emit('battleWin', { monster: M.id, region: M.r, at: e.at, how });
   return `Defeated ${M.n}! ${msg} · Loot: ${loot.join(', ')}`;
 }
 function monRows() {

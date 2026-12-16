@@ -2,7 +2,7 @@
 
 A family RPG quest board: daily quests, quest chains with bosses, professions with skill levels, and a shared household board. Static site for GitHub Pages; logins and saves use Firebase (Authentication + Firestore).
 
-- `index.html`: the page. `style.css` holds the shared look; each area adds its own stylesheet (`travel.css`, `town.css`, `combat.css`, `lab.css`, `editor.css`, `treasure.css`, `family.css`, `craft.css`, `recipes.css`, `house.css`), linked in that order
+- `index.html`: the page. `style.css` holds the shared look; each area adds its own stylesheet (`travel.css`, `town.css`, `combat.css`, `lab.css`, `editor.css`, `treasure.css`, `family.css`, `craft.css`, `recipes.css`, `house.css`, `gather.css`, `gear.css`, `pets.css`), linked in that order
 - `data.js`: game data
 - `look.js`: character looks; heroes are drawn from `art/heroes.png` (Pixel Lab art: race x build bases plus hair, facial hair and hat layers, recoloured in the browser). Sources and scripts in `art-src/heroes/`
 - `app.js`: the entry point. It imports the game's modules and runs each one's `init()` in order:
@@ -21,7 +21,9 @@ A family RPG quest board: daily quests, quest chains with bosses, professions wi
   - `combat.js`: monsters and battles
   - `lab.js`: the Test lab (owner only)
   - `craft.js`, `recipes.js`, `house.js`: empty, ready for crafting, the recipe book and the shared household board
-- `rules.js`: pure game rules (levels, XP quotes, save migration) shared by the modules and the tests
+  - `gather.js`, `gear.js`, `pets.js`: empty, ready for gathering, gear and pets
+- `rules.js`: pure game rules (levels, XP quotes, save migration, `apAtLeast`) shared by the modules and the tests
+- `req-rules.js`: `meets(hero, req)`, the one requirement check for in-game content (never real-life quests)
 - `config.js`: Firebase web settings (public by design; Firestore security rules protect the data)
 
 ### Adding a feature
@@ -43,6 +45,8 @@ Put a feature in the module it belongs to, or a new one imported from `app.js`. 
 - `feature(name, label)` and `flag(name)`: a switch on the Admin Features card (and per tab in the Test lab)
 - `shopExtra(shopKey, fn)` (`town.js`): extra HTML at the end of one shop's sheet
 - `armAction(kind, fn)` (`board.js`): what a confirmed two-tap `data-arm="kind:id"` button does
+- `on(event, fn)`, `emit(event, data)`: game events (`battleWin`, `arrive`, `discover`, `levelUp`); the Test lab's Game events card shows them
+- `fxSource(fn)`: `fn(state)` returns extra `fx` that `fxSum()` adds to gear, perks and today's spell
 
 A module can read another module's variables but not assign them (imports are read-only), so a module that lets others replace a variable exports a setter (`setState`, `setLab`...).
 
