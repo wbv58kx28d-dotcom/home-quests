@@ -70,3 +70,41 @@ test('kid tiles: a boss step is named as one; nothing in, nothing out', () => {
   assert.equal(t.icon, 'boss');
   assert.deepEqual(kidTiles({}), []);
 });
+
+test('secret pictures: 3 known pictures, order counts, salted per hero', async () => {
+  const { PICS, picsValid, hashPics, picsMatch } = await import('../kid-rules.js');
+  assert.equal(PICS.length, 9);
+  assert.equal(picsValid(['heart', 'star', 'compass']), true);
+  assert.equal(picsValid(['heart', 'heart', 'heart']), true);
+  for (const s of [['heart', 'star'], ['heart', 'star', 'compass', 'sun'], ['heart', 'star', 'nope'], 'heart', null])
+    assert.equal(picsValid(s), false);
+  const h = await hashPics('kid1', ['heart', 'star', 'compass']);
+  assert.match(h, /^[0-9a-f]{64}$/);
+  assert.notEqual(h, await hashPics('kid2', ['heart', 'star', 'compass']));
+  assert.equal(await picsMatch('kid1', ['heart', 'star', 'compass'], h), true);
+  assert.equal(await picsMatch('kid1', ['star', 'heart', 'compass'], h), false);
+  assert.equal(await picsMatch('kid2', ['heart', 'star', 'compass'], h), false);
+  assert.equal(await picsMatch('kid1', [], h), false);
+  assert.equal(await picsMatch('kid1', [], ''), true);
+});
+
+test("who's playing: own hero first, then kids, only heroes this sign-in may play", async () => {
+  const { whoTiles, whoNeeded } = await import('../kid-rules.js');
+  const chars = {
+    a: { name: 'Josh', email: 'j@x' },
+    b: { name: 'Sam', email: 's@x' },
+    c: { name: 'Zoe', kid: true, level: 3 },
+    d: { name: 'Ava', kid: true },
+    e: { name: 'Grandpa' },
+  };
+  const t = whoTiles(chars, 'j@x');
+  assert.deepEqual(
+    t.map(x => x.id),
+    ['a', 'd', 'c', 'e'],
+  );
+  assert.equal(t.find(x => x.id === 'c').level, 3);
+  assert.equal(whoNeeded({ kidFlag: true, tiles: t, picked: false }), true);
+  assert.equal(whoNeeded({ kidFlag: false, tiles: t, picked: false }), false);
+  assert.equal(whoNeeded({ kidFlag: true, tiles: t, picked: true }), false);
+  assert.equal(whoNeeded({ kidFlag: true, tiles: whoTiles({ a: chars.a }, 'j@x'), picked: false }), false);
+});

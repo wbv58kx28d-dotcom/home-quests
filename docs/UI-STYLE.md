@@ -111,8 +111,7 @@ Picked: **B, "Goal first"** (2026-12-16).
   held.
 - Today rewards carry an emoji icon set in Admin; the mockups show pixel art. A picture picker for rewards (from
   `art/icons/` and `art/kid/`) would match this look; until then emoji stay.
-- Open question: the kid tab bar has no Treasure tab. The mockups put it under Me, and the kid board's Play section
-  links to it.
+- Built: Treasure is the fourth of five kid tabs (Quests, Map, Pets, Treasure, Me), in More's place.
 
 ## Hero (Me)
 
@@ -260,5 +259,8 @@ step 6). Today the gate is email or Google only, and the hero is chosen in a men
   (pets, chest, boots, potion, …) as a picture PIN.
 - **Grown-up**: tapping a grown-up's tile, or the link "Grown-up? Sign in with Google or email" under the grid, opens
   the usual Google, email and password form.
-- Open design question for the coding thread: how a picture PIN signs in on a shared family device (for example, a
-  grown-up signs in once and the device remembers the family, then kids switch with their pictures).
+- Built (`kid.js`, "Who's playing?"): a grown-up signs in once and Firebase remembers the device. On a shared device
+  (a kid's hero has been played there, or Admin's Kid mode card says so) each new visit opens the picker; kids switch
+  later with "Switch player" on their board. A grown-up's tile asks for the parent PIN; "Grown-up with another
+  account?" asks the PIN and signs out. Admin sets each kid's pictures on the Kid mode card. Only heroes this sign-in
+  may play get a tile (its own and heroes with no login).

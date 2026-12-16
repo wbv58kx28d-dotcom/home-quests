@@ -21,7 +21,7 @@ import { apf } from './travel.js';
 // each family member's colour (name tags, feed names, avatar rings), by the order their heroes were made
 const MEMBER_C = ['#ff8a2a', '#8fc8ff', '#c49bff', '#62c96d', '#ff6b7a', '#f4c34f'];
 const memberIds = () => Object.keys(chars).sort();
-const colourOf = id => MEMBER_C[Math.max(0, memberIds().indexOf(id)) % MEMBER_C.length];
+export const colourOf = id => MEMBER_C[Math.max(0, memberIds().indexOf(id)) % MEMBER_C.length];
 const colourByName = n => {
   const id = memberIds().find(k => chars[k].name === n);
   return id ? colourOf(id) : 'var(--line)';
