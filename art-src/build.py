@@ -22,7 +22,7 @@ from world import load_world      # places, roads and props come from ../world.j
 WORLD = load_world()
 PL = {p['id']: dict(id=p['id'], r=p['r'], k=p['k'], x=round(p['x']), y=round(p['y']), art=p.get('art') or 'hamlet_11') for p in WORLD['places']}
 ROADS = [(a, b) for a, b, _ in WORLD['roads'] if a in PL and b in PL]
-assert len(REG) == 7 and len(PL) == 14, (len(REG), len(PL))
+assert len(REG) == 7 and PL, (len(REG), len(PL))     # places come and go in the Map editor
 art = open('../mapart.js').read()
 ROADS_JS = '../roads.js'
 GROUND_DIR = 'grounded'
@@ -82,17 +82,34 @@ reg[reg == 255] = -1
 RID = [r['id'] for r in REG]
 
 # organic continent: signed distance to the region union plus noise
+COAST_GROW, COAST_RAG = 3.5, 15      # cells (at K=1) the land grows past the regions, and how deep the capes and inlets cut
+SEA_PULL = dict(tide=(46, 13), brine=(30, 4))          # place: (reach in map units, strength) keeping the sea close by
+ISLES = [(338, 62, 26, 15), (62, 52, 15, 10), (957, 40, 13, 9), (760, 618, 17, 8), (28, 600, 9, 7)]      # map units: x, y, rx, ry
 inside = ndimage.binary_closing(reg >= 0, structure=np.ones((3, 3)), iterations=round(6 * K))
 din = ndimage.distance_transform_edt(inside); dout = ndimage.distance_transform_edt(~inside)
 sd = din - dout
 n0 = fbm(NX, NY, 3); n1 = fbm(NX, NY, 5)
-land = (sd + ((n0 - .5) * 18 + (n1 - .5) * 6) * K) > 0
 edge = np.minimum.reduce([cx_, cy_, NX - 1 - cx_, NY - 1 - cy_])
-land &= edge > (3 + n1 * 7 + n0 * 3) * K
+if TIDY:   # a ragged coast that fills more of the canvas: the land grows out toward the frame, with capes, bays and inlets
+    nc = vnoise_grid(NX, NY, 5.5 * K, 61); nc2 = vnoise_grid(NX, NY, 2.4 * K, 62); nc3 = vnoise_grid(NX, NY, 13 * K, 63)
+    fld = sd + (COAST_GROW + (n0 - .5) * 16 + (n1 - .5) * 6 + (nc - .5) * COAST_RAG + (nc2 - .5) * 5 + (nc3 - .5) * 12) * K
+    for pid, (rr, pull) in SEA_PULL.items():      # places that belong out at sea stay there
+        if pid in PL: fld -= pull * K * np.exp(-(np.hypot(cx_ * T / S - PL[pid]['x'], cy_ * T / S - PL[pid]['y']) / rr) ** 2)
+    land = fld > 0
+    land &= edge > (2.2 + n1 * 3 + nc * 2.5) * K
+    isle_c = np.zeros((NY, NX), bool)
+    for (ix_, iy_, irx, iry) in ISLES:            # islands (map units), each with its own wobbly outline
+        ang = np.arctan2(cy_ * T / S - iy_, cx_ * T / S - ix_)
+        wob = 1 + .22 * np.sin(3 * ang + ix_) + .13 * np.sin(5 * ang + iy_) + (nc2 - .5) * .5
+        isle_c |= np.hypot((cx_ * T / S - ix_) / irx, (cy_ * T / S - iy_) / iry) < wob
+    land |= isle_c & (edge > 1.5 * K)
+else:
+    land = (sd + ((n0 - .5) * 18 + (n1 - .5) * 6) * K) > 0
+    land &= edge > (3 + n1 * 7 + n0 * 3) * K
 land = ndimage.binary_fill_holes(land)
 lab, n = ndimage.label(land)
 sizes = ndimage.sum(land, lab, range(1, n + 1))
-land = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s > 10 * K * K])
+land = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s > (5 if TIDY else 10) * K * K])
 _, (iy, ix) = ndimage.distance_transform_edt(reg < 0, return_indices=True)
 reg = np.where(land, reg[iy, ix], -1)
 # every place stands on land
@@ -951,6 +968,7 @@ CAN_PL = bool(os.environ.get('PIXELLAB_TOKEN')) or os.path.exists(os.path.expand
 def ground_all(out):
     from pl import call
     os.makedirs(GROUND_DIR, exist_ok=True)
+    PL_DOWN = False
     jobs = {}; base = out.copy()
     for p in PL.values():
         im = LMIMG[p['id']]; w, h = im.size
@@ -971,15 +989,20 @@ def ground_all(out):
             res = Image.open(cache).convert('RGB')
         else:
             if not CAN_PL: print('not grounded (no Pixel Lab access):', p['id']); continue
+            if PL_DOWN: continue
             b = io.BytesIO(); crop.save(b, 'PNG'); mb = io.BytesIO(); Image.fromarray((mask * 255).astype(np.uint8)).convert('RGB').save(mb, 'PNG')
             desc = (f"Blend the bottom edge of this {p['k'] == 'town' and 'settlement' or 'landmark'} naturally into the surrounding {GROUND[p['r']]}: "
                     "soft natural ground, little bushes, worn paths, matching the map around it. No cliff edge, no raised platform, no floating island. Keep the buildings unchanged.")
             while True:
-                r = call('inpaint_image_pro_flash', dict(description=desc, image_base64=base64.b64encode(b.getvalue()).decode(),
-                     mask_image_base64=base64.b64encode(mb.getvalue()).decode(), no_background=False, seed=3))
-                t = r['result']['content'][0]['text']
+                try:
+                    r = call('inpaint_image_pro_flash', dict(description=desc, image_base64=base64.b64encode(b.getvalue()).decode(),
+                         mask_image_base64=base64.b64encode(mb.getvalue()).decode(), no_background=False, seed=3))
+                    t = r['result']['content'][0]['text']
+                except Exception as e:      # no route to Pixel Lab: the build still finishes, these spots stay as painted
+                    print('not grounded (Pixel Lab unreachable):', p['id'], str(e)[:120]); PL_DOWN = True; t = ''; break
                 if 'concurrent' not in t: break
                 import time; time.sleep(20)
+            if PL_DOWN: continue
             m = re.search(r'"?job_id"?:\s*"?([0-9a-f-]{36})', t)
             if not m: print('inpaint refused', p['id'], t[:300]); continue
             jobs[p['id']] = (m.group(1), cache, bx, by, mask); continue
