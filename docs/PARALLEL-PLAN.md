@@ -25,7 +25,7 @@ Where this file and a feature plan disagree on *who* or *when*, this file wins. 
 | Module split | Done (PR 26) |
 | Stage 0 S1: safety | Done (PR 29) |
 | Stage 0 S2: plug-in points, `board.js` split | Done (PR 30) |
-| Stage 0 S3: events, `fxSource`, `meets()`, AP compare, empty wave 1 modules | **Open. Wave 1 waits on it.** |
+| Stage 0 S3: events, `fxSource`, `meets()`, AP compare, empty wave 1 modules | **PR 36. Wave 1 waits on it.** |
 | Pets, economy, map plans | Written (`PETS.md`, `ECONOMY.md`, `MAP-REVIEW.md`); nothing built |
 | Everything else in Phase 2 and 3 | Open |
 
@@ -292,7 +292,7 @@ None right now. Ask new ones one at a time; record the answer here.
 | Stream | State | Branch / PR |
 |---|---|---|
 | A. Kid rewards | Steps 1 to 4 done. Next: kid mode (wave 1) | |
-| B. Platform | S1, S2 done (PRs 29, 30). S3 open | `claude/project-thread-7g28yq` |
+| B. Platform | S1, S2 done (PRs 29, 30). S3 open (PR 36) | `claude/project-thread-7g28yq` |
 | C. Quests and board | Not started (wave 3) | |
 | D. World, travel, gathering | Not started (wave 1, after S3: G0 and M1, then G1) | |
 | E. Combat, items, gear, crafting | Not started (wave 1, after S3: G3a gear screen) | |
