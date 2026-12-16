@@ -43,6 +43,7 @@ import {
 } from './core.js';
 import { armBtn } from './board.js';
 import { armed, setArmed } from './admin.js';
+import { kidLocked } from './kid.js';
 
 // ---------- Treasure Shop: real rewards bought with Stars (kid reward loop step 2) ----------
 // shop/{id} rewards a grown-up sets; asks/{id} requests. Buying holds the Stars (they leave state.stars at once);
@@ -171,7 +172,7 @@ function fileCheck(txt, n) {
 }
 function answerAsk(id, status) {
   const a = labAsks[id] || asks[id];
-  if (!a || a.status !== 'asked' || !isOwner) return;
+  if (!a || a.status !== 'asked' || !isOwner || kidLocked()) return;
   if (labAsks[id]) {
     a.status = status;
     processAsks();
@@ -199,6 +200,16 @@ function goalBlock(st) {
   const g = goalProgress(st, it.cost);
   return `<div class="goal"><span class="sic" aria-hidden="true">${esc(it.icon || '🎁')}</span><div><div class="nm">Saving for ${esc(it.name)}</div><div class="bar goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings goal"><i style="width:${g.pct}%"></i></div><div class="mt">★ ${Math.min(st, +it.cost || 0)} of ${+it.cost || 0} · ${g.ready ? '<b class="cost">Ready to buy!</b>' : `${g.left} more to go`}</div></div></div>`;
 }
+// kid mode's savings bar: Stars, the goal (if still on sale) and Stars waiting on a chore check
+function kidGoalInfo() {
+  const st = state.stars || 0,
+    it = state.goal && shop[state.goal],
+    item = it && it.active !== false ? it : null;
+  const checkN = allAsks()
+    .filter(a => a.cid === active && a.status === 'asked' && a.kind === 'check')
+    .reduce((s, a) => s + (+a.stars || 0), 0);
+  return { stars: st, item, cost: item ? +item.cost || 0 : 0, checkN, ...goalProgress(st, item?.cost) };
+}
 function renderTreasure() {
   const st = state.stars || 0,
     mine = allAsks()
@@ -208,11 +219,13 @@ function renderTreasure() {
     heldN = held.reduce((s, a) => s + (+a.stars || 0), 0);
   const chk = mine.filter(a => a.status === 'asked' && a.kind === 'check'),
     chkN = chk.reduce((s, a) => s + (+a.stars || 0), 0);
-  const pend = isOwner
-    ? allAsks()
-        .filter(a => a.status === 'asked')
-        .sort((a, b) => (+a.at || 0) - (+b.at || 0))
-    : [];
+  // a kid's hero on a grown-up's device: the inbox waits for the PIN (kid mode)
+  const pend =
+    isOwner && !kidLocked()
+      ? allAsks()
+          .filter(a => a.status === 'asked')
+          .sort((a, b) => (+a.at || 0) - (+b.at || 0))
+      : [];
   $('navTreasure').textContent = pend.length ? `Treasure (${pend.length})` : 'Treasure';
   $('treasureSum').innerHTML =
     `<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${[held.length ? `${heldN} ★ held for ${held.length} request${held.length > 1 ? 's' : ''}` : '', chk.length ? `${chkN} ★ coming after ${chk.length} chore check${chk.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Stars to spend on real rewards'}${pend.length ? ` · <b>${pend.length} request${pend.length > 1 ? 's' : ''} for you</b>` : ''}</span></div>${goalBlock(st)}<a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
@@ -240,8 +253,8 @@ function renderTreasure() {
         )
         .join('')
     : '<p class="empty">Rewards you buy show up here until a grown-up hands them over.</p>';
-  $('inboxCard').hidden = !isOwner;
-  if (isOwner)
+  $('inboxCard').hidden = !isOwner || kidLocked();
+  if (isOwner && !kidLocked())
     $('inbox').innerHTML = pend.length
       ? pend
           .map(
@@ -379,7 +392,7 @@ export function init() {
     toast(state.goal ? `Saving for ${shop[state.goal]?.name || 'it'}. Watch the bar fill up!` : 'Goal cleared');
   });
   document.addEventListener('click', e => {
-    if (!e.target.closest('[data-askall]') || !loaded || !isOwner) return;
+    if (!e.target.closest('[data-askall]') || !loaded || !isOwner || kidLocked()) return;
     allAsks()
       .filter(a => a.status === 'asked' && a.kind === 'check')
       .forEach(a => answerAsk(a.id, 'given'));
@@ -438,4 +451,4 @@ export function init() {
   });
 }
 
-export { buyReward, setLabAsks };
+export { buyReward, kidGoalInfo, setLabAsks };

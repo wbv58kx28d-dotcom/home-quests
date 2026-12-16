@@ -20,6 +20,7 @@ import { init as house } from './house.js';
 import { init as gather } from './gather.js';
 import { init as gear } from './gear.js';
 import { init as pets } from './pets.js';
+import { init as kid } from './kid.js';
 
 core();
 board();
@@ -40,3 +41,4 @@ house();
 gather();
 gear();
 pets();
+kid();
