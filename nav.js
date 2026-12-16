@@ -1,7 +1,7 @@
 // Home Quests: Routing between views and the phone tab bar.
 import { editorShown } from './editor.js';
 import { $, esc } from './util.js';
-import { isOwner, loaded } from './core.js';
+import { isOwner, loaded, onReady, views } from './core.js';
 import { mapSeen, renderMap, takePending } from './travel.js';
 
 // ---------- routing ----------
@@ -47,9 +47,11 @@ function route() {
     history.replaceState(null, '', location.pathname + '#map');
     if (loaded) takePending();
   }
-  let v = VIEWS.includes(h) ? h : 'board';
-  if ((v === 'admin' || v === 'lab' || v === 'mapedit') && loaded && !isOwner) v = 'board';
-  VIEWS.forEach(x => $('v-' + x).classList.toggle('on', x === v));
+  const all = [...VIEWS, ...views.map(x => x.id)];
+  const ownerOnly = ['admin', 'lab', 'mapedit', ...views.filter(x => x.owner).map(x => x.id)];
+  let v = all.includes(h) ? h : 'board';
+  if (ownerOnly.includes(v) && loaded && !isOwner) v = 'board';
+  all.forEach(x => $('v-' + x).classList.toggle('on', x === v));
   document.querySelectorAll('#nav a,#tabbar a').forEach(a => {
     const on = a.getAttribute('href') === '#' + v;
     a.classList.toggle('on', on);
@@ -81,6 +83,8 @@ export function init() {
   });
   addEventListener('hashchange', route);
   route();
+  // again after sign-in: views that features add (addView) exist by then, and owner-only ones are known
+  onReady(route);
   addEventListener('hashchange', () => {
     if (location.hash === '#mapedit' && loaded && isOwner) editorShown();
   });

@@ -11,10 +11,13 @@ import {
   lab,
   loadChar,
   loaded,
+  onReady,
   onRender,
   ownCid,
   profile,
+  render,
   save,
+  setHTML,
   settingDefaults,
   settings,
   state,
@@ -22,7 +25,7 @@ import {
   toastTxt,
   withUndo,
 } from './core.js';
-import { qRow, render, setHTML } from './board.js';
+import { qRow } from './board.js';
 import { setDraft } from './creator.js';
 import { siteUrl } from './admin.js';
 import { pendingSteps, setPendingSteps } from './nav.js';
@@ -560,6 +563,7 @@ const setSelPlace = x => (selPlace = x);
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  onReady(takePending);
   settingDefaults({ apSteps: 1000, apMin: 10, apDay: 10, roadAP: 5 });
   headerChip(
     () => `<span class="a">➤ ${apf(state.map.ap)} AP</span>`,

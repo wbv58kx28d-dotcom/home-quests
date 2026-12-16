@@ -1,7 +1,6 @@
 // Home Quests: Monsters and battles.
 import { $, esc } from './util.js';
-import { award, gameDay, onRender, profile, save, state, toast } from './core.js';
-import { render } from './board.js';
+import { afterAward, award, gameDay, onRender, profile, render, save, state, toast } from './core.js';
 import { canEnter, mapDragged, myLevel } from './travel.js';
 import { closeTown } from './town.js';
 
@@ -268,6 +267,15 @@ function battleEnd(win, t) {
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  // a new day's monsters wander in before anything is drawn
+  onRender(() => {
+    if (spawnEncounters()) save();
+  }, 'before');
+  // finished quests also wear down the monster you're targeting
+  afterAward(ctx => {
+    const hit = !ctx.nohit && ctx.xp > 0 ? encHit(Math.round(ctx.xp / 2), 'quests') : '';
+    if (hit) ctx.notes.push(hit);
+  });
   onRender(renderMonsters);
   document.addEventListener('hq-battleheroes', () => {
     const h = $('bHero');
@@ -314,4 +322,4 @@ export function init() {
   });
 }
 
-export { bt, closeBattle, encHit, encTarget, monRows, openBattle, renderMonsters, spawnEncounters, statPts };
+export { bt, closeBattle, encHit, encTarget, monRows, openBattle, spawnEncounters, statPts };

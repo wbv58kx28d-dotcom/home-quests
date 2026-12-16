@@ -68,7 +68,11 @@ export function questOk(q, profs) {
 // without the new key.
 export const STATE_V = 1;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
-export const fresh = () => ({
+// a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
+const extraState = {};
+export const stateDefaults = o => Object.assign(extraState, o);
+export const fresh = () => ({ ...freshBase(), ...JSON.parse(JSON.stringify(extraState)) });
+const freshBase = () => ({
   v: STATE_V,
   xp: 0,
   statXP: { STR: 0, END: 0, FLX: 0, INT: 0, CRE: 0, CHA: 0 },

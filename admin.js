@@ -13,13 +13,16 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { $, esc } from './util.js';
 import {
+  FEATURES,
   GRANT_DAYS,
   active,
+  adminCard,
   allow,
   chars,
   fs,
   isOwner,
   lab,
+  listen,
   loaded,
   myEmail,
   onRender,
@@ -27,13 +30,15 @@ import {
   pendingGrants,
   profile,
   quests,
+  setAllow,
+  setHTML,
   setSettings,
   settings,
   shown,
   stars,
   toast,
 } from './core.js';
-import { mo, ov, setHTML } from './board.js';
+import { mo, ov } from './board.js';
 import { looksHtml, setDraft } from './creator.js';
 
 // ---------- admin (owner only) ----------
@@ -218,6 +223,35 @@ const setArmed = x => (armed = x);
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  // Features: switches for work that has landed but isn't on for the family yet (feature/flag in core.js)
+  adminCard('aFeatures', 'Features', body => {
+    body.innerHTML = FEATURES.length
+      ? `<p class="sub">Switch a new feature on for everyone. The Test lab can try one in a single tab first.</p>` +
+        FEATURES.map(
+          f =>
+            `<label class="check"><input type="checkbox" data-flag="${esc(f.name)}" ${settings.flags?.[f.name] ? 'checked' : ''}> ${esc(f.label)}</label>`,
+        ).join('')
+      : '<p class="sub">No features are waiting to be switched on.</p>';
+  });
+  document.addEventListener('change', e => {
+    const k = e.target.dataset?.flag;
+    if (!k || !isOwner || e.target.closest('#v-lab')) return;
+    setSettings({ ...settings, flags: { ...(settings.flags || {}), [k]: e.target.checked } });
+    setDoc(doc(fs, 'meta', 'settings'), settings)
+      .then(() => toast(e.target.checked ? 'Switched on for everyone' : 'Switched off'))
+      .catch(err => toast('Could not save: ' + (err.code || 'error')));
+  });
+  listen(
+    'the allow list',
+    () => doc(fs, 'meta', 'allow'),
+    s => {
+      if (s.exists()) {
+        setAllow({ emails: [], owner: '', ...s.data() });
+        renderAdmin();
+      }
+    },
+    { owner: true },
+  );
   onRender(renderAdmin);
   document.addEventListener('click', async e => {
     const b = e.target.closest('button');
@@ -325,4 +359,4 @@ export function init() {
   };
 }
 
-export { aDraft, armed, hourName, renderAdmin, setADraft, setArmed, siteUrl };
+export { aDraft, armed, hourName, setADraft, setArmed, siteUrl };

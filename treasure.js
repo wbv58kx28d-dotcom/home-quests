@@ -7,34 +7,41 @@ import {
   deleteDoc,
   collection,
   updateDoc,
+  query,
+  orderBy,
+  limit,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { $, esc } from './util.js';
 import {
   active,
+  beforeAward,
   chars,
   feed,
   fs,
   gameDay,
-  gateStars,
   headerChip,
   isKid,
   isOwner,
   lab,
   labAct,
   later,
+  listen,
   loaded,
   me,
   now,
+  onLoadChar,
   onRender,
   profile,
+  render,
   save,
+  setHTML,
   settings,
   shift,
   state,
   toast,
   weekStart,
 } from './core.js';
-import { armBtn, render, setHTML } from './board.js';
+import { armBtn } from './board.js';
 import { armed, setArmed } from './admin.js';
 
 // ---------- Treasure Shop: real rewards bought with Stars (kid reward loop step 2) ----------
@@ -290,10 +297,43 @@ export function init() {
     () => `${(state.stars || 0).toLocaleString()} ★`,
   );
   onRender(renderTreasure);
-  gateStars(({ prof, txt, stars }) => {
-    if (!needsCheck(prof, isKid())) return '';
+  // a kid's chore Stars wait for a grown-up's check
+  beforeAward(ctx => {
+    if (!ctx.stars || !needsCheck(ctx.prof, isKid())) return;
+    const { txt, stars } = ctx;
     later(() => fileCheck(txt, stars));
-    return ` · ${stars} ★ after a grown-up checks`;
+    ctx.notes.push(`${stars} ★ after a grown-up checks`);
+    ctx.stars = 0;
+  });
+  listen(
+    'the Treasure Shop',
+    () => collection(fs, 'shop'),
+    s => {
+      shop = {};
+      s.docs.forEach(d => {
+        shop[d.id] = { ...d.data(), id: d.id };
+      });
+      if (!shopSeen) {
+        shopSeen = true;
+        seedShop();
+      }
+      render();
+    },
+  );
+  listen(
+    'reward requests',
+    () => query(collection(fs, 'asks'), orderBy('at', 'desc'), limit(300)),
+    s => {
+      asks = {};
+      s.docs.forEach(d => {
+        asks[d.id] = { ...d.data(), id: d.id };
+      });
+      if (!lab) processAsks();
+      render();
+    },
+  );
+  onLoadChar(() => {
+    if (!lab) processAsks();
   });
   labAct('kidtoggle', labDo =>
     labDo(
@@ -398,17 +438,4 @@ export function init() {
   });
 }
 
-export {
-  asks,
-  buyReward,
-  processAsks,
-  renderShopAdmin,
-  renderTreasure,
-  seedShop,
-  setAsks,
-  setLabAsks,
-  setShop,
-  setShopSeen,
-  shop,
-  shopSeen,
-};
+export { buyReward, setLabAsks };

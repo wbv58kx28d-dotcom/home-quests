@@ -1181,3 +1181,10 @@ details summary {
 #stale span {
   flex: 1 1 220px;
 }
+/* cards that features add to Admin and the Test lab (adminCard, labCard) */
+.moregrid {
+  margin-top: 20px;
+}
+.moregrid:empty {
+  display: none;
+}
