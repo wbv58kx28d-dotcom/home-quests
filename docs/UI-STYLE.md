@@ -112,3 +112,25 @@ Picked: **B, "Goal first"** (2026-12-16).
   `art/icons/` and `art/kid/`) would match this look; until then emoji stay.
 - Open question: the kid tab bar has no Treasure tab. The mockups put it under Me, and the kid board's Play section
   links to it.
+
+## Hero (Me)
+
+Picked: **A, "Character sheet with tabs"**, with the stat radar added as its own tab (2026-12-16).
+
+- **Tall hero scene** (about 300px) in place of the strip: the region scene for where she is, with **only her hero**
+  standing big (about 96px wide) in the middle. Star and AP pills top right, XP strip along the bottom edge. (Same
+  rule as Pets: the page's subject stands alone in its scene.)
+- Under it: a **level ring** (64px, green progress arc for XP, the level number in Jersey 10 with a tiny "LEVEL"
+  label), her name (Pixelify 26px), title in gold, "48 XP to level 5".
+- **Segmented tabs**: Bars, Radar, Look, Gear, Titles. Dark `#141317` track with a 2px `--line` border, 14px corners;
+  the active tab is an orange (`--acc`) pill with dark text, others `--dim`. Each tab at least 44px tall.
+  - **Bars**: one row per stat (Strength, Endurance, Flexibility, Mind, Craft, Bond), 14px bar in the stat's own
+    colour, the number in Jersey 10 at the end, and one line saying which real-life quests grow which stat.
+  - **Radar**: today's hexagon radar (STR, END, FLX, INT, CRE, CHA), orange outline with a translucent orange fill,
+    axis labels in each stat's colour, and a one-line hint naming her best stat.
+  - Look, Gear and Titles hold today's Appearance, Gear and Titles cards in the same card style (Gear links to the
+    Armoury screen, reviewed next).
+- Stat colours: Strength `#ff8a6b`, Endurance `#62c96d`, Flexibility `#8fc8ff`, Mind `#c49bff`, Craft `#f4c34f`,
+  Bond `#ff6b7a`.
+- **Level rewards** under the tabs: a numbered circle per level (orange ring = still to come, solid green = got it),
+  the reward, and "Level 5" or "Got it" on the right.
