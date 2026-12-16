@@ -26,6 +26,7 @@ import {
   toast,
 } from './core.js';
 import { apAtLeast, r1 } from './rules.js';
+import { MONSTER_PARTS, monsterLoot } from './craft-rules.js';
 import { BATTLE_DEFAULTS, battleMul, dropPool, fightCost, regionTier, setting, windBoost } from './combat-rules.js';
 import { AP, apf, canEnter, mapDragged, myLevel } from './travel.js';
 import { closeTown } from './town.js';
@@ -87,11 +88,16 @@ function victory(id, how) {
     M = MONSTERS[e.m];
   state.enc.splice(i, 1);
   if (state.encTarget === id) state.encTarget = '';
-  const got = {};
-  for (let k = 1 + (Math.random() < 0.5 ? 1 : 0); k > 0; k--) {
-    const mt = M.loot[mgRand(M.loot.length)];
-    got[mt] = (got[mt] || 0) + 1;
-  }
+  // with crafting on (economy G2) monsters drop their own parts and sometimes their region's material, never the
+  // gathered materials, so a battle tops up a trip and never replaces it
+  const crafting = flag('craft'),
+    parts = crafting ? MONSTER_PARTS : M.loot;
+  const got = crafting ? monsterLoot(M.r, Math.random, +settings.craftRegionPct || 0) : {};
+  if (!crafting)
+    for (let k = 1 + (Math.random() < 0.5 ? 1 : 0); k > 0; k--) {
+      const mt = M.loot[mgRand(M.loot.length)];
+      got[mt] = (got[mt] || 0) + 1;
+    }
   // balance pass: gear about 8% of wins, only up to the region's shop tier; when nothing fits, extra materials
   let drop = null;
   if (Math.random() * 100 < setting(settings, 'dropPct')) {
@@ -106,7 +112,7 @@ function victory(id, how) {
       state.inv.push(drop.id);
     } else
       for (let k = 2; k > 0; k--) {
-        const mt = M.loot[mgRand(M.loot.length)];
+        const mt = parts[mgRand(parts.length)];
         got[mt] = (got[mt] || 0) + 1;
       }
   }
@@ -213,7 +219,7 @@ function renderBattle() {
   <div class="ftr hero"><div class="fsp" id="bHero">${battleHero()}</div></div>
   <div class="ftr foe"><div class="fsp" id="bFoe"><img class="pix" src="art/mon/${M.id}.png" alt="${esc(M.n)}" width="112" height="112"></div></div></div>
   <div class="bvs"><div class="fhp hero"><b>${esc(profile.name || 'You')}</b><div class="hp"><i id="bHeroHp"></i></div><span id="bHeroTxt"></span></div><span class="vs">VS</span><div class="fhp foe"><b>${esc(M.n)}</b><div class="hp"><i id="bFoeHp"></i></div><span id="bFoeTxt"></span></div></div>
-  <div class="bchips"><span class="bweak">Weak to ${WEAK_TXT[M.weak]}</span><span class="brounds">Rounds <span id="bDots"></span></span></div>
+  <div class="bchips"><span class="bweak">Weak to ${WEAK_TXT[M.weak]}</span>${stewBtn()}<span class="brounds">Rounds <span id="bDots"></span></span></div>
   <div class="bbody"><div class="mg" id="mgBox"></div><p class="sub bhint">${esc(R.n)}. Win a round to strike. Lose one and it strikes you.</p></div></div>`;
   bars();
 }
@@ -226,6 +232,24 @@ function battleHero() {
     : heroSvg(profile.look, 64, false);
 }
 
+// a Hearty stew (crafting) eaten before the first round is decided: more HP for this fight
+const stewBtn = () =>
+  flag('craft') && (state.mats?.stew || 0) > 0 && !bt.stew && !(bt.res || []).length
+    ? `<button class="ghost mini" data-bstew>Eat ${esc(MATS.stew)} (+${MEALS.stew.hp}% HP)</button>`
+    : '';
+function eatStew() {
+  if (!bt || bt.over || bt.stew || (bt.res || []).length || !(state.mats?.stew > 0)) return;
+  state.mats.stew--;
+  if (!state.mats.stew) delete state.mats.stew;
+  bt.stew = true;
+  const add = Math.round((bt.max * MEALS.stew.hp) / 100);
+  bt.max += add;
+  bt.hp += add;
+  document.querySelector('[data-bstew]')?.remove();
+  pop('hero', `+${add}`, 'heal');
+  bars();
+  save();
+}
 function bars() {
   const e = bt && state.enc.find(x => x.id === bt.id);
   if (!e) return;
@@ -426,6 +450,7 @@ export function init() {
       return closeBattle();
     }
     if (e.target.closest('[data-bclose]')) return closeBattle();
+    if (e.target.closest('[data-bstew]')) return eatStew();
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-pequip]');

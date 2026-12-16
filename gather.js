@@ -38,6 +38,8 @@ const bag = () => {
 const cap = () => packCap(bag(), statPts('STR'), +settings.packBase || 20);
 const used = () => packUsed(state.mats);
 const room = () => Math.max(0, cap() - used());
+// room left in the pack for crafting and the market (economy G2); no limit while gathering is off
+export const packRoom = () => (on_() ? room() : Infinity);
 const keeping = () => {
   const m = state.map;
   return !!(m.keep && m.keep === m.at && !m.to && spot(m.at));

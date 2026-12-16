@@ -1,5 +1,310 @@
-// Home Quests: Crafting at the Blacksmith (roadmap 2.1, stream E). Plug into the smith's sheet with shopExtra('smith', ...) from town.js.
-// Empty for now: wired into app.js and index.html so the stream that fills it touches no shared list.
+// Home Quests: Crafting (economy G2, stream E). Workshops in towns, recipes with materials and a gold fee (no AP),
+// recipes earned from real-life boss steps, meals, the market at Crossroads Keep. Behind flag('craft').
+// Data: CRAFT, WORKSHOPS, WORKSHOP_AT, MEALS, MARKET_AT in shop.js; maths in craft-rules.js.
+import { r1, stateDefaults } from './rules.js';
+import { esc } from './util.js';
+import {
+  afterAward,
+  feature,
+  flag,
+  labAct,
+  labCard,
+  loaded,
+  render,
+  save,
+  settingDefaults,
+  settings,
+  state,
+  toast,
+  withUndo,
+} from './core.js';
+import { craftApply, craftCheck, knows, marketPrice, nextRecipe, workshopsIn } from './craft-rules.js';
+import { MAT_TIER } from './gather-rules.js';
+import { RARITY } from './gear-rules.js';
+import { packRoom } from './gather.js';
+import { AP, apf } from './travel.js';
+import { coin, ico, shopExtra } from './town.js';
+
+const on_ = () => flag('craft');
+const C = () => {
+  if (!state.craft || typeof state.craft !== 'object') state.craft = { known: [] };
+  if (!Array.isArray(state.craft.known)) state.craft.known = [];
+  return state.craft;
+};
+const matN = k => MATS[k] || k;
+const have = k => Math.max(0, Math.floor(+state.mats?.[k] || 0));
+const owned = () => (state.inv || []).map(e => (typeof e === 'string' ? e : e?.id));
+// an item recipe is shown only while its slot exists: head and hands with the Armoury, packs with gathering
+const itemOk = id => {
+  const x = ITEMS[id];
+  if (!x) return false;
+  if (x.slot === 'pack') return flag('gather');
+  return !!SLOTS[x.slot] || flag('gearstats');
+};
+const specialityTown = ws =>
+  Object.keys(WORKSHOP_AT).find(t => t !== 'hearth' && WORKSHOP_AT[t].includes(ws) && PLACE[t]) || '';
+const placeN = id => PLACE[id]?.n || id;
+const tierOf = k => (MAT_TIER[k] ? MAT_TIER[k] : REFINED.includes(k) ? 'r' : 0);
+const prices = () => ({
+  sell: [+settings.mktSellParts || 2, +settings.mktSell1 || 2, +settings.mktSell2 || 4, +settings.mktSell3 || 8],
+  refined: +settings.mktSellRefined || 5,
+  buy: [0, +settings.mktBuy1 || 10, +settings.mktBuy2 || 20],
+});
+
+// ---------- the Workshops sheet ----------
+function why(r, miss) {
+  const m = miss[0];
+  if (!m) return '';
+  const P = PROF[r.prof]?.n || r.prof;
+  switch (m.k) {
+    case 'recipe':
+      return `Learn it: finish a boss step in a ${P} quest, or buy it`;
+    case 'town':
+      return `Made only at ${placeN(specialityTown(r.ws))}`;
+    case 'skill':
+      return `Needs ${P} ${m.need} (you have ${m.have}). Real-life ${P} quests raise it.`;
+    case 'mat':
+      return `Needs ${m.need - m.have} more ${matN(m.mat)}`;
+    case 'gold':
+      return 'Not enough gold';
+    case 'owned':
+      return 'You have one';
+    case 'room':
+      return 'Your pack is full';
+    default:
+      return '';
+  }
+}
+function recipeRow(r, tierHere) {
+  const miss = craftCheck(r, {
+    known: C().known,
+    mats: state.mats,
+    gold: state.gold,
+    skill: state.skill,
+    tierHere,
+    owned: owned(),
+    itemOk,
+    room: packRoom(),
+  });
+  const known = knows(r, C().known);
+  const x = r.item ? ITEMS[r.item] : null;
+  const icon = x ? x.ic : r.out;
+  const needs = Object.entries(r.mats)
+    .map(
+      ([k, n]) =>
+        `<span class="${have(k) >= n ? 'ok' : 'no'}">${ico(k, 18)}${Math.min(have(k), n)}/${n} ${esc(matN(k))}</span>`,
+    )
+    .join('');
+  const what = x
+    ? `${esc(fxText(x.fx) || (x.pack ? `Holds ${x.pack} units` : ''))}${x.lv > 1 ? ` · level ${x.lv}` : ''}`
+    : MEALS[r.out]
+      ? MEALS[r.out].ap
+        ? `Eat for +${MEALS[r.out].ap} AP`
+        : `+${MEALS[r.out].hp}% HP in your next battle`
+      : `Makes ${r.cnt} ${esc(matN(r.out))}`;
+  const lp = learnPrice(r);
+  const btn = !known
+    ? `<button class="buy" data-learn="${r.id}" ${state.gold < lp ? 'disabled' : ''}>Learn · ${coin(lp)}</button>`
+    : miss.length
+      ? `<button disabled>${coin(r.gold)}</button>`
+      : `<button class="buy" data-craft="${r.id}">Make · ${coin(r.gold)}</button>`;
+  return `<div class="srow crow${known ? '' : ' locked'}">${ico(icon)}<div class="si"><b>${esc(r.n)}${r.tier > 1 ? ` <i class="ctier" style="--rc:${RARITY[r.tier - 1].c}">${RARITY[r.tier - 1].n}</i>` : ''}</b><span>${what}</span><span class="cneeds">${needs}</span>${miss.length ? `<span class="cwhy">${esc(why(r, miss))}</span>` : ''}</div>${btn}</div>`;
+}
+function sheet({ town }) {
+  if (!on_()) return '';
+  const here = workshopsIn(town, WORKSHOP_AT);
+  let h = `<p class="sub">Crafting costs materials and a little gold, never AP. Better recipes come from real-life quests: finish a boss step to learn one, or buy it here.</p>`;
+  const ids = Object.keys(here);
+  if (!ids.length) h += `<p class="empty">No workshops in this town. Hearthstead has a small one of each.</p>`;
+  for (const ws of ids) {
+    const W = WORKSHOPS[ws];
+    const list = Object.values(CRAFT).filter(r => r.ws === ws && (!r.item || itemOk(r.item)));
+    h +=
+      `<div class="sect">${esc(W.n)} · ${esc(PROF[W.prof]?.n || '')}${here[ws] < 3 ? ' · basics only' : ''}</div>` +
+      list.map(r => recipeRow(r, here[ws])).join('');
+  }
+  if (town === MARKET_AT) h += market();
+  return h;
+}
+function market() {
+  const pr = prices();
+  const sellable = Object.keys(state.mats || {}).filter(k => have(k) > 0 && MATS[k]);
+  const buyable = Object.keys(MAT_TIER).filter(k => marketPrice(MAT_TIER[k], pr).buy > 0);
+  const room = packRoom();
+  return `<div class="sect">Market</div><p class="sub">Sell anything from your pack. Tier 1 and 2 materials are for sale too, but gathering them is the better deal.</p>
+  ${
+    sellable
+      .map(k => {
+        const p = marketPrice(tierOf(k), pr).sell;
+        return `<div class="srow">${ico(k)}<div class="si"><b>${esc(matN(k))}</b><span>You have ${have(k)} · ${p} gold each</span></div><button data-msell="${k}" ${p ? '' : 'disabled'}>Sell 1</button></div>`;
+      })
+      .join('') || '<p class="sub">Your pack is empty.</p>'
+  }
+  ${buyable
+    .map(k => {
+      const p = marketPrice(MAT_TIER[k], pr).buy;
+      return `<div class="srow">${ico(k)}<div class="si"><b>${esc(matN(k))}</b><span>Buy one · you have ${have(k)}</span></div><button class="buy" data-mbuy="${k}" ${state.gold < p || room < 1 ? 'disabled' : ''}>${coin(p)}</button></div>`;
+    })
+    .join('')}`;
+}
+
+// Recipes can also be bought (Josh, 2026-12-16: boss steps teach them, gold buys them, so a family that can't
+// line up a big real-life quest isn't held up). Gold itself comes from real-life quests.
+const learnPrice = r => (r.tier >= 3 ? +settings.recipeGold3 || 750 : +settings.recipeGold2 || 250);
+function learn(id) {
+  const r = CRAFT[id];
+  if (!r || !on_() || knows(r, C().known)) return;
+  const p = learnPrice(r);
+  if (state.gold < p) return toast('Not enough gold yet');
+  withUndo(() => {
+    state.gold -= p;
+    C().known.push(r.id);
+    state.log.unshift({ t: `Learned the ${r.n} recipe`, xp: 0, prof: null, ts: Date.now(), gold: -p });
+    toast(`Learned ${r.n}`);
+    save();
+    render();
+  });
+}
+
+// ---------- doing it ----------
+function make(id) {
+  const r = CRAFT[id],
+    town = state.map?.at;
+  if (!r || !on_() || state.map?.to) return;
+  const tierHere = workshopsIn(town, WORKSHOP_AT)[r.ws] || 0;
+  const miss = craftCheck(r, {
+    known: C().known,
+    mats: state.mats,
+    gold: state.gold,
+    skill: state.skill,
+    tierHere,
+    owned: owned(),
+    itemOk,
+    room: packRoom(),
+  });
+  if (miss.length) return toast(why(r, miss) || 'Not yet');
+  withUndo(() => {
+    const out = craftApply(r, state.mats, state.gold);
+    state.mats = out.mats;
+    state.gold = out.gold;
+    if (out.item) state.inv.push(out.item);
+    state.log.unshift({ t: `Crafted ${r.n}`, xp: 0, prof: null, ts: Date.now(), gold: -r.gold });
+    const x = out.item && ITEMS[out.item];
+    toast(
+      x
+        ? `Made ${x.n}. ${x.lv > 1 ? `It needs level ${x.lv} to wear. ` : ''}Wear it from the Character tab.`
+        : `Made ${r.cnt} ${matN(r.out)}`,
+    );
+    save();
+    render();
+  });
+}
+function sell(k) {
+  const p = marketPrice(tierOf(k), prices()).sell;
+  if (!on_() || state.map?.at !== MARKET_AT || state.map?.to || have(k) < 1 || !p) return;
+  state.mats[k] = have(k) - 1;
+  if (!state.mats[k]) delete state.mats[k];
+  state.gold += p;
+  toast(`Sold 1 ${matN(k)} for ${p} gold`);
+  save();
+  render();
+}
+function buyMat(k) {
+  const p = marketPrice(MAT_TIER[k], prices()).buy;
+  if (!on_() || state.map?.at !== MARKET_AT || state.map?.to || !p) return;
+  if (state.gold < p) return toast('Not enough gold yet');
+  if (packRoom() < 1) return toast('Your pack is full');
+  state.gold -= p;
+  state.mats[k] = have(k) + 1;
+  toast(`Bought 1 ${matN(k)}`);
+  save();
+  render();
+}
+// a meal that gives AP, eaten from the Character tab
+function eat(k) {
+  const M = MEALS[k],
+    m = state.map;
+  if (!M?.ap || !m || have(k) < 1) return;
+  const cap = AP.cap();
+  if ((+m.ap || 0) >= cap) return toast('Your AP pool is full. Save it for later.');
+  state.mats[k] = have(k) - 1;
+  if (!state.mats[k]) delete state.mats[k];
+  const before = m.ap;
+  m.ap = r1(Math.min(cap, (+m.ap || 0) + M.ap));
+  toast(`Ate a ${matN(k)}: +${apf(m.ap - before)} AP`);
+  save();
+  render();
+}
+// the Character tab's Materials list asks for an Eat button here
+export const eatBtn = k =>
+  on_() && MEALS[k]?.ap && have(k) > 0 ? `<button class="ghost mini" data-eat="${k}">Eat</button>` : '';
 
 // side effects (event listeners, first draw), run by app.js in order
-export function init() {}
+export function init() {
+  feature('craft', 'Crafting: workshops, recipes and the market');
+  stateDefaults({ craft: { known: [] } });
+  settingDefaults({
+    craftRegionPct: 15, // chance a monster also drops its region's material (crafting on)
+    mktSellParts: 2,
+    mktSell1: 2,
+    mktSell2: 4,
+    mktSell3: 8,
+    mktSellRefined: 5,
+    mktBuy1: 10,
+    mktBuy2: 20,
+    recipeGold2: 250, // buying an Uncommon recipe at a workshop
+    recipeGold3: 750, // buying a Rare one
+  });
+  shopExtra('workshop', sheet);
+  // a boss step in a real-life quest teaches the next recipe of that profession's craft (Josh, 2026-12-16)
+  afterAward(ctx => {
+    if (!on_() || !ctx.boss || !ctx.prof) return;
+    const r = nextRecipe(ctx.prof, CRAFT, C().known);
+    if (!r) return;
+    C().known.push(r.id);
+    const t = specialityTown(r.ws);
+    ctx.notes.push(`New recipe: ${r.n} (${WORKSHOPS[r.ws].n}${t && r.tier > 1 ? `, ${placeN(t)}` : ''})`);
+  });
+  document.addEventListener('click', e => {
+    if (!loaded) return;
+    let b;
+    if ((b = e.target.closest('[data-craft]')) && !b.disabled) return make(b.dataset.craft);
+    if ((b = e.target.closest('[data-learn]')) && !b.disabled) return learn(b.dataset.learn);
+    if ((b = e.target.closest('[data-msell]')) && !b.disabled) return sell(b.dataset.msell);
+    if ((b = e.target.closest('[data-mbuy]')) && !b.disabled) return buyMat(b.dataset.mbuy);
+    if ((b = e.target.closest('[data-eat]'))) return eat(b.dataset.eat);
+  });
+  labCard(
+    'Crafting',
+    `<p class="sub">Turn on "Crafting" under Features in this tab first, then open a town's Workshops sign. Hearthstead has every workshop at tier 1; Anvilhold, Mossgate, Port Brine, Crossroads Keep (with the market) and Cinder Keep have their own at every tier.</p>
+    <div class="row"><button class="ghost" data-labact="cKit">Give a crafting kit</button><button class="ghost" data-labact="cLearn">Learn every recipe</button><button class="ghost" data-labact="cForget">Forget earned recipes</button><button class="ghost" data-labact="cSkill">Skills to 50</button></div>`,
+  );
+  labAct('cKit', labDo =>
+    labDo(() => {
+      for (const k of ['wood', 'ore', 'hide', 'fish', 'grain', 'herb', 'crystal', 'fang', 'obsidian', 'star'])
+        state.mats[k] = have(k) + 8;
+      for (const k of ['plank', 'ingot', 'leather']) state.mats[k] = have(k) + 6;
+      state.gold += 1000;
+    }, 'Crafting kit: materials and 1,000 gold'),
+  );
+  labAct('cLearn', labDo =>
+    labDo(() => {
+      C().known = Object.values(CRAFT)
+        .filter(r => r.how !== 'start')
+        .map(r => r.id);
+    }, 'Every recipe learned'),
+  );
+  labAct('cForget', labDo =>
+    labDo(() => {
+      C().known = [];
+    }, 'Earned recipes forgotten'),
+  );
+  labAct('cSkill', labDo =>
+    labDo(() => {
+      for (const k in state.skill) {
+        state.cap[k] = Math.max(state.cap[k] || 25, 50);
+        state.skill[k] = 50;
+      }
+    }, 'Every profession skill at 50'),
+  );
+}

@@ -17,6 +17,7 @@ import {
 } from './core.js';
 import { coin, ico } from './town.js';
 import { gearSummary } from './gear.js';
+import { eatBtn } from './craft.js';
 
 // Professions (docs/UI-STYLE.md "Professions"): a 2x3 grid of rings, and a detail card for the chosen one
 let profPick = '';
@@ -145,7 +146,7 @@ function renderChar() {
     g +=
       `<div class="sect">Materials</div>` +
       (mats.length
-        ? `<div class="mats">${mats.map(([k, n]) => `<span title="${esc(MATS[k] || k)}">${ico(k, 32)}<b>${n}</b>${esc(MATS[k] || k)}</span>`).join('')}</div>`
+        ? `<div class="mats">${mats.map(([k, n]) => `<span title="${esc(MATS[k] || k)}">${ico(k, 32)}<b>${n}</b>${esc(MATS[k] || k)}${eatBtn(k)}</span>`).join('')}</div>`
         : '<p class="sub">Defeated monsters drop materials for crafting.</p>');
     $('gearBox').innerHTML = g;
   }
