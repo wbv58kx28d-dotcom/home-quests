@@ -241,7 +241,11 @@ function renderTreasure() {
             a =>
               `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} ${a.kind === 'check' ? 'did' : 'wants'} ${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} ${a.kind === 'check' ? 'when you approve' : 'held'} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">${a.kind === 'check' ? 'Approve' : 'Given'}</button><button class="ghost mini" data-asknot="${esc(a.id)}">${a.kind === 'check' ? 'Not done' : 'Not now'}</button></div></div>`,
           )
-          .join('')
+          .join('') +
+        (n =>
+          n > 1
+            ? `<div class="row" style="margin-top:8px"><button class="go mini" data-askall>Approve all ${n} chores</button></div>`
+            : '')(pend.filter(a => a.kind === 'check').length)
       : '<p class="empty">No requests waiting.</p>';
 }
 
@@ -333,6 +337,12 @@ export function init() {
     save();
     render();
     toast(state.goal ? `Saving for ${shop[state.goal]?.name || 'it'}. Watch the bar fill up!` : 'Goal cleared');
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('[data-askall]') || !loaded || !isOwner) return;
+    allAsks()
+      .filter(a => a.status === 'asked' && a.kind === 'check')
+      .forEach(a => answerAsk(a.id, 'given'));
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-askgive],[data-asknot]');
