@@ -165,12 +165,13 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 - **Owns:** `treasure.js`, `treasure.css`, `kid.js`, `kid.css`, `kid-rules.js`, `shop/*` and `asks/*` in the rules, the `kid` flag on a character.
 - **Queue:**
   1. Step 5, kid mode. **Done (PR 37).**
-  2. Kid path gaps (small, one PR): a Treasure tab on the kid tab bar (see Decisions, Open), and a pets line on the kid board (today's hearts, "ready to grow") when `pets` is on, agreed with I.
+  2. Kid path gaps (small, one PR): a fifth tab, Treasure, on the kid tab bar (decided), and a pets line on the kid board (today's hearts, "ready to grow") when `pets` is on, agreed with I.
   3. Step 6, kid's own login (decided: her own email on the family list). What a `kid` login may and may not do: no Admin, no editing Star prices or her own `kid` flag, grown-up screens hidden. The sign-in screen is `UI-STYLE.md` "Sign-in" (Who's playing tiles, a 3-picture PIN for a kid). How the picture PIN works on a shared device is open (see Decisions, Open); the picture PIN is a speed bump like the parent PIN, and the rules remain the lock.
   4. 2.10, parent-set rewards: fold the old level rewards (`state.rewards`) into the Treasure Shop, and let Admin switch built-in dailies off per character.
-  5. Wish list: a kid asks for something that isn't in the shop (`asks` with `kind: 'wish'`); a grown-up prices it and it appears on her shelf.
-  6. Kid-proposed quests: she writes a goal, a grown-up approves it and attaches Stars (2.3 from the other direction; reuse the inbox).
-  7. When stream I reaches P3: the rules change for `asks` with `kind: 'release'`.
+  5. **Grown-up rewards** (decided, wave 3): a shelf for each grown-up hero with a starter set to edit (spending money, a massage, quiet time, a night off cooking). Decide and build who hands a grown-up's reward over: the other grown-up through the same "To hand over" card, or a self-claim when there is no one else. Star prices for grown-up quests need a look, since grown-ups do longer quests; values in Admin. Treasure is easy to reach for a grown-up (today it is under More). Ask Josh before changing how grown-ups earn Stars.
+  6. Wish list: a kid asks for something that isn't in the shop (`asks` with `kind: 'wish'`); a grown-up prices it and it appears on her shelf.
+  7. Kid-proposed quests: she writes a goal, a grown-up approves it and attaches Stars (2.3 from the other direction; reuse the inbox).
+  8. When stream I reaches P3: the rules change for `asks` with `kind: 'release'`.
 - **Collides with:** C on the board rows; F's shared board (2.2), which reuses the same check flow. Every other stream's kid view (pets, armoury) follows A's kid-mode look; A publishes the CSS classes in its first PR.
 
 ### B. Platform
@@ -291,7 +292,7 @@ Josh set the order on 2026-12-16 (see Decisions): **game depth first, then the r
    - G, as art lands: bridges; V8 to V10.
 2. **Wave 2b, more depth,** as wave 2 streams finish: E's G3b gear stats; D's routes (2.8) and landmarks (2.6); I's P4b; C's edit a quest and Stars in the Quest Creator (parents need it to run the game).
 3. **Wave 3, the real-life half:**
-   - A: wish list, then kid-proposed quests. This is the stated goal of the game: she sets a goal and earns toward it.
+   - A: grown-up rewards (parents earn real rewards too), the wish list, then kid-proposed quests. This is the stated goal of the game: she sets a goal and earns toward it.
    - H: the library card or the recipe book first (see Decisions, Open).
    - F: streaks (kid-safe: never shown as lost) and feed reactions.
    - A: 2.10, parent-set rewards and dailies per character.
@@ -308,7 +309,7 @@ Four streams at once is the limit, plus B. The bottleneck is Josh: each stream a
 How to tell the plan is working. Proposed by the review; Josh sets them.
 
 - **By the end of wave 2:** the in-game loop closes: AP is spent on travel, gathering and fights; materials become gear and meals at workshops; a pet can be found, stabled and given an ability. A kid can sign in by herself.
-- **By the end of wave 3:** a kid can wish for a reward and propose a goal of her own, and a parent can price, approve and edit all of it without leaving the app.
+- **By the end of wave 3:** a kid can wish for a reward and propose a goal of her own, and a parent can price, approve and edit all of it without leaving the app. Each grown-up has a shelf of real rewards of their own.
 - **Playtest:** in a normal week she finishes real-life quests on at least 5 days, and time in the game is roughly matched by real-life effort. Josh's read of the log decides; nothing in the code enforces it beyond AP.
 - **Standing:** no in-game feature pays Stars without Josh's OK; no real-life quest is ever gated; `main` stays deployable with every flag off or on.
 
@@ -329,12 +330,13 @@ Nothing here blocks a coding thread today, but each item holds something up.
 
 Asked one at a time; the answer is recorded under Decided and this list shortened.
 
-- **Kids' Treasure tab.** Recommended: a fifth tab on the kid tab bar.
 - **Picture sign-in on a shared device.** Recommended: a grown-up signs in once on the device, it remembers the family, and kids switch heroes with their pictures.
 - **Wave 3's first real-life content:** the library card (reading is the example Josh gave) or the recipe book. Recommended: library card first, it is smaller.
 
 ### Decided
 
+- **Kids' Treasure tab** (2026-12-16): a fifth tab on the kid tab bar (Quests, Map, Pets, Treasure, Me). Stream A, in the kid path gaps PR.
+- **Grown-ups earn real rewards too** (2026-12-16): parents get real-life rewards from their own Stars, such as extra spending money, a massage, quiet time. The Treasure Shop already gives every hero Stars and lets an item be for one hero; what is missing is in stream A's queue ("Grown-up rewards"). Wave 3.
 - **Map quest markers** (2026-12-16): a marker pays a small arrival bonus at most (the Map editor caps XP and gold at about a discovery's worth; existing higher values are clamped when read), and a marker can point at a real quest, so the big reward comes from doing that quest. Stream D, `travel.js` and a few lines in `editor.js`.
 - **Order of the next waves** (2026-12-16): game depth first, then the real-life half, then playtesting. The game should be functionally complete for kids and parents before live play. The kid's login can be built alongside; flags stay off until the playtest. The review had recommended playtesting first; Josh chose otherwise.
 - **Map art pass** (2026-12-16): Fable does the `build.py` painting changes (V1 to V7, V11); Opus does the data, rule and code changes (M-items, V8 to V10). Start a Fable session for stream G's painting PRs.
