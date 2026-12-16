@@ -1,0 +1,299 @@
+# Pets: design, roadmap and art list
+
+A plan for a pet module in Home Quests. Written 2026-12-15 against `main` at `3042ff7` (Stage 0 S1 landed, S2 open as PR 30). Nothing here is built yet.
+
+All numbers are starting values to tune in play. They belong in `settingDefaults()` so Josh can change them in Admin without a deploy.
+
+## What it is
+
+Heroes find eggs and baby animals while questing and exploring. A find becomes a pet, the pet bonds with its hero, grows through five stages, learns abilities shaped by the hero's stats, and gets a new choice of colours each time it grows.
+
+The first three kinds are **dragons, wolves and cats**. More kinds follow the same pattern.
+
+## Decided with Josh
+
+| Question | Answer |
+|---|---|
+| What bonds and grows a pet | Real-life quests and in-game play both count, half and half. This follows Josh's goal of a 50/50 balance between real life and the game. |
+| How many pets | A collection. One companion is out at a time, and only the companion bonds, grows and uses abilities. |
+| What abilities do | Each ability is one small real-life perk or one in-game perk. |
+| When the hero is away | Nothing is lost. Bond and growth never go down, and the pet gives a welcome-back bonus. |
+| Kinds to start | Dragon, wolf, cat. |
+| Growth stages | Five per kind (see "Growing"). |
+
+## The loop
+
+1. **Find** an egg or a baby animal.
+2. **Warm it up** by doing a few quests. A dragon egg hatches; a shy pup or kitten comes out of hiding.
+3. **Name it.**
+4. **Bond** every day through real-life quests and through adventuring together.
+5. **Grow** when both the hero's level and the bond are high enough. Pick a palette. From the third stage on, pick a new ability.
+6. **Find more**, keep them in the stable, and swap the companion in town.
+
+## Finding
+
+- **The first pet is guaranteed.** A starter quest, "A sound in the hedgerow", asks for three real-life quests and then offers a choice of one of the three kinds. A new player, and a 7-year-old in particular, should have a pet in the first day or two.
+- **After that, finds come from play:**
+
+| Source | Chance | Hook |
+|---|---|---|
+| Discovering a new place | 25% | `arrive()` in `travel.js` |
+| Opening the weekly cache | 15% | weekly cache in `board.js` |
+| Finishing a quest chain or a boss step | 10% | `award()` with `boss` |
+| Finishing a book | 10% | book finish in `reading.js` |
+| Winning a battle | 3% | `victory()` in `combat.js` |
+
+- **Bad-luck guard:** each miss adds to a counter; the tenth eligible event since the last find always pays out. No find is ever bought with Stars. Finds are never sold for real money or real rewards.
+- **Every kind can be found from the first region on.** The region decides the *colours*: a pet found in the Ashen Wastes arrives with the Ashen palette unlocked, and that palette can't be had any other way. This gives late regions something to offer without making a child wait months for a dragon.
+- **The stable holds six pets.** A find with a full stable can be swapped for one in the stable or let go; letting go pays a few treats.
+
+## Warming up
+
+A new find needs **6 hearts** before it becomes a baby (see "Bond" for hearts). At the daily limit that is one day; at a relaxed pace, two or three.
+
+- Dragon: the egg wobbles, cracks, hatches.
+- Wolf and cat: the shy foundling peeks out, then comes to the hero.
+
+The hatch gets its own full-screen moment with the naming box, not a toast.
+
+## Bond
+
+Bond is counted in hearts and never goes down.
+
+Each day has **two halves of 5 hearts**:
+
+| Half | Earned by | Limit |
+|---|---|---|
+| Real life | 1 heart for each real-life quest, meaning anything that pays Stars (including a kid's chore still waiting for a grown-up's check) | 5 a day |
+| Adventure | 1 heart for each battle won, place reached, place discovered, or game of "play with your pet" (one of the existing mini-games) | 5 a day |
+
+So the most a pet can gain in a day is 10, and neither half can make up for the other. The pet screen shows the two halves as two rows of hearts, so it's plain which half is still empty.
+
+- **Welcome back:** after 3 or more days away, the first real-life quest fills the whole real-life half. This reuses the existing `rested()` test in `core.js`.
+- **Treats** give 1 extra heart outside the limits, at most 2 a day. They come from letting a find go and, once the recipe book exists, from cooking a real recipe (see Phase 6).
+- Hearts earned while no pet is out are not saved up.
+
+## Growing
+
+A pet grows when the hero's level **and** its bond both reach the mark. Level keeps a pet in step with its hero; bond makes sure a pet found late still has to be raised.
+
+| Stage | Name | Hero level | Bond (total hearts) | Soonest | At this stage |
+|---|---|---|---|---|---|
+| 0 | Egg / foundling | – | – | – | Warming up |
+| 1 | Baby | – | 6 (warming) | day 1 | Name it |
+| 2 | Young | 4 | 60 | about a week | Pick a palette (4 to choose from) |
+| 3 | Grown | 10 | 200 | about 3 weeks | Palette (4 more) + first ability |
+| 4 | Elder | 18 | 500 | about 7 weeks | Palette (2 more) + second ability |
+
+A third ability slot opens at 800 hearts with no new art, as a long-term goal.
+
+Growing is a full-screen moment: old sprite, new sprite, then the palette picker. If the level mark is the only thing missing, the pet screen says "Ready to grow at level 10".
+
+## Colours
+
+Pets are recoloured in the browser the way heroes are (`heroPaint()` in `look.js`): the art has a mask with three zones, and a palette is three colours.
+
+| Mask zone | Dragon | Wolf | Cat |
+|---|---|---|---|
+| Red | Scales | Coat | Coat |
+| Green | Belly and wing skin | Underfur and muzzle | Markings and paws |
+| Blue | Horns, spines, eyes | Eyes and collar | Eyes and collar |
+
+- 4 palettes unlock at Young, 4 more at Grown, 2 more at Elder, plus one for each region the kind was found in.
+- A palette choice is free at the moment of growing. Changing later costs gold at the stable, which gives gold another use.
+- Palettes are data only (a name and three colours). No extra art.
+
+## Abilities
+
+At Grown, at Elder and at 800 hearts the pet learns one ability. The game offers the abilities for the hero's **two highest stats** at that moment, and the player picks one. A reader's pet and an athlete's pet end up different.
+
+| Stat | Ability | Half | What it does |
+|---|---|---|---|
+| STR | Pack carrier | Game | +3 to the AP pool |
+| END | Trailmate | Game | The first trip of the day costs 1 AP less |
+| FLX | Quick paws | Game | +10% time in timed mini-games |
+| INT | Bookworm's friend | Real life | +1 Star on the first reading log of the day |
+| CRE | Muse | Real life | +1 Star on the first practice or making quest of the day |
+| CHA | Good company | Real life | +1 Star on the first quest of the day done with a family member |
+
+Each kind also has one built-in trait from Baby onward, all in-game:
+
+| Kind | Trait | What it does |
+|---|---|---|
+| Dragon | Hoard | +5% gold from battles |
+| Wolf | Tracker | Shows what each nearby monster is weak to |
+| Cat | Lucky | A small extra chance of a material drop |
+
+Rules:
+
+- Only the companion's abilities are active.
+- Bonus Stars from pets are capped at **1 a day in total** and sit behind an Admin switch ("Pets can give bonus Stars"), because Stars buy real things. A kid's Hearthkeeping Stars still wait for the grown-up's check.
+- Abilities change game maths through the existing bonus path (`fxSum()` in `core.js`), not through new special cases.
+
+## Screens
+
+- **Pets view** (`addView('pets', 'Pets')`): the companion large, its name, today's two rows of hearts, the growth bar with what's missing, abilities, then the stable.
+- **Board card:** one gentle line, for example "Ember would love a story" when the real-life half is empty. Never "Ember is sad".
+- **Header:** the companion as a small sprite next to the hero.
+- **Stable** in each town (`shopExtra` on the Outfitter, or its own town building once the art exists): swap companion, recolour for gold.
+- **Kid mode:** big sprite, hearts as pictures, almost no numbers.
+
+## Guardrails
+
+- Nothing a pet has is ever lost, and a pet never looks sad, hungry or ill.
+- Pets can't be bought, and nothing about them costs Stars.
+- Pet names are family-only text; escape them with `esc()` like every other user text.
+- The adventure half has a daily limit so that play can't outrun real effort, and the real-life half has one so that a pet isn't a chore list.
+
+## Data
+
+One key in the hero's save, registered with `stateDefaults()`:
+
+```js
+state.pets = {
+  list: [
+    {
+      id: 'p1',
+      kind: 'dragon', // dragon | wolf | cat
+      name: 'Ember',
+      stage: 1, // 0 to 4
+      bond: 14, // total hearts
+      warm: 6, // hearts while at stage 0
+      pal: 'ember', // current palette id
+      pals: ['ember', 'ashen'], // unlocked
+      abil: [], // ability ids
+      found: { at: 1765843200000, place: 'moonwell', how: 'discover' },
+    },
+  ],
+  out: 'p1', // companion id, or null
+  day: { d: '2026-12-15', real: 3, play: 1, treats: 0, star: 0 },
+  miss: 4, // bad-luck counter
+  starter: 1, // starter quest: 0 not begun, 1 in progress, 2 done
+  treats: 2,
+};
+```
+
+- Six pets at about 200 bytes each is small enough to stay in the hero's save.
+- For other family members to see a pet, `{kind, stage, pal, name}` of the companion goes into the public summary once roadmap 1.13 lands. Until then everyone already reads everyone's save.
+- Kinds, stages, palettes and abilities are data in `pets-rules.js`, so adding a kind is a data change plus art.
+
+## Code layout
+
+A new stream, **I. Pets**, in the parallel plan.
+
+- **Owns:** `pets.js`, `pets-rules.js`, `pets.css`, `tests/pets.test.js`, `art/pets*`, `art-src/pets/`.
+- **`pets-rules.js`** (pure, tested): `canGrow(pet, level)`, `grow()`, `addHeart(pets, half, today)`, `rollFind(pets, source, rng)` with the bad-luck guard, `offerAbilities(stats)`, `petFx(pets)` returning the active bonuses.
+- **Plug-in points used** (all from PR 30): `stateDefaults`, `afterAward` (real-life hearts, and finds on boss steps), `beforeAward` (the bonus Star), `addView`, `adminCard`, `labCard`, `labAct`, `shopExtra`, `flag('pets')`, `settingDefaults`.
+- **One thing missing from the platform:** pets need to hear about a battle won, a place reached and a place discovered, which don't all pass through `award()`. Ask stream B for a small `on(event, fn)` / `emit(event, data)` in `core.js`, with `battleWin`, `arrive`, `discover` and `levelUp` emitted from `combat.js`, `travel.js` and `award()`. Don't import those modules into `pets.js` to patch their functions.
+- **Art can lag code.** Until the atlas exists, draw a placeholder (the kind's first letter in a coloured circle, sized by stage) behind the same `petSprite(pet, size)` call.
+- **Test lab:** give a find of each kind, +10 hearts on either half, jump a stage, next day, clear pets, force the next find.
+
+## Roadmap
+
+Each phase is one or two small PRs behind `flag('pets')`. Effort: S = under half a day, M = 1 to 3 days.
+
+| Phase | What ships | Needs | Effort |
+|---|---|---|---|
+| P0. Groundwork | `on` / `emit` events from stream B. `art-src/pets/` pipeline and the first atlas (stream G or I). | PR 30 | S + M |
+| P1. First friend | `pets-rules.js` with tests; `state.pets`; the starter quest and its choice of three; warming up; the hatch and naming moment; both bond halves; the Pets view; lab controls. Stage 1 only. | P0 events; placeholder art is fine | M |
+| P2. Growing up | Stages 2 to 4, the growth moment, the palette picker, "ready at level N", recolour for gold. | P1; real art by now | M |
+| P3. The stable | Finds from the world with the bad-luck guard, region palettes, six stable slots, swap in town, letting go for treats. | P2 | M |
+| P4. Abilities | Built-in traits, the pick-one-of-two offer, the six stat abilities through `fxSum()`, the Admin switch and daily cap for bonus Stars. | P2; Josh's OK on the Star bonus | M |
+| P5. Side by side | The companion beside the hero on the map and in battle with an idle loop; one assist move per battle (dragon: ember, a free hit; wolf: guard, blocks one hit; cat: distract, extra time on the next mini-game). | P4; battle animation art | M |
+| P6. Family | Pets on the party list and the feed ("Ember hatched!"); a playdate heart when two heroes are in the same place; gifting a spare find to a family member; treats from cooking a real recipe; pet tricks to show off. | Roadmap 1.13; the recipe book | M |
+| Later | More kinds (owl, fox, turtle are natural next ones); seasonal palettes; a pet page in the Bestiary. | | |
+
+Suggested order against the rest of the plan: P0 and P1 as soon as PR 30 merges, P2 when the art is in, then P3 and P4 in either order.
+
+## Art asset list for Pixel Lab
+
+Match the existing art: Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparent background, same outline weight as `art/mon/*.png`. Put sources and scripts in `art-src/pets/` with a README, the way `art-src/heroes/` is laid out.
+
+### A. Stage sprites (needed for P1 and P2): 15 images
+
+One static sprite per kind per stage, on an **80×80** canvas (the same cell as the heroes' battle frames). The pet faces the same way as the hero's battle pose in `art/heroes_battle.png`, three-quarter view, feet on a common ground line. The creature gets bigger inside the canvas at each stage: roughly 28, 36, 48, 62 and 76 px tall.
+
+Make **stage 3 (Grown) first** for each kind and get Josh's pick. Then derive the other stages from it with Pixel Lab's image edit, so the markings and the face stay the same animal.
+
+| # | File | Describe it as |
+|---|---|---|
+| 1 | `dragon_0` | A large speckled dragon egg in a small nest of straw, faint warm glow |
+| 2 | `dragon_1` | Baby dragon: big head, huge eyes, stubby wings and tail, sitting |
+| 3 | `dragon_2` | Young dragon: longer neck, small horns, wings half grown, standing |
+| 4 | `dragon_3` | Grown dragon: full wings folded, proud stance, spines down the back |
+| 5 | `dragon_4` | Elder dragon: larger horns, wings part spread, long whiskers, calm and wise |
+| 6 | `wolf_0` | A shy wolf pup peeking from a hollow log, only face and paws showing |
+| 7 | `wolf_1` | Wolf pup: round, fluffy, oversized paws, sitting with tilted head |
+| 8 | `wolf_2` | Young wolf: lanky legs, big ears, alert, standing |
+| 9 | `wolf_3` | Grown wolf: full coat, strong chest, tail level, standing guard |
+| 10 | `wolf_4` | Elder wolf: thick mane-like ruff, a noble face, larger and broader |
+| 11 | `cat_0` | A shy kitten peeking out of a basket, eyes and ears showing |
+| 12 | `cat_1` | Kitten: tiny, round, tail straight up, sitting |
+| 13 | `cat_2` | Young cat: slim, long tail, playful crouch |
+| 14 | `cat_3` | Grown cat: sleek, sitting tall, tail curled round its paws |
+| 15 | `cat_4` | Elder cat: large and fluffy like a forest cat, ear tufts, a regal sit |
+
+### B. Colour masks: 15 images, made by script
+
+One mask per sprite, same size, with the three zones in the table under "Colours" painted pure red, green and blue. Follow `art-src/heroes/extract.py`. The simplest way to get clean masks is to generate every sprite in one fixed reference palette with three clearly different hue families (for example orange coat, cream belly, teal eyes and horns) and cut the zones by hue. Shading must survive the recolour, so the mask marks the zone and the body keeps the light and dark.
+
+### C. Atlas and data: made by script
+
+`art/pets.png`: one row per kind, columns for body and mask at each stage. `atlas.py` writes `PET_ART` as JSON (cell size, kinds, stages, the reference colours). Keep it as a JSON file the module imports; don't paste it into a script by hand.
+
+### D. Icons: 15 images at 48×48 (9 for P1, 6 for P4), matching `art/icons/`
+
+| File | What |
+|---|---|
+| `egg_dragon`, `find_wolf`, `find_cat` | The three finds, for toasts and the starter choice |
+| `heart_full`, `heart_empty` | Bond hearts |
+| `half_real` | A small house or book: the real-life half |
+| `half_adventure` | A small sword or map: the adventure half |
+| `treat` | A pet biscuit |
+| `stable` | A stable door, for the town button |
+| `abil_str`, `abil_end`, `abil_flx`, `abil_int`, `abil_cre`, `abil_cha` | One per ability. Not needed until P4. |
+
+### E. Hatch and growth moments (P1 and P2): 3 short strips
+
+| File | Frames | What |
+|---|---|---|
+| `dragon_hatch` | 6 at 80×80 | Egg wobbles, cracks, top lifts off, baby looks out |
+| `wolf_peek` | 4 at 80×80 | Pup edges out of the log |
+| `cat_peek` | 4 at 80×80 | Kitten climbs out of the basket |
+
+Growing between later stages needs no art: a flash and a cross-fade between the two stage sprites.
+
+### F. Idle loops (P5): 12 strips
+
+An 8-frame idle loop at 80×80 for stages 1 to 4 of each kind, made the way the hero idles were (`art-src/battle/s4_anim.py`): breathing, a tail or wing flick, a blink. Each needs its mask frames too, by the same script as B.
+
+### G. Scenes (P3, optional): 1 or 2 images at 256×144, matching `art/town/`
+
+| File | What |
+|---|---|
+| `stable` | Inside a warm stable: straw, lantern, three empty stalls |
+| `hedgerow` | A hedgerow at dusk with something rustling, for the starter quest |
+
+### Count
+
+| When | Generated by Pixel Lab | Made by script |
+|---|---|---|
+| For P1 | 3 Grown sprites to approve, then 12 more; 9 icons; 3 strips (14 frames) | 15 masks, the atlas |
+| For P3 and P4 | 2 scenes, 6 ability icons | |
+| For P5 | 12 idle loops (96 frames) | 96 mask frames |
+
+Palettes need no art. A first set to define in data:
+
+| Kind | Young (4) | Grown (+4) | Elder (+2) |
+|---|---|---|---|
+| Dragon | Ember, Moss, Sky, Sand | Storm, Rose, Frost, Shadow | Gold, Starlight |
+| Wolf | Grey, Timber, Snow, Russet | Midnight, Silver, Sandstorm, Ember | Moonlit, Ghost |
+| Cat | Tabby, Ginger, Tuxedo, Cream | Smoke, Calico, Siamese, Midnight | Starlit, Sunbeam |
+
+Plus one per region where the kind was found: Vale, Whisperwood, Saltreach, Goldmeadow, Ironcrag, Ashen, Starfall.
+
+## Still to decide
+
+1. Whether pets may give bonus Stars at all (P4). The plan assumes yes, capped at 1 a day, with an Admin switch.
+2. Whether the stable is a new town building or a section of the Outfitter.
+3. Whether a kid may let a pet go without a grown-up's OK.
