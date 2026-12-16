@@ -24,6 +24,8 @@ import {
   readyToHatch,
   starterReady,
   starterStep,
+  INTRO,
+  introStep,
   REGION_PALS,
   ABILITIES,
   abilitySlots,
@@ -131,24 +133,29 @@ test('names are short plain text', () => {
   assert.equal(cleanName(null), '');
 });
 
-test('starter quest: counts real-life quests, then offers one pick', () => {
+test('starter quest: real life, then the map, then a game, then one pick', () => {
   const p = freshPets();
-  assert.equal(starterReady(p, 3), false);
-  assert.equal(pickStarter(p, 'wolf', {}, 3), null, 'not before the quests');
-  assert.deepEqual(
-    [starterStep(p, 3), starterStep(p, 3), starterStep(p, 3), starterStep(p, 3)],
-    [false, false, true, false],
-  );
-  assert.equal(p.sq, 3);
-  assert.equal(starterReady(p, 3), true);
-  assert.equal(pickStarter(p, 'griffin', {}, 3), null);
-  const pet = pickStarter(p, 'wolf', { at: 5, place: 'hearth' }, 3);
+  assert.equal(starterReady(p), false);
+  assert.equal(introStep(p).id, 'real');
+  assert.equal(pickStarter(p, 'wolf', {}), null, 'not before the intro');
+  assert.equal(starterStep(p, 'map'), false, 'steps go in order');
+  assert.equal(starterStep(p, 'real'), true);
+  assert.equal(starterStep(p, 'real'), false);
+  assert.equal(introStep(p).id, 'map');
+  assert.equal(starterStep(p, 'play'), false);
+  assert.equal(starterStep(p, 'map'), true);
+  assert.equal(starterStep(p, 'play'), true);
+  assert.equal(introStep(p), null);
+  assert.equal(p.sq, INTRO.length);
+  assert.equal(starterReady(p), true);
+  assert.equal(pickStarter(p, 'griffin', {}), null);
+  const pet = pickStarter(p, 'wolf', { at: 5, place: 'hearth' });
   assert.equal(pet.kind, 'wolf');
   assert.equal(pet.found.how, 'starter');
   assert.equal(p.out, pet.id);
   assert.equal(p.starter, 2);
-  assert.equal(pickStarter(p, 'cat', {}, 3), null, 'only one starter');
-  assert.equal(starterStep(p, 3), false);
+  assert.equal(pickStarter(p, 'cat', {}), null, 'only one starter');
+  assert.equal(starterStep(p, 'real'), false);
 });
 
 test('growth marks: level and bond both, with what is missing', () => {

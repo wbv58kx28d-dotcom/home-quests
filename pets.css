@@ -302,12 +302,25 @@ body[data-view='pets'] #hero {
   transform: translateY(2px);
   box-shadow: 0 2px 0 #b85a12;
 }
-.pstart .psteps {
-  display: flex;
-  gap: 8px;
+.pintro {
+  list-style: none;
   margin: 10px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
 }
-.psteps i {
+.pintro li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dim);
+}
+.pintro li.now {
+  color: inherit;
+  font-weight: 700;
+}
+.pintro i {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -316,13 +329,22 @@ body[data-view='pets'] #hero {
   border-radius: 50%;
   border: 2px solid var(--line);
   font-style: normal;
-  color: var(--dim);
 }
-.psteps i.done {
+.pintro li.now i {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.pintro li.done i {
   border-color: var(--d-gr);
   background: var(--d-gr);
   color: #1b1a1e;
   font-weight: 800;
+}
+.ptip {
+  background: #141317;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
 }
 button.big {
   font-size: 18px;

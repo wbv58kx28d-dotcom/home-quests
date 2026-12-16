@@ -36,7 +36,7 @@ The first three kinds are **dragons, wolves and cats**. More kinds follow the sa
 
 ## Finding
 
-- **The first pet is guaranteed.** A starter quest, "A sound in the hedgerow", asks for three real-life quests and then offers a choice of one of the three kinds. A new player, and a 7-year-old in particular, should have a pet in the first day or two.
+- **The first pet is guaranteed.** A starter quest, "A sound in the hedgerow", is a three-step introduction that teaches how the game plays, for kids and grown-ups alike (Josh, 2026-12-16): 1) do a real-life quest (Stars and AP; the intro then tops up the AP pool for the cheapest road from home), 2) travel on the map, 3) play one mini-game to coax the find out (win or lose; the same games fight monsters). Then a choice of the three kinds. Steps count only in order (`INTRO` in `pets-rules.js`). A new player, and a 7-year-old in particular, should have a pet in the first day.
 - **After that, finds come from play:**
 
 | Source | Chance | Hook |
