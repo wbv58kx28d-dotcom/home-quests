@@ -4,6 +4,7 @@ import { $, esc } from './util.js';
 import {
   CNAME,
   castToday,
+  flag,
   houseQuests,
   isOwner,
   liveQuests,
@@ -16,6 +17,7 @@ import {
 } from './core.js';
 import { qRow } from './board.js';
 import { coin, ico } from './town.js';
+import { gearSummary } from './gear.js';
 
 function renderProfs() {
   $('profs').innerHTML =
@@ -59,16 +61,22 @@ function renderProfs() {
 function renderChar() {
   {
     const ct = castToday();
-    let g = `<p>${coin(state.gold)} <span class="sub">Every quest pays 1 gold per ${GOLD_XP} XP. Spend it in town shops.</span></p><p class="starline"><b>★ ${(state.stars || 0).toLocaleString()} Stars</b> <span class="sub">Only real-life quests pay Stars, never battles or games. Save them for real rewards.</span></p><div class="gear">`;
-    for (const sl in SLOTS) {
-      const it = ITEMS[state.equip[sl]];
-      g += `<div class="gslot${it ? '' : ' empty'}">${it ? ico(it.ic, 40) : '<span class="gnone"></span>'}<div><span class="sub">${SLOTS[sl]}</span><b>${it ? esc(it.n) : 'Empty'}</b>${it ? `<span class="sub">${esc(fxText(it.fx))}</span>` : ''}</div></div>`;
+    let g = `<p>${coin(state.gold)} <span class="sub">Every quest pays 1 gold per ${GOLD_XP} XP. Spend it in town shops.</span></p><p class="starline"><b>★ ${(state.stars || 0).toLocaleString()} Stars</b> <span class="sub">Only real-life quests pay Stars, never battles or games. Save them for real rewards.</span></p>`;
+    // the Armoury (gear.js, flag 'gearstats') shows all nine slots, rarity and item level; this is the old view
+    const armoury = flag('gearstats');
+    if (armoury) g += gearSummary();
+    else {
+      g += '<div class="gear">';
+      for (const sl in SLOTS) {
+        const it = ITEMS[state.equip[sl]];
+        g += `<div class="gslot${it ? '' : ' empty'}">${it ? ico(it.ic, 40) : '<span class="gnone"></span>'}<div><span class="sub">${SLOTS[sl]}</span><b>${it ? esc(it.n) : 'Empty'}</b>${it ? `<span class="sub">${esc(fxText(it.fx))}</span>` : ''}</div></div>`;
+      }
+      g += '</div>';
     }
-    g += '</div>';
     const pk = state.perks.map(id => PERKS[id]).filter(Boolean);
     g += `<p class="sub" style="margin-top:10px">${ct ? `Spell today: <b>${esc(ct.n)}</b> (${esc(fxText(ct.fx))}). ` : ''}${pk.length ? 'Perks: ' + pk.map(p => esc(p.n)).join(', ') + '.' : 'No perks yet. The Trainer’s Hall teaches them.'}</p>`;
     const pack = [...new Set(state.inv)].filter(id => ITEMS[id] && !Object.values(state.equip).includes(id));
-    if (pack.length)
+    if (pack.length && !armoury)
       g +=
         `<div class="sect">Your pack</div>` +
         pack

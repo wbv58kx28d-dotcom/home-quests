@@ -1,0 +1,231 @@
+/* Home Quests: Kid mode (stream A). Big pictures, few words, the savings bar on top.
+   body.kid is set while a kid's hero is played with the `kid` feature on; body.kidlock while the grown-up
+   screens wait for the PIN; body.kidfull while the kid board shows the whole grown-up board.
+   Shared classes for other streams' kid views (pets, armoury...): put them under `body.kid`.
+     .kidcard   a card with bigger type        .kidbig   a big number (Stars, counts)
+     .kidtiles  a grid of big picture tiles    .kidtile  one tile (<button> or <a>): .kidpic + .kn (+ .kstar)
+     .kidpic    a 64 px picture                .kidbar   a fat progress bar (with .bar)
+     .kidh      a short section heading */
+
+.kidboard {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+body.kid:not(.kidfull) #v-board > .grid {
+  display: none;
+}
+body.kid.kidfull .kidboard {
+  margin-bottom: 12px;
+}
+/* the hero band: name, level and the XP bar; the numbers stay on the grown-up board */
+body.kid #stats,
+body.kid .xpline {
+  display: none;
+}
+/* grown-up bits that live in shared views */
+body.kidlock #rwForm {
+  display: none;
+}
+
+.kidh {
+  margin: 6px 0 0;
+  font:
+    700 22px 'Pixelify Sans',
+    monospace;
+  color: var(--gold);
+}
+.kidcard .body {
+  font-size: 18px;
+}
+.kidbig {
+  font:
+    700 34px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: #ffd95a;
+  line-height: 1.1;
+}
+.kidbig small {
+  font-size: 0.55em;
+  color: var(--dim);
+}
+.kidgoal {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.kidgic {
+  font-size: 56px;
+  line-height: 1;
+}
+.kidgnm {
+  font-weight: 800;
+  font-size: 20px;
+}
+.bar.kidbar {
+  height: 26px;
+  border-radius: 8px;
+  margin-top: 14px;
+}
+.kidleft {
+  margin: 10px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+.kidwait {
+  margin: 8px 0 0;
+  color: var(--dim);
+}
+.kidsave .btnlink.go {
+  font-weight: 800;
+  font-size: 20px;
+}
+
+.kidtiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.kidtile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 150px;
+  padding: 14px 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--pan);
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+  font: inherit;
+}
+button.kidtile:hover,
+a.kidtile:hover {
+  border-color: var(--acc);
+}
+.kidtile:active {
+  transform: scale(0.97);
+}
+.kidtile .kn {
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.kidtile .kstar {
+  color: #ffd95a;
+  font-weight: 800;
+  font-size: 18px;
+}
+.kidtile .kstar small {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.kidtile.done {
+  opacity: 0.55;
+}
+.kidtile .kdone {
+  color: var(--d-gr);
+  font-weight: 800;
+}
+.kidpic {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+}
+img.kidpic {
+  image-rendering: pixelated;
+}
+.kidstar {
+  font-size: 56px;
+  color: #ffd95a;
+  line-height: 1;
+}
+.kidplay .kidtile {
+  min-height: 130px;
+}
+.kidfoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* the PIN box */
+.kidpin {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(8, 8, 10, 0.78);
+}
+.kidpin[hidden] {
+  display: none;
+}
+.kidpin form {
+  width: min(360px, 100%);
+}
+.kidpin input {
+  font-size: 28px;
+  letter-spacing: 0.4em;
+  text-align: center;
+  margin: 12px 0;
+}
+.kidpin .row {
+  justify-content: flex-end;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kidpin form.shake {
+    animation: kidshake 0.3s;
+  }
+}
+@keyframes kidshake {
+  25% {
+    transform: translateX(-8px);
+  }
+  75% {
+    transform: translateX(8px);
+  }
+}
+
+/* the quest box and the shop, a little bigger for small fingers */
+body.kid #mo .foot .go {
+  font-size: 20px;
+  padding: 12px 22px;
+}
+body.kid #mo .obj b {
+  font-size: 18px;
+}
+body.kid .shopit .sic {
+  font-size: 40px;
+  width: 48px;
+}
+body.kid .shopit {
+  grid-template-columns: 52px 1fr auto;
+}
+
+@media (max-width: 600px) {
+  .kidtiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .kidtile {
+    min-height: 136px;
+  }
+  .kidbig {
+    font-size: 30px;
+  }
+}

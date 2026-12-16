@@ -2,8 +2,32 @@
 // Effects (fx): a profession id, 'all', 'boss' or 'party' = percent more XP; 'ap' = percent more Action Points;
 // 'early' = flat XP for quests finished before 9 AM; 'rested' = the rested bonus applies today.
 const GOLD_XP = 5;
-const SLOTS = { weapon: 'Weapon', offhand: 'Shield', armor: 'Armor', trinket: 'Trinket', feet: 'Boots' };
-// [id, name, slot, icon, price, level, tier, fx, note]
+const ARMOUR_TYPE = {
+  jerkin: 'cloth',
+  chain: 'metal',
+  dragon: 'metal',
+  boots: 'leather',
+  wingboots: 'leather',
+  cap: 'leather',
+  hood: 'cloth',
+  helm: 'metal',
+  gloves: 'leather',
+  mitts: 'cloth',
+  gauntlets: 'metal',
+};
+// items that one shop sells when two shops list the same slot (SHOPS keys)
+const SOLD_AT = { cap: 'outfit', hood: 'outfit', gloves: 'outfit', mitts: 'outfit', helm: 'smith', gauntlets: 'smith' };
+function armourLook(id, slot) {
+  return { type: ARMOUR_TYPE[id], look: `${ARMOUR_TYPE[id]}_${slot}` };
+}
+// The slots the shops and the Character tab show. The Armoury (gear.js) has all nine (GEAR_SLOTS in gear-rules.js);
+// the old 'armor' slot is 'chest' since the gear model (G3a), and mergeState() moves old saves over.
+const SLOTS = { weapon: 'Weapon', offhand: 'Shield', chest: 'Chest', trinket: 'Trinket', feet: 'Boots' };
+// slots that only the Armoury brings (flag 'gearstats'): shops list them under `more`
+const MORE_SLOTS = { head: 'Head', hands: 'Hands' };
+// [id, name, slot, icon, price, level, tier, fx]. Gear model (ECONOMY.md G3a): rarity r = tier - 1 (Normal,
+// Uncommon, Rare) and item level = level. Armour also has a type (cloth, leather, metal) and a look id, unused
+// until there is armour art for the hero.
 const ITEMS = Object.fromEntries(
   [
     ['sword', 'Iron short sword', 'weapon', 'sword', 120, 1, 1, { iron: 5 }],
@@ -12,9 +36,9 @@ const ITEMS = Object.fromEntries(
     ['shield', 'Oak round shield', 'offhand', 'shield', 90, 1, 1, { boss: 10 }],
     ['kite', 'Lion kite shield', 'offhand', 'kite', 360, 6, 2, { boss: 20 }],
     ['tower', 'Iron tower shield', 'offhand', 'tower', 1000, 12, 3, { boss: 30 }],
-    ['jerkin', 'Padded jerkin', 'armor', 'jerkin', 100, 1, 1, { hearth: 5 }],
-    ['chain', 'Chainmail shirt', 'armor', 'chain', 600, 8, 2, { all: 3 }],
-    ['dragon', 'Dragonscale mail', 'armor', 'dragon', 2500, 18, 3, { all: 6 }],
+    ['jerkin', 'Padded jerkin', 'chest', 'jerkin', 100, 1, 1, { hearth: 5 }],
+    ['chain', 'Chainmail shirt', 'chest', 'chain', 600, 8, 2, { all: 3 }],
+    ['dragon', 'Dragonscale mail', 'chest', 'dragon', 2500, 18, 3, { all: 6 }],
     ['boots', 'Traveler’s boots', 'feet', 'boots', 80, 1, 1, { ap: 5 }],
     ['wingboots', 'Winged boots', 'feet', 'wingboots', 450, 8, 2, { ap: 10 }],
     ['ring', 'Blue-stone ring', 'trinket', 'ring', 100, 1, 1, { fellow: 8 }],
@@ -22,7 +46,29 @@ const ITEMS = Object.fromEntries(
     ['lute', 'Golden lute charm', 'trinket', 'lute', 300, 4, 2, { bard: 10 }],
     ['goggles', 'Tinker’s goggles', 'trinket', 'goggles', 300, 4, 2, { tink: 10 }],
     ['amulet', 'Hearthfire amulet', 'trinket', 'amulet', 1500, 12, 3, { all: 5 }],
-  ].map(([id, n, slot, ic, price, lv, tier, fx]) => [id, { id, n, slot, ic, price, lv, tier, fx }]),
+    // head and hands (G3a): sold only while the Armoury is on (flag 'gearstats'; SHOPS' more slots)
+    ['cap', 'Leather cap', 'head', 'cap', 60, 1, 1, { hearth: 4 }],
+    ['hood', 'Scholar’s hood', 'head', 'hood', 70, 1, 1, { lore: 5 }],
+    ['helm', 'Iron helm', 'head', 'helm', 380, 6, 2, { boss: 10 }],
+    ['gloves', 'Work gloves', 'hands', 'gloves', 60, 1, 1, { tink: 5 }],
+    ['mitts', 'Kitchen mitts', 'hands', 'mitts', 70, 1, 1, { cook: 5 }],
+    ['gauntlets', 'Iron gauntlets', 'hands', 'gauntlets', 400, 6, 2, { iron: 10 }],
+  ].map(([id, n, slot, ic, price, lv, tier, fx]) => [
+    id,
+    {
+      id,
+      n,
+      slot,
+      ic,
+      price,
+      lv,
+      tier,
+      fx,
+      r: tier - 1,
+      ...(ARMOUR_TYPE[id] ? armourLook(id, slot) : {}),
+      ...(SOLD_AT[id] ? { at: SOLD_AT[id] } : {}),
+    },
+  ]),
 );
 // spells: learn once, then cast one a day; it lasts until the daily reset
 const SPELLS = Object.fromEntries(
@@ -55,7 +101,8 @@ const SHOPS = {
     ic: 'sword',
     scene: 'smithy',
     kind: 'items',
-    slots: ['weapon', 'offhand', 'armor'],
+    slots: ['weapon', 'offhand', 'chest'],
+    more: ['head', 'hands'],
   },
   outfit: {
     n: 'Outfitter',
@@ -64,6 +111,7 @@ const SHOPS = {
     scene: 'outfit',
     kind: 'items',
     slots: ['trinket', 'feet'],
+    more: ['head', 'hands'],
     looks: true,
   },
   mage: { n: 'Mage Tower', sub: 'Learn spells', ic: 'scroll', scene: 'mage', kind: 'spells' },

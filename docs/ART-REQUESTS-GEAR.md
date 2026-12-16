@@ -1,0 +1,48 @@
+# Art requests: gear and the Armoury (stream E)
+
+For the Pixel Lab session. The code is in place and runs on stand-ins; each file below replaces a stand-in at the same path, so no code change is needed when the art lands. Background: `docs/ECONOMY.md`, "The gear screen" and "How armour looks on the hero".
+
+Style: the same as `art/icons/*.png` today ("Storybook detail", anchor `art-src/style-anchor.png`): 48×48 PNG, transparent background, the item centred with about 3 px clear on each side, read well at 36 to 64 px on a dark panel (`#2e2b33`).
+
+## 1. Head and hands icons (needed now, in shops behind the gear switch)
+
+Six items, one icon each. Today the head ones are copies of `hat.png` and the hands ones copies of `fist.png`.
+
+| File | Item | Look |
+|---|---|---|
+| `art/icons/cap.png` | Leather cap | Brown leather cap, simple stitched seams |
+| `art/icons/hood.png` | Scholar’s hood | Soft cloth hood, deep blue, a little gold trim |
+| `art/icons/helm.png` | Iron helm | Plain round iron helm with a nose guard |
+| `art/icons/gloves.png` | Work gloves | A pair of tan leather work gloves |
+| `art/icons/mitts.png` | Kitchen mitts | A pair of quilted cloth oven mitts, red and cream |
+| `art/icons/gauntlets.png` | Iron gauntlets | A pair of riveted iron gauntlets |
+
+## 2. Armour base icons with a colour mask (for regional sets, G3c)
+
+Twelve: head, chest, hands, feet in cloth, leather and metal. Each is drawn once in neutral greys, with a second mask image marking which pixels take the set's colour, the same way hero tunics are recoloured (`heroPaint()` in `look.js`). The game will recolour them per region (21 sets).
+
+| Files | Pieces |
+|---|---|
+| `art/icons/armour/cloth_{head,chest,hands,feet}.png` and `..._mask.png` | Hood, robe or tunic, wraps or gloves, soft shoes |
+| `art/icons/armour/leather_{head,chest,hands,feet}.png` and `..._mask.png` | Cap, jerkin, bracers, boots |
+| `art/icons/armour/metal_{head,chest,hands,feet}.png` and `..._mask.png` | Helm, breastplate or mail, gauntlets, sabatons |
+
+Mask: same size, white where the set colour goes, black elsewhere. Keep metal's mask to trim and cloth parts so the metal stays metal.
+
+## 3. Rarity frames (G3a; a CSS border stands in today)
+
+Five 48×48 frames drawn around an icon, transparent in the middle (a 40×40 window), one per rarity. Same shape, different colour and finish:
+
+| File | Rarity | Colour | Finish |
+|---|---|---|---|
+| `art/icons/frame_normal.png` | Normal | Grey `#a7a3ad` | Plain |
+| `art/icons/frame_uncommon.png` | Uncommon | Green `#4fc85a` | Plain |
+| `art/icons/frame_rare.png` | Rare | Blue `#4a9bf0` | A small gem at the top |
+| `art/icons/frame_epic.png` | Epic | Purple `#b77cf2` | Gem plus corner flourishes |
+| `art/icons/frame_legendary.png` | Legendary | Orange `#ff8a2a` | Gem, flourishes and a soft outer glow |
+
+The rarity's name is always shown next to the frame in text, so the frames needn't carry words.
+
+## 4. Later: armour on the hero (trial before G3c)
+
+From `ECONOMY.md`: a metal chest and helm on one body, standing and in the 8-frame battle pose, made with the layer method in `art-src/heroes/hero_layers.py`. Not needed yet; stream G adds the armour layer to the hero painter first.

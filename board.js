@@ -60,8 +60,8 @@ import { buyReward } from './treasure.js';
 
 const qRow = ({ icon, col, nm, meta, btn, cls = '' }) =>
   `<div class="q ${cls}">${spr(icon, 28, col)}<div><div class="nm">${nm}</div><div class="mt">${meta}</div></div>${btn}</div>`;
-function renderBoard() {
-  $('resetBadge').textContent = 'Resets ' + hourName(+settings.resetHour || 0);
+// today's dailies (the road quest first when travelling); kid mode draws the same list as tiles
+function dailyList() {
   const day = gameDay();
   if (state.daily.day !== day) state.daily = { day, done: [] };
   const road = state.map.to
@@ -76,7 +76,7 @@ function renderBoard() {
         },
       ]
     : [];
-  const dl = [
+  return [
     ...road,
     ...(profile.iron ? DAILY : DAILY.filter(d => !d.walk)),
     ...[...myQuests(), ...houseQuests()]
@@ -91,6 +91,10 @@ function renderBoard() {
         q,
       })),
   ];
+}
+function renderBoard() {
+  $('resetBadge').textContent = 'Resets ' + hourName(+settings.resetHour || 0);
+  const dl = dailyList();
   const ws = weekStart();
   const wk = Object.keys(state.days).filter(d => d >= ws).length;
   setHTML(
@@ -593,4 +597,4 @@ export function init() {
   };
 }
 
-export { armBtn, mo, openQuest, ov, qRow };
+export { chainAvail, dailyList, armBtn, mo, openQuest, ov, qRow };
