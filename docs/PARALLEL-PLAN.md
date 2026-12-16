@@ -255,14 +255,14 @@ Four streams at once is the limit, plus B. The bottleneck is Josh: each stream a
 Ask them one at a time; record the answer here.
 
 1. **Balance pass (2.4) and 3.6 stats with effects:** most is settled by `ECONOMY.md`. Which of the roadmap's remaining in-game changes (section 6), the per-character daily battle cap, and locked challenge for children does he still want?
-2. **`ECONOMY.md`'s remaining assumption:** crafting costs gold and materials, no AP.
-3. **Map review M3:** the list of about 14 new places is a suggestion for Josh to edit.
+2. **Map review M3:** the list of about 14 new places is a suggestion for Josh to edit.
 
 ### Decided
 
 - **Map art pass** (2026-12-16): Fable does the `build.py` painting changes (V1 to V7, V11); Opus does the data, rule and code changes (M-items, V8 to V10). Start a Fable session for stream G's painting PRs.
 - **Outfit colours** (2026-12-16): a set chest piece recolours the outfit to the set's region colours; rarity shows on top as trim (Rare), a soft glow (Epic) and a shimmer (Legendary). Confirms `ECONOMY.md`'s third assumption.
 - **Market** (2026-12-16): the Crossroads Keep market buys every material and sells tier 1 and 2 materials only, at a high price. Tier 3 (obsidian, star crystal) is gathered only. Confirms `ECONOMY.md`'s first assumption.
+- **Crafting cost** (2026-12-16): crafting costs gold and materials only, no AP. AP is spent on travel and gathering. Confirms `ECONOMY.md`'s second assumption.
 - **Goal:** motivate a 7-year-old to set goals and earn real rewards, with a 50/50 balance between real life and the game. This settles most design questions.
 - **Stars:** real rewards are bought with Stars, a separate currency earned only from real-life quests.
 - **Rules publish automatically** when a PR merges (2026-12-15). Josh's one-time setup: in the Firebase console, Project settings > Service accounts > Generate new private key; then in the GitHub repo, Settings > Secrets and variables > Actions > New repository secret named `FIREBASE_SERVICE_ACCOUNT`, with the whole key file as its value. Without it `rules.yml` skips the publish with a note. It runs only when `firestore.rules` changes on `main`, or by hand (Actions > Publish Firestore rules > Run workflow).
