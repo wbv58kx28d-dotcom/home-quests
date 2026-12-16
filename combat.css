@@ -2,16 +2,19 @@
 .q.mon img {
   image-rendering: pixelated;
   background: #141317;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  border: 2px solid #e05656;
+  border-radius: 10px;
 }
 .q.mon.tgt img {
   border-color: var(--acc);
 }
 .badge.tg {
-  color: var(--acc);
-  border-color: var(--acc);
+  color: #ff6b7a;
+  border: 2px solid #ff6b7a;
+  background: none;
+  border-radius: 8px;
   font-size: 11px;
+  font-weight: 800;
   padding: 0 6px;
   vertical-align: 2px;
 }
@@ -37,15 +40,8 @@
   justify-content: flex-end;
 }
 @media (max-width: 520px) {
-  .q.mon {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
   .q.mon .mbtn {
-    grid-column: 1/-1;
-    justify-content: stretch;
-  }
-  .q.mon .mbtn button {
-    flex: 1;
+    flex-direction: column;
   }
 }
 #worldMap .monmk {
@@ -976,5 +972,141 @@
 @media (prefers-reduced-motion: reduce) {
   .bhero {
     animation: none;
+  }
+}
+
+/* Battle (docs/UI-STYLE.md "Battle"): run away + difficulty on top, the pet in the fight with a cheer bubble,
+   VS bar, weakness and round dots, then the mini-game card with big answer buttons */
+.bdiff.segtabs {
+  margin: 0;
+  padding: 3px;
+  gap: 2px;
+  background: rgba(20, 19, 23, 0.85);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+.bdiff.segtabs button {
+  min-height: 38px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.ftr.bpet {
+  left: calc(12% - 52px);
+}
+.bcheer {
+  position: absolute;
+  left: 10px;
+  top: 64px;
+  max-width: 52%;
+  font-size: 15px;
+  padding: 6px 10px;
+}
+.bcheer:empty {
+  display: none;
+}
+.bstreak {
+  position: absolute;
+  top: 64px;
+  right: 10px;
+  color: #ffd95a;
+}
+.bvs {
+  background: #141317;
+  padding: 10px 14px;
+  margin-top: 0;
+}
+.bvs .vs {
+  color: var(--acc);
+}
+.fhp {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.fhp span {
+  font:
+    400 17px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: #ffd95a;
+}
+.fhp.hero .hp i {
+  background: var(--d-gr);
+}
+.fhp.foe .hp {
+  direction: rtl;
+}
+.fhp.foe .hp i {
+  background: #ff6b7a;
+}
+.bchips {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px 0;
+}
+.bweak {
+  color: #8fc8ff;
+  border: 2px solid #8fc8ff;
+  border-radius: 10px;
+  padding: 1px 8px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.brounds {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--dim);
+}
+#bDots {
+  display: flex;
+  gap: 4px;
+}
+#bDots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--line);
+}
+#bDots i.won {
+  background: var(--d-gr);
+}
+#bDots i.lost {
+  background: #e05656;
+}
+#bDots i.now {
+  background: var(--acc);
+}
+.mg {
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+}
+.mgtime i {
+  background: #8fc8ff;
+}
+.mgopts button {
+  min-height: 76px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  box-shadow: 0 4px 0 #0008;
+}
+.mgopts button:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #0008;
+}
+.bhint {
+  margin: 12px 0 0;
+}
+@media (max-width: 600px) {
+  .ftr.bpet {
+    left: 2%;
+  }
+  .ftr.hero {
+    left: 22%;
   }
 }

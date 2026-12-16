@@ -61,6 +61,8 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `kidPin`, `kidUnlockMin` | Keys in `meta/settings` | A | Hash of the parent PIN; minutes the grown-up screens stay open |
 | `body.kid`, `body.kidlock`, `.kidtile`, `.kidtiles`, `.kidpic`, `.kidcard`, `.kidbig`, `.kidbar`, `.kidh` | CSS classes | A | Kid mode's look; other streams' kid views reuse them (list in `kid.css`) |
 | `art/kid/` | Art folder | A | Kid board pictures (`docs/KID-MODE-ART.md`) |
+| `.scene`, `.pill`, `.xpstrip`, `.bubble`, `button.big`, `.segbar`, `.pghead`, `.krow`, `.qb`, `.segtabs`, `.ptag` | CSS classes | UI pass | The `docs/UI-STYLE.md` look: region scene, dark pills, XP strip, the pet's speech bubble, the orange action button, segmented bar, page title, kid quest row, small rectangle row button, segmented tabs, outlined profession tag. Reuse them; `style.css` lists them |
+| `body[data-view]` | Attribute | UI pass | The view being shown (`board`, `pets`, ...), set by `nav.js` on every route change |
 
 ## Ground rules
 
@@ -108,6 +110,7 @@ All called from your module's `init()`. The comment block above them in `core.js
 | Call | Use | Needed by |
 |---|---|---|
 | `on(event, fn)` / `emit(event, data)` | Events: `battleWin` (from `combat.js`; `how` says `'battle'` or `'passive'`), `arrive` and `discover` (from `travel.js`; a discovery gets both), `levelUp` (from `award()`). `on()` returns a function that removes the listener. More names may be added the same way. | Pets (hearts, finds), bestiary, gathering, streaks |
+| `sceneActor(fn)`, `sceneBubble(fn)` | `fn(size)` returns a sprite that stands beside the hero in the scene strip; `fn()` returns the kid board banner's speech-bubble line (first non-empty wins) | Pets |
 | `fxSource(fn)` | `fn(state)` returns extra `fx` that `fxSum()` adds to gear, perks and today's spell | Pets (abilities), gear (set bonuses, G3b) |
 | `meets(hero, req)`, `heroFrom(state, {ilvl, tool})` (`req-rules.js`) | One requirement shape, `{lv, st, ilvl, prof, tool}` (`st: {all: 8}` for every stat), returning `{ok, met, missing, unknown}`. `heroFrom` builds the hero side from a save | Places (M1), gathering spots, recipes, elite monsters |
 | `apAtLeast(have, need)` (`rules.js`) | Compare AP to the nearest tenth. Use it wherever AP is compared to a cost | Gathering, travel |

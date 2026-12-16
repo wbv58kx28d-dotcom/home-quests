@@ -93,32 +93,38 @@ function dailyList() {
   ];
 }
 function renderBoard() {
-  $('resetBadge').textContent = 'Resets ' + hourName(+settings.resetHour || 0);
   const dl = dailyList();
+  const doneN = dl.filter(d => state.daily.done.includes(d.id)).length;
+  $('resetBadge').textContent = `${doneN} of ${dl.length} done · resets ${hourName(+settings.resetHour || 0)}`;
   const ws = weekStart();
   const wk = Object.keys(state.days).filter(d => d >= ws).length;
   setHTML(
     'dailies',
-    dl
-      .map(d => {
-        const done = state.daily.done.includes(d.id);
-        const meta = d.road
-          ? `+${apf(AP.road())} AP on the road · ${quote(d.min, { allObj: 1 })} XP`
-          : d.walk
-            ? `Walk ${state.walkGoal} miles · ${d.min * 2}+ XP · Endurance`
-            : `${d.min} min · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
-        const sm = starTag(d.id, d.prof);
-        return qRow({
-          icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
-          col: PROF[d.prof].c,
-          nm: esc(d.n),
-          meta: meta + sm,
-          cls: done ? 'done' : '',
-          btn: done ? '<span class="badge">Done today</span>' : `<button data-daily="${esc(d.id)}">Complete</button>`,
-        });
-      })
-      .join('') +
-      `<div class="note">Weekly cache: active on ${Math.min(wk, 5)} of 5 days this week${state.cacheWk === ws ? ' · claimed' : ''}. ${wk >= 5 && state.cacheWk !== ws ? '<button class="go mini" data-cache>Open cache +100 XP</button>' : ''}</div>` +
+    (dl.length
+      ? `<div class="segbar" aria-hidden="true">${dl.map(d => `<i class="${state.daily.done.includes(d.id) ? 'ok' : ''}"></i>`).join('')}</div>`
+      : '') +
+      dl
+        .map(d => {
+          const done = state.daily.done.includes(d.id);
+          const meta = d.road
+            ? `+${apf(AP.road())} AP on the road · ${quote(d.min, { allObj: 1 })} XP`
+            : d.walk
+              ? `Walk ${state.walkGoal} miles · ${d.min * 2}+ XP · Endurance`
+              : `${d.min} min · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
+          const sm = starTag(d.id, d.prof);
+          return qRow({
+            icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
+            col: PROF[d.prof].c,
+            nm: esc(d.n),
+            meta: meta + sm,
+            cls: done ? 'done' : '',
+            btn: done
+              ? '<span class="qb ok" role="img" aria-label="Done today">✓</span>'
+              : `<button class="qb" data-daily="${esc(d.id)}">Done</button>`,
+          });
+        })
+        .join('') +
+      `<div class="note cachenote">Weekly cache: active on ${Math.min(wk, 5)} of 5 days this week${state.cacheWk === ws ? ' · claimed' : ''}. ${wk >= 5 && state.cacheWk !== ws ? '<button class="go mini" data-cache>Open cache +100 XP</button>' : ''}</div>` +
       (profile.iron
         ? `<div class="row" style="margin-top:8px"><label style="flex:0 1 180px">Daily walk goal (miles)<input id="walkGoal" type="number" step="0.1" min="0.2" value="${state.walkGoal}"></label></div>`
         : ''),
@@ -129,13 +135,12 @@ function renderBoard() {
       seq = ironSeq(),
       done = new Set(state.iron.done),
       av = ironAvail();
-    $('ironTier').textContent = 'Iron Path ' + ROMAN[Math.min(7, state.iron.tier - 1)];
+    $('ironTier').textContent = `${ch.n} · ${ROMAN[Math.min(7, state.iron.tier - 1)]}`;
     $('iron').innerHTML =
-      `<div class="chapters">${IRONCH.map((c, i) => `<div class="${i === state.iron.ch ? 'on' : i < state.iron.ch ? 'ok' : ''}">${i + 1}. ${c.n}<br>${c.circ} circuit${c.circ > 1 ? 's' : ''}</div>`).join('')}</div>
-  <p class="sub">${ch.n}: ${PHASES[ch.ph].eff} ${done.size} of ${seq.length} quests done.</p>
+      `<p class="sub">Chapter ${state.iron.ch + 1} of ${IRONCH.length}, ${ch.circ} circuit${ch.circ > 1 ? 's' : ''}. ${ch.n}: ${PHASES[ch.ph].eff} ${done.size} of ${seq.length} quests done.</p>
   <div class="steps">${seq.map(s => `<i class="${done.has(s.i) ? 'f' : ''}" title="${esc(s.p.t)}"></i>`).join('')}${ch.boss ? '<i class="b" title="Boss"></i>' : ''}</div>
-  ${av.map(s => qRow({ icon: 'iron', col: s.p.k === 'str' ? '#ff8a2a' : s.p.k === 'walk' ? '#e3b35b' : '#62c96d', nm: esc(s.p.t), meta: `${s.p.f} · ${s.p.min} min · about ${quote(s.p.min, { allObj: 1 })} XP · circuit ${s.circ}${starTag('iron')}`, btn: `<button class="go" data-iron="${s.i}">Start</button>` })).join('')}
-  ${ch.boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + ch.boss.n, meta: av.length ? 'Unlocks when every quest in this chapter is done' : `150 XP · chapter finale${starTag('iron-boss')}`, cls: av.length ? 'lock' : '', btn: av.length ? '' : '<button class="go" data-ironboss>Face the boss</button>' }) : av.length ? '' : `<button class="go" data-ironnext>Finish Deload and start Iron Path ${ROMAN[Math.min(7, state.iron.tier)]}</button>`}`;
+  ${av.map(s => qRow({ icon: 'iron', col: s.p.k === 'str' ? '#ff8a2a' : s.p.k === 'walk' ? '#e3b35b' : '#62c96d', nm: esc(s.p.t), meta: `${s.p.f} · ${s.p.min} min · about ${quote(s.p.min, { allObj: 1 })} XP · circuit ${s.circ}${starTag('iron')}`, btn: `<button class="qb" data-iron="${s.i}">Start</button>` })).join('')}
+  ${ch.boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + ch.boss.n, meta: av.length ? 'Unlocks when every quest in this chapter is done' : `150 XP · chapter finale${starTag('iron-boss')}`, cls: av.length ? 'lock' : '', btn: av.length ? '' : '<button class="qb" data-ironboss>Fight</button>' }) : av.length ? '' : `<button class="go" data-ironnext>Finish Deload and start Iron Path ${ROMAN[Math.min(7, state.iron.tier)]}</button>`}`;
   }
   const mq = myQuests().filter(q => q.type !== 'daily');
   const chains = mq
@@ -162,7 +167,7 @@ function renderBoard() {
             col: PROF[q.prof].c,
             nm: esc(q.n),
             meta: `${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length > 1 ? 's' : ''}${q.by ? ' · from ' + esc(q.by) : ''}`,
-            btn: `<button data-accept="${esc(q.id)}">Accept</button>`,
+            btn: `<button class="qb ghost" data-accept="${esc(q.id)}">Accept</button>`,
           }),
         )
         .join('')
@@ -176,7 +181,7 @@ function repRow(q) {
     col: PROF[q.prof].c,
     nm: `<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,
     meta: `${PROF[q.prof].n} · ${st.min} min · ${quote(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${starTag(q.id, q.prof)} · you've done it ${state.reps[q.id] || 0}×`,
-    btn: `<button data-rep="${esc(q.id)}">Complete</button>`,
+    btn: `<button class="qb" data-rep="${esc(q.id)}">Done</button>`,
   });
 }
 function chainAvail(q) {
@@ -200,7 +205,7 @@ function chainBlock(q) {
   const { next, boss, nonBoss, d } = chainAvail(q);
   const P = PROF[q.prof];
   const dropable = state.accepted.includes(q.id);
-  return `<div class="card" style="margin:10px 0;background:#211f25"><header>${spr(q.prof, 22, P.c)}<h3>${esc(q.n)}</h3><span class="badge">${P.n}</span>${dropable ? armBtn('drop:' + q.id, 'Drop', 'Tap again to drop') : ''}</header><div class="body">
+  return `<div class="card chaincard" style="--pc:${P.c}"><header>${spr(q.prof, 22, P.c)}<h3>${esc(q.n)}</h3><span class="ptag">${P.n}</span>${dropable ? armBtn('drop:' + q.id, 'Drop', 'Tap again to drop') : ''}</header><div class="body">
  <div class="steps">${q.steps.map((s, i) => `<i class="${s.boss ? 'b ' : ''}${d.has(i) ? 'f' : ''}" title="${esc(s.n)}"></i>`).join('')}</div>
  ${next
    .map(x => {
@@ -210,11 +215,11 @@ function chainBlock(q) {
        col: P.c,
        nm: `<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(x.s.n)}`,
        meta: `${x.s.min} min · ${quote(x.s.min, { allObj: 1, party: q.party })} XP · difficulty ${x.s.diff}${starTag(q.id, q.prof)}`,
-       btn: `<button data-step="${esc(q.id)}:${x.i}">Complete</button>`,
+       btn: `<button class="qb" data-step="${esc(q.id)}:${x.i}">Start</button>`,
      });
    })
    .join('')}
- ${boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + esc(boss.s.n), meta: nonBoss.length ? 'Unlocks when the other steps are done' : `150 XP · ${boss.s.min} min${starTag(q.id)}`, cls: nonBoss.length ? 'lock' : '', btn: nonBoss.length ? '' : `<button class="go" data-step="${esc(q.id)}:${boss.i}">Face the boss</button>` }) : ''}
+ ${boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + esc(boss.s.n), meta: nonBoss.length ? 'Unlocks when the other steps are done' : `150 XP · ${boss.s.min} min${starTag(q.id)}`, cls: nonBoss.length ? 'lock' : '', btn: nonBoss.length ? '' : `<button class="qb" data-step="${esc(q.id)}:${boss.i}">Fight</button>` }) : ''}
  </div></div>`;
 }
 // finished chains stay findable, and a chain (not a one-time quest) can be run again from the start

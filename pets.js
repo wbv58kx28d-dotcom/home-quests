@@ -34,6 +34,8 @@ import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase
 import { $, esc } from './util.js';
 import {
   addView,
+  sceneActor,
+  sceneBubble,
   adminCard,
   afterAward,
   beforeAward,
@@ -618,6 +620,12 @@ export function init() {
   feature('pets', 'Pets: starter quest, hatching, bond hearts and growing up');
   loadPetArt();
   view = addView('pets', 'Pets');
+  // the pet stands beside the hero in the scene strip and talks on the kid board's banner (core.js plug-ins)
+  sceneActor(size => {
+    const pet = on_() && companion(P());
+    return pet ? petSprite(pet, size) : '';
+  });
+  sceneBubble(() => petNudge());
   onRender(renderPets);
   onRender(renderBoardLine);
   headerChip(

@@ -323,7 +323,13 @@ function mapLayer(art, cstyle) {
   $('worldMap').innerHTML = s;
 }
 const setOutBtn = (id, len) =>
-  `<button class="go" data-setout="${id}">${apAtLeast(state.map.ap, len) ? 'Travel now' : 'Set out'} · ${apf(len)} AP</button>`;
+  `<button class="big" data-setout="${id}">${apAtLeast(state.map.ap, len) ? 'Travel now' : 'Set out now'} · ${apf(len)} AP</button>`;
+// the trip card's AP meter: one light-blue block per AP the trip costs (docs/UI-STYLE.md "Map")
+function apMeter(have, need) {
+  const n = Math.max(1, Math.min(16, Math.ceil(need - 1e-9))),
+    f = Math.min(n, Math.floor(have + 1e-9));
+  return `<div class="segbar apseg" role="img" aria-label="${apf(Math.min(have, need))} of ${apf(need)} AP">${Array.from({ length: n }, (_, i) => `<i class="${i < f ? 'ap' : ''}"></i>`).join('')}</div>`;
+}
 function apCard() {
   const m = state.map,
     d = AP.today(),
@@ -338,7 +344,7 @@ function apCard() {
     .filter(([k]) => d[k])
     .map(([k, n]) => `${n} ${apf(d[k])}`)
     .join(' · ');
-  return `<div class="card apcard"><header>${spr('boot', 22, '#7fd3ff')}<h2>Action Points</h2><span class="badge">${apf(m.ap)} / ${apf(cap)} AP</span></header><div class="body">
+  return `<div class="card apcard"><header>${spr('boot', 22, '#7fd3ff')}<h2>Earn AP</h2><span class="badge">${apf(m.ap)} / ${apf(cap)} AP</span></header><div class="body">
   <div class="bar ap"><i style="width:${Math.min(100, (100 * m.ap) / cap)}%"></i></div>
   <p class="sub" style="margin-top:6px">${m.to ? 'You are on the road, so new AP go straight into the journey.' : m.keep === m.at && m.keep ? 'You are gathering here, so new AP go into it.' : 'Roads cost AP. Setting out spends what you have, and AP you earn after that keep you moving.'}</p>
   <p class="sub">Earned today: ${src || 'nothing yet'}.</p>
@@ -381,14 +387,14 @@ function renderMap() {
   // panel
   const reg = REGION[here.r];
 
-  let h = `<div class="card"><header>${spr(here.k, 24, '#ff8a2a')}<h2>${to ? 'On the road' : esc(here.n)}</h2><span class="badge">${esc(reg.n)}</span></header><div class="body">`;
+  let h = '';
   if (to) {
     const len = roadLen(m.at, m.to);
-    h += `<p>From <b>${esc(here.n)}</b> to <b>${esc(to.n)}</b></p><div class="bar"><i style="width:${(100 * m.prog) / len}%"></i></div><p class="sub" style="margin-top:6px">${apf(m.prog)} of ${apf(len)} AP · ${apf(len - m.prog)} to go. Every Action Point you earn moves you along.</p>${turnBtn()}`;
+    h += `<div class="card tripcard"><div class="body"><div class="triplabel">On the road</div><h2 class="tripname">${esc(here.n)} to ${esc(to.n)}</h2>${apMeter(m.prog, len)}<p class="sub">${apf(m.prog)} of ${apf(len)} AP · ${apf(len - m.prog)} more to go. Every Action Point you earn moves you along.</p>${turnBtn()}</div></div>`;
   } else
-    h += `<p class="sub">${esc(here.d)}</p><p class="sub">Region bonus here: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP.</p>${here.k === 'town' ? `<button class="go" data-town="${here.id}">Enter ${esc(here.n)}</button>` : ''}`;
-  h += `</div></div>` + gatherCard() + apCard();
+    h += `<div class="card herecard"><div class="body"><div class="hererow">${spr(here.k, 28, '#ff8a2a')}<div><div class="triplabel">You're in</div><b class="hname">${esc(here.n)}</b></div>${here.k === 'town' ? `<button class="qb" data-town="${here.id}">Enter town</button>` : ''}</div><p class="sub">${esc(here.d)} ${esc(reg.n)}: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP here.</p></div></div>`;
   h += `<div class="card"><header>${ico('fang', 22)}<h2>Monsters nearby</h2></header><div class="body">${monRows()}</div></div>`;
+  h += apCard() + gatherCard();
   const QM = (WORLD.marks || []).find(q => q.id === selQM);
   if (QM) {
     const P = PLACE[QM.at],
@@ -406,9 +412,13 @@ function renderMap() {
       R2 = REGION[sel.r];
     const seen = m.visited.includes(sel.id);
     const hh = h;
+    const go = len && canEnter(sel.id) && !m.to;
     h =
-      `<div class="card" id="selCard"><header>${spr(sel.k, 24, '#c58cff')}<h2>${esc(sel.n)}</h2><span class="badge">${{ town: 'Settlement', mark: 'Landmark', camp: 'Waypoint' }[sel.k]}</span></header><div class="body"><p class="sub">${esc(R2.n)} · level ${lvOf(sel.id)}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}</p><p class="sub">${esc(sel.d)}</p>${spotLine(sel.id)}
-  ${!len ? '<p class="sub">No road from where you are. Travel through a neighbouring place.</p>' : !canEnter(sel.id) ? `<p class="sub">Opens at level ${lvOf(sel.id)}.</p>` : m.to ? '<p class="sub">Finish your current journey first.</p>' : setOutBtn(sel.id, len)}</div></div>` +
+      `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">${go ? 'Next trip' : { town: 'Settlement', mark: 'Landmark', camp: 'Waypoint' }[sel.k]}</div><h2 class="tripname">${go ? `${esc(here.n)} to ${esc(sel.n)}` : esc(sel.n)}</h2>
+  ${go ? `${apMeter(m.ap, len)}<p class="sub">${apf(Math.min(m.ap, len))} of ${apf(len)} AP${apAtLeast(m.ap, len) ? ' · ready to go' : ` · ${apf(len - m.ap)} more to go`}</p>` : ''}
+  <p class="sub">${esc(R2.n)} · level ${lvOf(sel.id)}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}
+  ${!len ? '<p class="sub">No road from where you are. Travel through a neighbouring place.</p>' : !canEnter(sel.id) ? `<p class="sub">Opens at level ${lvOf(sel.id)}.</p>` : m.to ? '<p class="sub">Finish your current journey first.</p>' : ''}
+  <div class="tripbtns">${go ? setOutBtn(sel.id, len) : ''}<button class="qb ghost" data-selclear>${go ? 'Change' : 'Close'}</button></div></div></div>` +
       hh;
   }
   h += `<div class="card"><header><h2>Roads from ${esc(here.n)}</h2></header><div class="body">${roadsFrom(m.at)
@@ -421,7 +431,7 @@ function renderMap() {
         nm: esc(P.n) + (m.visited.includes(P.id) ? '' : ' (new)'),
         meta: `${apf(r.len)} AP · ${esc(REGION[P.r].n)}${ok ? '' : ' · level ' + lvOf(P.id)}`,
         cls: ok ? '' : 'lock',
-        btn: ok && !m.to ? `<button data-setout="${P.id}">Set out</button>` : '',
+        btn: ok && !m.to ? `<button class="qb ghost" data-setout="${P.id}">Set out</button>` : '',
       });
     })
     .join('')}</div></div>`;
@@ -755,6 +765,10 @@ export function init() {
     if (e.target.closest('[data-turnback]') && loaded) turnBack();
     else if (turnArmed && loaded) {
       turnArmed = false;
+      renderMap();
+    }
+    if (e.target.closest('[data-selclear]') && loaded) {
+      selPlace = '';
       renderMap();
     }
     const q = e.target.closest('[data-qmdone]');

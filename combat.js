@@ -1,6 +1,19 @@
 // Home Quests: Monsters and battles.
 import { $, esc } from './util.js';
-import { afterAward, award, emit, flag, gameDay, onRender, profile, render, save, state, toast } from './core.js';
+import {
+  afterAward,
+  award,
+  emit,
+  flag,
+  gameDay,
+  onRender,
+  profile,
+  render,
+  save,
+  sceneActors,
+  state,
+  toast,
+} from './core.js';
 import { canEnter, mapDragged, myLevel } from './travel.js';
 import { closeTown } from './town.js';
 import { lootToPack } from './gather.js';
@@ -109,7 +122,7 @@ function monRows() {
           P = PLACE[e.at],
           left = ENC_DAYS - encAge(e),
           on = t && t.id === e.id;
-        return `<div class="q mon${on ? ' tgt' : ''}"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${on ? ' <span class="badge tg">Target</span>' : ''}</div><div class="hp"><i style="width:${(100 * e.hp) / e.max}%"></i></div><div class="mt">${e.hp}/${e.max} HP · near ${esc(P.n)} · weak to ${WEAK_TXT[M.weak]} · ${left > 1 ? `leaves in ${left} days` : 'leaves after today'}</div></div><div class="mbtn">${on ? '' : `<button class="ghost mini" data-etarget="${e.id}">Target</button>`}<button class="go" data-fight="${e.id}">Fight</button></div></div>`;
+        return `<div class="q mon${on ? ' tgt' : ''}"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${on ? ' <span class="badge tg">Target</span>' : ''}</div><div class="hp"><i style="width:${(100 * e.hp) / e.max}%"></i></div><div class="mt">${e.hp}/${e.max} HP · near ${esc(P.n)} · weak to ${WEAK_TXT[M.weak]} · ${left > 1 ? `leaves in ${left} days` : 'leaves after today'}</div></div><div class="mbtn">${on ? '' : `<button class="qb ghost" data-etarget="${e.id}">Target</button>`}<button class="qb" data-fight="${e.id}">Fight</button></div></div>`;
       })
       .join('') || '<p class="empty">No monsters nearby. New ones wander in each day.</p>')
   );
@@ -146,12 +159,16 @@ function renderBattle() {
   const e = state.enc.find(x => x.id === bt.id),
     M = MONSTERS[e.m],
     R = REGION[M.r];
+  const pet = sceneActors(46);
+  const diff = state.prefs.math || 'medium';
   $('battle').innerHTML = `<div class="bw"><div class="bscene" style="background-image:url(art/battle/${M.r}.png)">
-  <div class="tbar"><button class="tback" data-bflee>‹ Flee</button><label class="bdiff">Challenge <select id="bDiff">${['easy', 'medium', 'hard'].map(k => `<option value="${k}" ${(state.prefs.math || 'medium') === k ? 'selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select></label></div>
+  <div class="tbar"><button class="tback" data-bflee>‹ Run away</button><div class="bdiff segtabs" role="radiogroup" aria-label="Challenge">${['easy', 'medium', 'hard'].map(k => `<button type="button" role="radio" data-bdiff="${k}" class="${diff === k ? 'on' : ''}" aria-checked="${diff === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
+  ${pet ? `<div class="ftr bpet">${pet}</div>` : ''}<p class="bubble bcheer" id="bCheer">${pet ? "Let's do this!" : ''}</p><span class="pill num bstreak" id="bStreak" hidden></span>
   <div class="ftr hero"><div class="fsp" id="bHero">${battleHero()}</div></div>
   <div class="ftr foe"><div class="fsp" id="bFoe"><img class="pix" src="art/mon/${M.id}.png" alt="${esc(M.n)}" width="112" height="112"></div></div></div>
   <div class="bvs"><div class="fhp hero"><b>${esc(profile.name || 'You')}</b><div class="hp"><i id="bHeroHp"></i></div><span id="bHeroTxt"></span></div><span class="vs">VS</span><div class="fhp foe"><b>${esc(M.n)}</b><div class="hp"><i id="bFoeHp"></i></div><span id="bFoeTxt"></span></div></div>
-  <div class="bbody"><p class="sub bhint">${esc(R.n)} · weak to ${WEAK_TXT[M.weak]}. Win a round to strike. Lose one and it strikes you.</p><div class="mg" id="mgBox"></div></div></div>`;
+  <div class="bchips"><span class="bweak">Weak to ${WEAK_TXT[M.weak]}</span><span class="brounds">Rounds <span id="bDots"></span></span></div>
+  <div class="bbody"><div class="mg" id="mgBox"></div><p class="sub bhint">${esc(R.n)}. Win a round to strike. Lose one and it strikes you.</p></div></div>`;
   bars();
 }
 // the hero turned toward the monster with an idle loop; falls back to the standing sprite while the art loads
@@ -170,6 +187,24 @@ function bars() {
   $('bHeroTxt').textContent = `${bt.hp}/${bt.max}`;
   $('bFoeHp').style.width = (100 * e.hp) / e.max + '%';
   $('bFoeTxt').textContent = `${e.hp}/${e.max}`;
+  // round dots: green won, red lost, orange now, dark to come
+  const res = bt.res || [];
+  $('bDots').innerHTML = [...res.map(w => (w ? 'won' : 'lost')), 'now', 'next', 'next']
+    .slice(-8)
+    .map(c => `<i class="${c}"></i>`)
+    .join('');
+  $('bStreak').hidden = bt.streak < 2;
+  $('bStreak').textContent = `🔥 x${bt.streak} streak`;
+}
+const CHEER = {
+  win: ['Great hit!', 'Nice one!', 'Keep going!'],
+  lose: ['Shake it off!', 'You can do it!', 'Next one!'],
+};
+function cheer(win) {
+  const c = $('bCheer');
+  if (!c || !c.textContent) return;
+  const l = CHEER[win ? 'win' : 'lose'];
+  c.textContent = l[Math.floor(Math.random() * l.length)];
 }
 function pop(who, t, cls) {
   const el = $(who === 'foe' ? 'bFoe' : 'bHero');
@@ -231,6 +266,8 @@ function roundEnd(win, info) {
     }
     return setTimeout(nextRound, 750);
   }
+  bt.res = [...(bt.res || []), !!win];
+  cheer(win);
   if (win) {
     bt.streak++;
     let d = Math.ceil(e.max * 0.25) + myLevel() + (bt.streak - 1) * Math.ceil(e.max * 0.03);
@@ -317,11 +354,15 @@ export function init() {
     save();
     render();
   });
-  document.addEventListener('change', e => {
-    if (e.target.id === 'bDiff') {
-      state.prefs.math = e.target.value;
-      save();
-    }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-bdiff]');
+    if (!b) return;
+    state.prefs.math = b.dataset.bdiff;
+    save();
+    document.querySelectorAll('[data-bdiff]').forEach(x => {
+      x.classList.toggle('on', x === b);
+      x.setAttribute('aria-checked', String(x === b));
+    });
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && bt) closeBattle();

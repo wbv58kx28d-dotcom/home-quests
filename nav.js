@@ -1,7 +1,7 @@
 // Home Quests: Routing between views and the phone tab bar.
 import { editorShown } from './editor.js';
 import { $, esc } from './util.js';
-import { isOwner, loaded, onReady, views } from './core.js';
+import { flag, isKid, isOwner, loaded, onReady, onRender, views } from './core.js';
 import { mapSeen, renderMap, takePending } from './travel.js';
 
 // ---------- routing ----------
@@ -19,6 +19,37 @@ const VIEWS = [
   'mapedit',
 ];
 let pendingSteps = null;
+// the four tabs in the bottom bar; Pets takes Family's place once pets are switched on (Family moves to More)
+const TABS = () => ['board', 'map', flag('pets') ? 'pets' : 'family', 'character'];
+// the page title under the scene strip; views not listed here (pets, the kid board) draw their own top
+const TITLES = {
+  board: 'Quest board',
+  map: 'Map',
+  family: 'Family',
+  professions: 'Professions',
+  character: 'Me',
+  treasure: 'Treasure',
+  creator: 'Quest Creator',
+  log: 'Log',
+  armoury: 'Armoury',
+  admin: 'Admin',
+  lab: 'Test lab',
+  mapedit: 'Map editor',
+};
+let cur = 'board';
+function syncTabs() {
+  const pets = flag('pets');
+  $('tbPets').hidden = !pets;
+  $('tbFamily').hidden = pets;
+  // kids get four tabs and no More (the kid board's Play cards lead to the rest)
+  const kid = loaded && flag('kid') && isKid();
+  $('tbMore').hidden = kid;
+  $('tabbar').classList.toggle('four', kid);
+  $('tbMore').classList.toggle('on', !TABS().includes(cur));
+  const t = TITLES[cur] || '';
+  $('pgTitle').textContent = t;
+  $('pgTitle').hidden = !t || (cur === 'board' && kid);
+}
 // phones: More lists every tab that isn't in the bottom bar (the owner-only ones only for the owner)
 function moreOpen(open) {
   const m = $('moreSheet'),
@@ -27,7 +58,7 @@ function moreOpen(open) {
   if (open) {
     const cur = location.hash || '#board';
     m.innerHTML = [...document.querySelectorAll('#nav a')]
-      .filter(a => !a.hidden && !['#board', '#map', '#family', '#character'].includes(a.getAttribute('href')))
+      .filter(a => !a.hidden && !TABS().includes(a.getAttribute('href').slice(1)))
       .map(
         a =>
           `<a href="${a.getAttribute('href')}" class="${a.getAttribute('href') === cur ? 'on' : ''}">${esc(a.textContent)}</a>`,
@@ -58,7 +89,9 @@ function route() {
     if (on) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  $('tbMore').classList.toggle('on', !['board', 'map', 'family', 'character'].includes(v));
+  cur = v;
+  document.body.dataset.view = v;
+  syncTabs();
   moreOpen(false);
   if (v === 'map' && loaded && !mapSeen) renderMap();
 }
@@ -81,6 +114,7 @@ export function init() {
       $('tbMore').focus();
     }
   });
+  onRender(syncTabs);
   addEventListener('hashchange', route);
   route();
   // again after sign-in: views that features add (addView) exist by then, and owner-only ones are known

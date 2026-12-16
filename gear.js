@@ -13,8 +13,11 @@ import {
   labCard,
   loaded,
   onRender,
+  profile,
   render,
   save,
+  sceneActors,
+  sceneRegion,
   state,
   toast,
 } from './core.js';
@@ -80,15 +83,28 @@ export function gearSummary() {
   }</div><p class="row" style="margin-top:8px"><a class="abtn" href="#armoury">Open the Armoury</a>${kid ? '' : `<span class="sub">${worn.length} of ${GEAR_SLOTS.length} slots filled${avg ? ` · average item level ${avg}` : ''}</span>`}</p>`;
 }
 
-function wornGrid(w, kid) {
-  return `<div class="aworn">${GEAR_SLOTS.map(([sl, name]) => {
-    const p = w[sl];
-    return `<button class="aslot${p ? '' : ' empty'}${slotPick === sl ? ' on' : ''}" data-aslot="${sl}" aria-pressed="${slotPick === sl}">${frame(p, kid ? 56 : 40)}<span class="ai"><span class="sub">${esc(name)}</span>${
-      p
-        ? `<b>${esc(p.n)}</b>${kid ? rarTag(p) : `<span class="sub">${facts(p)}</span>`}`
-        : `<span class="sub">${esc(EMPTY_HINT[sl] || 'Empty')}</span>`
-    }</span></button>`;
-  }).join('')}</div>`;
+// the paper doll (docs/UI-STYLE.md "Armoury"): the hero in the region scene, armour and weapon slots on each
+// side, the other slots in a row under it. A green ▲ marks a slot with something better stored.
+const DOLL_L = ['head', 'hands', 'weapon'],
+  DOLL_R = ['chest', 'feet', 'trinket'],
+  DOLL_LOW = ['offhand', 'pack', 'tool'];
+function slotBtn(sl, w, better) {
+  const p = w[sl];
+  return `<button class="aslot${p ? '' : ' empty'}${slotPick === sl ? ' on' : ''}" data-aslot="${sl}" aria-pressed="${slotPick === sl}" aria-label="${esc(SLOT_NAME[sl])}: ${p ? `${esc(p.n)}, ${rar(p).n}` : 'empty'}${better.has(sl) ? ', something better stored' : ''}">${frame(p, 48)}${better.has(sl) ? '<span class="aup" aria-hidden="true">▲</span>' : ''}<span class="an">${esc(SLOT_NAME[sl])}</span></button>`;
+}
+function wornGrid(w, better) {
+  return `<div class="adoll"><div class="acolx">${DOLL_L.map(sl => slotBtn(sl, w, better)).join('')}</div>
+  <div class="ahero" style="background-image:url(art/battle/${sceneRegion()}.png)">${heroSvg(profile.look, 96, false)}</div>
+  <div class="acolx">${DOLL_R.map(sl => slotBtn(sl, w, better)).join('')}</div></div>
+  <div class="alow">${DOLL_LOW.map(sl => slotBtn(sl, w, better)).join('')}</div>`;
+}
+// the pet's tip: one wearable upgrade in plain words (opens its compare card)
+function petTip(stored, w, L) {
+  const up = stored.find(x => x.need <= L && compare(x, w[x.slot]).dir === 'up');
+  if (!up) return '';
+  const cur = w[up.slot];
+  const pet = sceneActors(56);
+  return `<button class="card apettip" data-apiece="${esc(up.key)}">${pet ? `<span class="apet">${pet}</span>` : ''}<span class="bubble">Ooh, ${/^[aeiou]/i.test(up.n) ? 'an' : 'a'} ${esc(up.n)}! ${cur ? `It's better than your ${esc(cur.n)}.` : `Your ${esc(SLOT_NAME[up.slot]).toLowerCase()} slot is empty.`} Want to wear it?</span></button>`;
 }
 
 function compareCard(p, w, kid) {
@@ -119,14 +135,14 @@ function compareCard(p, w, kid) {
         .join('') +
       `</tbody></table>`;
   }
-  return `<div class="card acard" id="aCompare"><header><h2>${esc(SLOT_NAME[p.slot])}: compare</h2><button class="ghost mini" data-aclose aria-label="Close compare">✕</button></header><div class="body">
+  return `<div class="card acard" id="aCompare" style="--rc:${rar(p).c}"><header><h2>New for your ${esc(SLOT_NAME[p.slot]).toLowerCase()}</h2><button class="ghost mini" data-aclose aria-label="Close compare">✕</button></header><div class="body">
   <div class="acols">${col(p, 'This')}<div class="avs">${arrow(c.dir, true)}</div>${col(cur, 'Worn now')}</div>${rows}
   ${!kid && p.fx && Object.keys(p.fx).length ? `<p class="sub">${esc(fxText(p.fx))}</p>` : ''}
   <div class="row">${
     tooHigh
       ? `<button disabled>Needs level ${p.need}</button><span class="sub">You are level ${L}.</span>`
-      : `<button class="go" data-awear="${esc(p.key)}">Wear it</button>`
-  }<button class="ghost" data-aclose>Close</button></div></div></div>`;
+      : `<button class="big" data-awear="${esc(p.key)}">Wear it</button>`
+  }<button class="qb ghost" data-aclose>Keep in bag</button></div></div></div>`;
 }
 
 function renderArmoury() {
@@ -149,6 +165,14 @@ function renderArmoury() {
   const p = sel && all.find(x => x.key === sel && !isWorn(state, x.key));
   if (sel && !p) sel = '';
   const avg = avgIlvl(state, ITEMS);
+  const better = new Set(
+    all.filter(x => !isWorn(state, x.key) && x.need <= L && compare(x, w[x.slot]).dir === 'up').map(x => x.slot),
+  );
+  const tip = petTip(
+    all.filter(x => !isWorn(state, x.key)),
+    w,
+    L,
+  );
   const rows = stored
     .map(x => {
       const d = compare(x, w[x.slot]).dir;
@@ -167,11 +191,12 @@ function renderArmoury() {
   const keepFocus = document.activeElement?.closest?.('#v-armoury') ? document.activeElement : null;
   const focusKey = keepFocus && [...Object.entries(keepFocus.dataset)].map(([k, v]) => `[data-${k}="${v}"]`)[0];
   sec.innerHTML = `<div class="armoury${kid ? ' kid' : ''}">
-  <div class="card"><header><h2>Armoury</h2><a class="abtn mini" href="#character">‹ Character</a></header><div class="body">
+  <div class="card"><header><h2>What you wear</h2><a class="abtn mini" href="#character">‹ Me</a></header><div class="body">
    <p class="sub">${kid ? 'Tap a slot to see what fits there.' : `What you wear. Tap a slot to see only the gear that fits it.${avg ? ` Average item level worn: <b>${avg}</b>.` : ''}`}</p>
-   ${wornGrid(w, kid)}
+   ${wornGrid(w, better)}
    ${!kid ? `<p class="sub arar">${RARITY.map(r => `<b class="rtag" style="--rc:${r.c}">${r.n}</b>`).join(' · ')}</p>` : ''}
   </div></div>
+  ${p ? '' : tip}
   ${p ? compareCard(p, w, kid) : ''}
   <div class="card"><header><h2>${slotPick ? `Stored: ${esc(SLOT_NAME[slotPick])}` : 'Stored'}</h2>${slotPick ? '<button class="ghost mini" data-aall>Show all</button>' : ''}${sorter}</header><div class="body">
    ${slotPick && w[slotPick] ? `<div class="row aoffrow"><span class="sub">Wearing <b>${esc(w[slotPick].n)}</b>.</span><button class="ghost mini" data-aoff="${slotPick}">Take it off</button></div>` : ''}

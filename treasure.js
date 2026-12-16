@@ -34,14 +34,16 @@ import {
   profile,
   render,
   save,
+  sceneActors,
   setHTML,
+  stars as starsFor,
   settings,
   shift,
   state,
   toast,
   weekStart,
 } from './core.js';
-import { armBtn } from './board.js';
+import { armBtn, dailyList } from './board.js';
 import { armed, setArmed } from './admin.js';
 import { kidLocked } from './kid.js';
 
@@ -200,15 +202,36 @@ function goalBlock(st) {
   const g = goalProgress(st, it.cost);
   return `<div class="goal"><span class="sic" aria-hidden="true">${esc(it.icon || '🎁')}</span><div><div class="nm">Saving for ${esc(it.name)}</div><div class="bar goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings goal"><i style="width:${g.pct}%"></i></div><div class="mt">★ ${Math.min(st, +it.cost || 0)} of ${+it.cost || 0} · ${g.ready ? '<b class="cost">Ready to buy!</b>' : `${g.left} more to go`}</div></div></div>`;
 }
+// the Treasure screen's goal card (docs/UI-STYLE.md "Treasure"): picture, name, one block per Star of the
+// price, and the pet naming a real-life quest that gets her closer
+function goalCard(st) {
+  const it = state.goal && shop[state.goal];
+  if (!it || it.active === false)
+    return '<div class="card tgoal"><div class="body"><p class="sub">Pick a reward below and tap <b>Save for this</b> to see how close you are.</p></div></div>';
+  const cost = Math.max(0, Math.round(+it.cost || 0)),
+    have = Math.min(st, cost),
+    g = goalProgress(st, cost);
+  const n = Math.min(20, cost),
+    f = cost ? Math.floor((have / cost) * n) : 0;
+  const next = dailyList().find(d => !state.daily.done.includes(d.id) && starsFor(d.id) > 0);
+  const pet = sceneActors(56);
+  const say = g.ready
+    ? 'You did it! Ask a grown-up for it.'
+    : `${g.left} more star${g.left > 1 ? 's' : ''}!${next ? ` ${next.walk ? 'Go for your walk' : `Do “${esc(next.n)}”`} today and you'll earn one.` : ''}`;
+  return `<div class="card tgoal"><div class="body"><div class="tgtop"><span class="tgpic" aria-hidden="true">${esc(it.icon || '🎁')}</span><div><div class="sub">Saving for</div><div class="tgname">${esc(it.name)}</div><div class="tgnum">★ ${have} <small>of ${cost}</small></div></div></div>
+  <div class="segbar tgbar" role="progressbar" aria-valuemin="0" aria-valuemax="${cost}" aria-valuenow="${have}" aria-label="Savings for ${esc(it.name)}">${Array.from({ length: n }, (_, i) => `<i class="${i < f ? 'wait' : ''}"></i>`).join('')}</div>
+  <div class="tgsay">${pet ? `<span class="tgpet">${pet}</span>` : ''}<p class="bubble">${say}</p></div></div></div>`;
+}
 // kid mode's savings bar: Stars, the goal (if still on sale) and Stars waiting on a chore check
 function kidGoalInfo() {
   const st = state.stars || 0,
     it = state.goal && shop[state.goal],
     item = it && it.active !== false ? it : null;
-  const checkN = allAsks()
-    .filter(a => a.cid === active && a.status === 'asked' && a.kind === 'check')
-    .reduce((s, a) => s + (+a.stars || 0), 0);
-  return { stars: st, item, cost: item ? +item.cost || 0 : 0, checkN, ...goalProgress(st, item?.cost) };
+  const checks = allAsks().filter(a => a.cid === active && a.status === 'asked' && a.kind === 'check');
+  const checkN = checks.reduce((s, a) => s + (+a.stars || 0), 0);
+  // the quests waiting for a check, by name (the kid board shows those rows as waiting)
+  const checkNames = checks.map(a => String(a.name || ''));
+  return { stars: st, item, cost: item ? +item.cost || 0 : 0, checkN, checkNames, ...goalProgress(st, item?.cost) };
 }
 function renderTreasure() {
   const st = state.stars || 0,
@@ -227,9 +250,18 @@ function renderTreasure() {
           .sort((a, b) => (+a.at || 0) - (+b.at || 0))
       : [];
   $('navTreasure').textContent = pend.length ? `Treasure (${pend.length})` : 'Treasure';
+  // the grown-up board's "Waiting on you" card: chores to check, with the same buttons as the inbox
+  const chores = pend.filter(a => a.kind === 'check');
+  $('waitCard').hidden = $('famWait').hidden = !chores.length;
+  $('waitList').innerHTML = $('famWaitList').innerHTML = chores
+    .map(
+      a =>
+        `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🧹')}</span><div><div class="nm">${esc(a.by || 'Someone')} did ${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} when you approve · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="qbs"><button class="qb" data-askgive="${esc(a.id)}">Approve</button><button class="qb ghost" data-asknot="${esc(a.id)}">Not done</button></div></div>`,
+    )
+    .join('');
   $('treasureSum').innerHTML =
     `<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${[held.length ? `${heldN} ★ held for ${held.length} request${held.length > 1 ? 's' : ''}` : '', chk.length ? `${chkN} ★ coming after ${chk.length} chore check${chk.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Stars to spend on real rewards'}${pend.length ? ` · <b>${pend.length} request${pend.length > 1 ? 's' : ''} for you</b>` : ''}</span></div>${goalBlock(st)}<a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
-  $('shopGoal').innerHTML = goalBlock(st);
+  $('shopGoal').innerHTML = goalCard(st);
   $('shopStars').textContent = `★ ${st.toLocaleString()}`;
   const items = shopFor(active),
     since = sinceNow();
@@ -239,7 +271,9 @@ function renderTreasure() {
       ? items
           .map(it => {
             const c = canBuy(it, { stars: st, asks: allAsks(), cid: active, since });
-            return `<div class="shopit${c.ok ? '' : ' no'}"><span class="sic" aria-hidden="true">${esc(it.icon || '🎁')}</span><div><div class="nm">${esc(it.name)}</div><div class="mt"><b class="cost">★ ${+it.cost || 0}</b>${LIMIT_TEXT[it.limit || ''] ? ' · ' + LIMIT_TEXT[it.limit] : ''} · ${state.goal === it.id ? '<button class="linkish on" data-goal="">Your goal ✓</button>' : `<button class="linkish" data-goal="${esc(it.id)}">Save for this</button>`}</div></div>${c.ok ? armBtn('buy:' + it.id, 'Buy', 'Tap again to buy') : `<span class="badge">${esc(c.why)}</span>`}</div>`;
+            const cost = +it.cost || 0,
+              pct = cost ? Math.min(100, (100 * st) / cost) : 100;
+            return `<div class="shopit${c.ok ? '' : ' no'}"><span class="sic" aria-hidden="true">${esc(it.icon || '🎁')}</span><div><div class="nm">${esc(it.name)} <b class="cost">★ ${cost}</b></div><div class="spbar${st >= cost ? ' ok' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div><div class="mt">${LIMIT_TEXT[it.limit || ''] ? LIMIT_TEXT[it.limit] + ' · ' : ''}${state.goal === it.id ? '<button class="linkish on" data-goal="">Your goal ✓</button>' : `<button class="linkish" data-goal="${esc(it.id)}">Save for this</button>`}</div></div>${c.ok ? armBtn('buy:' + it.id, 'Ask', 'Tap again to ask') : `<span class="smore">${esc(c.short ? `${cost - st} more` : c.why)}</span>`}</div>`;
           })
           .join('')
       : `<p class="empty">${isOwner ? 'No rewards yet. Add some in Admin.' : 'No rewards yet. Ask a grown-up to add some.'}</p>`,
@@ -249,7 +283,7 @@ function renderTreasure() {
         .slice(0, 12)
         .map(
           a =>
-            `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} · ${askAge(a.at)}</div></div><span class="badge ${a.status}">${(a.kind === 'check' ? { asked: 'Waiting for a check', given: 'Checked ✓', declined: 'Not checked' } : { asked: 'Waiting', given: 'Given', declined: 'Not now, Stars back' })[a.status] || ''}</span></div>`,
+            `<div class="q${a.status === 'asked' ? ' waitrow' : ''}"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0}${a.status === 'asked' && a.kind !== 'check' ? ' held' : ''} · ${askAge(a.at)}</div></div><span class="badge ${a.status}">${(a.kind === 'check' ? { asked: 'Waiting for a check', given: 'Checked ✓', declined: 'Not checked' } : { asked: 'Waiting', given: 'Given', declined: 'Not now, Stars back' })[a.status] || ''}</span></div>`,
         )
         .join('')
     : '<p class="empty">Rewards you buy show up here until a grown-up hands them over.</p>';

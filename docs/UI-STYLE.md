@@ -4,8 +4,9 @@ The look Josh picked during the screen-by-screen UI review. Each screen got thre
 of it he liked, are recorded here so coding threads can apply one consistent style. Mockups (all screens, one page
 each): the Home Quests UI review design canvas (link in the review thread).
 
-The review covered every player-facing screen (Admin, Lab and the Map editor were skipped). Nothing here is built yet: a coding thread applies it when it works on the
-screen. Mockups only use art that is already in the repo; new art goes as requests in an `ART-REQUESTS*.md` doc.
+The review covered every player-facing screen (Admin, Lab and the Map editor were skipped). Built (PR 51 and the pets PR 52)
+for every screen except Sign-in (the picture PIN is a new feature) and a Treasure tab for kids. Shared classes are listed in
+`PARALLEL-PLAN.md` "Names already taken"; reuse them for new screens. Mockups only use art that is already in the repo; new art goes as requests in an `ART-REQUESTS*.md` doc.
 
 ## Foundations (from the kid board pick, 2026-12-16)
 

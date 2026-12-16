@@ -120,9 +120,94 @@
   }
 }
 
+/* Map screen (docs/UI-STYLE.md "Map"): big map, a trip card overlapping it, You're in, Earn AP */
+#mapPanel {
+  position: relative;
+  z-index: 3;
+}
+.triplabel {
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tripname {
+  font:
+    700 22px 'Pixelify Sans',
+    monospace;
+  margin: 2px 0 10px;
+}
+.tripcard .sub {
+  margin: 6px 0;
+}
+.tripbtns {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tripbtns .big {
+  flex: 1;
+}
+.segbar.apseg i.ap {
+  background: #8fc8ff;
+}
+.hererow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.hererow > div {
+  flex: 1;
+}
+.hname {
+  font:
+    700 20px 'Pixelify Sans',
+    monospace;
+}
+@media (max-width: 600px) {
+  body[data-view='map'] #pgTitle {
+    display: none;
+  }
+  body[data-view='map'] main.band {
+    padding-top: 0;
+  }
+  .mapcard {
+    margin: 0 -16px;
+    border: 0;
+    border-radius: 0;
+  }
+  .mapcard > header {
+    display: none;
+  }
+  .mapview {
+    height: 320px;
+    border-radius: 0;
+  }
+  .mapctl {
+    top: 10px;
+    bottom: auto;
+  }
+  .mapctl button {
+    width: 44px;
+    height: 44px;
+    background: rgba(20, 19, 23, 0.85);
+    border: 0;
+    border-radius: 12px;
+  }
+  #v-map .mapwrap {
+    gap: 12px;
+  }
+  #mapPanel > .tripcard:first-child,
+  #mapPanel > .herecard:first-child {
+    margin-top: -42px;
+    box-shadow: 0 -6px 20px #0008;
+  }
+}
 /* Action Points */
 .bar.ap i {
-  background: repeating-linear-gradient(90deg, #7fd3ff 0 10px, #5ab4e6 10px 12px);
+  background: #8fc8ff;
 }
 .aphow {
   margin: 8px 0 6px;
