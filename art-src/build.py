@@ -1353,8 +1353,27 @@ if os.environ.get('GROUND') != '0':
     out = ground_all(Image.open('world.png').convert('RGB'))
     out.save('world.png', optimize=True)
     print('grounded')
-# the site's copy: 256 colours (the pixel art never needs more) keeps the 4000x2560 map under 2 MB
-q = Image.open('world.png').convert('RGB').quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
+# the site's copy: 256 colours keep the 4000x2560 map lossless and under 3 MB
+def reduce_colours(a, k=256, bits=6, iters=14, chroma=3.5, damp=.45):
+    # the 256 colours are picked by k-means over the colour histogram, with hue weighted above brightness and rare colours given a say,
+    # so small bright things (gold roofs, lava, snow shadows) keep their colour instead of drifting toward the big greens and blues
+    from scipy.spatial import cKDTree
+    YC = np.array([[.299, .587, .114], [-.169, -.331, .5], [.5, -.419, -.081]]).T
+    sh = 8 - bits; key = (a[..., 0].astype(np.int32) >> sh) << (2 * bits) | (a[..., 1].astype(np.int32) >> sh) << bits | (a[..., 2].astype(np.int32) >> sh)
+    cnt = np.bincount(key.ravel(), minlength=1 << (3 * bits)); used = np.nonzero(cnt)[0]; w = cnt[used].astype(np.float64) ** damp
+    pts = np.stack([(used >> (2 * bits)) & ((1 << bits) - 1), (used >> bits) & ((1 << bits) - 1), used & ((1 << bits) - 1)], 1).astype(np.float64) * (1 << sh) + (1 << sh) / 2
+    f = (pts @ YC) * np.array([1, chroma, chroma])
+    cen = f[np.argsort(-w, kind='stable')[:k]].copy()
+    for _ in range(iters):
+        lab = cKDTree(cen).query(f)[1]
+        sw = np.bincount(lab, w, k); ok = sw > 0
+        for c in range(3): cen[ok, c] = np.bincount(lab, w * f[:, c], k)[ok] / sw[ok]
+        cen[~ok] = f[np.argsort(-(w * ((f - cen[lab]) ** 2).sum(1)), kind='stable')[:int((~ok).sum())]]      # an unused slot moves to where the error is worst
+    lab = cKDTree(cen).query(f)[1]; sw = np.bincount(lab, w, k) + 1e-9
+    rgbc = np.stack([np.bincount(lab, w * pts[:, c], k) / sw for c in range(3)], 1)
+    lut = np.zeros((1 << (3 * bits), 3), np.uint8); lut[used] = rgbc[lab].round().clip(0, 255)
+    return lut[key]
+q = Image.fromarray(reduce_colours(np.asarray(Image.open('world.png').convert('RGB'))))
 q.save('../art/world.webp', lossless=True, method=4, quality=100)
 print('world.webp', os.path.getsize('../art/world.webp') // 1024, 'KB')
 if os.environ.get('DEBUG'):     # positions for a visual sweep (bridges, river mouths), not used by the site
