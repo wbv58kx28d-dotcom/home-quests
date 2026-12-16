@@ -299,4 +299,4 @@ None right now. Ask new ones one at a time; record the answer here.
 | F. Family and social | Not started (wave 2) | |
 | G. Art and Map editor | Not started (wave 2: map art pass) | |
 | H. Real-life content | Not started (wave 2) | |
-| I. Pets | Plan written. Not started (wave 1, after S3: P0, P1) | |
+| I. Pets | P1 (first friend) and P0 art requests open (PR 39), behind `flag('pets')`. Next: P2 when the art is in | `claude/project-thread-kol64e` |
