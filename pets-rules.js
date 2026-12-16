@@ -38,6 +38,15 @@ export const PET_SETTINGS = {
   petStarter: 3, // real-life quests for the starter quest
   petAwayDays: 3, // days away before the welcome-back bonus
   petRecolour: 50, // gold to change colours later (picking at the moment of growing is free)
+  // P3, the stable: finds from the world (percent chance per eligible event) and the bad-luck guard
+  petFindDiscover: 25, // discovering a new place
+  petFindCache: 15, // opening the weekly cache
+  petFindBoss: 10, // a boss step: the end of a quest chain, finishing a book
+  petFindBattle: 3, // winning a battle
+  petGuard: 10, // the Nth eligible event since the last find always pays out
+  petSlots: 6, // pets the stable holds
+  petLetGo: 3, // treats for letting a pet go
+  petTreatDay: 2, // treats a pet can eat a day (1 heart each, outside the daily limits)
 };
 
 export const freshPets = () => ({
@@ -49,6 +58,8 @@ export const freshPets = () => ({
   sq: 0, // real-life quests done toward the starter quest
   treats: 0,
   n: 0, // last pet number handed out, for ids
+  wait: null, // a find waiting for room in a full stable: {kind, found}
+  rel: [], // a kid's let-go requests already settled (asks ids)
 });
 
 // Fill in anything an older or partial save is missing (keeps unknown fields).
@@ -58,6 +69,8 @@ export function normPets(p) {
   const o = { ...f, ...p };
   o.list = Array.isArray(p.list) ? p.list.filter(x => x && KINDS[x.kind]) : [];
   o.day = { ...f.day, ...(p.day || {}) };
+  o.rel = Array.isArray(p.rel) ? p.rel.slice(-50) : [];
+  if (o.wait && !KINDS[o.wait.kind]) o.wait = null;
   if (o.out && !o.list.some(x => x.id === o.out)) o.out = null;
   return o;
 }
@@ -114,6 +127,12 @@ export function newPet(p, kind, found = {}) {
     abil: [],
     found: { at: +found.at || 0, place: String(found.place || ''), how: String(found.how || '') },
   };
+  // a find from a region arrives with that region's palette unlocked (the only way to get it)
+  const r = String(found.r || '');
+  if (REGION_PALS[r]) {
+    pet.found.r = r;
+    pet.pals.push(r);
+  }
   p.list.push(pet);
   if (!companion(p)) p.out = pet.id;
   return pet;
@@ -227,8 +246,23 @@ export const PALETTES = {
   },
 };
 export const BASE_PAL = { id: 'base', n: 'As found', c: null };
-// every palette of a kind, base first
-export const kindPals = kind => [BASE_PAL, ...[2, 3, 4].flatMap(st => PALETTES[kind]?.[st] || [])];
+// One palette per region of the map, for every kind. A pet found in a region arrives with it unlocked; it can't be
+// had any other way. Ids are the map's region ids (map.js REGIONS).
+export const REGION_PALS = {
+  vale: pal('vale', 'Vale', ['#6a9a4a', '#f0e4b0', '#c0602a']),
+  wood: pal('wood', 'Whisperwood', ['#2f6b4a', '#a8d0a0', '#e0c050']),
+  coast: pal('coast', 'Saltreach', ['#3a8ab0', '#f4ecd0', '#e07a5a']),
+  plains: pal('plains', 'Goldmeadow', ['#c8a43c', '#fff2c0', '#5a8a3a']),
+  crag: pal('crag', 'Ironcrag', ['#6a6874', '#c8c4cc', '#d08a3a']),
+  ash: pal('ash', 'Ashen', ['#4a2a24', '#c86a3a', '#f0c040']),
+  peaks: pal('peaks', 'Starfall', ['#4a4e98', '#e0e4ff', '#f8f0a0']),
+};
+// every palette of a kind, base first, region palettes last
+export const kindPals = kind => [
+  BASE_PAL,
+  ...[2, 3, 4].flatMap(st => PALETTES[kind]?.[st] || []),
+  ...(PALETTES[kind] ? Object.values(REGION_PALS) : []),
+];
 export const palette = (kind, id) => kindPals(kind).find(x => x.id === id) || BASE_PAL;
 // the palettes a pet has unlocked, in order
 export const petPals = pet =>
@@ -275,3 +309,93 @@ export const isRealLife = ctx => !!ctx && (!!ctx.prof || (+ctx.stars || 0) > 0);
 
 // days since the hero last earned anything, for the welcome-back bonus
 export const awayLong = (last, now, days = PET_SETTINGS.petAwayDays) => !!last && now - last >= days * 864e5;
+
+// ---------- the stable (P3) ----------
+// What each kind of find source pays, keyed by the setting that holds its chance.
+export const FIND_SRC = {
+  discover: 'petFindDiscover',
+  cache: 'petFindCache',
+  boss: 'petFindBoss',
+  battle: 'petFindBattle',
+};
+const setting = (o, k) => {
+  const v = Math.round(+(o?.[k] ?? PET_SETTINGS[k]));
+  return Number.isFinite(v) && v >= 0 ? v : PET_SETTINGS[k];
+};
+// Finds from play start once the hero has their first pet, and stop while a find waits for room.
+export const canFind = p => !!p && (p.starter === 2 || p.list.length > 0) && !p.wait;
+// One eligible event: a chance at a find, with the bad-luck guard (each miss counts; the guard-th always pays).
+// o: settings (petFind*, petGuard), plus mul: a multiplier on the chance (the cat's Curious ability).
+// rng() returns 0 to 1. Returns the kind found, or null. Changes p.miss only.
+export function rollFind(p, source, rng = Math.random, o = {}) {
+  if (!canFind(p) || !FIND_SRC[source]) return null;
+  const pct = setting(o, FIND_SRC[source]) * (+o.mul > 0 ? +o.mul : 1);
+  const guard = Math.max(1, setting(o, 'petGuard'));
+  const miss = (+p.miss || 0) + 1;
+  if (miss < guard && rng() * 100 >= pct) {
+    p.miss = miss;
+    return null;
+  }
+  p.miss = 0;
+  return KIND_IDS[Math.min(KIND_IDS.length - 1, Math.floor(rng() * KIND_IDS.length))];
+}
+// A find comes home: into the stable if there's room, otherwise it waits (one at a time).
+// Returns {pet} when it moved in, {wait: true} when it waits, or null.
+export function takeFind(p, kind, found = {}, slots = PET_SETTINGS.petSlots) {
+  if (!KINDS[kind]) return null;
+  if (p.list.length < Math.max(1, slots)) return { pet: newPet(p, kind, found) };
+  if (p.wait) return null;
+  p.wait = { kind, found: { ...found } };
+  return { wait: true };
+}
+// the waiting find moves in when there's room
+export function settleWait(p, slots = PET_SETTINGS.petSlots) {
+  if (!p.wait || p.list.length >= Math.max(1, slots)) return null;
+  const w = p.wait;
+  p.wait = null;
+  return newPet(p, w.kind, w.found);
+}
+// make another pet the companion (done at a town's Stable)
+export function swapOut(p, id) {
+  const pet = p.list.find(x => x.id === id);
+  if (!pet || pet.rel) return null;
+  p.out = pet.id;
+  return pet;
+}
+// Can this pet be let go? Never the only pet, and not while a grown-up is still deciding.
+export const canLetGo = (p, id) => p.list.length > 1 && p.list.some(x => x.id === id && !x.rel);
+// Letting a pet go pays treats; the companion is replaced by the next pet. The waiting find moves in.
+// Returns {pet, treats, moved: the pet that moved in or null} or null.
+export function letGo(p, id, treats = PET_SETTINGS.petLetGo, slots = PET_SETTINGS.petSlots) {
+  const i = p.list.findIndex(x => x.id === id);
+  if (i < 0 || p.list.length < 2) return null;
+  const [pet] = p.list.splice(i, 1);
+  const n = Math.max(0, Math.round(+treats || 0));
+  p.treats = (+p.treats || 0) + n;
+  if (p.out === id) p.out = (p.list.find(x => x.stage > 0) || p.list[0]).id;
+  return { pet, treats: n, moved: settleWait(p, slots) };
+}
+// A treat: one heart for the companion outside the daily limits, up to max a day. Returns the pet fed, or null.
+export function feedTreat(p, today, max = PET_SETTINGS.petTreatDay) {
+  const pet = companion(p);
+  if (!pet || (+p.treats || 0) < 1) return null;
+  const d = rollDay(p, today);
+  if ((d.treats || 0) >= Math.max(0, max)) return null;
+  d.treats = (d.treats || 0) + 1;
+  p.treats -= 1;
+  pet.bond = (pet.bond || 0) + 1;
+  if (pet.stage === 0) pet.warm = (pet.warm || 0) + 1;
+  return pet;
+}
+// A kid's let-go request a grown-up answered: 'given' lets the pet go, anything else keeps it.
+// Each request is settled once (p.rel). Returns {gone: letGo() result or null, kept: pet or null} or null.
+export function settleRelease(p, ask, treats, slots) {
+  if (!ask || !ask.id || (p.rel || []).includes(ask.id)) return null;
+  if (ask.status !== 'given' && ask.status !== 'declined') return null;
+  p.rel = [...(p.rel || []), ask.id].slice(-50);
+  const pet = p.list.find(x => x.id === ask.ref);
+  if (!pet) return { gone: null, kept: null };
+  delete pet.rel;
+  if (ask.status === 'given' && p.list.length > 1) return { gone: letGo(p, pet.id, treats, slots), kept: null };
+  return { gone: null, kept: pet };
+}

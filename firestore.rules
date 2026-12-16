@@ -57,12 +57,14 @@ service cloud.firestore {
       allow read: if allowed();
       allow write: if isOwner();
     }
-    // reward requests and chore checks: a player files their own; only a grown-up answers (given / declined) or removes one
+    // reward requests, chore checks and a kid letting a pet go ('release', no Stars): a player files their own;
+    // only a grown-up answers (given / declined) or removes one
     match /asks/{id} {
       allow read: if allowed();
       allow create: if allowed() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'asked' && request.resource.data.kind in ['buy', 'check']
-        && request.resource.data.stars is int && request.resource.data.stars >= 0;
+        && request.resource.data.status == 'asked' && request.resource.data.kind in ['buy', 'check', 'release']
+        && request.resource.data.stars is int && request.resource.data.stars >= 0
+        && (request.resource.data.kind != 'release' || request.resource.data.stars == 0);
       allow update, delete: if isOwner();
     }
     // family feed: add your own lines only

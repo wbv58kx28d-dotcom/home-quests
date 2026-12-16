@@ -86,8 +86,10 @@ function seedShop() {
     });
 }
 function processAsks() {
-  const out = settleAsks(state, allAsks(), active);
-  if (!out.length) return;
+  // a kid's let-go request for a pet (kind 'release') is settled by pets.js
+  const all = settleAsks(state, allAsks(), active),
+    out = all.filter(a => a.kind !== 'release');
+  if (!out.length) return all.length ? save() : undefined;
   const sum = l => l.reduce((s, a) => s + (+a.stars || 0), 0);
   const buy = out.filter(a => a.kind !== 'check'),
     chk = out.filter(a => a.kind === 'check');
@@ -188,9 +190,13 @@ function answerAsk(id, status) {
           ? status === 'given'
             ? `Checked: ${a.name}. ${a.by || 'They'} get${a.by ? 's' : ''} ${a.stars} ★.`
             : `Not checked off: ${a.name}`
-          : status === 'given'
-            ? `Marked given: ${a.name}`
-            : `Not now: ${a.name}. ${a.by || 'They'} get${a.by ? 's' : ''} the Stars back.`,
+          : a.kind === 'release'
+            ? status === 'given'
+              ? `OK: ${a.by || 'they'} can let the pet go`
+              : `The pet stays with ${a.by || 'them'}`
+            : status === 'given'
+              ? `Marked given: ${a.name}`
+              : `Not now: ${a.name}. ${a.by || 'They'} get${a.by ? 's' : ''} the Stars back.`,
       ),
     )
     .catch(err => toast('Could not answer: ' + (err.code || 'error')));
@@ -293,7 +299,7 @@ function renderTreasure() {
       ? pend
           .map(
             a =>
-              `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} ${a.kind === 'check' ? 'did' : 'wants'} ${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} ${a.kind === 'check' ? 'when you approve' : 'held'} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">${a.kind === 'check' ? 'Approve' : 'Given'}</button><button class="ghost mini" data-asknot="${esc(a.id)}">${a.kind === 'check' ? 'Not done' : 'Not now'}</button></div></div>`,
+              `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} ${a.kind === 'check' ? 'did' : 'wants'} ${esc(a.name)}</div><div class="mt">${a.kind === 'release' ? 'A pet from their stable' : `★ ${+a.stars || 0} ${a.kind === 'check' ? 'when you approve' : 'held'}`} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">${a.kind === 'check' ? 'Approve' : a.kind === 'release' ? 'Let go' : 'Given'}</button><button class="ghost mini" data-asknot="${esc(a.id)}">${a.kind === 'check' ? 'Not done' : a.kind === 'release' ? 'Keep' : 'Not now'}</button></div></div>`,
           )
           .join('') +
         (n =>

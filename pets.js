@@ -1,6 +1,7 @@
 // Home Quests: Pets: find, raise and bond with companions (docs/PETS.md, stream I).
 // P1 "first friend": the starter quest, warming up, the hatch and naming moment, both bond halves,
-// the Pets view, a board line, a header chip, Admin numbers and Test lab controls. Behind flag('pets').
+// the Pets view, a board line, a header chip, Admin numbers and Test lab controls. P2: growing up and colours.
+// P3: finds from the world, the Stable in every town (swap, colours, letting go), treats. Behind flag('pets').
 // The rules (hearts, limits, hatching) are in pets-rules.js; this file draws them and wires them in.
 import { lvlFrom, stateDefaults } from './rules.js';
 import {
@@ -29,10 +30,33 @@ import {
   starterReady,
   starterStep,
   STAGES,
+  canLetGo,
+  feedTreat,
+  letGo,
+  rollFind,
+  settleRelease,
+  settleWait,
+  swapOut,
+  takeFind,
 } from './pets-rules.js';
-import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { $, esc } from './util.js';
 import {
+  addDoc,
+  collection,
+  doc,
+  query,
+  setDoc,
+  where,
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { $, esc } from './util.js';
+import { armAction, armBtn } from './board.js';
+import { shopExtra } from './town.js';
+import {
+  active,
+  lab,
+  listen,
+  me,
+  profile,
+  withUndo,
   addView,
   sceneActor,
   sceneBubble,
@@ -50,6 +74,7 @@ import {
   labCard,
   now,
   on,
+  onLoadChar,
   onRender,
   render,
   save,
@@ -279,16 +304,35 @@ function renderPets() {
         <p class="sub">${halfHint(pet, d, max)}</p>
       </div>
       ${pet.stage === 0 ? warmBlock(pet, hatchable) : growBlock(pet, g, kid)}
-      ${pet.stage ? `<div class="row pacts"><button class="big" data-petplay>${esc('Play with ' + pet.name)}</button>${petPals(pet).length > 1 ? `<button class="ghost" data-petcolours>${pet.pick ? 'Pick new colours' : 'Colours'}</button>` : ''}</div>` : ''}
+      ${pet.stage ? `<div class="row pacts"><button class="big" data-petplay>${esc('Play with ' + pet.name)}</button>${pet.pick && petPals(pet).length > 1 ? `<button class="ghost" data-petcolours="${esc(pet.id)}">Pick new colours</button>` : ''}</div>` : ''}
+      ${treatRow(p, pet)}
     </div></div>`;
   }
-  const rest = p.list.filter(x => x !== pet);
-  if (rest.length)
-    h += `<div class="card"><header><h2>Stable</h2></header><div class="body"><p class="sub">Swap your companion at a town's Stable (coming soon).</p><div class="pstable">${rest
-      .map(x => `<div class="pslot">${petSprite(x, 64)}<b>${esc(petName(x))}</b></div>`)
-      .join('')}</div></div></div>`;
+  h += stableCard(p, pet);
   view.innerHTML = h;
 }
+// Treats: one extra heart each, outside the daily limits, a few a day. Shown once the hero has any.
+function treatRow(p, pet) {
+  const n = +p.treats || 0;
+  if (!n) return '';
+  const left = Math.max(0, num('petTreatDay') - (todayHalves().treats || 0));
+  return `<div class="ptreats"><span><img class="pix" src="art/icons/treat.png" alt="" width="24" height="24" onerror="this.remove()"> ${n} treat${n > 1 ? 's' : ''}</span>${left ? `<button class="ghost" data-pettreat>Give ${esc(pet.name || 'it')} a treat</button>` : `<span class="sub">${esc(pet.name || 'Your pet')} has had enough treats today.</span>`}</div>`;
+}
+// The stable on the Pets screen: everyone at home, the find waiting for room. Swapping happens in town.
+function stableCard(p, pet) {
+  if (!p.list.length) return '';
+  const slots = Math.max(1, num('petSlots'));
+  const rest = p.list.filter(x => x !== pet);
+  const kid = isKid();
+  return `<div class="card pstablecard"><header><h2>Stable</h2><span class="sub">${p.list.length} / ${slots}</span></header><div class="body">
+    ${rest.length ? `<div class="pstable">${rest.map(x => `<div class="pslot">${petSprite(x, 64)}<b>${esc(petName(x))}</b>${x.stage ? `<span class="sub">${esc(kindStage(x))}</span>` : ''}</div>`).join('')}</div>` : ''}
+    ${p.wait ? `<p class="pwait">${petSprite({ kind: p.wait.kind, stage: 0 }, 40)}<span>${esc(waitText(p.wait))}</span></p>` : ''}
+    <p class="sub">${rest.length ? (kid ? 'Visit a Stable in any town to swap who comes with you.' : 'Swap your companion, change colours or let a pet go at the Stable in any town.') : 'More friends are out there. Explore, open the weekly cache and finish big quests to find them.'}</p>
+  </div></div>`;
+}
+const findName = kind => (kind === 'dragon' ? 'a dragon egg' : 'a shy ' + KINDS[kind].baby);
+const waitText = w =>
+  `${findName(w.kind)[0].toUpperCase() + findName(w.kind).slice(1)} is waiting for room in your stable.`;
 function halfHint(pet, d, max) {
   const nm = esc(pet.name || 'Your pet');
   if (d.real < max && d.play < max) return 'Hearts come from real-life quests. Paw prints come from adventures.';
@@ -361,26 +405,37 @@ function renderBoardLine() {
   if (line) boardCard.innerHTML = `<div class="body">${line}</div>`;
 }
 function boardLine(p) {
+  const t = boardText(p);
+  if (!t) return '';
+  const pet = companion(p);
+  if (!pet) {
+    const ready = starterReady(p, starterNeed());
+    return ready
+      ? `<b>${esc(t)}</b> <span class="sub">Tap to look.</span>`
+      : `<b>A sound in the hedgerow</b> <span class="sub">${esc(t.replace('A sound in the hedgerow: ', ''))}</span>`;
+  }
+  return `${petSprite(pet, 40)}<span>${esc(t)}</span>`;
+}
+// the same line as plain text (kid mode's board escapes it itself)
+function boardText(p) {
   const pet = companion(p);
   if (!pet) {
     if (p.starter === 2) return '';
     const need = starterNeed();
     return starterReady(p, need)
-      ? `<b>Something is rustling in the hedgerow!</b> <span class="sub">Tap to look.</span>`
-      : `<b>A sound in the hedgerow</b> <span class="sub">${Math.min(+p.sq || 0, need)} / ${need} real-life quests</span>`;
+      ? 'Something is rustling in the hedgerow!'
+      : `A sound in the hedgerow: ${Math.min(+p.sq || 0, need)} / ${need} real-life quests`;
   }
   const d = todayHalves(),
     max = num('petHalf');
-  const nm = esc(petName(pet));
-  let t;
-  if (readyToHatch(pet, opts().warm)) t = esc(readyNote(pet).replace(' Open Pets', ''));
-  else if (canGrow(pet, level()).ok) t = `${nm} is ready to grow up!`;
-  else if (pet.pick) t = `${nm} would like new colours`;
-  else if (pet.stage === 0) t = `${nm} is warming up: ${Math.min(pet.warm || 0, opts().warm)} / ${opts().warm} hearts`;
-  else if (d.real < max) t = `${nm} would love a real-life quest`;
-  else if (d.play < max) t = `${nm} wants to go adventuring`;
-  else t = `${nm} had a wonderful day`;
-  return `${petSprite(pet, 40)}<span>${t}</span>`;
+  const nm = petName(pet);
+  if (readyToHatch(pet, opts().warm)) return readyNote(pet).replace(' Open Pets', '');
+  if (canGrow(pet, level()).ok) return `${nm} is ready to grow up!`;
+  if (pet.pick) return `${nm} would like new colours`;
+  if (pet.stage === 0) return `${nm} is warming up: ${Math.min(pet.warm || 0, opts().warm)} / ${opts().warm} hearts`;
+  if (d.real < max) return `${nm} would love a real-life quest`;
+  if (d.play < max) return `${nm} wants to go adventuring`;
+  return `${nm} had a wonderful day`;
 }
 
 // ---------- full-screen moments: the starter choice, hatching, playing ----------
@@ -407,7 +462,9 @@ function closeOverlay() {
   if (!ov) return;
   ov.hidden = true;
   ov.innerHTML = '';
-  document.body.classList.remove('townopen');
+  // the Stable's colour picker opens over a town: keep the town's scroll lock
+  if (!document.getElementById('town') || document.getElementById('town').hidden)
+    document.body.classList.remove('townopen');
   render();
 }
 function openStarter() {
@@ -455,7 +512,9 @@ function openGrow() {
     <div class="pafter">${pet.pick ? palPicker(pet, true) : '<div class="row"><button class="big" data-petclose>Hooray!</button></div>'}</div>`);
 }
 // Colour picker: every unlocked palette shown on the pet itself. Free right after growing, gold otherwise.
+let colourPet = '';
 function palPicker(pet, free) {
+  colourPet = pet.id;
   const cost = num('petRecolour');
   const pals = petPals(pet);
   const head = free
@@ -469,13 +528,15 @@ function palPicker(pet, free) {
     .join('')}</div>
     <div class="row"><button class="ghost" data-petpal="${esc(pet.pal || 'base')}">${free ? 'Keep these colours' : 'Close'}</button></div>`;
 }
-function openColours() {
-  const pet = companion(P());
-  if (!pet || petPals(pet).length < 2) return;
+function openColours(id) {
+  const p = P(),
+    pet = (id && p.list.find(x => x.id === id)) || companion(p);
+  if (!pet || !pet.stage || petPals(pet).length < 2) return;
   overlay(`<h2>${esc(pet.name)}'s colours</h2>${palPicker(pet, !!pet.pick)}`);
 }
 function pickPal(id) {
-  const pet = companion(P());
+  const p = P(),
+    pet = p.list.find(x => x.id === colourPet) || companion(p);
   if (!pet) return closeOverlay();
   const keep = id === pet.pal;
   const r = choosePalette(pet, id, state.gold || 0, num('petRecolour'));
@@ -513,6 +574,163 @@ function openPlay() {
   }
 }
 
+// ---------- finds from the world (P3) ----------
+const later_ = fn => setTimeout(fn, 2500); // after the battle's own result toast
+const hereRegion = () => (typeof PLACE !== 'undefined' && PLACE[state.map?.at]?.r) || '';
+const findOpts = () => {
+  const o = {};
+  for (const k of ['petFindDiscover', 'petFindCache', 'petFindBoss', 'petFindBattle', 'petGuard']) o[k] = num(k);
+  return o;
+};
+// One eligible event: maybe a find. Returns the words for the toast, or ''.
+function tryFind(source, place = state.map?.at || '') {
+  if (!on_()) return '';
+  const p = P();
+  const kind = rollFind(p, source, Math.random, findOpts());
+  if (!kind) {
+    save();
+    return '';
+  }
+  const r = (typeof PLACE !== 'undefined' && PLACE[place]?.r) || hereRegion();
+  const got = takeFind(p, kind, { at: now(), place, how: source, r }, Math.max(1, num('petSlots')));
+  save();
+  render();
+  if (!got) return '';
+  if (got.wait) return `You found ${findName(kind)}! Your stable is full, so it will wait until there's room.`;
+  return got.pet.id === p.out
+    ? `You found ${findName(kind)}! Do quests and adventure together so it comes out.`
+    : `You found ${findName(kind)}! It's waiting in your stable. Swap at a town's Stable.`;
+}
+
+// ---------- the Stable: a building in every town (shop.js SHOPS.stable, drawn here) ----------
+function stableSheet() {
+  if (!on_()) return '<p class="sub">Pets aren\'t switched on yet.</p>';
+  const p = P(),
+    kid = isKid(),
+    slots = Math.max(1, num('petSlots'));
+  if (!p.list.length)
+    return `<p class="sub">Your stable is empty. ${p.starter === 2 ? '' : 'Something is rustling in the hedgerow at home: finish real-life quests to meet it.'}</p>`;
+  const cost = num('petRecolour');
+  const rows = p.list
+    .map(x => {
+      const out = x.id === p.out;
+      let btns = out
+        ? '<button disabled>With you</button>'
+        : `<button data-petout="${esc(x.id)}" ${x.rel ? 'disabled' : ''}>Take out</button>`;
+      if (x.stage && petPals(x).length > 1)
+        btns += `<button class="ghost" data-petcolours="${esc(x.id)}">Colours</button>`;
+      if (x.rel) btns += '<span class="sub">Waiting for a grown-up</span>';
+      else if (canLetGo(p, x.id))
+        btns += armBtn(
+          'petgo:' + x.id,
+          kid ? 'Ask to let go' : 'Let go',
+          kid ? 'Tap again to ask' : 'Tap again to let go',
+        );
+      return `<div class="srow pstrow${out ? ' on' : ''}">${petSprite(x, 44)}<div class="si"><b>${esc(petName(x))}</b><span>${x.stage ? esc(kindStage(x)) + ' · ' : ''}${x.bond || 0} hearts${x.found?.r && REGION?.[x.found.r] ? ` · found in ${esc(REGION[x.found.r].n)}` : ''}</span></div><div class="pstbtns">${btns}</div></div>`;
+    })
+    .join('');
+  return `<div class="sect">Your pets (${p.list.length} / ${slots})</div>${rows}
+    ${p.wait ? `<p class="pwait">${petSprite({ kind: p.wait.kind, stage: 0 }, 40)}<span>${esc(waitText(p.wait))} Let a pet go to make room.</span></p>` : ''}
+    <p class="sub">The pet that's with you bonds, grows and helps on adventures. Changing colours costs ${cost} gold. ${kid ? 'Letting a pet go needs a grown-up to say yes.' : `Letting a pet go gives ${num('petLetGo')} treats.`}</p>`;
+}
+function takeOut(id) {
+  const p = P();
+  const pet = swapOut(p, id);
+  if (!pet) return;
+  save();
+  render();
+  toast(`${petName(pet)} comes with you now`);
+}
+function giveTreat() {
+  const p = P();
+  const pet = feedTreat(p, gameDay(), num('petTreatDay'));
+  if (!pet) return toast('No more treats today');
+  save();
+  render();
+  toast(`${petName(pet)} loved the treat! +1 ♥`);
+}
+// Letting go: a grown-up's hero uses the two-tap button and gets Undo; a kid's hero asks a grown-up first.
+function doLetGo(id) {
+  const p = P(),
+    pet = p.list.find(x => x.id === id);
+  if (!pet || !canLetGo(p, id)) return;
+  if (isKid()) return askRelease(pet);
+  withUndo(() => {
+    const r = letGo(p, id, num('petLetGo'), Math.max(1, num('petSlots')));
+    if (!r) return;
+    toast(
+      `${petName(r.pet)} went off to a happy new home. +${r.treats} treats.${r.moved ? ` ${findName(r.moved.kind)[0].toUpperCase() + findName(r.moved.kind).slice(1)} moved in!` : ''}`,
+    );
+    save();
+    render();
+  });
+}
+// asks/{id} with kind 'release' (firestore.rules); a grown-up answers it in the Treasure inbox
+function askRelease(pet) {
+  pet.rel = 1;
+  save();
+  render();
+  const a = {
+    uid: me.uid,
+    cid: active,
+    by: profile.name,
+    kind: 'release',
+    ref: pet.id,
+    name: `to let ${pet.name || findName(pet.kind)} go`,
+    icon: '🐾',
+    stars: 0,
+    status: 'asked',
+    at: lab ? now() : Date.now(),
+  };
+  if (lab) {
+    // test mode has no grown-up: answer at once as if one said yes
+    const r = settleRelease(P(), { ...a, id: 'lab' + Date.now(), status: 'given' }, num('petLetGo'), num('petSlots'));
+    save();
+    render();
+    toast(
+      r?.gone ? `${petName(r.gone.pet)} went off to a happy new home (test mode: a grown-up would say yes first).` : '',
+    );
+    return;
+  }
+  toast(`Asked a grown-up about letting ${petName(pet)} go`);
+  addDoc(collection(fs, 'asks'), a).catch(err => {
+    delete pet.rel;
+    save();
+    render();
+    toast('Could not ask: ' + (err.code || 'error'));
+  });
+}
+// answered let-go requests for the hero being played, settled once each
+let releases = [];
+function settleReleases() {
+  if (!on_() || lab) return;
+  const p = P();
+  let changed = false;
+  for (const a of releases) {
+    if (a.cid !== active) continue;
+    const r = settleRelease(p, a, num('petLetGo'), Math.max(1, num('petSlots')));
+    if (!r) continue;
+    changed = true;
+    if (r.gone)
+      toast(`A grown-up said yes: ${petName(r.gone.pet)} went off to a happy new home. +${r.gone.treats} treats.`);
+    else if (r.kept) toast(`${petName(r.kept)} is staying with you.`);
+  }
+  if (changed) {
+    save();
+    render();
+  }
+}
+
+// For kid mode's board: one line about the companion, or null (kid.js reads it).
+export function petBoardLine() {
+  if (!on_()) return null;
+  const p = P();
+  const html = boardLine(p);
+  if (!html) return null;
+  const pet = companion(p);
+  return { sprite: pet ? petSprite(pet, 40) : '', text: boardText(p) };
+}
+
 // ---------- Admin ----------
 const ADMIN_FIELDS = [
   ['petHalf', 'Hearts a day from each half', 0, 20],
@@ -520,6 +738,14 @@ const ADMIN_FIELDS = [
   ['petStarter', 'Real-life quests for the starter quest', 1, 10],
   ['petAwayDays', 'Days away before the welcome-back bonus', 1, 30],
   ['petRecolour', 'Gold to change colours later', 0, 1000],
+  ['petFindDiscover', 'Find chance on discovering a place (%)', 0, 100],
+  ['petFindCache', 'Find chance on the weekly cache (%)', 0, 100],
+  ['petFindBoss', 'Find chance on a boss step or finished book (%)', 0, 100],
+  ['petFindBattle', 'Find chance on a battle won (%)', 0, 100],
+  ['petGuard', 'A find is certain by this many tries', 1, 100],
+  ['petSlots', 'Pets the stable holds', 1, 12],
+  ['petLetGo', 'Treats for letting a pet go', 0, 20],
+  ['petTreatDay', 'Treats a pet can eat a day', 0, 10],
 ];
 function renderAdmin(body) {
   if (body.dataset.drawn) {
@@ -540,6 +766,7 @@ const LAB_HTML = `<p class="sub">Turn on Pets for this tab under Features first.
   <div class="row"><button class="ghost" data-labact="petStarter">Starter quest ready</button><button class="ghost" data-labact="petWarm">Ready to hatch</button></div>
   <div class="row"><button class="ghost" data-labact="petReal">+10 real-life hearts</button><button class="ghost" data-labact="petPlay">+10 adventure hearts</button><button class="ghost" data-labact="petStage">Jump a stage</button></div>
   <div class="row"><button class="ghost" data-labact="petGrowReady">Ready to grow</button><button class="ghost" data-labact="petPal">Free colour pick</button></div>
+  <div class="row"><button class="ghost" data-labact="petFindNext">Next chance finds a pet</button><button class="ghost" data-labact="petFill">Fill the stable</button><button class="ghost" data-labact="petTreats">+3 treats</button></div>
   <div class="row"><button class="ghost" data-labact="petDay">Clear today's hearts</button><button class="ghost" data-labact="petSwap">Next companion</button><button class="ghost" data-labact="petClear">Clear pets</button></div>`;
 function labActs() {
   KIND_IDS.forEach(k =>
@@ -593,6 +820,29 @@ function labActs() {
       if (pet && pet.stage >= 2) pet.pick = 1;
     }, 'The next colour change is free'),
   );
+  labAct('petFindNext', labDo =>
+    labDo(() => {
+      const p = P();
+      if (p.starter !== 2 && !p.list.length) p.starter = 2;
+      p.miss = Math.max(0, num('petGuard') - 1);
+    }, 'The next discovery, cache, boss step or battle win finds a pet'),
+  );
+  labAct('petFill', labDo =>
+    labDo(() => {
+      const p = P();
+      p.starter = 2;
+      const slots = Math.max(1, num('petSlots'));
+      let i = 0;
+      while (p.list.length < slots)
+        newPet(p, KIND_IDS[i++ % KIND_IDS.length], { at: now(), how: 'lab', r: hereRegion() });
+    }, 'The stable is full'),
+  );
+  labAct('petTreats', labDo =>
+    labDo(() => {
+      const p = P();
+      p.treats = (+p.treats || 0) + 3;
+    }, '+3 treats'),
+  );
   labAct('petDay', labDo =>
     labDo(() => {
       P().day = { ...freshPets().day, d: gameDay() };
@@ -617,7 +867,7 @@ function labActs() {
 export function init() {
   stateDefaults({ pets: freshPets() });
   settingDefaults({ ...PET_SETTINGS });
-  feature('pets', 'Pets: starter quest, hatching, bond hearts and growing up');
+  feature('pets', 'Pets: starter quest, hatching, bond hearts, growing up and the Stable');
   loadPetArt();
   view = addView('pets', 'Pets');
   // the pet stands beside the hero in the scene strip and talks on the kid board's banner (core.js plug-ins)
@@ -656,6 +906,12 @@ export function init() {
     away = false;
     if (!on_()) return;
     const p = P();
+    // finds: a boss step (the end of a chain, a finished book) or the weekly cache (board.js names it so)
+    const src = ctx.boss ? 'boss' : ctx.txt === 'Weekly cache opened' ? 'cache' : '';
+    if (src) {
+      const f = tryFind(src);
+      if (f) ctx.notes.push(f);
+    }
     if (isRealLife(ctx)) {
       if (!p.list.length && p.starter !== 2) {
         if (starterStep(p, starterNeed())) ctx.notes.push('Something is rustling in the hedgerow! Open Pets');
@@ -673,12 +929,45 @@ export function init() {
   });
 
   // the adventure half: battles won, places reached (a discovery is an arrival too)
-  on('battleWin', () => playHeart('battle'));
+  // and finds: a battle won, a place discovered
+  on('battleWin', () => {
+    playHeart('battle');
+    const f = tryFind('battle');
+    if (f) later_(() => toast(f));
+  });
   on('arrive', () => {
     const r = playHeart('arrive');
     if (r && r.got)
       toast(`${toastTxt ? toastTxt + ' · ' : ''}${petName(r.pet)} +1 ♥${r.ready ? ' · ' + readyNote(r.pet) : ''}`);
   });
+  on('discover', e => {
+    const f = tryFind('discover', e?.place);
+    if (f) toast(`${toastTxt ? toastTxt + ' · ' : ''}${f}`);
+  });
+
+  // the Stable in every town (shop.js SHOPS.stable): its sheet is drawn here
+  shopExtra('stable', () => stableSheet());
+  armAction('petgo', id => doLetGo(id));
+  // a kid's let-go requests: settled when a grown-up answers (the Treasure inbox shows them)
+  listen(
+    'pet requests',
+    () => query(collection(fs, 'asks'), where('kind', '==', 'release')),
+    snap => {
+      releases = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+      settleReleases();
+    },
+  );
+  onLoadChar(() => settleReleases());
+  // room in the stable (a bigger stable in Admin): the waiting find moves in
+  onRender(() => {
+    if (!on_() || !state.pets?.wait) return;
+    const p = P();
+    const pet = settleWait(p, Math.max(1, num('petSlots')));
+    if (pet) {
+      save();
+      toast(`${findName(pet.kind)[0].toUpperCase() + findName(pet.kind).slice(1)} moved into your stable!`);
+    }
+  }, 'before');
 
   adminCard('aPets', 'Pets', renderAdmin);
   labCard('Pets', LAB_HTML);
@@ -686,19 +975,26 @@ export function init() {
 
   document.addEventListener('click', e => {
     const b = e.target.closest(
-      '[data-petlook],[data-petpick],[data-pethatch],[data-petplay],[data-petclose],[data-petgrow],[data-petcolours],[data-petpal]',
+      '[data-petlook],[data-petpick],[data-pethatch],[data-petplay],[data-petclose],[data-petgrow],[data-petcolours],[data-petpal],[data-petout],[data-pettreat]',
     );
     if (!b || !on_()) return;
     const D = b.dataset;
+    if (D.petout) return takeOut(D.petout);
+    if ('pettreat' in D) return giveTreat();
     if ('petlook' in D) return openStarter();
     if ('petclose' in D) return closeOverlay();
     if ('pethatch' in D) return openHatch(D.pethatch);
     if ('petplay' in D) return openPlay();
     if ('petgrow' in D) return openGrow();
-    if ('petcolours' in D) return openColours();
+    if ('petcolours' in D) return openColours(D.petcolours);
     if (D.petpal) return pickPal(D.petpal);
     if (D.petpick) {
-      const pet = pickStarter(P(), D.petpick, { at: now(), place: state.map?.at || '' }, starterNeed());
+      const pet = pickStarter(
+        P(),
+        D.petpick,
+        { at: now(), place: state.map?.at || '', r: hereRegion() },
+        starterNeed(),
+      );
       if (!pet) return closeOverlay();
       save();
       closeOverlay();

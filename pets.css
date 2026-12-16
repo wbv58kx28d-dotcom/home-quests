@@ -549,3 +549,52 @@ button.ppal.on {
   border-radius: 50%;
   border: 1px solid rgba(0, 0, 0, 0.5);
 }
+
+/* ---------- P3: the stable ---------- */
+.pstablecard header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pslot .sub {
+  font-size: 12px;
+}
+.pwait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ptreats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ptreats > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+/* a pet row in the town Stable's sheet: picture and words, then its buttons on a line of their own */
+.pstrow {
+  flex-wrap: wrap;
+}
+.pstrow > .petspr {
+  flex: none;
+  background: #141317;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.pstrow.on > .petspr {
+  border-color: var(--gold);
+}
+.pstbtns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding-left: 56px;
+}

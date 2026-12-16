@@ -62,6 +62,7 @@ function renderTown() {
   if (!here)
     h += `<p class="tnote">${m.to === townId ? 'You are on the road here.' : 'You are not in ' + esc(P.n) + '.'} Shops open when you arrive.${!m.to && len && canEnter(townId) ? ' ' + setOutBtn(townId, len) : ''}</p>`;
   h += `<h3>Shops</h3><div class="signs">${Object.entries(SHOPS)
+    .filter(([, S]) => !S.flag || flag(S.flag))
     .map(
       ([k, S]) =>
         `<button class="sign" data-shop="${k}" ${here ? '' : 'disabled'}>${ico(S.ic, 48)}<b>${esc(S.n)}</b><span>${esc(S.sub)}</span></button>`,
@@ -148,7 +149,7 @@ function shopSheet() {
           );
         })
         .join('');
-  } else {
+  } else if (S.kind === 'perks') {
     body +=
       `<p class="sub">Perks are permanent. Rank trials for your professions are on the Professions tab.</p>` +
       stock('perks', T.tier)
@@ -159,7 +160,7 @@ function shopSheet() {
         .join('');
   }
   (SHOP_EXTRA[shopKey] || []).forEach(fn => (body += fn({ town: townId, tier: T.tier })));
-  return `<div class="sheetdim" data-shop-close></div><div class="sheet" role="dialog" aria-label="${esc(S.n)}"><div class="grab"></div><div class="sbanner"><img class="pix" src="art/town/${S.scene}.png" alt=""><div class="stitle">${esc(T.keep[shopKey])}<span>${esc(S.n)}</span></div><button class="sclose" data-shop-close aria-label="Close shop">✕</button></div>
+  return `<div class="sheetdim" data-shop-close></div><div class="sheet" role="dialog" aria-label="${esc(S.n)}"><div class="grab"></div><div class="sbanner"><img class="pix" src="art/town/${S.scene}.png" alt="" onerror="this.onerror=null;this.src='art/town/trainer.png'"><div class="stitle">${esc(T.keep[shopKey])}<span>${esc(S.n)}</span></div><button class="sclose" data-shop-close aria-label="Close shop">✕</button></div>
   <div class="sgold">Your gold: ${coin(g)}</div><div class="slist">${body}</div></div>`;
 }
 function buy(spec) {

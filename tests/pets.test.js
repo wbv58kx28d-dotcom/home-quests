@@ -24,6 +24,16 @@ import {
   readyToHatch,
   starterReady,
   starterStep,
+  REGION_PALS,
+  canFind,
+  canLetGo,
+  feedTreat,
+  letGo,
+  rollFind,
+  settleRelease,
+  settleWait,
+  swapOut,
+  takeFind,
 } from '../pets-rules.js';
 
 const DAY = '2026-12-16';
@@ -254,4 +264,106 @@ test('keeping the colours uses up the free pick', () => {
   assert.deepEqual(choosePalette(pet, 'base', 0), { ok: true, cost: 0 });
   assert.equal(pet.pick, undefined);
   assert.equal(choosePalette(pet, 'moss', 0).why, 'gold');
+});
+
+// ---------- P3: the stable ----------
+const seq = (...v) => {
+  let i = 0;
+  return () => v[i++ % v.length];
+};
+
+test('finds start after the first pet and follow the chance', () => {
+  const p = freshPets();
+  assert.equal(canFind(p), false);
+  assert.equal(
+    rollFind(p, 'discover', () => 0),
+    null,
+  ); // no pet yet
+  newPet(p, 'cat', {});
+  assert.equal(rollFind(p, 'discover', seq(0.3)), null); // 30 >= 25: a miss
+  assert.equal(p.miss, 1);
+  assert.equal(rollFind(p, 'discover', seq(0.2, 0.5)), 'wolf'); // 20 < 25: a find; second roll picks the kind
+  assert.equal(p.miss, 0);
+  assert.equal(
+    rollFind(p, 'nope', () => 0),
+    null,
+  );
+});
+
+test('the bad-luck guard pays out on the tenth try', () => {
+  const p = withPet('cat');
+  for (let i = 0; i < 9; i++) assert.equal(rollFind(p, 'battle', seq(0.99)), null);
+  assert.equal(p.miss, 9);
+  assert.ok(rollFind(p, 'battle', seq(0.99)));
+  assert.equal(p.miss, 0);
+  assert.ok(rollFind(p, 'battle', seq(0.04, 0), { mul: 2 })); // Curious: 3% x 2 = 6%
+});
+
+test('a find arrives with its region palette, or waits when the stable is full', () => {
+  const p = withPet('cat');
+  const r = takeFind(p, 'dragon', { at: 2, place: 'cinder', how: 'discover', r: 'ash' }, 2);
+  assert.equal(r.pet.kind, 'dragon');
+  assert.ok(r.pet.pals.includes('ash'));
+  assert.equal(r.pet.found.r, 'ash');
+  assert.equal(p.out, 'p1'); // the companion stays out
+  assert.ok(REGION_PALS.ash);
+  assert.deepEqual(takeFind(p, 'wolf', { r: 'vale' }, 2), { wait: true });
+  assert.equal(p.wait.kind, 'wolf');
+  assert.equal(canFind(p), false); // no more finds while one waits
+  assert.equal(takeFind(p, 'cat', {}, 2), null);
+  assert.equal(settleWait(p, 2), null);
+  const moved = settleWait(p, 3);
+  assert.equal(moved.kind, 'wolf');
+  assert.ok(moved.pals.includes('vale'));
+  assert.equal(p.wait, null);
+});
+
+test('swap, let go and treats', () => {
+  const p = withPet('cat');
+  assert.equal(canLetGo(p, 'p1'), false); // never the only pet
+  newPet(p, 'wolf', {});
+  p.list[1].stage = 1;
+  assert.equal(swapOut(p, 'p2').id, 'p2');
+  assert.equal(p.out, 'p2');
+  p.wait = { kind: 'dragon', found: {} };
+  const r = letGo(p, 'p2', 3, 2);
+  assert.equal(r.pet.id, 'p2');
+  assert.equal(r.treats, 3);
+  assert.equal(p.treats, 3);
+  assert.equal(p.out, 'p1');
+  assert.equal(r.moved.kind, 'dragon');
+  assert.equal(letGo(p, 'nope'), null);
+  // treats: one heart each, outside the limits, at most max a day
+  const bond = companion(p).bond;
+  assert.ok(feedTreat(p, DAY, 2));
+  assert.ok(feedTreat(p, DAY, 2));
+  assert.equal(feedTreat(p, DAY, 2), null);
+  assert.equal(companion(p).bond, bond + 2);
+  assert.equal(p.treats, 1);
+  assert.ok(feedTreat(p, '2026-12-17', 2));
+  assert.equal(feedTreat(p, '2026-12-18', 2), null); // none left
+});
+
+test("a kid's let-go request is settled once", () => {
+  const p = withPet('cat');
+  newPet(p, 'wolf', {});
+  p.list[1].rel = 1;
+  assert.equal(canLetGo(p, 'p2'), false);
+  assert.equal(swapOut(p, 'p2'), null);
+  assert.equal(settleRelease(p, { id: 'a1', ref: 'p2', status: 'asked' }), null);
+  const kept = settleRelease(p, { id: 'a1', ref: 'p2', status: 'declined' });
+  assert.equal(kept.kept.id, 'p2');
+  assert.equal(p.list[1].rel, undefined);
+  assert.equal(settleRelease(p, { id: 'a1', ref: 'p2', status: 'given' }), null); // already settled
+  p.list[1].rel = 1;
+  const gone = settleRelease(p, { id: 'a2', ref: 'p2', status: 'given' }, 3, 6);
+  assert.equal(gone.gone.pet.id, 'p2');
+  assert.equal(p.list.length, 1);
+  assert.deepEqual(p.rel, ['a1', 'a2']);
+});
+
+test('old saves gain the stable fields', () => {
+  const p = normPets({ list: [], day: {}, wait: { kind: 'unicorn' } });
+  assert.equal(p.wait, null);
+  assert.deepEqual(p.rel, []);
 });
