@@ -171,7 +171,7 @@ function renderBoard() {
           : d.walk
             ? `Walk ${state.walkGoal} miles · ${d.min * 2}+ XP · Endurance`
             : `${d.min} min · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
-        const sm = starTag(d.id);
+        const sm = starTag(d.id, d.prof);
         return qRow({
           icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
           col: PROF[d.prof].c,
@@ -239,7 +239,7 @@ function repRow(q) {
     icon: q.prof,
     col: PROF[q.prof].c,
     nm: `<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,
-    meta: `${PROF[q.prof].n} · ${st.min} min · ${quote(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${starTag(q.id)} · you've done it ${state.reps[q.id] || 0}×`,
+    meta: `${PROF[q.prof].n} · ${st.min} min · ${quote(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${starTag(q.id, q.prof)} · you've done it ${state.reps[q.id] || 0}×`,
     btn: `<button data-rep="${esc(q.id)}">Complete</button>`,
   });
 }
@@ -267,7 +267,7 @@ function chainBlock(q) {
        icon: q.prof,
        col: P.c,
        nm: `<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(x.s.n)}`,
-       meta: `${x.s.min} min · ${quote(x.s.min, { allObj: 1, party: q.party })} XP · difficulty ${x.s.diff}${starTag(q.id)}`,
+       meta: `${x.s.min} min · ${quote(x.s.min, { allObj: 1, party: q.party })} XP · difficulty ${x.s.diff}${starTag(q.id, q.prof)}`,
        btn: `<button data-step="${esc(q.id)}:${x.i}">Complete</button>`,
      });
    })

@@ -104,6 +104,23 @@ await t(
     setDoc(doc(kid, 'asks/a4'), { uid: 'k', cid: 'c1', kind: 'buy', ref: 'r1', stars: -50, status: 'asked', at: 1 }),
   ),
 );
+await t(
+  'kid files a chore check',
+  assertSucceeds(
+    setDoc(doc(kid, 'asks/c1'), { uid: 'k', cid: 'c1', kind: 'check', ref: '', stars: 2, status: 'asked', at: 1 }),
+  ),
+);
+await t(
+  'kid cannot file another kind',
+  assertFails(
+    setDoc(doc(kid, 'asks/c2'), { uid: 'k', cid: 'c1', kind: 'gift', ref: '', stars: 2, status: 'asked', at: 1 }),
+  ),
+);
+await t('owner marks a character as a kid', assertSucceeds(updateDoc(doc(owner, 'chars/c1'), { kid: true })));
+await t(
+  'kid cannot turn kid mode off with a save',
+  assertFails(updateDoc(doc(kid, 'chars/c1'), { kid: false, rev: 4 })),
+);
 await t('kid cannot mark own request given', assertFails(updateDoc(doc(kid, 'asks/a1'), { status: 'given' })));
 await t('owner marks it given', assertSucceeds(updateDoc(doc(owner, 'asks/a1'), { status: 'given' })));
 await t('kid cannot delete requests', assertFails(deleteDoc(doc(kid, 'asks/a1'))));

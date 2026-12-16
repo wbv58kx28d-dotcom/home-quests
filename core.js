@@ -9,6 +9,7 @@ import {
   fresh,
   mergeState,
   starsFor,
+  needsCheck,
 } from './rules.js';
 import { initEditor, editorShown } from './editor.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -119,9 +120,15 @@ const liveQuests = () => Object.values(quests).filter(q => !q.gone && !q.bad);
 // (shown to the admin as broken) so one bad document can't stop the board from drawing for everyone
 const questOk = q => questShape(q, PROF);
 const stars = k => starsFor(k, settings.stars); // Stars a real-life quest pays (Admin sets them)
-const starTag = k => {
+const isKid = () => !!chars[active]?.kid;
+const starTag = (k, prof) => {
   const n = stars(k);
-  return n ? ` · ${n} ★` : '';
+  return n ? ` · ${n} ★${needsCheck(prof, isKid()) ? ' after a check' : ''}` : '';
+};
+// a feature can hold a quest's Stars back (kid chore checks): fn({prof, txt, stars}) returns a toast note when it took them
+let starGate = null;
+const gateStars = fn => {
+  starGate = fn;
 };
 const myQuests = () => [
   ...STARTER_OFFER.filter(q => state.accepted.includes(q.id)),
@@ -225,6 +232,14 @@ function feed(t, xp) {
     return;
   }
   postFeed(t, xp);
+}
+// side effects that must wait out the Undo window (Undo drops them)
+function later(fn) {
+  if (feedQ) {
+    feedQ.push(fn);
+    return;
+  }
+  fn();
 }
 function postFeed(t, xp) {
   if (lab) return;
@@ -640,7 +655,7 @@ function flushUndo() {
   clearTimeout(undoP.t);
   const q = undoP.q;
   undoP = null;
-  q.forEach(([t, xp]) => postFeed(t, xp));
+  q.forEach(e => (typeof e === 'function' ? e() : postFeed(e[0], e[1])));
 }
 function withUndo(fn) {
   flushUndo();
@@ -713,6 +728,13 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, boss, stars: sr }
   state.gold += gold;
   if (gold) rb += ` · +${gold} gold`;
   sr = Math.max(0, Math.round(+sr || 0));
+  if (sr && starGate) {
+    const note = starGate({ prof, txt, stars: sr });
+    if (note) {
+      rb += note;
+      sr = 0;
+    }
+  }
   if (sr) {
     state.stars = (state.stars || 0) + sr;
     rb += ` · +${sr} ★`;
@@ -843,6 +865,7 @@ export {
   feed,
   findQuest,
   flushSave,
+  gateStars,
   fs,
   fxSum,
   gameDay,
@@ -850,9 +873,11 @@ export {
   ironAvail,
   ironObj,
   ironSeq,
+  isKid,
   isOwner,
   lab,
   labClock,
+  later,
   liveQuests,
   loadChar,
   loaded,
