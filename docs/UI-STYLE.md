@@ -213,3 +213,19 @@ Picked: **B, "Grid + detail"** (2026-12-16).
   - the profession's quests, each with its skill-up colour dot and progress on the right, and a one-line dot legend
     (orange +3, yellow +2, green +1, grey XP only).
 - Profession colours come from `PROF[k].c` in data.js.
+
+## Family + log
+
+Picked: **B, "Party banner"** (2026-12-16). Lives under More for grown-ups.
+
+- **Party banner** replaces the scene strip on this screen: about 200px of region scene with every family member's hero
+  standing together (the kid slightly smaller, the pet beside them), each with a small dark name tag "Dad · 12" in
+  that person's colour. Party name pill top left ("The Hearth Party"), AP pill top right.
+- Each person gets a **member colour** (orange, blue, purple, …) used for their name tag, feed name and avatar ring.
+- **Waiting on you** approve card next (same as the grown-up board).
+- **Party bonus card**: chest icon, "Quests done together give everyone +10% XP", and how many party quests this week
+  in Jersey 10 gold.
+- **Segmented tabs**: Family feed / My log (same style as the Hero tabs).
+- **Feed rows** in one card: 40px round avatar ringed in the member colour, "**Mia** finished Daily walk" with the
+  name in the member colour, a dim line with time and reward, and the quest's icon on the right. My log uses the same
+  rows without the avatar and with "+XP" in Jersey 10 gold on the right, plus "XP this week" in the tab's header.
