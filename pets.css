@@ -101,6 +101,10 @@
   }
 }
 
+/* the Pets screen has its own tall banner, so the shared scene strip steps aside */
+body[data-view='pets'] #hero {
+  display: none;
+}
 /* the Pets view (docs/UI-STYLE.md "Pets", option D). .scene, .pill, .bubble and .xpstrip are the shared
    shell classes; the rules below scoped to .pbanner are this screen's own sizes and a fallback for them. */
 .pbanner {
