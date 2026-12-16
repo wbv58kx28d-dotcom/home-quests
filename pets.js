@@ -1,9 +1,10 @@
 // Home Quests: Pets: find, raise and bond with companions (docs/PETS.md, stream I).
 // P1 "first friend": the starter quest, warming up, the hatch and naming moment, both bond halves,
 // the Pets view, a board line, a header chip, Admin numbers and Test lab controls. P2: growing up and colours.
-// P3: finds from the world, the Stable in every town (swap, colours, letting go), treats. Behind flag('pets').
+// P3: finds from the world, the Stable in every town (swap, colours, letting go), treats.
+// P4a: built-in traits, the three-offer ability pick, plain bonuses and the bonus Star. Behind flag('pets').
 // The rules (hearts, limits, hatching) are in pets-rules.js; this file draws them and wires them in.
-import { lvlFrom, stateDefaults } from './rules.js';
+import { lvlFrom, needsCheck, stateDefaults } from './rules.js';
 import {
   KINDS,
   KIND_IDS,
@@ -38,7 +39,19 @@ import {
   settleWait,
   swapOut,
   takeFind,
+  ABILITIES,
+  TRAITS,
+  battleExtras,
+  bonusStar,
+  findMul,
+  hoardGold,
+  learnAbility,
+  liveAbilities,
+  needsAbility,
+  offerAbilities,
+  petFx,
 } from './pets-rules.js';
+import { lootToPack } from './gather.js';
 import {
   addDoc,
   collection,
@@ -58,6 +71,7 @@ import {
   profile,
   withUndo,
   addView,
+  fxSource,
   sceneActor,
   sceneBubble,
   adminCard,
@@ -245,7 +259,9 @@ function petNudge() {
         ? 'It’s warm in here. Keep me cosy!'
         : 'Hello? Is it safe out there?';
   const g = canGrow(pet, level());
-  if (g.ok) return `I feel bigger! Can I grow into a ${g.next.n.toLowerCase()} ${KINDS[pet.kind].n.toLowerCase()}?`;
+  if (needsAbility(pet)) return 'I can learn something new! Will you choose with me?';
+  if (g.ok)
+    return `I feel bigger! Can I grow into ${/^E/.test(g.next.n) ? 'an' : 'a'} ${g.next.n.toLowerCase()} ${KINDS[pet.kind].n.toLowerCase()}?`;
   if (pet.pick) return 'Which colours should I wear?';
   if (d.real < max && d.play < max) return 'What shall we do today? A quest or an adventure?';
   if (d.real < max) return 'That was fun! Can we do a real-life quest now?';
@@ -303,7 +319,7 @@ function renderPets() {
         <div class="phalf"><span class="phl">Adventure</span>${heartRow(Math.min(d.play, max), max, 'play')}</div>
         <p class="sub">${halfHint(pet, d, max)}</p>
       </div>
-      ${pet.stage === 0 ? warmBlock(pet, hatchable) : growBlock(pet, g, kid)}
+      ${pet.stage === 0 ? warmBlock(pet, hatchable) : growBlock(pet, g, kid) + abilBlock(pet)}
       ${pet.stage ? `<div class="row pacts"><button class="big" data-petplay>${esc('Play with ' + pet.name)}</button>${pet.pick && petPals(pet).length > 1 ? `<button class="ghost" data-petcolours="${esc(pet.id)}">Pick new colours</button>` : ''}</div>` : ''}
       ${treatRow(p, pet)}
     </div></div>`;
@@ -367,15 +383,59 @@ function growBlock(pet, g, kid) {
     const into = `${g.next.n.toLowerCase()} ${KINDS[pet.kind].n.toLowerCase()}`;
     const have = Math.min(pet.bond || 0, g.next.bond);
     if (g.ok) {
-      line = `${esc(pet.name)} is ready to grow into a ${esc(into)}!`;
+      line = `${esc(pet.name)} is ready to grow into ${/^[aeiou]/.test(into) ? 'an' : 'a'} ${esc(into)}!`;
       act = `<div class="row pacts"><button class="big pgrowbtn" data-petgrow>Grow up!</button></div>`;
     } else if (!g.bond) line = `Ready to grow at level ${g.next.lv}`;
     else
       line =
-        `${have} of ${g.next.bond} to grow into a ${esc(into)}` +
+        `${have} of ${g.next.bond} to grow into ${/^[aeiou]/.test(into) ? 'an' : 'a'} ${esc(into)}` +
         (g.lv && !kid ? ` <span class="sub">(and level ${g.next.lv})</span>` : '');
   }
   return `<div class="pgrow"><h3>Growing up</h3><div class="ptiles">${tiles}</div><p class="pgline">${line}</p>${act}</div>`;
+}
+// Abilities: the kind's trait, what the pet has learned, and the pick when a slot is open.
+const ABIL_ICON = { travel: 'compass', prof: 'book', craft: 'gear', loot: 'pouch', battle: 'sword', star: 'star' };
+const abilIcon = a => `<img class="pix" src="art/icons/${ABIL_ICON[a.t] || 'star'}.png" alt="" width="28" height="28">`;
+function abilBlock(pet) {
+  const tr = TRAITS[pet.kind];
+  const learned = liveAbilities(pet);
+  const open = needsAbility(pet);
+  const next = pet.stage < 3 ? 'Grown' : pet.stage < 4 ? 'Elder' : (pet.abil || []).length < 3 ? '800 hearts' : '';
+  return `<div class="pabil"><h3>Abilities</h3>
+    <div class="parow trait"><span class="paic">✦</span><div><b>${esc(tr.n)}</b><span class="sub">${esc(tr.d)}</span></div></div>
+    ${learned.map(a => `<div class="parow">${abilIcon(a)}<div><b>${esc(a.n)}</b><span class="sub">${esc(a.d)}</span></div></div>`).join('')}
+    ${open ? `<div class="row pacts"><button class="big" data-petabil>Choose a new ability!</button></div>` : next ? `<p class="sub">${learned.length ? 'Another ability' : 'A first ability'} at ${esc(next)}.</p>` : ''}
+  </div>`;
+}
+// the three offers, kept on the pet until one is picked so they don't change between visits
+function openAbilities() {
+  const pet = companion(P());
+  if (!pet || !needsAbility(pet)) return;
+  if (!Array.isArray(pet.offer) || !pet.offer.length || pet.offer.some(id => !ABILITIES[id]?.live)) {
+    pet.offer = offerAbilities(pet, state.statXP || {}, state.skill || {});
+    save();
+  }
+  overlay(`<h2>${esc(pet.name)} can learn something new!</h2><p>Pick one. It shows how you play: your best stat, your best profession, and a ${esc(KINDS[pet.kind].n.toLowerCase())} special.</p>
+    <div class="poffers">${pet.offer
+      .map(id => {
+        const a = ABILITIES[id];
+        const src = a.from.startsWith('kind:')
+          ? `${KINDS[pet.kind].n} only`
+          : a.from.startsWith('stat:')
+            ? 'From your stats'
+            : 'From your profession';
+        return `<button class="poffer" data-petlearn="${esc(id)}">${abilIcon(a)}<b>${esc(a.n)}</b><span>${esc(a.d)}</span><span class="sub">${esc(src)}</span></button>`;
+      })
+      .join('')}</div>
+    <div class="row"><button class="ghost" data-petclose>Later</button></div>`);
+}
+function pickAbility(id) {
+  const pet = companion(P());
+  const a = pet && learnAbility(pet, id);
+  if (!a) return closeOverlay();
+  save();
+  closeOverlay();
+  toast(`${pet.name} learned ${a.n}!`);
 }
 function starterCard(p) {
   const need = starterNeed(),
@@ -431,6 +491,7 @@ function boardText(p) {
   const nm = petName(pet);
   if (readyToHatch(pet, opts().warm)) return readyNote(pet).replace(' Open Pets', '');
   if (canGrow(pet, level()).ok) return `${nm} is ready to grow up!`;
+  if (needsAbility(pet)) return `${nm} can learn a new ability!`;
   if (pet.pick) return `${nm} would like new colours`;
   if (pet.stage === 0) return `${nm} is warming up: ${Math.min(pet.warm || 0, opts().warm)} / ${opts().warm} hearts`;
   if (d.real < max) return `${nm} would love a real-life quest`;
@@ -508,7 +569,7 @@ function openGrow() {
       <div class="pflash"></div>
       <div class="pmoment after">${petSprite(pet, 160, { cls: 'pop' })}</div>
     </div>
-    <h2 class="pcap">${esc(pet.name)} grew into a ${esc(into)}!</h2>
+    <h2 class="pcap">${esc(pet.name)} grew into ${/^[aeiou]/.test(into) ? 'an' : 'a'} ${esc(into)}!</h2>
     <div class="pafter">${pet.pick ? palPicker(pet, true) : '<div class="row"><button class="big" data-petclose>Hooray!</button></div>'}</div>`);
 }
 // Colour picker: every unlocked palette shown on the pet itself. Free right after growing, gold otherwise.
@@ -580,6 +641,7 @@ const hereRegion = () => (typeof PLACE !== 'undefined' && PLACE[state.map?.at]?.
 const findOpts = () => {
   const o = {};
   for (const k of ['petFindDiscover', 'petFindCache', 'petFindBoss', 'petFindBattle', 'petGuard']) o[k] = num(k);
+  o.mul = findMul(P());
   return o;
 };
 // One eligible event: maybe a find. Returns the words for the toast, or ''.
@@ -600,6 +662,31 @@ function tryFind(source, place = state.map?.at || '') {
   return got.pet.id === p.out
     ? `You found ${findName(kind)}! Do quests and adventure together so it comes out.`
     : `You found ${findName(kind)}! It's waiting in your stable. Swap at a town's Stable.`;
+}
+
+// Traits and abilities on a battle win: the dragon's Hoard gold, the wolf's Tracker, the cat's Lucky, Pack hunter.
+function battleBonus(e) {
+  if (!on_()) return;
+  const p = P(),
+    pet = companion(p);
+  if (!pet || !pet.stage) return;
+  const M = typeof MONSTERS !== 'undefined' ? MONSTERS[e?.monster] : null;
+  const gold = hoardGold(p, +e?.gold || 0);
+  const extra = battleExtras(p, M?.loot || [], gameDay());
+  if (!gold && !extra.length) return;
+  if (gold) state.gold = (state.gold || 0) + gold;
+  const got = {};
+  extra.forEach(k => (got[k] = (got[k] || 0) + 1));
+  const { left } = extra.length ? lootToPack(got) : { left: {} };
+  const kept = Object.entries(got)
+    .map(([k, n]) => [k, n - (left?.[k] || 0)])
+    .filter(([, n]) => n > 0);
+  save();
+  const bits = [
+    ...(gold ? [`+${gold} gold`] : []),
+    ...kept.map(([k, n]) => `+${n} ${typeof MATS !== 'undefined' ? MATS[k] || k : k}`),
+  ];
+  if (bits.length) later_(() => toast(`${petName(pet)} helped: ${bits.join(', ')}`));
 }
 
 // ---------- the Stable: a building in every town (shop.js SHOPS.stable, drawn here) ----------
@@ -746,6 +833,7 @@ const ADMIN_FIELDS = [
   ['petSlots', 'Pets the stable holds', 1, 12],
   ['petLetGo', 'Treats for letting a pet go', 0, 20],
   ['petTreatDay', 'Treats a pet can eat a day', 0, 10],
+  ['petStarCap', 'Bonus Stars from pets a day (all pets together)', 0, 3],
 ];
 function renderAdmin(body) {
   if (body.dataset.drawn) {
@@ -757,6 +845,7 @@ function renderAdmin(body) {
   }
   body.dataset.drawn = '1';
   body.innerHTML = `<p class="sub">Starting values for pets. Turn pets on in Features. Bond never goes down; these only change how fast it grows.</p>
+    <label class="row"><input type="checkbox" data-petstars ${settings.petStars === false ? '' : 'checked'}> Pets can give bonus Stars (a few abilities give +1 Star on a real-life quest)</label>
     ${ADMIN_FIELDS.map(([k, t, lo, hi]) => `<label class="row">${esc(t)} <input type="number" min="${lo}" max="${hi}" step="1" data-petset="${k}" value="${num(k)}" style="width:70px"></label>`).join('')}`;
 }
 
@@ -767,6 +856,7 @@ const LAB_HTML = `<p class="sub">Turn on Pets for this tab under Features first.
   <div class="row"><button class="ghost" data-labact="petReal">+10 real-life hearts</button><button class="ghost" data-labact="petPlay">+10 adventure hearts</button><button class="ghost" data-labact="petStage">Jump a stage</button></div>
   <div class="row"><button class="ghost" data-labact="petGrowReady">Ready to grow</button><button class="ghost" data-labact="petPal">Free colour pick</button></div>
   <div class="row"><button class="ghost" data-labact="petFindNext">Next chance finds a pet</button><button class="ghost" data-labact="petFill">Fill the stable</button><button class="ghost" data-labact="petTreats">+3 treats</button></div>
+  <div class="row"><button class="ghost" data-labact="petAbil">Open an ability slot</button><button class="ghost" data-labact="petAbilClear">Forget abilities</button></div>
   <div class="row"><button class="ghost" data-labact="petDay">Clear today's hearts</button><button class="ghost" data-labact="petSwap">Next companion</button><button class="ghost" data-labact="petClear">Clear pets</button></div>`;
 function labActs() {
   KIND_IDS.forEach(k =>
@@ -843,6 +933,24 @@ function labActs() {
       p.treats = (+p.treats || 0) + 3;
     }, '+3 treats'),
   );
+  labAct('petAbil', labDo =>
+    labDo(() => {
+      const pet = companion(P());
+      if (!pet || !pet.stage) return;
+      if (pet.stage < 3) while (pet.stage < 3) stageUp(pet);
+      else if (pet.stage < 4) stageUp(pet);
+      else pet.bond = Math.max(pet.bond || 0, 800);
+    }, 'An ability slot is open (if the companion has hatched)'),
+  );
+  labAct('petAbilClear', labDo =>
+    labDo(() => {
+      const pet = companion(P());
+      if (pet) {
+        pet.abil = [];
+        delete pet.offer;
+      }
+    }, 'Abilities forgotten'),
+  );
   labAct('petDay', labDo =>
     labDo(() => {
       P().day = { ...freshPets().day, d: gameDay() };
@@ -866,7 +974,7 @@ function labActs() {
 // side effects (event listeners, first draw), run by app.js in order
 export function init() {
   stateDefaults({ pets: freshPets() });
-  settingDefaults({ ...PET_SETTINGS });
+  settingDefaults({ ...PET_SETTINGS, petStars: true });
   feature('pets', 'Pets: starter quest, hatching, bond hearts, growing up and the Stable');
   loadPetArt();
   view = addView('pets', 'Pets');
@@ -876,6 +984,8 @@ export function init() {
     return pet ? petSprite(pet, size) : '';
   });
   sceneBubble(() => petNudge());
+  // the companion's plain bonuses (Crowd-pleaser, the profession abilities) go into fxSum()
+  fxSource(() => (on_() ? petFx(P()) : {}));
   onRender(renderPets);
   onRender(renderBoardLine);
   headerChip(
@@ -897,9 +1007,17 @@ export function init() {
   let away = false,
     wasReady = false;
   const growReady = () => on_() && canGrow(companion(P()), level()).ok;
-  beforeAward(() => {
+  beforeAward(ctx => {
     away = on_() && settings.rested !== false && awayLong(state.last, now(), Math.max(1, num('petAwayDays')));
     wasReady = growReady();
+    // the bonus Star (Bookworm's friend, Muse, Good company): real-life quests only, capped a day, Admin switch.
+    // A kid's Hearthkeeping Stars wait for a grown-up's check (treasure.js), so no bonus Star rides on those.
+    if (!on_() || settings.petStars === false || needsCheck(ctx.prof, isKid())) return;
+    const a = bonusStar(P(), ctx, gameDay(), num('petStarCap'));
+    if (a) {
+      ctx.stars = (+ctx.stars || 0) + 1;
+      ctx.notes.push(`${petName(companion(P()))}'s ${a.n} +1 ★`);
+    }
   });
   afterAward(ctx => {
     const back = away;
@@ -930,8 +1048,9 @@ export function init() {
 
   // the adventure half: battles won, places reached (a discovery is an arrival too)
   // and finds: a battle won, a place discovered
-  on('battleWin', () => {
+  on('battleWin', e => {
     playHeart('battle');
+    battleBonus(e);
     const f = tryFind('battle');
     if (f) later_(() => toast(f));
   });
@@ -975,12 +1094,14 @@ export function init() {
 
   document.addEventListener('click', e => {
     const b = e.target.closest(
-      '[data-petlook],[data-petpick],[data-pethatch],[data-petplay],[data-petclose],[data-petgrow],[data-petcolours],[data-petpal],[data-petout],[data-pettreat]',
+      '[data-petlook],[data-petpick],[data-pethatch],[data-petplay],[data-petclose],[data-petgrow],[data-petcolours],[data-petpal],[data-petout],[data-pettreat],[data-petabil],[data-petlearn]',
     );
     if (!b || !on_()) return;
     const D = b.dataset;
     if (D.petout) return takeOut(D.petout);
     if ('pettreat' in D) return giveTreat();
+    if ('petabil' in D) return openAbilities();
+    if (D.petlearn) return pickAbility(D.petlearn);
     if ('petlook' in D) return openStarter();
     if ('petclose' in D) return closeOverlay();
     if ('pethatch' in D) return openHatch(D.pethatch);
@@ -1023,6 +1144,13 @@ export function init() {
     if (e.key === 'Escape' && ov && !ov.hidden && !ov.querySelector('#petNameForm')) closeOverlay();
   });
   document.addEventListener('change', e => {
+    if (e.target.dataset && 'petstars' in e.target.dataset && isOwner) {
+      setSettings({ ...settings, petStars: !!e.target.checked });
+      setDoc(doc(fs, 'meta', 'settings'), settings)
+        .then(() => toast('Saved'))
+        .catch(err => toast('Could not save: ' + (err.code || 'error')));
+      return;
+    }
     const k = e.target.dataset?.petset;
     if (!k || !isOwner) return;
     const f = ADMIN_FIELDS.find(x => x[0] === k);

@@ -85,6 +85,19 @@ Short strips, each frame 80×80, saved as one PNG per strip with the frames side
 | `art/icons/treat.png` | 48×48, matching `art/icons/` | A pet biscuit shaped like a bone or a paw. Shown next to the treat count on the Pets screen; hidden until it exists. |
 | `art/icons/stable.png` | 48×48, matching `art/icons/` | A red stable door with a horseshoe, for the Stable sign in town. Until it exists the sign uses `heart.png` (change `ic` in `SHOPS.stable`, `shop.js`, when it lands). |
 
+## Step 6: ability icons (P4a, in the game now with stand-ins)
+
+48×48, matching `art/icons/`, put in `art/icons/` as `abil_<type>.png`. Until they exist the game borrows `compass`, `book`, `gear`, `pouch`, `sword` and `star` (`ABIL_ICON` in `pets.js`; switch it to the new names when they land).
+
+| File | What |
+|---|---|
+| `abil_travel.png` | A small winged boot on a dotted trail |
+| `abil_prof.png` | An open book with a sparkle |
+| `abil_craft.png` | A tiny anvil and hammer |
+| `abil_loot.png` | A paw print on a small sack |
+| `abil_battle.png` | A paw print on a round shield |
+| `abil_star.png` | A gold star held in a paw |
+
 ## Later (not needed yet)
 
-Six ability icons (P4) and idle loops (P5) are listed in `docs/PETS.md`. They'll be added here when those phases start.
+Idle loops (P5) are listed in `docs/PETS.md`. They'll be added here when those phases start.

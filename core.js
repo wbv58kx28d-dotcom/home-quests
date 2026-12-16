@@ -70,7 +70,7 @@ let settings = {
 //   feature(name, label), flag(name)  a feature switch: Admin turns it on for everyone (meta/settings
 //                                flags), the Test lab for this tab only; flag() says if it is on
 //   on(event, fn), emit(event, data)  game events; on() returns a function that removes the listener.
-//                                battleWin {monster, region, at, how: 'battle'|'passive'} from combat.js
+//                                battleWin {monster, region, at, how: 'battle'|'passive', gold} from combat.js
 //                                arrive {place, first} from travel.js, every arrival (a discovery too)
 //                                discover {place} from travel.js, after arrive, the first visit only
 //                                levelUp {from, to} from award(), after the reward is paid (quiet ones too)

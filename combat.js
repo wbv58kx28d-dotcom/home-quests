@@ -131,7 +131,7 @@ function victory(id, how) {
     ...(drop ? [`${drop.n} (${drop.lv > myLevel() ? `needs level ${drop.lv} to wear` : 'in your pack'})`] : []),
     `${bonus} bonus gold`,
   ];
-  emit('battleWin', { monster: M.id, region: M.r, at: e.at, how });
+  emit('battleWin', { monster: M.id, region: M.r, at: e.at, how, gold: bonus });
   return `Defeated ${M.n}! ${msg} · Loot: ${loot.join(', ')}`;
 }
 function monRows() {
