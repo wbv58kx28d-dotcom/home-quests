@@ -82,6 +82,8 @@ reg[reg == 255] = -1
 RID = [r['id'] for r in REG]
 
 # organic continent: signed distance to the region union plus noise
+BAND_REACH, EDGE_WANDER = 1.0, .6   # land borders: how far (cells at K=1) one ground breaks up into the next, and how much the edge wanders
+BANDS = {('G', 'R'): .34, ('R', 'G'): .42, ('R', 'N'): .46, ('N', 'R'): .26, ('R', 'A'): .42, ('A', 'R'): .3, ('G', 'S'): .1, ('S', 'G'): .36}      # (ground, patches of): how thick the patches are right at the border
 COAST_GROW, COAST_RAG = 3.5, 15      # cells (at K=1) the land grows past the regions, and how deep the capes and inlets cut
 SEA_PULL = dict(tide=(46, 13), brine=(30, 4))          # place: (reach in map units, strength) keeping the sea close by
 ISLES = [(338, 62, 26, 15), (62, 52, 15, 10), (957, 40, 13, 9), (760, 618, 17, 8), (28, 600, 9, 7)]      # map units: x, y, rx, ry
@@ -156,6 +158,69 @@ if PT is not None:     # painted land rises from the sea (taking the nearest reg
     reg = np.where(land, reg, -1)
     print('painted cells', int((PT != '.').sum()))
 
+# ---------- rivers and lakes, drawn at pixel level so they can wander and grow (TIDY) ----------
+# rivers (map units): each starts at a lake or in the hills and runs to a lake or the sea. w: half width in px at the source and at the end.
+RIV = [dict(pts=[(128, 146), (160, 215), (206, 292), (236, 360)], w=(3, 8), amp=8),
+       dict(pts=[(262, 388), (272, 450), (298, 515), (312, 572), (322, 680)], w=(8, 15), amp=9, sea=True),
+       dict(pts=[(476, 128), (462, 180), (452, 232), (425, 282), (400, 318)], w=(2.5, 9), amp=9),
+       dict(pts=[(402, 334), (428, 400), (468, 458), (498, 515), (506, 572), (498, 680)], w=(9, 16), amp=10, sea=True),
+       dict(pts=[(812, 150), (790, 232), (752, 316), (742, 420), (706, 520), (694, 690)], w=(2.5, 17), amp=16, sea=True)]
+LAKES = [(250, 372, 34, 20), (392, 322, 24, 15), (128, 142, 9, 6)]      # map units: cx, cy, rx, ry
+def catmull(pts, per=24):
+    p = [pts[0]] + list(pts) + [pts[-1]]; out = []
+    for k in range(1, len(p) - 2):
+        p0, p1, p2, p3 = (np.array(q, float) for q in p[k - 1:k + 3])
+        for t in np.linspace(0, 1, per, endpoint=False):
+            out.append(.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+    out.append(np.array(pts[-1], float)); return np.array(out)
+def place_disc(p):      # where a place's sprite stands, in px: centre and radius
+    bb = Image.open(f"sprites/{p['art']}.png").convert('RGBA').getbbox(); w, h = bb[2] - bb[0], bb[3] - bb[1]
+    return p['x'] * S, p['y'] * S + 20 - h * .45, max(w, h * .8) / 2
+RIVPX = np.zeros((H, W), bool); LAKEPX = np.zeros((H, W), bool); RIVLINES = []
+if TIDY:
+    yy_, xx_ = np.mgrid[0:H, 0:W].astype(np.float32)
+    lkn = vnoise_grid(W, H, 22 * K, 931) * .65 + vnoise_grid(W, H, 8 * K, 932) * .35
+    for (lx, ly, rx, ry) in LAKES:
+        x0, x1 = max(0, int((lx - rx * 1.7) * S)), min(W, int((lx + rx * 1.7) * S)); y0, y1 = max(0, int((ly - ry * 1.7) * S)), min(H, int((ly + ry * 1.7) * S))
+        X, Y = xx_[y0:y1, x0:x1] / S - lx, yy_[y0:y1, x0:x1] / S - ly
+        ang = np.arctan2(Y, X)
+        wob = 1 + .16 * np.sin(3 * ang + lx) + .09 * np.sin(5 * ang + ly) + (lkn[y0:y1, x0:x1] - .5) * .8
+        LAKEPX[y0:y1, x0:x1] |= np.hypot(X / rx, Y / ry) < wob
+    discs = [place_disc(p) for p in WORLD['places']]
+    rimg = Image.new('L', (W, H), 0); rd = ImageDraw.Draw(rimg)
+    for ri, rv_ in enumerate(RIV):
+        c = catmull(rv_['pts']) * S                                    # px
+        seg = np.hypot(*np.diff(c, axis=0).T); s_ = np.r_[0, np.cumsum(seg)]; n_ = int(s_[-1] / 2)
+        c = np.stack([np.interp(np.linspace(0, s_[-1], n_), s_, c[:, k]) for k in (0, 1)], 1)       # a point every 2 px
+        u = np.linspace(0, 1, n_); s_ = u * s_[-1]
+        tan = np.gradient(c, axis=0); tan /= np.hypot(tan[:, 0], tan[:, 1])[:, None] + 1e-6; nor = np.stack([-tan[:, 1], tan[:, 0]], 1)
+        a_ = rv_['amp'] * S * np.minimum(1, np.minimum(u * 6, (1 - u) * 6))
+        off = a_ * (.62 * np.sin(s_ / (30 * S) * 2 * np.pi + ri * 2.1) + .38 * np.sin(s_ / (13 * S) * 2 * np.pi + ri * 4.3))
+        c = c + nor * off[:, None]
+        for _ in range(3):                                             # keep clear of every place, then smooth the push out
+            for (dx_, dy_, dr_) in discs:
+                v = c - (dx_, dy_); d = np.hypot(v[:, 0], v[:, 1]); need = dr_ + rv_['w'][1] + 10
+                m = d < need
+                c[m] = (dx_, dy_) + v[m] / (d[m, None] + 1e-6) * need
+            k_ = np.ones(31) / 31
+            cs = np.stack([np.convolve(np.pad(c[:, k], 15, mode='edge'), k_, 'valid') for k in (0, 1)], 1)
+            c = cs
+        hw = rv_['w'][0] + (rv_['w'][1] - rv_['w'][0]) * u ** .85
+        hw *= 1 + .12 * np.sin(s_ / (7 * S) + ri)                       # the width breathes a little
+        if rv_.get('sea'): hw *= 1 + 1.6 * np.clip((u - .8) / .2, 0, 1) ** 2     # opens into a mouth
+        for (x, y), r in zip(c, hw): rd.ellipse((x - r, y - r, x + r, y + r), fill=255)
+        RIVLINES.append((c, hw))
+    RIVPX = (np.array(rimg) > 0) & ~LAKEPX
+    del rimg
+INLPX = RIVPX | LAKEPX
+def pool(m, n):      # pixel mask -> True where any pixel of the n x n block is set
+    return m[:H // n * n, :W // n * n].reshape(H // n, n, W // n, n).any((1, 3))
+# corner-grid copies for the rules that work on terrain cells
+def near_corner(m):
+    big = np.zeros((NY * T, NX * T), bool); big[T // 2:T // 2 + H, T // 2:T // 2 + W] = m
+    return big.reshape(NY, T, NX, T).any((1, 3))
+riv_cc, lake_cc = near_corner(RIVPX), near_corner(LAKEPX)
+
 # ---------- terrain ----------
 O, Sd, G, M, F, R, A, N = 'OSGMFRAN'
 TER = np.full((NY, NX), O, dtype='<U1')
@@ -201,10 +266,8 @@ if not TIDY: PARCEL = np.full((NY, NX), -1); npar = 0
 PARCEL0 = np.bincount(PARCEL[PARCEL >= 0], minlength=max(npar, 1)) if npar else None
 TER[~land] = O
 if PT is not None: m_ = np.isin(PT, P_GROUND); TER[m_] = PT[m_]
-# lakes (map units: cx, cy, rx, ry)
-LAKES = [(250, 372, 34, 20), (392, 322, 24, 15), (128, 142, 9, 6)]
 lake_c = np.zeros((NY, NX), bool)
-for (lx, ly, rx, ry) in LAKES:
+for (lx, ly, rx, ry) in ([] if TIDY else LAKES):     # tidy: lakes are painted at pixel level (LAKEPX)
     ang = np.arctan2(cy_ * T / S - ly, cx_ * T / S - lx)
     wob = 1 + .18 * np.sin(3 * ang + lx) + .1 * np.sin(5 * ang + ly)
     d = np.hypot((cx_ * T / S - lx) / rx, (cy_ * T / S - ly) / ry)
@@ -228,19 +291,20 @@ if TIDY:                   # beaches only on the sea, one cell wide; lakes keep 
     near_s = ndimage.binary_dilation(sea, structure=np.ones((3, 3)), iterations=max(1, round(K))) & ~water
     TER[near_s & ~rocky] = Sd
     TER[near_w & rocky] = R
+    # Saltreach is a real coast: dunes run inland from its beaches
+    dsea_c = ndimage.distance_transform_edt(~sea)
+    TER[(reg == RID.index('coast')) & np.isin(TER, [G, F]) & (dsea_c < (2.2 + nX * 5.5) * K)] = Sd
 else:
     TER[near_w & ~rocky] = Sd
     TER[near_w2 & ~rocky & (nX > .5)] = Sd
     TER[near_w & rocky] = R
 
-# rivers: each starts at a lake or in the hills and runs to a lake or the sea
-RIV = [[(130, 148), (160, 215), (200, 290), (236, 360)],
-       [(262, 392), (272, 450), (298, 515), (312, 572), (318, 660)],
-       [(472, 150), (455, 215), (425, 280), (402, 318)],
-       [(402, 336), (428, 400), (468, 458), (498, 515), (506, 560), (500, 660)],
-       [(805, 165), (782, 250), (762, 330), (734, 430), (712, 520), (700, 660)]]
 river_c = np.zeros((NY, NX), bool)
-for ri, pts in enumerate(RIV):
+if TIDY:   # the pixel rivers and lakes: woods and fields step back from the banks, and the cell rules know where the water is
+    wet_cc = ndimage.binary_dilation(riv_cc | lake_cc, iterations=1)
+    TER[wet_cc & np.isin(TER, [F, M])] = G
+    river_c = riv_cc & land
+for ri, pts in enumerate([] if TIDY else [r['pts'] for r in RIV]):
     for (ax, ay), (bx, by) in zip(pts, pts[1:]):
         n = max(1, int(math.hypot(bx - ax, by - ay)))
         L = math.hypot(bx - ax, by - ay); nx_, ny_ = -(by - ay) / L, (bx - ax) / L
@@ -278,7 +342,7 @@ if TIDY:   # after the rivers: beaches again where a river mouth cut the shore, 
     sea2 = (TER == O) & ~lake_c & ~river_c
     # a river reaching the sea opens into a small estuary instead of leaving a grass spit beside it
     rv2 = ndimage.binary_dilation(river_c, iterations=round(1.5 * K)); sv2 = ndimage.binary_dilation(sea2, iterations=round(1.5 * K))
-    TER[rv2 & sv2 & (TER != O) & ~rocky] = O
+    TER[rv2 & sv2 & (TER != O)] = O
     sea2 = (TER == O) & ~lake_c & ~river_c
     for _ in range(2):
         wn = ndimage.convolve((TER == O).astype(int), np.ones((3, 3), int), mode='constant') - (TER == O)
@@ -305,6 +369,10 @@ cj = np.clip((np.arange(RY) / RG + .5).astype(int), 0, NY - 1); ci = np.clip((np
 terR = TER[cj][:, ci]
 wetR = terR == O
 rivR = river_c[cj][:, ci]
+if TIDY:
+    inlR = pool(ndimage.binary_dilation(INLPX, iterations=3), 8)
+    rivR = (rivR & wetR) | (pool(ndimage.binary_dilation(RIVPX, iterations=3), 8) & ~pool(LAKEPX, 8))
+    wetR = wetR | inlR
 COST = dict(O=1, S=1.6, G=1, M=1.15, F=2.6, R=1.7, A=1.9, N=2.6)
 cost = np.vectorize(COST.get)(terR).astype(float)
 cost *= .45 + vnoise_grid(RX, RY, 7 * K, 77) * 1.1 + vnoise_grid(RX, RY, 3 * K, 78) * .6
@@ -547,6 +615,52 @@ for j in range(NY - 1):
             elif not TIDY and len(c) <= 1 and rng.random() < .5: im = im.transpose(Image.FLIP_LEFT_RIGHT)
             out.paste(im, (i * T, j * T))
 print('fallback tiles', miss, 'bad cells', bad)
+LABPX = None
+if TIDY:
+    # ---------- land borders at pixel level: every tile whose four corners are land is repainted from the big textures,
+    # with a wandering edge in place of the 16 px staircase and a band where each ground breaks up into the next ----------
+    LT = [Sd, G, M, R, A, N]
+    def up(a, mode=Image.BICUBIC):           # corner grid -> pixels
+        return np.asarray(Image.fromarray(np.asarray(a, np.float32)).resize((NX * T, NY * T), mode))[T // 2:T // 2 + H, T // 2:T // 2 + W]
+    def pnoise(scale, seed): return vnoise_grid(W, H, scale, seed).astype(np.float32)
+    isl = np.isin(TER, LT)
+    pure = isl[:-1, :-1] & isl[1:, :-1] & isl[:-1, 1:] & isl[1:, 1:]
+    purepx = np.kron(pure, np.ones((T, T), bool))[:H, :W]
+    wide = {}; best = np.full((H, W), -9, np.float32); LABPX = np.zeros((H, W), np.uint8)
+    for k, t in enumerate(LT):
+        I = (TER == t).astype(np.float32)
+        wide[t] = up(ndimage.gaussian_filter(I, BAND_REACH * K), Image.BILINEAR)
+        sc = up(ndimage.gaussian_filter(I, .5 * K)) + EDGE_WANDER * (pnoise(24 * K, 300 + k) * .6 + pnoise(7 * K, 320 + k) * .4 - .5)
+        m = sc > best; best[m] = sc[m]; LABPX[m] = k
+    del best, sc
+    base = LABPX.copy()
+    for (a, b), dens in BANDS.items():       # patches of ground b inside ground a, thinning out away from the border
+        blob = pnoise(13 * K, 340 + LT.index(b) * 7 + LT.index(a)) * .7 + pnoise(5 * K, 360 + LT.index(b) * 7 + LT.index(a)) * .3
+        blob = np.clip((blob - blob.mean()) / blob.std() * .3 + .5, 0, 1)
+        LABPX[(base == LT.index(a)) & (blob < dens * np.clip(wide[b] / .5, 0, 1) ** 2.4)] = LT.index(b)
+    del base, blob
+    gr = np.zeros((H, W, 3), np.float32)
+    for k, t in enumerate(LT):
+        tex = np.asarray(TEXK[t].convert('RGB')); m = (LABPX == k) & purepx
+        gr[m] = np.tile(tex, (H // tex.shape[0] + 1, W // tex.shape[1] + 1, 1))[:H, :W][m]
+    def tint(lab, near, mul, add=(0, 0, 0), gain=1.0):      # ground `lab` changes colour as it nears ground `near`
+        w_ = (np.clip(wide[near] * gain, 0, 1) * (LABPX == LT.index(lab)))[..., None]
+        gr[...] = gr * (1 - w_) + (gr * np.array(mul, np.float32) + np.array(add, np.float32)) * w_
+    tint(G, R, (.96, .9, .78), (4, 0, 0), 1.5)            # dry foothill grass
+    tint(G, A, (.8, .62, .5), (26, 8, 2), 3.0)            # scorched grass before the ash
+    tint(R, N, (1.18, 1.2, 1.22), (10, 12, 18), 1.3)      # frosted rock under the snow line
+    tint(R, A, (.86, .8, .82), (6, 0, 0), 1.4)            # soot on the rock near the ash
+    tint(R, G, (.97, 1.0, .9), (2, 6, 0), 1.2)            # mossy rock at the foot of the hills
+    tint(G, Sd, (1.08, 1.04, .9), (4, 2, 0), 1.4)         # pale grass by the sand
+    # height: higher ground casts a short shadow on the ground south of it; snow gets a soft blue one, no dark outline
+    RANK = np.array([0, 1, 1, 3, 2, 4])[LABPX]
+    for dy_, f in ((1, .74), (2, .82), (3, .92)):
+        sh_ = np.zeros((H, W), bool); sh_[dy_:] = RANK[:-dy_] > RANK[dy_:]
+        gr[sh_] *= np.array([f, f, min(1, f + .06)], np.float32)
+    lit = np.zeros((H, W), bool); lit[:-1] = RANK[:-1] > RANK[1:]
+    gr[lit] = gr[lit] * 1.08 + 5
+    oa = np.array(out); oa[purepx, :3] = gr[purepx].clip(0, 255).astype(np.uint8); out = Image.fromarray(oa)
+    del gr, oa, RANK
 if TIDY: TER = TER_REAL
 
 out.save('world_tiles.png')
@@ -593,7 +707,10 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
     sea_c = (TER == O) & ~inland_c
     bluepx = cpx(wetc) & (rgb[..., 2] > rgb[..., 0] + 30) & (rgb[..., 2] > rgb[..., 1] - 5)
     bluepx = ndimage.binary_closing(bluepx, iterations=3) | cpx(ndimage.binary_erosion(TER == O, iterations=1))   # whitecaps are water too
-    rlpx = bluepx & cpx(ndimage.binary_dilation(inland_c, iterations=1)) & ~cpx(ndimage.binary_erosion(sea_c, iterations=1))
+    rlpx = bluepx & cpx(ndimage.binary_dilation(lake_c | (river_c & (TER == O)), iterations=1)) & ~cpx(ndimage.binary_erosion(sea_c, iterations=1))
+    seabl = bluepx.copy()
+    inl = INLPX & ~bluepx                        # the pixel rivers and lakes; where they reach the sea the sea takes over
+    rlpx |= inl; bluepx |= inl
     # rivers and lakes: their own lighter water (Pixel Lab vary/raw/tex_river_1), fading into the sea at the mouths
     rv = np.array(Image.open('vary/raw/tex_river_1.png').convert('RGB')).astype(np.float32)
     rv = seamless(rv, 9)
@@ -604,14 +721,26 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
     rvbig = np.tile(rv, (H // th + 1, W // tw + 1, 1))[:H, :W]
     dsea = ndimage.distance_transform_edt(~cpx(sea_c))
     wr = np.clip((dsea - 3 * K) / (28 * K), 0, 1)[..., None]
+    rgb[inl] = oc.mean(0)                        # sea colour underneath, so a mouth fades into the sea and never into grass
+    wr = np.where(inl, np.maximum(wr[..., 0], .72), wr[..., 0])[..., None]
     rgb[rlpx] = (rgb * (1 - wr) + rvbig * wr)[rlpx]
+    if inl.any():   # banks and depth: wet earth outside, a shaded lip under the north bank, a light rim, darker toward the middle
+        din_ = ndimage.distance_transform_edt(inl)
+        rgb[inl] *= (1 - .2 * np.clip((din_ - 5) / (26 * K), 0, 1))[inl][:, None]
+        nlip = inl & ~np.vstack([np.zeros((3, W), bool), inl[:-3]])
+        rgb[nlip] *= .8
+        rim = inl & (din_ <= 1.5) & ~nlip
+        rgb[rim] = rgb[rim] * .7 + np.array([150, 214, 222]) * .3
+        bank = ndimage.binary_dilation(inl, iterations=2) & ~inl & ~seabl
+        rgb[bank] = rgb[bank] * np.array([.72, .7, .62])
     # cliffs: the mountain plateaus (Ironcrag, Starfall) drop to lower land, and rocky coasts drop to the sea
     HI = [RID.index('crag'), RID.index('peaks')]; ROCKY = HI + [RID.index('ash')]
     PHH = (PH == 'H') if PH is not None else np.zeros((NY, NX), bool); PHL = (PH == 'L') if PH is not None else np.zeros((NY, NX), bool)
-    hipx = cpx((np.isin(reg, HI) | PHH) & ~PHL & (TER != O)) & ~bluepx          # painted high ground gets cliffs, low ground none
+    hi_c = (np.isin(reg, HI) | PHH) & ~PHL & (TER != O)
+    hipx = (up(ndimage.gaussian_filter(hi_c.astype(np.float32), .6 * K)) + .5 * (pnoise(24 * K, 941) * .6 + pnoise(7 * K, 942) * .4 - .5) > .5) & cpx(ndimage.binary_dilation(hi_c)) & ~bluepx   # the plateau edge wanders like the ground borders
     rockpx = cpx(np.isin(reg, ROCKY) & ~PHL & (TER != O)) & ~bluepx
     below = lambda m: np.vstack([m[1:], np.zeros((1, W), bool)])
-    edge = (hipx & ~below(hipx) & ~below(bluepx)) | (rockpx & below(bluepx))
+    edge = (hipx & ~below(hipx) & ~below(bluepx)) | (rockpx & below(seabl))     # rivers run between banks, not walls
     edge[-1] = False
     keep = np.zeros((H, W), bool)                 # gaps where trails pass and around places
     for pts in ROADPATH.values():
@@ -664,12 +793,12 @@ out = Image.fromarray(arr.clip(0, 255).astype(np.uint8))
 # ---------- what is where, at pixel level ----------
 def px_of_cells(mask_c):     # corner-grid mask -> pixel mask (nearest corner)
     return np.array(Image.fromarray((mask_c * 255).astype(np.uint8)).resize((NX * T, NY * T), Image.NEAREST))[T // 2:T // 2 + H, T // 2:T // 2 + W] > 0
-water_px = px_of_cells(TER == O)
+water_px = px_of_cells(TER == O) | INLPX
 # a pixel counts as wet if any corner of its tile is water (tiles blend), so be generous
 wet_tile = np.zeros((NY - 1, NX - 1), bool)
 for dj in (0, 1):
     for di in (0, 1): wet_tile |= (TER[dj:NY - 1 + dj, di:NX - 1 + di] == O)
-wet_px = np.kron(wet_tile, np.ones((T, T), bool))[:H, :W]
+wet_px = np.kron(wet_tile, np.ones((T, T), bool))[:H, :W] | ndimage.binary_dilation(INLPX, iterations=4)
 ter_px = lambda x, y: TER[min(NY - 1, int(round(y / T))), min(NX - 1, int(round(x / T)))]
 
 # ---------- roads, with bridges where they cross rivers ----------
