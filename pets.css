@@ -1,6 +1,7 @@
 /* Home Quests: Pets: find, raise and bond with companions (PETS.md, stream I). */
 
-/* placeholder sprite until the Pixel Lab atlas: a coloured circle with the kind's letter */
+/* the pet's picture: the recoloured Pixel Lab sprite (.art), or a placeholder (a coloured circle with the
+   kind's letter) until art/pets.png has loaded */
 .petspr {
   position: relative;
   display: inline-flex;
@@ -47,6 +48,24 @@
 .petspr.pop i {
   animation: petpop 0.5s ease-out both;
 }
+.petspr.art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  -webkit-user-drag: none;
+}
+.petspr.sil img {
+  filter: brightness(0);
+  opacity: 0.85;
+}
+.petspr.art.wobble img {
+  animation: petwobble 1.1s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+.petspr.art.pop img {
+  animation: petpop 0.5s ease-out both;
+}
 @keyframes petwobble {
   0%,
   60%,
@@ -75,31 +94,123 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .petspr.wobble i,
-  .petspr.pop i {
+  .petspr.pop i,
+  .petspr.art.wobble img,
+  .petspr.art.pop img {
     animation: none;
   }
 }
 
-/* the Pets view */
-.petmain .body {
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.petstage {
-  flex: none;
-  display: flex;
-  justify-content: center;
-  padding: 8px;
+/* the Pets view (docs/UI-STYLE.md "Pets", option D). .scene, .pill, .bubble and .xpstrip are the shared
+   shell classes; the rules below scoped to .pbanner are this screen's own sizes and a fallback for them. */
+.pbanner {
+  position: relative;
+  height: 300px;
+  margin: 0 0 14px;
   border-radius: var(--rad);
-  background: radial-gradient(ellipse at 50% 85%, rgba(255, 255, 255, 0.08), transparent 60%), var(--pan2);
+  overflow: hidden;
+  background-color: #2b3a2c;
+  background-size: cover;
+  background-position: center 70%;
+  image-rendering: pixelated;
 }
-.petinfo {
-  flex: 1 1 260px;
+.pbanner .ppills {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
-.petinfo h2 {
-  margin: 0 0 2px;
+.pbanner .pill {
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: rgba(20, 19, 23, 0.85);
+  color: var(--ink);
+  font-weight: 800;
+}
+.pbanner .pill.ptag {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.pbanner .ppet {
+  position: absolute;
+  left: 6%;
+  bottom: 14px;
+  filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.35));
+}
+.pbanner .pbubble {
+  position: absolute;
+  top: 56px;
+  left: calc(6% + 150px);
+  right: 12px;
+  max-width: 300px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fffaf0;
+  color: #1b1a1e;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+.pbanner .pbubble::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  bottom: 14px;
+  border: 6px solid transparent;
+  border-right: 10px solid #fffaf0;
+  border-left: 0;
+}
+.pbanner .xpstrip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.pbanner .xpstrip i {
+  display: block;
+  height: 100%;
+  background: var(--d-gr);
+}
+@media (max-width: 520px) {
+  .pbanner .pbubble {
+    left: auto;
+    top: 64px;
+    max-width: 52%;
+  }
+  .pbanner .pbubble::before {
+    left: auto;
+    right: 100%;
+  }
+}
+.ptitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.ptitle h2 {
+  flex: 1;
+  margin: 0;
+  font-family: 'Pixelify Sans', 'HQ Digits', system-ui, sans-serif;
+  font-size: 26px;
+  color: var(--gold);
+}
+.pstagepill {
+  padding: 3px 12px;
+  border-radius: 14px;
+  background: var(--gold);
+  color: #1b1a1e;
+  font-weight: 800;
+  font-size: 14px;
+}
+.pstatus {
+  padding: 4px 0 2px;
 }
 .phalf {
   display: flex;
@@ -108,31 +219,84 @@
   margin: 8px 0;
 }
 .phl {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: 110px;
+  width: 90px;
   color: var(--dim);
   font-size: 14px;
 }
 .phearts {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
 }
 .phearts i {
+  display: inline-flex;
   font-style: normal;
-  font-size: 22px;
+  font-size: 24px;
   line-height: 1;
   color: var(--line);
 }
+.phearts i svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
 .phearts.real i.full {
-  color: #ff6b8a;
+  color: #ff6b7a;
 }
 .phearts.play i.full {
-  color: #6bc7ff;
+  color: #8fc8ff;
 }
 .pbar {
   margin: 6px 0;
+}
+.pgrow h3 {
+  margin: 14px 0 8px;
+  font-size: 16px;
+}
+.ptiles {
+  max-width: 560px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.ptile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--pan2);
+  font-size: 13px;
+  color: var(--dim);
+}
+.ptile.now {
+  border-color: var(--acc);
+  color: var(--acc);
+  font-weight: 800;
+}
+.ptile.later .petspr {
+  opacity: 0.9;
+}
+.pgline {
+  margin: 8px 0 0;
+}
+.pacts {
+  margin-top: 14px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pacts button.big {
+  background: var(--acc);
+  color: #1b1a1e;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 4px 0 #b85a12;
+  font-weight: 900;
+}
+.pacts button.big:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #b85a12;
 }
 .pstart .psteps {
   display: flex;
@@ -175,6 +339,10 @@ button.big {
 /* kid mode: bigger, fewer numbers */
 .kidpets .phearts i {
   font-size: 30px;
+}
+.kidpets .phearts i svg {
+  width: 30px;
+  height: 30px;
 }
 
 /* the board line and the header chip */
@@ -311,4 +479,69 @@ button.pkind {
 .ptop h2 {
   flex: 1;
   margin: 0;
+}
+
+/* growing up and the colour picker */
+.pgrowing .pflash {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 246, 200, 0.95), rgba(255, 220, 120, 0) 65%);
+  opacity: 0;
+  animation: petflash 0.9s ease-out 1.6s both;
+  pointer-events: none;
+}
+@keyframes petflash {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+.pafter {
+  animation: petin 0.4s ease-out 2.6s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pgrowing .pflash {
+    display: none;
+  }
+  .pafter {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+}
+.ppals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+button.ppal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+button.ppal.on {
+  border-color: var(--acc);
+}
+.pdots {
+  display: flex;
+  gap: 3px;
+  font-size: 12px;
+}
+.pdots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.5);
 }
