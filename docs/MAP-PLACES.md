@@ -2,28 +2,28 @@
 
 The 14 places from `MAP-REVIEW.md` (M3) with the trails for M4 and M5, ready for **Map editor → Places → Add a list of places and trails**. Paste the block, press "Add them to the draft", then drag anything that sits badly and publish. One Undo takes the whole list back.
 
-The spots and trail costs are suggestions made from the painted map, not tested in play. Costs in Ironcrag and beyond follow M6 (15 to 25 AP).
+The spots are set for the current outline (seed 2 of the map generator). The spots and trail costs are suggestions made from the painted map, not tested in play. Costs in Ironcrag and beyond follow M6 (15 to 25 AP).
 
 ```
 # Ironcrag Highlands
 Gearlock Pass, camp, crag, 12, 655, 268 | A windy saddle where the road climbs out of the meadows into the highlands.
-Deepvein Mine, landmark, crag, 13, 700, 150 | Lantern-lit tunnels that hum with pickaxes, deeper than anyone has mapped.
-Stormwatch Tower, landmark, crag, 15, 925, 215 | A lonely tower on the eastern cliffs that sees every storm before it lands.
-Giant's Stair, camp, crag, 16, 648, 140 | Steps cut for legs much longer than yours, climbing toward the snow.
+Deepvein Mine, landmark, crag, 13, 720, 160 | Lantern-lit tunnels that hum with pickaxes, deeper than anyone has mapped.
+Stormwatch Tower, landmark, crag, 15, 932, 224 | A lonely tower on the eastern cliffs that sees every storm before it lands.
+Giant's Stair, camp, crag, 16, 636, 164 | Steps cut for legs much longer than yours, climbing toward the snow.
 
 # Ashen Wastes
-Cinderford, camp, ash, 18, 716, 396 | The last green bank before the ash, and the only bridge for miles.
+Cinderford, camp, ash, 18, 716, 384 | The last green bank before the ash, and the only bridge for miles.
 Glasswalk, landmark, ash, 19, 790, 478 | A plain of black glass that rings like a bell underfoot.
-Ashfall Camp, camp, ash, 21, 925, 440 | Tents under a sky that never stops snowing grey.
+Ashfall Camp, camp, ash, 21, 916, 440 | Tents under a sky that never stops snowing grey.
 The Sleeping Caldera, landmark, ash, 23, 820, 572 | A crater so wide the far rim is a rumor. It is only sleeping.
 
 # Starfall Peaks
-Frostgate, camp, peaks, 25, 628, 150 | A gate of blue ice at the foot of the last climb.
+Frostgate, camp, peaks, 25, 608, 144 | A gate of blue ice at the foot of the last climb.
 Stargazer's Rest, landmark, peaks, 27, 452, 118 | A ledge where the stars feel close enough to count.
 
 # Saltreach Coast
 Gullwing Sands, camp, coast, 6, 592, 578 | Driftwood fires and a thousand noisy gulls.
-Smuggler's Cove, landmark, coast, 7, 445, 598 | A hidden cove with rope marks on the rocks and no ropes.
+Smuggler's Cove, landmark, coast, 7, 452, 592 | A hidden cove with rope marks on the rocks and no ropes.
 
 # Goldmeadow and the eastern lawn
 Windmill Row, camp, plains, 9, 562, 268 | Seven mills in a line, all turning, none agreeing on the wind.

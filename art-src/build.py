@@ -28,7 +28,7 @@ PL = {p['id']: dict(id=p['id'], r=p['r'], k=p['k'], x=round(p['x']), y=round(p['
 ROADS = [(a, b) for a, b, _ in WORLD['roads'] if a in PL and b in PL]
 assert len(REG) == 7 and PL, (len(REG), len(PL))     # places come and go in the Map editor
 art = open('../mapart.js').read()
-SEED = int(os.environ.get('SEED', 0))        # 0: the rivers and lakes set by hand below. Any other number: water made by rule (gen_water)
+SEED = int(os.environ.get('SEED', 2))        # the live map is seed 2. 0: the rivers and lakes set by hand below. Any other number: water made by rule (gen_water)
 DRAFT = os.environ.get('DRAFT') == '1'       # a quick look: writes /tmp/world_draft_<seed>.png and nothing else (no roads.js, fog or site art)
 ROADS_JS = '/tmp/roads_draft.js' if DRAFT else '../roads.js'
 GROUND_DIR = 'grounded'
@@ -262,7 +262,15 @@ def gen_water(seed):
     return rivers, lakes
 if SEED and TIDY:
     import heapq
-    RIV, LAKES = gen_water(SEED)
+    # Roll once, then keep: the rolled water is saved beside this file and read back on every later build, so the rivers
+    # stay where they are when places are added or moved. REROLL=1 (or deleting the file) rolls it again round today's places.
+    WFILE = f'water-{SEED}.json'
+    if os.path.exists(WFILE) and not os.environ.get('REROLL'):
+        _w = json.load(open(WFILE)); LAKES = [tuple(v) for v in _w['lakes']]
+        RIV = [dict(v, pts=[tuple(q) for q in v['pts']], w=tuple(v['w'])) for v in _w['rivers']]
+    else:
+        RIV, LAKES = gen_water(SEED)
+        if not DRAFT or os.environ.get('REROLL'): json.dump(dict(rivers=RIV, lakes=LAKES), open(WFILE, 'w'), indent=1)
     print('seed', SEED, 'rivers', [(len(v['pts']), v['sea']) for v in RIV], 'lakes', LAKES)
 def catmull(pts, per=24):
     p = [pts[0]] + list(pts) + [pts[-1]]; out = []

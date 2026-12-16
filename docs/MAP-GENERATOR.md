@@ -7,6 +7,7 @@ Written 2026-12-15 after the map painting pass (PR 41). A design to decide on, n
 - 2026-12-15: Josh chose **use 1, a better single map**, and to **roll the outline as well as the water**.
 - Stage 1 is built: `SEED=<n>` in `art-src/build.py` makes the coast detail, islands, rivers and lakes by rule, and `DRAFT=1` writes a preview without touching the live files. Seed 0 is the hand-set map and is what the site builds. Region shapes and places do not move with the seed yet (stage 2 and 3).
 - Second cut of the rivers: they now gather into systems (a tributary runs into its parent, and the parent widens below each join), wind round hard ground, keep off the beach and out of towns, and trails cross them square-on where they can (`BRIDGE_SQUARE`). Bridges get a shadow and stone footings; better bridge art is asked for in `ART-REQUESTS.md`.
+- **Seed 2 is the live map** (chosen 2026-12-16; `SEED` defaults to 2 in `build.py`). Its rolled rivers and lakes are kept in `art-src/water-2.json` and read back on every build, so the water stays put when places are added or moved. `REROLL=1` rolls it again; `SEED=0` still builds the old hand-set map.
 - Known limits: because the region shapes are fixed the outline only changes in its detail, and a bridge on a slanting river still sits askew until the diagonal bridge art lands.
 
 ## The idea
