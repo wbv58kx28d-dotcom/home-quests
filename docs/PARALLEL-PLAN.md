@@ -42,8 +42,8 @@ Flags are listed as shipped (off by default). Josh may have switched some on in 
 
 ### What the review found (2026-12-16)
 
-1. **Nothing built this week has been played.** Four features sit behind four flags. Every number in them is a guess (trap 6). The next wave's first aim is to get the game in front of the kid and tune from what happens.
-2. **The work so far leans in-game.** Wave 1 was pets, gear, gathering and the map. The real-life half of the 50/50 goal (goals she sets herself, the wish list, recipes, reading, streaks; streams A, H, F, C) has not started. Waves 2 and 3 lean that way on purpose.
+1. **Nothing built this week has been played.** Four features sit behind four flags. Every number in them is a guess (trap 6). Josh has chosen to finish the game's depth and the real-life half before live play, so this stays true for a while; see "Order" for how to work without it.
+2. **The work so far leans in-game.** Wave 1 was pets, gear, gathering and the map. The real-life half of the 50/50 goal (goals she sets herself, the wish list, recipes, reading, streaks; streams A, H, F, C) has not started. It is wave 3.
 3. **The guards on screen play are decided but missing.** The 1 AP fight cost and the balance pass are not built. Map quest markers pay XP and gold (up to 2,000 each, set in the Map editor) for standing at a place and tapping, with no real task behind them. None are on the live map yet; see Decisions, Open.
 4. **The kid's path has gaps.** No login of her own; no Treasure tab on her tab bar; her pet is on the banner but has no line on her board.
 5. **Josh is the bottleneck, as predicted.** See "Waiting on Josh".
@@ -280,33 +280,36 @@ Plan: `docs/PETS.md`. Everything behind `flag('pets')`.
 
 **Done:** Stage 0 (S1 to S3). Wave 1: kid mode (A), gathering G0 and G1 (D), the gear screen G3a (E), pets P0 to P2 (I), the map art pass and seed 2 (G), the UI review and its build on every screen.
 
-The waves below are the review's proposal. The goal of wave 2 is Josh's call (see Decisions, Open); until he answers, treat wave 2 as the plan.
+Josh set the order on 2026-12-16 (see Decisions): **game depth first, then the real-life half, then playtesting.** He wants the game functionally complete for kids and parents before anyone plays it live. The kid's login can be built alongside. Flags stay off until the playtest.
 
-1. **Wave 2, "ready for her":** everything a 7-year-old needs to play on her own, and the guards that keep the game honest. All small.
-   - A: the kid path gaps (Treasure tab, pets line on her board), then step 6, her own login with the picture sign-in.
-   - E: the 1 AP fight cost and the balance pass.
-   - D: map quest markers brought in line with 50/50 (after Josh's choice).
-   - C: edit a quest you made, and Stars in the Quest Creator.
-   - B alongside: 1.7.
-2. **Playtest gate.** Josh switches on `kid` and `pets` (then `gather` and `gearstats` when he wants them), sets the parent PIN, and the family plays for about a week. Each stream then does one tuning PR from what was seen: numbers in `settingDefaults()`, wording, anything a kid got stuck on. **No new in-game system starts before this gate.** Bug fixes and real-life features carry on.
-3. **Wave 3, "her own goals" (the real-life half):**
+1. **Wave 2, game depth:**
+   - E: the 1 AP fight cost and the balance pass first (small), then G2 crafting, with D.
+   - D: map quest markers (after Josh's choice); G2's town part (specialities, workshop sheets); the M2 to M6 follow-up once Josh has pasted the places.
+   - I: P3, the stable, then P4a, first abilities.
+   - A, alongside: the kid path gaps, then step 6, her own login with the picture sign-in.
+   - B, alongside: 1.7.
+   - G, as art lands: bridges; V8 to V10.
+2. **Wave 2b, more depth,** as wave 2 streams finish: E's G3b gear stats; D's routes (2.8) and landmarks (2.6); I's P4b; C's edit a quest and Stars in the Quest Creator (parents need it to run the game).
+3. **Wave 3, the real-life half:**
    - A: wish list, then kid-proposed quests. This is the stated goal of the game: she sets a goal and earns toward it.
-   - H: the recipe book or the library card first (see Decisions, Open).
+   - H: the library card or the recipe book first (see Decisions, Open).
    - F: streaks (kid-safe: never shown as lost) and feed reactions.
-   - I: P3, the stable, and P4a, first abilities, tuned by the playtest.
-4. **Freeze:** B's 1.13, then 1.10 and 2.11.
-5. **Wave 4, game depth:** E and D on G2 (crafting and workshops); D's M2 to M6 follow-up once Josh has pasted the places, then routes (2.8) and landmarks (2.6); E's G3b; F's 2.2 shared board; I's P4b and P5; G's V8 to V10 and bridges.
-6. **Later:** story quests (3.2) with armour sets (G3c); raids (3.1); G4, G5; P6; generator stages 2 and 3.
+   - A: 2.10, parent-set rewards and dailies per character.
+4. **Freeze:** B's 1.13, then 1.10 and 2.11. Fit it between waves; F's 2.2 shared board follows it.
+5. **Playtest.** Josh switches the flags on, sets the parent PIN, and the family plays for about a week. Each stream then does one tuning PR from what was seen: numbers in `settingDefaults()`, wording, anything a kid got stuck on.
+6. **Later:** story quests (3.2) with armour sets (G3c); raids (3.1); G4, G5; P5, P6; generator stages 2 and 3.
 
-Four streams at once is the limit, plus B. The bottleneck is Josh: each stream asks him questions, he tries each feature, and he enters map data in the editor.
+Because nothing is played until step 5, the usual check is missing. Until then: every feature keeps its numbers in `settingDefaults()`, has a Test lab control, and is smoke-tested with every flag on and as a kid hero (trap 9). Expect the tuning round after the playtest to be a big one.
+
+Four streams at once is the limit, plus B. The bottleneck is Josh: each stream asks him questions, and he enters map data in the editor.
 
 ### Goals
 
 How to tell the plan is working. Proposed by the review; Josh sets them.
 
-- **By the end of wave 2:** she can sign in by herself, see her quests, her savings goal and her pet, and ask for a treasure, without a grown-up driving.
+- **By the end of wave 2:** the in-game loop closes: AP is spent on travel, gathering and fights; materials become gear and meals at workshops; a pet can be found, stabled and given an ability. A kid can sign in by herself.
+- **By the end of wave 3:** a kid can wish for a reward and propose a goal of her own, and a parent can price, approve and edit all of it without leaving the app.
 - **Playtest:** in a normal week she finishes real-life quests on at least 5 days, and time in the game is roughly matched by real-life effort. Josh's read of the log decides; nothing in the code enforces it beyond AP.
-- **By the end of wave 3:** she has proposed at least one goal of her own and earned its reward.
 - **Standing:** no in-game feature pays Stars without Josh's OK; no real-life quest is ever gated; `main` stays deployable with every flag off or on.
 
 ## Waiting on Josh
@@ -315,7 +318,6 @@ Nothing here blocks a coding thread today, but each item holds something up.
 
 | What | Where | Unblocks |
 |---|---|---|
-| Switch on `kid` and `pets`; set the parent PIN | Admin > Features; Admin > Kid mode card | The playtest |
 | Paste the 28 places and trails; remove the 4 old trails listed in the doc | Map editor > "Add a list of places and trails", from `docs/MAP-PLACES.md` | M2 to M6, moving the gathering spots, fog per place (M7) |
 | Bridge art | Pixel Lab, from `docs/ART-REQUESTS.md` "Bridges" (the diagonal and stone arch pairs first) | Bridges that sit square on slanting rivers |
 | Check the `FIREBASE_SERVICE_ACCOUNT` secret | Actions > Publish Firestore rules > Run workflow | The first rules change (step 6 login or pets P3 will bring one) |
@@ -327,7 +329,6 @@ Nothing here blocks a coding thread today, but each item holds something up.
 
 Asked one at a time; the answer is recorded under Decided and this list shortened.
 
-- **The goal of wave 2.** Recommended: "ready for her" then the playtest gate, as in Order.
 - **Map quest markers.** They pay XP and gold for arriving and tapping. Recommended: cap what a marker may pay (about a discovery's worth), and let a marker point at a real quest instead, so the big payout comes from doing the quest.
 - **Kids' Treasure tab.** Recommended: a fifth tab on the kid tab bar.
 - **Picture sign-in on a shared device.** Recommended: a grown-up signs in once on the device, it remembers the family, and kids switch heroes with their pictures.
@@ -335,6 +336,7 @@ Asked one at a time; the answer is recorded under Decided and this list shortene
 
 ### Decided
 
+- **Order of the next waves** (2026-12-16): game depth first, then the real-life half, then playtesting. The game should be functionally complete for kids and parents before live play. The kid's login can be built alongside; flags stay off until the playtest. The review had recommended playtesting first; Josh chose otherwise.
 - **Map art pass** (2026-12-16): Fable does the `build.py` painting changes (V1 to V7, V11); Opus does the data, rule and code changes (M-items, V8 to V10). Start a Fable session for stream G's painting PRs.
 - **Head and hands in shops** (2026-12-16): six starter pieces (cap, hood, helm, work gloves, kitchen mitts, gauntlets; Normal and Uncommon) sold at the Outfitter and Blacksmith while `gearstats` is on, so the new slots aren't empty until crafting. Stand-in icons until Pixel Lab art (`docs/ART-REQUESTS-GEAR.md`).
 - **Outfit colours** (2026-12-16): a set chest piece recolours the outfit to the set's region colours; rarity shows on top as trim (Rare), a soft glow (Epic) and a shimmer (Legendary). Confirms `ECONOMY.md`'s third assumption.
@@ -370,13 +372,13 @@ Asked one at a time; the answer is recorded under Decided and this list shortene
 |---|---|---|
 | A. Kid rewards | Steps 1 to 5 done (kid mode: PR 37, flag `kid`). Next: kid path gaps, then step 6 login | |
 | B. Platform | S1 to S3 done (PRs 29, 30, 36). Deploy retry (PR 50). Next: 1.7 | |
-| C. Quests and board | Not started. Next: edit a quest, Stars in the Creator (wave 2) | |
-| D. World, travel, gathering | G0 (D's part, M1) and G1 done (PR 40, flag `gather`). `MAP-PLACES.md` written. Next: quest markers; M2 to M6 follow-up after Josh's paste | |
-| E. Combat, items, gear, crafting | G3a done (PR 38, flag `gearstats`). Next: 1 AP fight cost and balance pass; G2 waits for the playtest gate | |
+| C. Quests and board | Not started. Next: edit a quest, Stars in the Creator (wave 2b) | |
+| D. World, travel, gathering | G0 (D's part, M1) and G1 done (PR 40, flag `gather`). `MAP-PLACES.md` written. Next: quest markers; G2's town part with E; M2 to M6 follow-up after Josh's paste | |
+| E. Combat, items, gear, crafting | G3a done (PR 38, flag `gearstats`). Next: 1 AP fight cost and balance pass, then G2 crafting (wave 2) | |
 | F. Family and social | Not started (wave 3) | |
 | G. Art and Map editor | Pixel Lab pass done (PR 43). Map art V1 to V7, V11, generator stage 1, seed 2 live (PRs 41, 44, 47 to 49). Next: bridges when the art lands; V8 to V10; editor change preview | |
 | H. Real-life content | Not started (wave 3) | |
-| I. Pets | P0 to P2 done (PRs 39, 43, 52, flag `pets`). Next: the pets line on the kid board (with A); P3 and P4a after the playtest gate | |
+| I. Pets | P0 to P2 done (PRs 39, 43, 52, flag `pets`). Next: the pets line on the kid board (with A); P3 and P4a (wave 2) | |
 | UI pass | `UI-STYLE.md` (PR 45) applied to every screen (PR 51). Not built: picture sign-in (A step 6), kids' Treasure tab (A) | |
 
 Finished threads' branches are gone. A new thread for a stream claims its row with its branch and draft PR.
