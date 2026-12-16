@@ -93,3 +93,22 @@ Picked: **E, "Big map, trip card"** (2026-12-16), a blend of round-1 options B a
 - **Earn AP** card: steps today with a light-blue bar to the next AP and a ghost **Log** button, then a line for
   quests ("Every 10 minutes of quests = 1 AP"). This is where real life feeds the trip.
 - Light blue `#8fc8ff` means AP everywhere (header pill, meter, costs).
+
+## Treasure
+
+Picked: **B, "Goal first"** (2026-12-16).
+
+- **Goal card first**, gold border (`--gold`) on a warm dark fill (`#2b2618`), 16px corners: a 96px picture of the
+  reward, "Saving for", the reward name (Pixelify 24px), `★ 3 of 10` in big digits, then a **10-block bar**, one block
+  per Star of the price (gold = saved, `--line` = still to go).
+- **Pet nudge** inside the goal card: the pet sprite with a cream speech bubble (Pets style) that names a real-life
+  quest she can do today to get closer ("7 more stars! Clean your room today and you'll get one.").
+- **Everything in the shop**: one row per reward with picture, name, price in gold digits, a thin progress bar toward
+  that price (green when she can afford it, gold otherwise) and the limit ("Once a week"). Right side: an orange
+  **Ask** button when affordable, else "5 more".
+- **Waiting on a grown-up**: gold-tinted rows (same as the kid board's "waiting for a check" state) with the Stars
+  held.
+- Today rewards carry an emoji icon set in Admin; the mockups show pixel art. A picture picker for rewards (from
+  `art/icons/` and `art/kid/`) would match this look; until then emoji stay.
+- Open question: the kid tab bar has no Treasure tab. The mockups put it under Me, and the kid board's Play section
+  links to it.
