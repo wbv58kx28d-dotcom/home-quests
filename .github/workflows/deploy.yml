@@ -50,4 +50,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # deploy-pages sometimes can't see the artifact the step above just uploaded ("No artifacts named
+      # github-pages were found"); it's a GitHub-side timing flake that a re-run fixes, so retry once.
       - uses: actions/deploy-pages@v4
+        id: deploy
+        continue-on-error: true
+      - name: Wait before retrying the deploy
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - uses: actions/deploy-pages@v4
+        if: steps.deploy.outcome == 'failure'
