@@ -24,6 +24,7 @@ The painting pass from `docs/MAP-REVIEW.md` (V1 to V7, V11), all under `TIDY`. E
 - Ash (V7): `ASH_LIFT` lightens the ground; lava follows contour lines of a noise field (`LAVA_W`, `LAVA_POOLS`) and nothing is placed in it.
 - Mountains (V2): ranges along crest lines (`RANGE_SCALE`, `RANGE_HALF`, `RANGE_OVERLAP`), great peaks doubled with Scale2x, a second terrace inside Ironcrag (`TERRACE_SHARE`).
 - Summit (V3): `SUMMITS` lists the places that stand on stepped high ground with a massif behind; their sprite is doubled until a larger one exists (`docs/ART-REQUESTS.md`).
+- Extra grounds: `xtex(name, like, ...)` loads `vary/raw/tex_<name>.png` and gives it a base ground's colour; the list of which texture goes where is in the border painter ("grounds of their own"). `TEXALT` mixes a second take into each base ground. `ART_UP` paints a place from its full-size sprite when the editor still names the small take. Every one of these is skipped if its file is missing.
 The site copy is cut to 256 colours by `reduce_colours` (k-means weighted toward hue), which keeps small bright things from drifting.
 
 Map editor publishing: the site's Map editor commits `world.js` to the `map-publish` branch; `.github/workflows/build-map.yml` runs `build.py` on it and commits
