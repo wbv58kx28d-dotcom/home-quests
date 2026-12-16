@@ -47,6 +47,7 @@ export const PET_SETTINGS = {
   petSlots: 6, // pets the stable holds
   petLetGo: 3, // treats for letting a pet go
   petTreatDay: 2, // treats a pet can eat a day (1 heart each, outside the daily limits)
+  petStarCap: 1, // bonus Stars a day from pets' abilities, all pets together (Admin switch petStars turns them off)
 };
 
 export const freshPets = () => ({
@@ -399,3 +400,179 @@ export function settleRelease(p, ask, treats, slots) {
   if (ask.status === 'given' && p.list.length > 1) return { gone: letGo(p, pet.id, treats, slots), kept: null };
   return { gone: null, kept: pet };
 }
+
+// ---------- abilities (P4a) ----------
+// docs/PETS.md "Abilities". Three slots: Grown, Elder, and 800 hearts. Each time a slot opens the player picks one of
+// three offers: one from the hero's top stat, one from their top profession, one only that kind can learn.
+// t: the type (for the six ability icons). fx: plain bonuses fxSum() adds (via fxSource in pets.js).
+// star: a bonus Star on the first quest of the day that matches (capped across all pets, Admin switch).
+// live: built and working. Only live abilities are offered; the rest arrive in P4b (travel, shop, forging,
+// gathering) and P5 (battle assists), so a pet never learns something that does nothing.
+const ab = (id, n, from, t, d, o = {}) => ({ id, n, from, t, d, ...o });
+export const ABILITIES = Object.fromEntries(
+  [
+    ab('packCarrier', 'Pack carrier', 'stat:STR', 'loot', '+5 room in the pack'),
+    ab('heavyLifter', 'Heavy lifter', 'stat:STR', 'craft', '20% chance to keep one ore or wood when forging'),
+    ab('trailmate', 'Trailmate', 'stat:END', 'travel', 'The first trip of the day costs 1 AP less'),
+    ab('longLegs', 'Long legs', 'stat:END', 'travel', 'Up to 3 unspent AP carry over the pool limit overnight'),
+    ab('quickPaws', 'Quick paws', 'stat:FLX', 'battle', '+10% time in timed mini-games'),
+    ab('lightStep', 'Light step', 'stat:FLX', 'travel', '"Turn back" on a journey is free and refunds all the AP'),
+    ab(
+      'bookworm',
+      'Bookworm’s friend',
+      'stat:INT',
+      'star',
+      '+1 Star on the first Lore quest of the day (reading counts)',
+      {
+        star: { prof: ['lore'] },
+        live: true,
+      },
+    ),
+    ab('sharpEyes', 'Sharp eyes', 'stat:INT', 'battle', 'One free hint per battle in the riddle and number games'),
+    ab('muse', 'Muse', 'stat:CRE', 'star', '+1 Star on the first Bardcraft or Tinkering quest of the day', {
+      star: { prof: ['bard', 'tink'] },
+      live: true,
+    }),
+    ab('tinker', 'Tinker’s helper', 'stat:CRE', 'craft', 'Forge gold fees cost 15% less'),
+    ab('goodCompany', 'Good company', 'stat:CHA', 'star', '+1 Star on the first quest of the day done with family', {
+      star: { party: true },
+      live: true,
+    }),
+    ab('crowdPleaser', 'Crowd-pleaser', 'stat:CHA', 'prof', '+5% XP on party quests', { fx: { party: 5 }, live: true }),
+    // professions: +10% XP on that profession's quests now; the extra gathered material comes with P4b
+    ab('singsAlong', 'Sings along', 'prof:bard', 'prof', '+10% Bardcraft XP', { fx: { bard: 10 }, live: true }),
+    ab('fetcher', 'Fetcher', 'prof:tink', 'prof', '+10% Tinkering XP', { fx: { tink: 10 }, live: true }),
+    ab('kitchenHelper', 'Kitchen helper', 'prof:cook', 'prof', '+10% Cooking XP', { fx: { cook: 10 }, live: true }),
+    ab('tidyPaws', 'Tidy paws', 'prof:hearth', 'prof', '+10% Hearthkeeping XP', { fx: { hearth: 10 }, live: true }),
+    ab('pageTurner', 'Page turner', 'prof:lore', 'prof', '+10% Lore XP', { fx: { lore: 10 }, live: true }),
+    ab('welcomeParty', 'Welcome party', 'prof:fellow', 'prof', '+10% Fellowship XP', {
+      fx: { fellow: 10 },
+      live: true,
+    }),
+    // only that kind
+    ab(
+      'wingbeat',
+      'Wingbeat',
+      'kind:dragon',
+      'travel',
+      'Trips into Ironcrag, the Ashen Wastes and Starfall cost 1 AP less',
+    ),
+    ab('forgeBreath', 'Forge breath', 'kind:dragon', 'craft', '10% chance a forged item needs one material fewer'),
+    ab('ember', 'Ember', 'kind:dragon', 'battle', 'Battle assist: one free hit per battle'),
+    ab('pathfinder', 'Pathfinder', 'kind:wolf', 'travel', 'Trips into Whisperwood and Goldmeadow cost 1 AP less'),
+    ab('packHunter', 'Pack hunter', 'kind:wolf', 'loot', '+1 fang or hide from a battle win', { live: true }),
+    ab('guard', 'Guard', 'kind:wolf', 'battle', 'Battle assist: blocks one hit per battle'),
+    ab('townCat', 'Town cat', 'kind:cat', 'loot', 'Town shop prices are 5% lower'),
+    ab('curious', 'Curious', 'kind:cat', 'loot', 'Finding a new pet is half again as likely', { live: true }),
+    ab('distract', 'Distract', 'kind:cat', 'battle', 'Battle assist: extra time on one mini-game per battle'),
+  ].map(a => [a.id, a]),
+);
+// Built-in traits, one per kind from Baby on, outside the slots.
+export const TRAITS = {
+  dragon: { id: 'hoard', n: 'Hoard', d: '+5% gold from battles (at least 1)' },
+  wolf: { id: 'tracker', n: 'Tracker', d: 'The first battle win of the day brings back one more material' },
+  cat: { id: 'lucky', n: 'Lucky', d: 'A 15% chance of one more material from a battle win' },
+};
+export const STAT_IDS = ['STR', 'END', 'FLX', 'INT', 'CRE', 'CHA'];
+export const PROF_IDS = ['bard', 'tink', 'cook', 'hearth', 'lore', 'fellow'];
+export const SLOT_BOND = 800; // the third slot opens at this many hearts, with no new art
+
+// how many ability slots a pet has open
+export const abilitySlots = pet =>
+  !pet ? 0 : (pet.stage >= 3 ? 1 : 0) + (pet.stage >= 4 ? 1 : 0) + ((+pet.bond || 0) >= SLOT_BOND ? 1 : 0);
+export const needsAbility = pet => !!pet && (pet.abil || []).length < abilitySlots(pet);
+
+// ids sorted highest first (ties keep the list's order)
+const ranked = (ids, score) =>
+  ids
+    .map((id, i) => [id, +score?.[id] || 0, i])
+    .sort((a, b) => b[1] - a[1] || a[2] - b[2])
+    .map(x => x[0]);
+// Three offers for a pet: [top stat's, top profession's, the kind's]. A source with nothing left to offer moves on
+// to the next highest stat or profession; if the kind has nothing live yet, the next stat or profession fills in.
+// stats: {STR: xp, ...}; skills: {bard: level, ...}; rng picks between two abilities of one stat or kind.
+export function offerAbilities(pet, stats = {}, skills = {}, rng = Math.random) {
+  if (!pet || !KINDS[pet.kind]) return [];
+  const have = new Set(pet.abil || []);
+  const taken = new Set();
+  const open = from =>
+    Object.values(ABILITIES).filter(a => a.live && a.from === from && !have.has(a.id) && !taken.has(a.id));
+  const pickFrom = from => {
+    const l = open(from);
+    if (!l.length) return null;
+    const a = l[Math.min(l.length - 1, Math.floor(rng() * l.length))];
+    taken.add(a.id);
+    return a.id;
+  };
+  const firstOf = ids => {
+    for (const x of ids) {
+      const id = pickFrom(x);
+      if (id) return id;
+    }
+    return null;
+  };
+  const statOrder = ranked(STAT_IDS, stats).map(s => 'stat:' + s);
+  const profOrder = ranked(PROF_IDS, skills).map(s => 'prof:' + s);
+  const out = [firstOf(statOrder), firstOf(profOrder), pickFrom('kind:' + pet.kind)];
+  if (!out[2]) out[2] = firstOf(statOrder) || firstOf(profOrder);
+  return out.filter(Boolean);
+}
+// Learn one of the offers. Returns the ability or null.
+export function learnAbility(pet, id) {
+  if (!needsAbility(pet) || !(pet.offer || []).includes(id) || !ABILITIES[id]?.live) return null;
+  pet.abil = [...(pet.abil || []), id];
+  delete pet.offer;
+  return ABILITIES[id];
+}
+// the companion's abilities that work now
+export const liveAbilities = pet => (pet?.abil || []).map(id => ABILITIES[id]).filter(a => a && a.live);
+export const hasAbility = (pet, id) => liveAbilities(pet).some(a => a.id === id);
+// plain bonuses for fxSum(): only the companion's, only live ones
+export function petFx(p) {
+  const out = {};
+  for (const a of liveAbilities(companion(p)))
+    for (const [k, v] of Object.entries(a.fx || {})) out[k] = (out[k] || 0) + v;
+  return out;
+}
+// A bonus Star for this quest? Real-life quests only, one per ability per day, and at most cap a day from pets.
+// ctx: afterAward's/beforeAward's ctx. Returns the ability that gives it (and counts it), or null.
+export function bonusStar(p, ctx, today, cap = 1) {
+  const pet = companion(p);
+  if (!pet || !isRealLife(ctx)) return null;
+  const d = rollDay(p, today);
+  if ((d.star || 0) >= Math.max(0, cap)) return null;
+  const used = new Set(d.starAb || []);
+  const a = liveAbilities(pet).find(
+    x =>
+      x.star && !used.has(x.id) && ((x.star.prof && x.star.prof.includes(ctx.prof)) || (x.star.party && !!ctx.party)),
+  );
+  if (!a) return null;
+  d.star = (d.star || 0) + 1;
+  d.starAb = [...used, a.id];
+  return a;
+}
+// Extra materials from abilities and traits stop at this many a day (docs/PETS.md "Rules").
+export const MAT_CAP = 3;
+// What a battle win brings back from the companion: a list of extra material ids (from the monster's loot).
+// rng() 0..1. Counts toward the day's cap and the wolf's first-win-of-the-day.
+export function battleExtras(p, loot, today, rng = Math.random) {
+  const pet = companion(p);
+  const out = [];
+  if (!pet || !pet.stage || !Array.isArray(loot) || !loot.length) return out;
+  const d = rollDay(p, today);
+  const room = () => (d.mats || 0) + out.length < MAT_CAP;
+  const one = l => l[Math.min(l.length - 1, Math.floor(rng() * l.length))];
+  if (pet.kind === 'wolf' && !d.track && room()) {
+    d.track = 1;
+    out.push(one(loot));
+  }
+  if (pet.kind === 'cat' && room() && rng() < 0.15) out.push(one(loot));
+  if (hasAbility(pet, 'packHunter') && room()) out.push(rng() < 0.5 ? 'fang' : 'hide');
+  d.mats = (d.mats || 0) + out.length;
+  return out;
+}
+// the dragon's Hoard: extra battle gold (5%, at least 1)
+export const hoardGold = (p, gold) =>
+  companion(p)?.kind === 'dragon' && companion(p).stage > 0 && gold > 0 ? Math.max(1, Math.round(gold * 0.05)) : 0;
+// the cat's Curious: finds are half again as likely
+export const findMul = p => (hasAbility(companion(p), 'curious') ? 1.5 : 1);

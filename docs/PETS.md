@@ -172,8 +172,10 @@ Each kind also has one trait from Baby onward, outside the slots:
 | Kind | Trait | What it does |
 |---|---|---|
 | Dragon | Hoard | +5% gold from battles |
-| Wolf | Tracker | Shows what each nearby monster is weak to |
+| Wolf | Tracker | The first battle win of the day brings back one more material |
 | Cat | Lucky | A small extra chance of a material drop |
+
+- Built in P4a: only abilities that work are offered (`live` in `ABILITIES`); P4b and P5 turn on the rest. When a kind has nothing live yet (the dragon), the next stat or profession fills the third offer. Bookworm's friend counts the first Lore quest of the day (reading is Lore), Muse the first Bardcraft or Tinkering quest, Good company the first party quest. The profession abilities give their +10% XP now; the extra gathered material comes with P4b. Tracker (wolf) was changed with Josh on 2026-12-16 to "the first battle win of the day brings back one more material", since weaknesses are always shown. Lucky (cat) is a 15% chance of one more material from a battle win; Hoard (dragon) is 5% of the battle's bonus gold, at least 1. The daily Star cap is the Admin number `petStarCap` (1).
 
 ### Rules
 

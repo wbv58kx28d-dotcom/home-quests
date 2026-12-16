@@ -25,6 +25,16 @@ import {
   starterReady,
   starterStep,
   REGION_PALS,
+  ABILITIES,
+  abilitySlots,
+  battleExtras,
+  bonusStar,
+  findMul,
+  hoardGold,
+  learnAbility,
+  needsAbility,
+  offerAbilities,
+  petFx,
   canFind,
   canLetGo,
   feedTreat,
@@ -366,4 +376,115 @@ test('old saves gain the stable fields', () => {
   const p = normPets({ list: [], day: {}, wait: { kind: 'unicorn' } });
   assert.equal(p.wait, null);
   assert.deepEqual(p.rel, []);
+});
+
+// ---------- P4a: abilities ----------
+const grown = (kind = 'dragon') => {
+  const p = withPet(kind);
+  const pet = companion(p);
+  pet.stage = 3;
+  pet.bond = 200;
+  return { p, pet };
+};
+
+test('27 abilities, every live one has a working effect', () => {
+  const all = Object.values(ABILITIES);
+  assert.equal(all.length, 27);
+  assert.equal(all.filter(a => a.star).length, 3);
+  for (const a of all) assert.match(a.from, /^(stat:(STR|END|FLX|INT|CRE|CHA)|prof:\w+|kind:(dragon|wolf|cat))$/);
+  for (const a of all.filter(x => x.live)) assert.ok(a.fx || a.star || ['packHunter', 'curious'].includes(a.id), a.id);
+});
+
+test('slots open at Grown, Elder and 800 hearts', () => {
+  const { pet } = grown();
+  assert.equal(abilitySlots({ stage: 2, bond: 100 }), 0);
+  assert.equal(abilitySlots(pet), 1);
+  assert.equal(abilitySlots({ stage: 4, bond: 500 }), 2);
+  assert.equal(abilitySlots({ stage: 4, bond: 800 }), 3);
+  assert.ok(needsAbility(pet));
+});
+
+test('three offers: top stat, top profession, the kind; only live ones', () => {
+  const { pet } = grown('wolf');
+  const o = offerAbilities(pet, { CHA: 50, INT: 10 }, { cook: 9, lore: 3 }, () => 0);
+  assert.deepEqual(o, ['goodCompany', 'kitchenHelper', 'packHunter']);
+  // STR has nothing live yet: the next stat is used
+  assert.equal(offerAbilities(pet, { STR: 99, CRE: 5 }, {}, () => 0)[0], 'muse');
+  // a dragon has no live kind ability yet: the next stat fills the third offer
+  const d = grown('dragon').pet;
+  const od = offerAbilities(d, { INT: 9, CRE: 5 }, { bard: 4 }, () => 0);
+  assert.equal(od.length, 3);
+  assert.deepEqual(od, ['bookworm', 'singsAlong', 'muse']);
+  for (const id of od) assert.ok(ABILITIES[id].live);
+  // learned ones aren't offered again
+  d.abil = ['bookworm'];
+  assert.ok(!offerAbilities(d, { INT: 9 }, {}, () => 0).includes('bookworm'));
+});
+
+test('learning: only an offered, live ability, only with an open slot', () => {
+  const { p, pet } = grown('cat');
+  pet.offer = ['crowdPleaser', 'tidyPaws', 'curious'];
+  assert.equal(learnAbility(pet, 'muse'), null);
+  assert.equal(learnAbility(pet, 'tidyPaws').id, 'tidyPaws');
+  assert.equal(pet.offer, undefined);
+  assert.equal(needsAbility(pet), false);
+  assert.equal(learnAbility(pet, 'curious'), null);
+  assert.deepEqual(petFx(p), { hearth: 10 });
+  pet.abil.push('curious', 'crowdPleaser');
+  assert.deepEqual(petFx(p), { hearth: 10, party: 5 });
+  assert.equal(findMul(p), 1.5);
+  p.out = null;
+  assert.deepEqual(petFx(p), {}); // only the companion counts
+});
+
+test('bonus Star: real life only, first matching quest, capped a day', () => {
+  const { p, pet } = grown('cat');
+  pet.abil = ['bookworm', 'goodCompany'];
+  assert.equal(bonusStar(p, { prof: null, stars: 0 }, DAY), null); // a battle: not real life
+  assert.equal(bonusStar(p, { prof: 'cook', stars: 1 }, DAY), null); // no matching ability
+  assert.equal(bonusStar(p, { prof: 'lore', stars: 1 }, DAY).id, 'bookworm');
+  assert.equal(bonusStar(p, { prof: 'cook', stars: 1, party: 'Dad' }, DAY), null); // the cap of 1 a day
+  assert.equal(bonusStar(p, { prof: 'cook', stars: 1, party: 'Dad' }, DAY, 2).id, 'goodCompany');
+  assert.equal(bonusStar(p, { prof: 'lore', stars: 1 }, DAY, 5), null); // each ability once a day
+  assert.equal(bonusStar(p, { prof: 'lore', stars: 1 }, '2026-12-17').id, 'bookworm'); // a new day
+});
+
+test('battle extras: Tracker, Lucky, Pack hunter, Hoard, the daily cap', () => {
+  const w = grown('wolf');
+  assert.deepEqual(
+    battleExtras(w.p, ['ore'], DAY, () => 0.9),
+    ['ore'],
+  ); // Tracker: the first win
+  assert.deepEqual(
+    battleExtras(w.p, ['ore'], DAY, () => 0.9),
+    [],
+  );
+  w.pet.abil = ['packHunter'];
+  assert.deepEqual(
+    battleExtras(w.p, ['ore'], DAY, () => 0.9),
+    ['hide'],
+  );
+  assert.deepEqual(
+    battleExtras(w.p, ['ore'], DAY, () => 0.1),
+    ['fang'],
+  );
+  assert.deepEqual(
+    battleExtras(w.p, ['ore'], DAY, () => 0.1),
+    [],
+  ); // 3 a day
+  const c = grown('cat');
+  assert.deepEqual(
+    battleExtras(c.p, ['herb'], DAY, () => 0.5),
+    [],
+  );
+  assert.deepEqual(
+    battleExtras(c.p, ['herb'], DAY, () => 0.1),
+    ['herb'],
+  ); // Lucky 15%
+  const d = grown('dragon');
+  assert.equal(hoardGold(d.p, 10), 1);
+  assert.equal(hoardGold(d.p, 100), 5);
+  assert.equal(hoardGold(c.p, 100), 0);
+  d.pet.stage = 0;
+  assert.equal(hoardGold(d.p, 100), 0); // not before it hatches
 });
