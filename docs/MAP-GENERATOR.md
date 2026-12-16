@@ -2,6 +2,12 @@
 
 Written 2026-12-15 after the map painting pass (PR 41). A design to decide on, not a build order yet. Nothing here is built.
 
+## Status
+
+- 2026-12-15: Josh chose **use 1, a better single map**, and to **roll the outline as well as the water**.
+- Stage 1 is built: `SEED=<n>` in `art-src/build.py` makes the coast detail, islands, rivers and lakes by rule, and `DRAFT=1` writes a preview without touching the live files. Seed 0 is the hand-set map and is what the site builds. Region shapes and places do not move with the seed yet (stage 2 and 3).
+- Known limits of the first cut: generated rivers run straighter and thinner than the hand-set ones, and because the region shapes are fixed the outline only changes in its detail.
+
 ## The idea
 
 One number (a seed) plus a short rule file makes a whole world: its outline, regions, water, places, trails and art. The same seed always makes the same world. Change the seed and you get a different land that follows the same rules.

@@ -28,7 +28,9 @@ PL = {p['id']: dict(id=p['id'], r=p['r'], k=p['k'], x=round(p['x']), y=round(p['
 ROADS = [(a, b) for a, b, _ in WORLD['roads'] if a in PL and b in PL]
 assert len(REG) == 7 and PL, (len(REG), len(PL))     # places come and go in the Map editor
 art = open('../mapart.js').read()
-ROADS_JS = '../roads.js'
+SEED = int(os.environ.get('SEED', 0))        # 0: the rivers and lakes set by hand below. Any other number: water made by rule (gen_water)
+DRAFT = os.environ.get('DRAFT') == '1'       # a quick look: writes /tmp/world_draft_<seed>.png and nothing else (no roads.js, fog or site art)
+ROADS_JS = '/tmp/roads_draft.js' if DRAFT else '../roads.js'
 GROUND_DIR = 'grounded'
 RIVERS = json.loads(re.search(r"const RIVERS=(\[.*?\]);", art).group(1))
 
@@ -103,10 +105,11 @@ ISLES = [(338, 62, 26, 15), (62, 52, 15, 10), (957, 40, 13, 9), (760, 618, 17, 8
 inside = ndimage.binary_closing(reg >= 0, structure=np.ones((3, 3)), iterations=round(6 * K))
 din = ndimage.distance_transform_edt(inside); dout = ndimage.distance_transform_edt(~inside)
 sd = din - dout
-n0 = fbm(NX, NY, 3); n1 = fbm(NX, NY, 5)
+SO = SEED * 100                             # a seed also rolls the coast: its capes, inlets and islands
+n0 = fbm(NX, NY, 3 + SO); n1 = fbm(NX, NY, 5 + SO)
 edge = np.minimum.reduce([cx_, cy_, NX - 1 - cx_, NY - 1 - cy_])
 if TIDY:   # a ragged coast that fills more of the canvas: the land grows out toward the frame, with capes, bays and inlets
-    nc = vnoise_grid(NX, NY, 5.5 * K, 61); nc2 = vnoise_grid(NX, NY, 2.4 * K, 62); nc3 = vnoise_grid(NX, NY, 13 * K, 63)
+    nc = vnoise_grid(NX, NY, 5.5 * K, 61 + SO); nc2 = vnoise_grid(NX, NY, 2.4 * K, 62 + SO); nc3 = vnoise_grid(NX, NY, 13 * K, 63 + SO)
     fld = sd + (COAST_GROW + (n0 - .5) * 16 + (n1 - .5) * 6 + (nc - .5) * COAST_RAG + (nc2 - .5) * 5 + (nc3 - .5) * 12) * K
     for pid, (rr, pull) in SEA_PULL.items():      # places that belong out at sea stay there
         if pid in PL: fld -= pull * K * np.exp(-(np.hypot(cx_ * T / S - PL[pid]['x'], cy_ * T / S - PL[pid]['y']) / rr) ** 2)
@@ -115,6 +118,13 @@ if TIDY:   # a ragged coast that fills more of the canvas: the land grows out to
     land = fld > 0
     land &= edge > (2.2 + n1 * 3 + nc * 2.5) * K
     isle_c = np.zeros((NY, NX), bool)
+    if SEED:                                      # islands by rule: a handful, well offshore and clear of the frame
+        ri = np.random.RandomState(8000 + SEED); ISLES = []
+        for _ in range(600):
+            if len(ISLES) >= 4 + SEED % 4: break
+            x, y = ri.uniform(30, 970), ri.uniform(30, 610); j, i = int(y * S / T), int(x * S / T)
+            if fld[j, i] > -7 * K or fld[j, i] < -24 * K or any(math.hypot(x - a, y - b) < 120 for a, b, _, _ in ISLES): continue
+            rx = ri.uniform(10, 34); ISLES.append((round(x), round(y), round(rx), round(rx * ri.uniform(.5, .75))))
     for (ix_, iy_, irx, iry) in ISLES:            # islands (map units), each with its own wobbly outline
         ang = np.arctan2(cy_ * T / S - iy_, cx_ * T / S - ix_)
         wob = 1 + .22 * np.sin(3 * ang + ix_) + .13 * np.sin(5 * ang + iy_) + (nc2 - .5) * .5
@@ -182,6 +192,71 @@ RIV = [dict(pts=[(128, 146), (160, 215), (206, 292), (236, 360)], w=(3, 8), amp=
        dict(pts=[(402, 334), (428, 400), (468, 458), (498, 515), (506, 572), (498, 680)], w=(9, 16), amp=10, sea=True),
        dict(pts=[(812, 150), (790, 232), (752, 316), (742, 420), (706, 520), (694, 690)], w=(2.5, 17), amp=16, sea=True)]
 LAKES = [(250, 372, 34, 20), (392, 322, 24, 15), (128, 142, 9, 6)]      # map units: cx, cy, rx, ry
+WATER = dict(rivers=6, lakes=3, spacing=140, mouths=4, mouth_gap=230)      # for a seed: how many rivers, lakes and river mouths, and how far apart rivers start and mouths lie (map units)
+def gen_water(seed):
+    # Rivers by rule. Every land cell knows its cheapest way down to the sea over a noisy cost field (a flood from the coast),
+    # so a river started anywhere winds through the easy ground, never climbs, never gets stuck, and joins any river it meets.
+    r = np.random.RandomState(9000 + seed)
+    nz = vnoise_grid(NX, NY, 9 * K, 7000 + seed) * .65 + vnoise_grid(NX, NY, 3.5 * K, 7100 + seed) * .35
+    cost = .3 + 1.8 * (nz - nz.min()) / (nz.max() - nz.min())
+    lab_, _ = ndimage.label(land); main = lab_ == np.bincount(lab_[land]).argmax()
+    pot = np.full((NY, NX), 1e18); par = {}; pq = []
+    shore = main & ndimage.binary_dilation(~land)
+    u_ = T / S                                              # map units per cell
+    inland = ndimage.distance_transform_edt(main) * u_
+    cost *= 1 + 2.5 * np.clip(1 - inland / 28, 0, 1)        # a river doesn't run along the beach
+    # a few river mouths on the coast, well apart; every river has to find its way to one of them, so rivers are long and gather
+    sj, si = np.nonzero(shore); mouths = []
+    lowland = np.array([rid not in ('crag', 'peaks') for rid in RID] + [False])[reg[sj, si]]
+    for k in r.permutation(len(sj)):
+        if len(mouths) >= WATER['mouths']: break
+        if not lowland[k] or any(math.hypot(sj[k] - a, si[k] - b) * u_ < WATER['mouth_gap'] for a, b in mouths): continue
+        mouths.append((int(sj[k]), int(si[k])))
+    for j, i in mouths: pot[j, i] = 0; heapq.heappush(pq, (0., j, i))
+    while pq:
+        d, j, i = heapq.heappop(pq)
+        if d > pot[j, i]: continue
+        for dj, di in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            jj, ii = j + dj, i + di
+            if not (0 <= jj < NY and 0 <= ii < NX) or not main[jj, ii]: continue
+            nd = d + cost[jj, ii] * (1.414 if dj and di else 1)
+            if nd < pot[jj, ii]: pot[jj, ii] = nd; par[jj, ii] = (j, i); heapq.heappush(pq, (nd, jj, ii))
+    wgt = np.array([dict(peaks=3, crag=3, wood=2, ash=.4).get(rid, 1) for rid in RID] + [0])[reg] * (inland > 55) * main
+    for p in PL.values(): wgt[np.hypot(cx_ * u_ - p['x'], cy_ * u_ - p['y']) < 30] = 0
+    rivers, lakes, taken, starts = [], [], {}, []
+    for _ in range(400):
+        if len(rivers) >= WATER['rivers'] or wgt.sum() <= 0: break
+        k = r.choice(NY * NX, p=(wgt / wgt.sum()).ravel()); c = (int(k // NX), int(k % NX))
+        if any(math.hypot(c[0] - a, c[1] - b) * u_ < WATER['spacing'] for a, b in starts): wgt[c] = 0; continue
+        path = [c]; joins = None
+        while path[-1] in par:
+            if path[-1] in taken and len(path) > 6: joins = taken[path[-1]]; break
+            path.append(par[path[-1]])
+        wgt[c] = 0
+        if len(path) * u_ < 90: continue
+        starts.append(c)
+        for (qj, qi) in path:                                # a river that comes this close joins, so two never run side by side
+            for dj in (-2, -1, 0, 1, 2):
+                for di in (-2, -1, 0, 1, 2): taken.setdefault((qj + dj, qi + di), len(rivers))
+        L = len(path) * u_
+        step = max(2, round(24 / u_)); pts = [(i * u_, j * u_) for j, i in path[::step]]
+        if pts[-1] != (path[-1][1] * u_, path[-1][0] * u_): pts.append((path[-1][1] * u_, path[-1][0] * u_))
+        if joins is None and len(pts) > 1:                  # run on out into the sea, so the mouth opens properly
+            (ax, ay), (bx, by) = pts[-2], pts[-1]; n_ = math.hypot(bx - ax, by - ay) or 1; pts.append((bx + (bx - ax) / n_ * 26, by + (by - ay) / n_ * 26))
+        wend = float(np.clip(6 + L / 45, 7, 17)) if joins is None else float(np.clip(5 + L / 60, 6, 9))
+        rivers.append(dict(pts=pts, w=(2.5, wend), amp=float(r.uniform(3, 7)), sea=joins is None, path=path))
+    for rv_ in sorted(rivers, key=lambda v: -len(v['path'])):
+        if len(lakes) >= WATER['lakes']: break
+        j, i = rv_['path'][int(len(rv_['path']) * r.uniform(.3, .6))]; x, y = i * u_, j * u_; rx = float(r.uniform(18, 32))
+        if inland[j, i] < rx + 20 or any(math.hypot(p['x'] - x, p['y'] - y) < rx + 34 for p in PL.values()): continue
+        lakes.append((round(x), round(y), round(rx), round(rx * r.uniform(.55, .7))))
+    if rivers: j, i = rivers[0]['path'][0]; lakes.append((round(i * u_), round(j * u_), 9, 6))      # a tarn at the first source
+    for rv_ in rivers: del rv_['path']
+    return rivers, lakes
+if SEED and TIDY:
+    import heapq
+    RIV, LAKES = gen_water(SEED)
+    print('seed', SEED, 'rivers', [(len(v['pts']), v['sea']) for v in RIV], 'lakes', LAKES)
 def catmull(pts, per=24):
     p = [pts[0]] + list(pts) + [pts[-1]]; out = []
     for k in range(1, len(p) - 2):
@@ -221,7 +296,7 @@ if TIDY:
             k_ = np.ones(31) / 31
             cs = np.stack([np.convolve(np.pad(c[:, k], 15, mode='edge'), k_, 'valid') for k in (0, 1)], 1)
             c = cs
-        hw = rv_['w'][0] + (rv_['w'][1] - rv_['w'][0]) * u ** .85
+        hw = (rv_['w'][0] + (rv_['w'][1] - rv_['w'][0]) * u ** .85) * K / 2      # widths are given in px for the live map
         hw *= 1 + .12 * np.sin(s_ / (7 * S) + ri)                       # the width breathes a little
         if rv_.get('sea'): hw *= 1 + 1.6 * np.clip((u - .8) / .2, 0, 1) ** 2     # opens into a mouth
         for (x, y), r in zip(c, hw): rd.ellipse((x - r, y - r, x + r, y + r), fill=255)
@@ -388,6 +463,8 @@ wetR = terR == O
 rivR = river_c[cj][:, ci]
 if TIDY:
     inlR = pool(ndimage.binary_dilation(INLPX, iterations=3), 8)
+    for p in PL.values():      # a place always has a dry doorstep, so a trail can leave it
+        j, i = int(p['y'] * S / 8), int(p['x'] * S / 8); inlR[max(0, j - 1):j + 2, max(0, i - 1):i + 2] = False
     rivR = (rivR & wetR) | (pool(ndimage.binary_dilation(RIVPX, iterations=3), 8) & ~pool(LAKEPX, 8))
     wetR = wetR | inlR
 COST = dict(O=1, S=1.6, G=1, M=1.15, F=2.6, R=1.7, A=1.9, N=2.6)
@@ -421,6 +498,7 @@ def astar(a, b):
             nst = (q, k if qw else -1)
             ng = gc + c
             if ng < best.get(nst, 1e18): best[nst] = ng; prev[nst] = st; heapq.heappush(pq, (ng + h(q), ng, nst))
+    if end is None: return [s0, g0]      # walled in by water: a straight line, and the audit will say so
     path = [end]
     while path[-1] != st0: path.append(prev[path[-1]])
     return [st[0] for st in path[::-1]]
@@ -775,7 +853,7 @@ if TIDY:
     del gr, oa, RANK
 if TIDY: TER = TER_REAL
 
-out.save('world_tiles.png')
+if not DRAFT: out.save('world_tiles.png')
 
 # ---------- gentle light variation over the land so repeated tiles don't read as a grid ----------
 landpx = np.array(Image.fromarray(((TER != O) * 255).astype(np.uint8)).resize((NX * T, NY * T), Image.NEAREST))[:H, :W] > 0
@@ -1359,6 +1437,7 @@ else:
         arr[m, :3] *= f
 out = Image.fromarray(arr.clip(0, 255).astype(np.uint8))
 out = out.convert('RGB')
+if DRAFT: out.save(f'/tmp/world_draft_{SEED}.png'); print('draft written'); sys.exit()
 out.save('world.png', optimize=True)
 print('items', len(items))
 
