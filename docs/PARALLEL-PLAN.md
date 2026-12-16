@@ -184,7 +184,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
   5. Family word lists for Word forge and riddles (`adminCard`, stored in `meta/settings`).
   6. **Economy G3c, armour sets:** the first two regions at Uncommon, the upgrade steps; then one region per PR. Needs D's story quests (3.2) for the recipes, and the Pixel Lab armour trial before committing to full armour art.
   7. **Economy G4, monster and recipe part**, then **G5**: tools and their slot, the ferry (with D), stat gems.
-- **Also:** a fight costs 1 AP (decided), a small PR whenever it fits; the start-battle check uses B's AP compare helper.
+- **Also:** a fight costs 1 AP and the balance tweaks (both decided, see Decisions), one small PR whenever it fits; the start-battle check uses B's AP compare helper.
 - **Replaced:** 2.1 crafting as a Forge section in the Blacksmith (now G2). 3.6 stats with effects is mostly covered by G3b and the pets' stat abilities; whatever is left is part of the balance question (*Ask Josh*).
 - **Collides with:** D on `town.js` and `shop.js`; I on the Stable entry in `SHOPS`; C on the Character tab.
 
@@ -255,8 +255,7 @@ Four streams at once is the limit, plus B. The bottleneck is Josh: each stream a
 
 Ask them one at a time; record the answer here.
 
-1. **Rest of the balance pass (2.4):** the smaller tweaks in roadmap section 6 (boss XP, rewards by challenge, Second Wind, drop chance, dropped gear and level). Battle limits are decided.
-2. **Map review M3:** the list of about 14 new places is a suggestion for Josh to edit.
+1. **Map review M3:** the list of about 14 new places is a suggestion for Josh to edit.
 
 ### Decided
 
@@ -265,6 +264,7 @@ Ask them one at a time; record the answer here.
 - **Market** (2026-12-16): the Crossroads Keep market buys every material and sells tier 1 and 2 materials only, at a high price. Tier 3 (obsidian, star crystal) is gathered only. Confirms `ECONOMY.md`'s first assumption.
 - **Crafting cost** (2026-12-16): crafting costs gold and materials only, no AP. AP is spent on travel and gathering. Confirms `ECONOMY.md`'s second assumption.
 - **Battles cost AP** (2026-12-16): a fight costs 1 AP (a setting), so battles draw on the same AP as travel and gathering. No separate daily battle cap. Stream E, a small PR in wave 1 or 2.
+- **Balance pass (2.4)** (2026-12-16): take roadmap section 6's tweaks as starting values, all in `settingDefaults()`: boss XP `max(150, minutes × 2)`; battle rewards ×0.75 / ×1 / ×1.25 by challenge; Second Wind becomes 2× XP on the next three quests today; gear drops about 8%, only at or below the region's shop tier, otherwise extra materials (region materials only, per `ECONOMY.md`); dropped gear states its level need. Stream E, one small PR. With the economy plan and the 1 AP fight cost, 2.4 is closed.
 - **Goal:** motivate a 7-year-old to set goals and earn real rewards, with a 50/50 balance between real life and the game. This settles most design questions.
 - **Stars:** real rewards are bought with Stars, a separate currency earned only from real-life quests.
 - **Rules publish automatically** when a PR merges (2026-12-15). Josh's one-time setup: in the Firebase console, Project settings > Service accounts > Generate new private key; then in the GitHub repo, Settings > Secrets and variables > Actions > New repository secret named `FIREBASE_SERVICE_ACCOUNT`, with the whole key file as its value. Without it `rules.yml` skips the publish with a note. It runs only when `firestore.rules` changes on `main`, or by hand (Actions > Publish Firestore rules > Run workflow).
