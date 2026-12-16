@@ -140,7 +140,7 @@ function renderBoard() {
       `<p class="sub">Chapter ${state.iron.ch + 1} of ${IRONCH.length}, ${ch.circ} circuit${ch.circ > 1 ? 's' : ''}. ${ch.n}: ${PHASES[ch.ph].eff} ${done.size} of ${seq.length} quests done.</p>
   <div class="steps">${seq.map(s => `<i class="${done.has(s.i) ? 'f' : ''}" title="${esc(s.p.t)}"></i>`).join('')}${ch.boss ? '<i class="b" title="Boss"></i>' : ''}</div>
   ${av.map(s => qRow({ icon: 'iron', col: s.p.k === 'str' ? '#ff8a2a' : s.p.k === 'walk' ? '#e3b35b' : '#62c96d', nm: esc(s.p.t), meta: `${s.p.f} · ${s.p.min} min · about ${quote(s.p.min, { allObj: 1 })} XP · circuit ${s.circ}${starTag('iron')}`, btn: `<button class="qb" data-iron="${s.i}">Start</button>` })).join('')}
-  ${ch.boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + ch.boss.n, meta: av.length ? 'Unlocks when every quest in this chapter is done' : `150 XP · chapter finale${starTag('iron-boss')}`, cls: av.length ? 'lock' : '', btn: av.length ? '' : '<button class="qb" data-ironboss>Fight</button>' }) : av.length ? '' : `<button class="go" data-ironnext>Finish Deload and start Iron Path ${ROMAN[Math.min(7, state.iron.tier)]}</button>`}`;
+  ${ch.boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + ch.boss.n, meta: av.length ? 'Unlocks when every quest in this chapter is done' : `${quote(ch.boss.min, { boss: 1 })} XP · chapter finale${starTag('iron-boss')}`, cls: av.length ? 'lock' : '', btn: av.length ? '' : '<button class="qb" data-ironboss>Fight</button>' }) : av.length ? '' : `<button class="go" data-ironnext>Finish Deload and start Iron Path ${ROMAN[Math.min(7, state.iron.tier)]}</button>`}`;
   }
   const mq = myQuests().filter(q => q.type !== 'daily');
   const chains = mq
@@ -219,7 +219,7 @@ function chainBlock(q) {
      });
    })
    .join('')}
- ${boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + esc(boss.s.n), meta: nonBoss.length ? 'Unlocks when the other steps are done' : `150 XP · ${boss.s.min} min${starTag(q.id)}`, cls: nonBoss.length ? 'lock' : '', btn: nonBoss.length ? '' : `<button class="qb" data-step="${esc(q.id)}:${boss.i}">Fight</button>` }) : ''}
+ ${boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + esc(boss.s.n), meta: nonBoss.length ? 'Unlocks when the other steps are done' : `${quote(boss.s.min, { boss: 1, party: q.party })} XP · ${boss.s.min} min${starTag(q.id)}`, cls: nonBoss.length ? 'lock' : '', btn: nonBoss.length ? '' : `<button class="qb" data-step="${esc(q.id)}:${boss.i}">Fight</button>` }) : ''}
  </div></div>`;
 }
 // finished chains stay findable, and a chain (not a one-time quest) can be run again from the start

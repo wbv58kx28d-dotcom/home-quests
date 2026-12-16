@@ -1,6 +1,7 @@
 // Towns and their shops. Gold: every quest pays 1 gold per GOLD_XP experience (Josh, Dec 14).
 // Effects (fx): a profession id, 'all', 'boss' or 'party' = percent more XP; 'ap' = percent more Action Points;
-// 'early' = flat XP for quests finished before 9 AM; 'rested' = the rested bonus applies today.
+// 'early' = flat XP for quests finished before 9 AM; 'rested' = the rested bonus applies today;
+// 'wind' = 2× XP on the next v real-life quests today (Second Wind; the count is the windQuests setting, combat.js).
 const GOLD_XP = 5;
 const ARMOUR_TYPE = {
   jerkin: 'cloth',
@@ -87,7 +88,7 @@ const SPELLS = Object.fromEntries(
     ['clockwork', 'Clockwork Mind', 'gear', 300, 4, 2, { tink: 15 }],
     ['lamp', 'Scholar’s Lamp', 'lamp', 300, 4, 2, { lore: 15 }],
     ['kinship', 'Kinship', 'heart', 500, 8, 2, { party: 25 }],
-    ['wind', 'Second Wind', 'wind', 800, 12, 3, { rested: 1 }],
+    ['wind', 'Second Wind', 'wind', 800, 12, 3, { wind: 3 }], // balance pass: was { rested: 1 }
   ].map(([id, n, ic, price, lv, tier, fx]) => [id, { id, n, ic, price, lv, tier, fx }]),
 );
 // perks: permanent, learned at the Trainer's Hall
@@ -230,7 +231,9 @@ function fxText(fx) {
                 ? `+${v} XP for quests done before 9 AM`
                 : k === 'rested'
                   ? 'Rested 2× XP for the rest of today'
-                  : `+${v}% ${FX_NAMES[k] || k} XP`,
+                  : k === 'wind'
+                    ? `2× XP on your next ${v} quests today`
+                    : `+${v}% ${FX_NAMES[k] || k} XP`,
     )
     .join(' · ');
 }

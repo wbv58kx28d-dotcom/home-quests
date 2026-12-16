@@ -44,7 +44,11 @@ test('skill-up colours', () => {
 test('quest XP quotes', () => {
   assert.equal(quoteXP(20), 40);
   assert.equal(quoteXP(20, { allObj: true }), 50);
-  assert.equal(quoteXP(200, { boss: true }), 150);
+  // balance pass: a boss pays max(150, minutes × 2)
+  assert.equal(quoteXP(30, { boss: true }), 150);
+  assert.equal(quoteXP(200, { boss: true }), 400);
+  assert.equal(quoteXP(200, { boss: true, bossMin: 100, bossPerMin: 0 }), 100);
+  assert.equal(quoteXP(60, { boss: true, rested: true }), 300);
   assert.equal(quoteXP(20, { allObj: true, party: 'Sam', partyMul: 1.25 }), 63);
   assert.equal(quoteXP(20, { allObj: true, party: '', partyMul: 1.25 }), 50);
   assert.equal(quoteXP(20, { rested: true }), 80);

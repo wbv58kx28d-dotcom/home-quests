@@ -1,7 +1,7 @@
 // Home Quests: reading: books on the Quest board, reading sessions and the bookshelf.
 import { color } from './rules.js';
 import { $, esc } from './util.js';
-import { CNAME, award, loaded, render, rested, save, stars, state, toast } from './core.js';
+import { CNAME, award, loaded, quote, render, save, stars, state, toast } from './core.js';
 import { armAction, armBtn, openQuest } from './board.js';
 
 function bookBlock() {
@@ -54,7 +54,7 @@ export function init() {
             txt = `Read ${pg} pages of ${b.t}`;
           if (b.read >= b.pages) {
             b.done = true;
-            xp += 150 * (rested() ? 2 : 1);
+            xp += quote(0, { boss: 1 }); // the boss minimum (bossXP), doubled when rested
             txt = `Boss defeated: finished ${b.t}`;
           }
           award({
