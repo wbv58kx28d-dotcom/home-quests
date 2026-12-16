@@ -20,6 +20,9 @@ The first three kinds are **dragons, wolves and cats**. More kinds follow the sa
 | When the hero is away | Nothing is lost. Bond and growth never go down, and the pet gives a welcome-back bonus. |
 | Kinds to start | Dragon, wolf, cat. |
 | Growth stages | Five per kind (see "Growing"). |
+| Bonus Stars from pets | Yes, capped at 1 a day in total, with an on/off switch in Admin. |
+| The stable | Its own building in every town. |
+| A kid letting a pet go | Needs a grown-up's OK through the grown-ups' inbox. |
 
 ## The loop
 
@@ -45,7 +48,7 @@ The first three kinds are **dragons, wolves and cats**. More kinds follow the sa
 
 - **Bad-luck guard:** each miss adds to a counter; the tenth eligible event since the last find always pays out. No find is ever bought with Stars. Finds are never sold for real money or real rewards.
 - **Every kind can be found from the first region on.** The region decides the *colours*: a pet found in the Ashen Wastes arrives with the Ashen palette unlocked, and that palette can't be had any other way. This gives late regions something to offer without making a child wait months for a dragon.
-- **The stable holds six pets.** A find with a full stable can be swapped for one in the stable or let go; letting go pays a few treats.
+- **The stable holds six pets.** A find with a full stable waits (one at a time) until there's room. Letting a pet go pays a few treats. For a `kid` character, letting go files a request in the grown-ups' inbox (`asks` with `kind: 'release'`, the same flow as chore checks) and happens only when a grown-up approves; for everyone else it's the usual two-tap confirm with Undo.
 
 ## Warming up
 
@@ -127,7 +130,7 @@ Each kind also has one built-in trait from Baby onward, all in-game:
 Rules:
 
 - Only the companion's abilities are active.
-- Bonus Stars from pets are capped at **1 a day in total** and sit behind an Admin switch ("Pets can give bonus Stars"), because Stars buy real things. A kid's Hearthkeeping Stars still wait for the grown-up's check.
+- Bonus Stars from pets are capped at **1 a day in total** and sit behind an Admin switch ("Pets can give bonus Stars", on by default), because Stars buy real things. Decided with Josh. A kid's Hearthkeeping Stars still wait for the grown-up's check.
 - Abilities change game maths through the existing bonus path (`fxSum()` in `core.js`), not through new special cases.
 
 ## Screens
@@ -135,7 +138,7 @@ Rules:
 - **Pets view** (`addView('pets', 'Pets')`): the companion large, its name, today's two rows of hearts, the growth bar with what's missing, abilities, then the stable.
 - **Board card:** one gentle line, for example "Ember would love a story" when the real-life half is empty. Never "Ember is sad".
 - **Header:** the companion as a small sprite next to the hero.
-- **Stable** in each town (`shopExtra` on the Outfitter, or its own town building once the art exists): swap companion, recolour for gold.
+- **Stable:** its own building in every town, next to the Blacksmith, Outfitter, Mage Tower and Trainer's Hall. It is one more entry in `SHOPS` (`shop.js`) with `scene: 'stable'` and a keeper name per town in each town's `keep`, so it needs one scene image shared by all towns. Its sheet is drawn by `pets.js`: swap companion, recolour for gold, let a pet go. `shop.js` belongs to stream E, so that edit is a few lines agreed with E.
 - **Kid mode:** big sprite, hearts as pictures, almost no numbers.
 
 ## Guardrails
@@ -197,8 +200,8 @@ Each phase is one or two small PRs behind `flag('pets')`. Effort: S = under half
 | P0. Groundwork | `on` / `emit` events from stream B. `art-src/pets/` pipeline and the first atlas (stream G or I). | PR 30 | S + M |
 | P1. First friend | `pets-rules.js` with tests; `state.pets`; the starter quest and its choice of three; warming up; the hatch and naming moment; both bond halves; the Pets view; lab controls. Stage 1 only. | P0 events; placeholder art is fine | M |
 | P2. Growing up | Stages 2 to 4, the growth moment, the palette picker, "ready at level N", recolour for gold. | P1; real art by now | M |
-| P3. The stable | Finds from the world with the bad-luck guard, region palettes, six stable slots, swap in town, letting go for treats. | P2 | M |
-| P4. Abilities | Built-in traits, the pick-one-of-two offer, the six stat abilities through `fxSum()`, the Admin switch and daily cap for bonus Stars. | P2; Josh's OK on the Star bonus | M |
+| P3. The stable | Finds from the world with the bad-luck guard, region palettes, six stable slots, the Stable building in every town, swap companion, letting go for treats (through the inbox for a kid). | P2; the stable scene; a rules change for `asks` (`kind: 'release'`) | M |
+| P4. Abilities | Built-in traits, the pick-one-of-two offer, the six stat abilities through `fxSum()`, the Admin switch and daily cap for bonus Stars. | P2 | M |
 | P5. Side by side | The companion beside the hero on the map and in battle with an idle loop; one assist move per battle (dragon: ember, a free hit; wolf: guard, blocks one hit; cat: distract, extra time on the next mini-game). | P4; battle animation art | M |
 | P6. Family | Pets on the party list and the feed ("Ember hatched!"); a playdate heart when two heroes are in the same place; gifting a spare find to a family member; treats from cooking a real recipe; pet tricks to show off. | Roadmap 1.13; the recipe book | M |
 | Later | More kinds (owl, fox, turtle are natural next ones); seasonal palettes; a pet page in the Bestiary. | | |
@@ -267,12 +270,12 @@ Growing between later stages needs no art: a flash and a cross-fade between the 
 
 An 8-frame idle loop at 80×80 for stages 1 to 4 of each kind, made the way the hero idles were (`art-src/battle/s4_anim.py`): breathing, a tail or wing flick, a blink. Each needs its mask frames too, by the same script as B.
 
-### G. Scenes (P3, optional): 1 or 2 images at 256×144, matching `art/town/`
+### G. Scenes: 2 images at 256×144, matching `art/town/`
 
 | File | What |
 |---|---|
-| `stable` | Inside a warm stable: straw, lantern, three empty stalls |
-| `hedgerow` | A hedgerow at dusk with something rustling, for the starter quest |
+| `stable` | Needed for P3. Inside a warm stable: straw, lantern, three empty stalls. One image serves every town, like `smithy.png` and `outfit.png`. |
+| `hedgerow` | Optional, P1. A hedgerow at dusk with something rustling, for the starter quest |
 
 ### Count
 
@@ -294,6 +297,4 @@ Plus one per region where the kind was found: Vale, Whisperwood, Saltreach, Gold
 
 ## Still to decide
 
-1. Whether pets may give bonus Stars at all (P4). The plan assumes yes, capped at 1 a day, with an Admin switch.
-2. Whether the stable is a new town building or a section of the Outfitter.
-3. Whether a kid may let a pet go without a grown-up's OK.
+Nothing open. Tuning the numbers (chances, hearts, level marks) is expected once it's playable.
