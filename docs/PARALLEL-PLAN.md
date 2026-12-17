@@ -210,7 +210,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
   1. Step 5, kid mode. **Done (PR 37).**
   2. Kid path gaps (small, one PR): a fifth tab, Treasure, on the kid tab bar (decided), and a pets line on the kid board (today's hearts, "ready to grow") when `pets` is on, agreed with I.
   3. Step 6, kid sign-in (decided, see Decisions): the sign-in screen from `UI-STYLE.md` "Sign-in" (Who's playing tiles, a 3-picture PIN for a kid), riding on a grown-up's sign-in that the device remembers. A grown-up sets a kid's pictures in Admin; store a hash next to `kidPin`. While a kid's hero is being played: no Admin, no editing Star prices or her own `kid` flag, grown-up screens behind the parent PIN (kid mode already does this). Picture art goes in `docs/KID-MODE-ART.md` as a request if the existing icons don't cover a 3×3 grid. Later: her own email on the family list for her own device.
-  4. 2.10, parent-set rewards: fold the old level rewards (`state.rewards`) into the Treasure Shop, and let Admin switch built-in dailies off per character.
+  4. 2.10, parent-set rewards: fold the old level rewards (`state.rewards`) into the Treasure Shop, and let Admin switch built-in dailies off per character. **Built** behind `levelgifts` and `dailyoff` (plan 18).
   5. **Grown-up rewards** (decided, wave 3): a shelf for each grown-up hero with a starter set to edit (spending money, a massage, quiet time, a night off cooking). Decide and build who hands a grown-up's reward over: the other grown-up through the same "To hand over" card, or a self-claim when there is no one else. Star prices for grown-up quests need a look, since grown-ups do longer quests; values in Admin. Treasure is easy to reach for a grown-up (today it is under More). Ask Josh before changing how grown-ups earn Stars.
   6. Wish list: a kid asks for something that isn't in the shop (`asks` with `kind: 'wish'`); a grown-up prices it and it appears on her shelf.
   7. Kid-proposed quests: she writes a goal, a grown-up approves it and attaches Stars (2.3 from the other direction; reuse the inbox).
@@ -235,9 +235,9 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 - **Owns:** `board.js`, `creator.js`, `hero.js`, `quests/*` in the rules.
 - **Queue:**
   1. Edit a quest you made (rest of 1.12): name, steps, minutes. Progress on a chain must survive an edit; decide and test what happens when a step is removed. In the same pass, from the map tools review: the Quest Creator sets a quest's Stars itself (today only Admin can), for grown-ups only.
-  2. "Run it again" and templates for finished chains.
-  3. 2.9: a first-run tour and a "How it works" view (`addView`).
-  4. "Good next quest" line on the board.
+  2. "Run it again" and templates for finished chains. **Built** behind `templates` (plan 18: "Make one like it").
+  3. 2.9: a first-run tour and a "How it works" view (`addView`). **Built** behind `tour` (plan 18).
+  4. "Good next quest" line on the board. **Built** behind `nextquest` (plan 18).
 - **Parked:** 3.4 in-app quest planning (Cloud Functions, see Decisions).
 - **Collides with:** A on board rows; E on the Character tab in `hero.js` (G3b shows "Strength 6 + 3"; E makes that change with a few lines).
 

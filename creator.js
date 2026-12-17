@@ -1,5 +1,5 @@
 // Home Quests: Quest Creator and character creator.
-import { STAR_MAX, applyEdit, goalDraft, liveSteps, lvlFrom, showLv } from './rules.js';
+import { STAR_MAX, applyEdit, goalDraft, liveSteps, lvlFrom, showLv, templateFrom } from './rules.js';
 import {
   addDoc,
   collection,
@@ -11,6 +11,7 @@ import { $, esc } from './util.js';
 import {
   active,
   feature,
+  findQuest,
   flag,
   fs,
   isKid,
@@ -139,6 +140,26 @@ function startEdit(id) {
   location.hash = 'creator';
   $('cfEditBar').scrollIntoView({ block: 'nearest' });
 }
+// "Make one like it" (plan 18): a finished quest copied into the form as a new quest, steps raised to her skill
+function startFromTemplate(id) {
+  const q = findQuest(id);
+  if (!q || !flag('templates') || isKid() || !PROF[q.prof]) return;
+  stopEdit();
+  const t = templateFrom(q, state.skill[q.prof]);
+  $('cfName').value = t.n;
+  $('cfProf').value = t.prof;
+  $('cfType').value = t.type;
+  $('cfScope').value = t.scope || 'me';
+  $('cfParty').value = t.party ? '1' : '';
+  setSteps(t.steps);
+  formMode();
+  preview();
+  document.querySelectorAll('#cf .cfold').forEach(d => (d.open = true));
+  location.hash = 'creator';
+  $('cfName').focus();
+  $('cfName').select();
+  toast('Give it a new name, check the steps, then create it');
+}
 function stopEdit() {
   editId = '';
   goalFrom = null;
@@ -244,6 +265,8 @@ export function init() {
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-editq]');
     if (b) startEdit(b.dataset.editq);
+    const t = e.target.closest('[data-tmpl]');
+    if (t) startFromTemplate(t.dataset.tmpl);
   });
   $('cfProf').innerHTML = Object.entries(PROF)
     .filter(([k]) => k !== 'iron')

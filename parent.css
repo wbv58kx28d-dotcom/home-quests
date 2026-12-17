@@ -1,0 +1,64 @@
+/* Parent tools (docs/plans/18-parent-tools.md): good next quest, tour, How it works, dailies per hero, gift level */
+.nextq {
+  border: 2px solid var(--gold, #e3b35b);
+  border-radius: 10px;
+  padding: 2px 6px;
+  margin-bottom: 10px;
+}
+.tourb {
+  text-align: center;
+}
+.tourpic {
+  margin: 8px auto 12px;
+}
+.tourline {
+  font-size: 1.15rem;
+  line-height: 1.4;
+  margin: 0 auto 12px;
+  max-width: 28ch;
+}
+.tourdots {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.tourdots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.25;
+}
+.tourdots i.on {
+  opacity: 1;
+}
+.howgrid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.howit {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.howit p {
+  margin: 4px 0;
+}
+.dofft {
+  border-collapse: collapse;
+  width: 100%;
+}
+.dofft th,
+.dofft td {
+  padding: 4px 6px;
+  text-align: center;
+}
+.dofft td:first-child,
+.dofft th:first-child {
+  text-align: left;
+}
+.lvin input {
+  width: 4em;
+  margin-left: 4px;
+}
