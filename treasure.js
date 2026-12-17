@@ -1,6 +1,9 @@
 // Home Quests: Treasure Shop: real rewards bought with Stars, the grown-ups' inbox, savings goal.
 import {
   GROWN_STARTER,
+  WISH_ICONS,
+  wishCheck,
+  wishItem,
   SHOP_STARTER,
   LIMIT_TEXT,
   askStatus,
@@ -133,8 +136,13 @@ function processAsks() {
     out = all.filter(a => a.kind !== 'release');
   if (!out.length) return all.length ? save() : undefined;
   const sum = l => l.reduce((s, a) => s + (+a.stars || 0), 0);
-  const buy = out.filter(a => a.kind !== 'check'),
+  const wish = out.filter(a => a.kind === 'wish'),
+    buy = out.filter(a => a.kind !== 'check' && a.kind !== 'wish'),
     chk = out.filter(a => a.kind === 'check');
+  // a wish a grown-up priced is on her shelf now; with no goal yet, it becomes what she's saving for
+  const wOk = wish.filter(a => a.status === 'given'),
+    wNo = wish.filter(a => a.status !== 'given');
+  if (!state.goal && wOk[0]?.shopId) state.goal = wOk[0].shopId;
   const back = buy.filter(a => a.status === 'declined'),
     got = buy.filter(a => a.status === 'given'),
     ok = chk.filter(a => a.status === 'given'),
@@ -145,6 +153,8 @@ function processAsks() {
       back.length ? `Not now: ${back.map(a => a.name).join(', ')}. Your ${sum(back)} ★ came back.` : '',
       ok.length ? `A grown-up checked ${ok.map(a => a.name).join(', ')}: +${sum(ok)} ★!` : '',
       no.length ? `Not checked off yet: ${no.map(a => a.name).join(', ')}.` : '',
+      wOk.length ? `Your wish is in the shop: ${wOk.map(a => a.name).join(', ')}! Start saving.` : '',
+      wNo.length ? `Not this one: ${wNo.map(a => a.name).join(', ')}. Wish for something else any time.` : '',
     ]
       .filter(Boolean)
       .join(' '),
@@ -225,6 +235,71 @@ function fileCheck(txt, n) {
   }
   addDoc(collection(fs, 'asks'), a).catch(err => toast('Could not ask for a check: ' + (err.code || 'error')));
 }
+// ---------- wish list ----------
+const wishOn = () => flag('wishes');
+let wishIcon = WISH_ICONS[0];
+function makeWish(text) {
+  const c = wishCheck(text, wishIcon, allAsks(), active);
+  if (!c.ok) return toast(c.why);
+  const a = {
+    uid: me.uid,
+    cid: active,
+    by: profile.name,
+    kind: 'wish',
+    ref: '',
+    name: c.name,
+    icon: c.icon,
+    stars: 0,
+    status: 'asked',
+    at: lab ? now() : Date.now(),
+  };
+  const done = () => {
+    const i = $('wishText');
+    if (i) i.value = '';
+    render();
+    toast(`Wish sent: ${c.name}. A grown-up will have a look.`);
+  };
+  if (lab) {
+    const lid = 'lab' + Date.now();
+    labAsks[lid] = { ...a, id: lid };
+    return done();
+  }
+  addDoc(collection(fs, 'asks'), a)
+    .then(done)
+    .catch(err => toast('Could not send the wish: ' + (err.code || 'error')));
+}
+// a grown-up prices a wish: it goes on that hero's shelf and the wish is answered
+function priceWish(id, cost) {
+  const a = labAsks[id] || asks[id];
+  if (!a || a.kind !== 'wish' || a.status !== 'asked' || !isOwner || kidLocked()) return;
+  const it = wishItem(a, cost, Date.now());
+  if (!it) return toast('Set a price from 1 to 999 Stars first');
+  if (labAsks[id]) {
+    const sid = 'labwish' + Date.now();
+    shop[sid] = { ...it, id: sid };
+    Object.assign(a, { status: 'given', shopId: sid });
+    processAsks();
+    return render();
+  }
+  addDoc(collection(fs, 'shop'), it)
+    .then(ref =>
+      updateDoc(doc(fs, 'asks', id), {
+        status: 'given',
+        shopId: ref.id,
+        answeredBy: profile.name,
+        answeredAt: Date.now(),
+      }),
+    )
+    .then(() => toast(`${a.name} is on ${a.by || 'their'}${a.by ? "'s" : ''} shelf for ${it.cost} ★`))
+    .catch(err => toast('Could not add it: ' + (err.code || 'error')));
+}
+function wishCard() {
+  if (!wishOn()) return '';
+  const open = allAsks().filter(a => a.cid === active && a.kind === 'wish' && a.status === 'asked').length;
+  return `<div class="card wishcard"><header><h2>I wish for…</h2>${open ? `<span class="badge">${open} waiting</span>` : ''}</header><div class="body"><p class="sub">Is there something you'd love that isn't in the shop? Tell a grown-up here. If they say yes, it gets a Star price and you can save for it.</p>
+  <div class="wishicons" role="radiogroup" aria-label="Pick a picture">${WISH_ICONS.map(i => `<button type="button" role="radio" aria-checked="${i === wishIcon}" class="wishic${i === wishIcon ? ' on' : ''}" data-wishicon="${i}">${i}</button>`).join('')}</div>
+  <form class="row" data-wishform><input id="wishText" maxlength="60" placeholder="A kite, a trip to the pool…" aria-label="What do you wish for?"><button class="go">Send my wish</button></form></div></div>`;
+}
 function answerAsk(id, status) {
   const a = labAsks[id] || asks[id];
   if (!a || a.self || a.status !== 'asked' || !isOwner || kidLocked()) return;
@@ -241,13 +316,15 @@ function answerAsk(id, status) {
           ? status === 'given'
             ? `Checked: ${a.name}. ${a.by || 'They'} get${a.by ? 's' : ''} ${a.stars} ★.`
             : `Not checked off: ${a.name}`
-          : a.kind === 'release'
-            ? status === 'given'
-              ? `OK: ${a.by || 'they'} can let the pet go`
-              : `The pet stays with ${a.by || 'them'}`
-            : status === 'given'
-              ? `Marked given: ${a.name}`
-              : `Not now: ${a.name}. ${a.by || 'They'} get${a.by ? 's' : ''} the Stars back.`,
+          : a.kind === 'wish'
+            ? `Not this one: ${a.name}`
+            : a.kind === 'release'
+              ? status === 'given'
+                ? `OK: ${a.by || 'they'} can let the pet go`
+                : `The pet stays with ${a.by || 'them'}`
+              : status === 'given'
+                ? `Marked given: ${a.name}`
+                : `Not now: ${a.name}. ${a.by || 'They'} get${a.by ? 's' : ''} the Stars back.`,
       ),
     )
     .catch(err => toast('Could not answer: ' + (err.code || 'error')));
@@ -295,7 +372,7 @@ function renderTreasure() {
     mine = allAsks()
       .filter(a => a.cid === active)
       .sort((a, b) => (+b.at || 0) - (+a.at || 0));
-  const held = mine.filter(a => askStatus(a) === 'asked' && a.kind !== 'check'),
+  const held = mine.filter(a => askStatus(a) === 'asked' && a.kind !== 'check' && a.kind !== 'wish'),
     heldN = held.reduce((s, a) => s + (+a.stars || 0), 0);
   const chk = mine.filter(a => a.status === 'asked' && a.kind === 'check'),
     chkN = chk.reduce((s, a) => s + (+a.stars || 0), 0);
@@ -319,6 +396,7 @@ function renderTreasure() {
   $('treasureSum').innerHTML =
     `<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${[held.length ? `${heldN} ★ held for ${held.length} request${held.length > 1 ? 's' : ''}` : '', chk.length ? `${chkN} ★ coming after ${chk.length} chore check${chk.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Stars to spend on real rewards'}${pend.length ? ` · <b>${pend.length} request${pend.length > 1 ? 's' : ''} for you</b>` : ''}</span></div>${goalBlock(st)}<a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
   $('shopGoal').innerHTML = goalCard(st);
+  setHTML('wishBox', wishCard());
   $('shopStars').textContent = `★ ${st.toLocaleString()}`;
   const items = shopFor(active),
     since = sinceNow();
@@ -340,24 +418,28 @@ function renderTreasure() {
         .slice(0, 12)
         .map(
           a =>
-            `<div class="q${askStatus(a) === 'asked' ? ' waitrow' : ''}"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0}${askStatus(a) === 'asked' && a.kind !== 'check' ? ' held' : ''} · ${askAge(a.at)}</div></div><span class="badge ${askStatus(a)}">${a.self ? 'Yours ✓' : (a.kind === 'check' ? { asked: 'Waiting for a check', given: 'Checked ✓', declined: 'Not checked' } : { asked: 'Waiting', given: 'Given', declined: 'Not now, Stars back' })[a.status] || ''}</span></div>`,
+            `<div class="q${askStatus(a) === 'asked' ? ' waitrow' : ''}"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">${a.kind === 'wish' ? 'A wish' : `★ ${+a.stars || 0}${askStatus(a) === 'asked' && a.kind !== 'check' ? ' held' : ''}`} · ${askAge(a.at)}</div></div><span class="badge ${askStatus(a)}">${a.self ? 'Yours ✓' : a.kind === 'wish' ? { asked: 'A grown-up will look', given: 'In the shop ✓', declined: 'Not this one' }[a.status] || '' : (a.kind === 'check' ? { asked: 'Waiting for a check', given: 'Checked ✓', declined: 'Not checked' } : { asked: 'Waiting', given: 'Given', declined: 'Not now, Stars back' })[a.status] || ''}</span></div>`,
         )
         .join('')
     : `<p class="empty">${grownOn() && !isKid() ? 'Rewards you cash in show up here.' : 'Rewards you buy show up here until a grown-up hands them over.'}</p>`;
   $('inboxCard').hidden = !isOwner || kidLocked();
   if (isOwner && !kidLocked())
-    $('inbox').innerHTML = pend.length
-      ? pend
-          .map(
-            a =>
-              `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} ${a.kind === 'check' ? 'did' : 'wants'} ${esc(a.name)}</div><div class="mt">${a.kind === 'release' ? 'A pet from their stable' : `★ ${+a.stars || 0} ${a.kind === 'check' ? 'when you approve' : 'held'}`} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">${a.kind === 'check' ? 'Approve' : a.kind === 'release' ? 'Let go' : 'Given'}</button><button class="ghost mini" data-asknot="${esc(a.id)}">${a.kind === 'check' ? 'Not done' : a.kind === 'release' ? 'Keep' : 'Not now'}</button></div></div>`,
-          )
-          .join('') +
-        (n =>
-          n > 1
-            ? `<div class="row" style="margin-top:8px"><button class="go mini" data-askall>Approve all ${n} chores</button></div>`
-            : '')(pend.filter(a => a.kind === 'check').length)
-      : '<p class="empty">No requests waiting.</p>';
+    setHTML(
+      'inbox',
+      pend.length
+        ? pend
+            .map(a =>
+              a.kind === 'wish'
+                ? `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} wishes for ${esc(a.name)}</div><div class="mt">Set a Star price to put it on their shelf · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><span class="starin">★<input type="number" min="1" max="999" value="20" data-wishcost="${esc(a.id)}" aria-label="Price in Stars"></span><button class="go mini" data-wishadd="${esc(a.id)}">Add</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not this one</button></div></div>`
+                : `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} ${a.kind === 'check' ? 'did' : 'wants'} ${esc(a.name)}</div><div class="mt">${a.kind === 'release' ? 'A pet from their stable' : `★ ${+a.stars || 0} ${a.kind === 'check' ? 'when you approve' : 'held'}`} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">${a.kind === 'check' ? 'Approve' : a.kind === 'release' ? 'Let go' : 'Given'}</button><button class="ghost mini" data-asknot="${esc(a.id)}">${a.kind === 'check' ? 'Not done' : a.kind === 'release' ? 'Keep' : 'Not now'}</button></div></div>`,
+            )
+            .join('') +
+            (n =>
+              n > 1
+                ? `<div class="row" style="margin-top:8px"><button class="go mini" data-askall>Approve all ${n} chores</button></div>`
+                : '')(pend.filter(a => a.kind === 'check').length)
+        : '<p class="empty">No requests waiting.</p>',
+    );
 }
 
 // Admin: edit the shop
@@ -400,6 +482,26 @@ export function init() {
     () => `<span class="s">★ ${(state.stars || 0).toLocaleString()}</span>`,
     () => `${(state.stars || 0).toLocaleString()} ★`,
   );
+  feature('wishes', 'Wish list: ask for a reward that is not in the shop');
+  document.addEventListener('click', e => {
+    const ic = e.target.closest('[data-wishicon]');
+    if (ic) {
+      wishIcon = ic.dataset.wishicon;
+      document.querySelectorAll('[data-wishicon]').forEach(b => {
+        b.classList.toggle('on', b === ic);
+        b.setAttribute('aria-checked', String(b === ic));
+      });
+      return;
+    }
+    const ad = e.target.closest('[data-wishadd]');
+    if (ad && loaded)
+      priceWish(ad.dataset.wishadd, document.querySelector(`[data-wishcost="${ad.dataset.wishadd}"]`)?.value);
+  });
+  document.addEventListener('submit', e => {
+    if (!e.target.closest('[data-wishform]')) return;
+    e.preventDefault();
+    if (loaded) makeWish($('wishText')?.value);
+  });
   feature('grownrewards', 'Grown-up rewards: a shelf for each grown-up, claimed by themselves');
   // a grown-up hero added later, or the switch turned on later, still gets the starter shelf
   onTick(() => {

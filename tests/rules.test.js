@@ -508,3 +508,51 @@ test('grown-up rewards: a self-claimed reward counts as given, never waits and n
   const it = { id: 'r1', cost: 5, limit: 'week' };
   assert.equal(R.canBuy(it, { stars: 9, asks: [self], cid: 'dad', since: { day: 0, week: 0 } }).ok, false);
 });
+
+// ---------- wish list (wave 3) ----------
+test('wish list: what she typed is tidied and three wishes can wait at once', () => {
+  assert.deepEqual(R.wishCheck('  a   red kite ', '🎨', [], 'mia'), { ok: true, name: 'a red kite', icon: '🎨' });
+  assert.equal(R.wishCheck('x', '🎁', [], 'mia').ok, false);
+  assert.equal(R.wishCheck('', '🎁', [], 'mia').ok, false);
+  assert.equal(R.wishCheck('a kite', '<img>', [], 'mia').icon, R.WISH_ICONS[0]); // only pictures from the list
+  assert.equal(R.wishCheck('k'.repeat(90), '🎁', [], 'mia').name.length, 60);
+  const w = n => ({ cid: 'mia', kind: 'wish', status: 'asked', name: n });
+  assert.equal(R.wishCheck('A Kite', '🎁', [w('a kite')], 'mia').why, 'You already wished for that');
+  assert.equal(R.wishCheck('a ball', '🎁', [w('a'), w('b'), w('c')], 'mia').ok, false);
+  // answered wishes, other heroes' wishes and other requests don't count
+  const others = [
+    { ...w('a'), status: 'given' },
+    { ...w('b'), cid: 'dad' },
+    { ...w('c'), kind: 'buy' },
+    w('d'),
+    w('e'),
+  ];
+  assert.equal(R.wishCheck('a ball', '🎁', others, 'mia').ok, true);
+});
+test('wish list: a priced wish becomes a reward on that hero’s shelf only', () => {
+  const ask = { id: 'w1', cid: 'mia', kind: 'wish', name: 'A kite', icon: '🎨' };
+  assert.deepEqual(R.wishItem(ask, '25', 99), {
+    icon: '🎨',
+    name: 'A kite',
+    cost: 25,
+    limit: '',
+    for: 'mia',
+    active: true,
+    at: 99,
+    wish: 'w1',
+  });
+  for (const bad of [0, -3, 1000, '', 'abc', undefined]) assert.equal(R.wishItem(ask, bad, 1), null, String(bad));
+  assert.equal(R.wishItem({ ...ask, kind: 'buy' }, 5, 1), null);
+  // settling a wish never moves Stars, whatever the answer
+  const st = { stars: 4, asksDone: [] };
+  R.settleAsks(
+    st,
+    [
+      { ...ask, stars: 0, status: 'given' },
+      { ...ask, id: 'w2', stars: 0, status: 'declined' },
+    ],
+    'mia',
+  );
+  assert.equal(st.stars, 4);
+  assert.deepEqual(st.asksDone, ['w1', 'w2']);
+});

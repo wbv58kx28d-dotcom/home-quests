@@ -247,3 +247,28 @@
   padding: 10px;
   margin-bottom: 6px;
 }
+
+/* wish list (wave 3) */
+.wishicons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.wishic {
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  padding: 0;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--pan);
+}
+.wishic.on {
+  border-color: #f4c34f;
+  background: rgba(244, 195, 79, 0.14);
+}
+.wishcard form input {
+  flex: 1;
+  min-width: 0;
+}
