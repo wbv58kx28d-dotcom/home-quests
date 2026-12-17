@@ -440,3 +440,42 @@ test('a year of regular play reaches the top: 30 minutes of quests a day, 5 days
   const total = real / 0.7;
   assert.ok(Math.abs(total - YEAR_XP) / YEAR_XP < 0.1, `a regular year earns ${Math.round(total)} XP`);
 });
+
+// ---------- 1.7: draw only the screen showing; once-a-day work on a tick ----------
+test('drawDue: everything is drawn unless the fast switch is on and a screen is known', async () => {
+  const { drawDue } = await import('../rules.js');
+  assert.equal(drawDue(['map'], 'board', false), true);
+  assert.equal(drawDue(['map'], '', true), true);
+  assert.equal(drawDue(null, 'board', true), true); // a renderer with no screen of its own always draws
+  assert.equal(drawDue(['map'], 'map', true), true);
+  assert.equal(drawDue(['map'], 'board', true), false);
+  assert.equal(drawDue(['family', 'log'], 'log', true), true);
+});
+test('tickKey: the once-a-day work is due again for a new day, another hero or test mode', async () => {
+  const { tickKey } = await import('../rules.js');
+  const k = tickKey('u1', '2026-12-17', false);
+  assert.equal(k, tickKey('u1', '2026-12-17', false));
+  assert.notEqual(k, tickKey('u1', '2026-12-18', false));
+  assert.notEqual(k, tickKey('u2', '2026-12-17', false));
+  assert.notEqual(k, tickKey('u1', '2026-12-17', true));
+});
+test('every screen named by a renderer exists', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const root = new URL('..', import.meta.url);
+  const html = readFileSync(new URL('index.html', root), 'utf8');
+  const known = new Set([...html.matchAll(/id="v-([a-z]+)"/g)].map(m => m[1]));
+  for (const f of readdirSync(root).filter(f => f.endsWith('.js'))) {
+    const src = readFileSync(new URL(f, root), 'utf8');
+    for (const m of src.matchAll(/addView\('([a-z]+)'/g)) known.add(m[1]);
+  }
+  let n = 0;
+  for (const f of readdirSync(root).filter(f => f.endsWith('.js'))) {
+    const src = readFileSync(new URL(f, root), 'utf8');
+    for (const m of src.matchAll(/onRender\([^)]*\{ view: (\[[^\]]*\]|'[a-z]+') \}/g))
+      for (const v of m[1].matchAll(/'([a-z]+)'/g)) {
+        assert.ok(known.has(v[1]), `${f}: no screen "${v[1]}"`);
+        n++;
+      }
+  }
+  assert.ok(n >= 12);
+});

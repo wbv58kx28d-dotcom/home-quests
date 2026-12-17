@@ -1,7 +1,7 @@
 // Home Quests: Routing between views and the phone tab bar.
 import { editorShown } from './editor.js';
 import { $, esc } from './util.js';
-import { flag, isKid, isOwner, loaded, onReady, onRender, views } from './core.js';
+import { feature, flag, isKid, isOwner, loaded, onReady, onRender, render, views } from './core.js';
 import { mapSeen, renderMap, takePending } from './travel.js';
 
 // ---------- routing ----------
@@ -91,11 +91,14 @@ function route() {
     if (on) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
+  const was = cur;
   cur = v;
   document.body.dataset.view = v;
   syncTabs();
   moreOpen(false);
   if (v === 'map' && loaded && !mapSeen) renderMap();
+  // 1.7: only the screen showing is kept drawn, so draw the one she just opened
+  if (loaded && flag('fastdraw') && v !== was) render();
 }
 
 // other modules change these through setters (an imported binding is read-only)
@@ -116,6 +119,7 @@ export function init() {
       $('tbMore').focus();
     }
   });
+  feature('fastdraw', 'Speed: draw only the screen that is showing');
   onRender(syncTabs);
   addEventListener('hashchange', route);
   route();

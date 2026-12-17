@@ -21,6 +21,7 @@ import {
   flag,
   fs,
   gameDay,
+  onTick,
   headerChip,
   houseQuests,
   isKid,
@@ -114,7 +115,6 @@ function noteFinished() {
   if (added) save(); // a chain finished before state.fin existed, or finished by an edit that removed its last steps
 }
 function renderBoard() {
-  noteFinished();
   const dl = dailyList();
   const doneN = dl.filter(d => state.daily.done.includes(d.id)).length;
   $('resetBadge').textContent = `${doneN} of ${dl.length} done · resets ${hourName(+settings.resetHour || 0)}`;
@@ -300,7 +300,13 @@ export function init() {
     () => `<span class="g">◆ ${state.gold.toLocaleString()}</span>`,
     () => `${state.gold.toLocaleString()} gold`,
   );
-  onRender(renderBoard);
+  // not part of drawing the board: the Map's quest markers read state.fin too
+  onRender(noteFinished, 'before');
+  // the dailies start afresh on a new day, whichever screen is showing
+  onTick(() => {
+    if (state.daily.day !== gameDay()) state.daily = { day: gameDay(), done: [] };
+  });
+  onRender(renderBoard, { view: 'board' });
   document.addEventListener('focusout', e => {
     const s = e.target.closest?.('[data-stale]');
     if (s)

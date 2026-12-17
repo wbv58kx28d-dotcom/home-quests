@@ -264,7 +264,7 @@ export function init() {
   addView('armoury', 'Armoury');
   // reached from the Character tab, not the nav bar
   document.querySelector('#nav a[href="#armoury"]')?.setAttribute('hidden', '');
-  onRender(renderArmoury);
+  onRender(renderArmoury, { view: 'armoury' });
   // pieces of their own (crafted, improved) aren't in ITEMS, so fxSum() can't see them: add their bonuses here
   fxSource(s => ownPieceFx(s, ITEMS));
   // stat points from worn gear (G3b); core.js caps them at half the real-life stat

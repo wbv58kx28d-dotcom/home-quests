@@ -1,7 +1,9 @@
 // Home Quests: Shared helpers, Firebase, the session state and saves, sign-in, XP and completion, Iron Path.
 import { firebaseConfig } from './config.js';
 import {
+  drawDue,
   lvlFrom,
+  tickKey,
   setLevelCurve,
   statFromXP,
   statParts,
@@ -55,6 +57,10 @@ let settings = {
 // A feature plugs in from its own module, in its init(), instead of editing shared code or lists.
 // Hooks run in the order they were added (app.js imports and inits modules in a fixed order).
 //   onRender(fn[, 'before'])     draw on every render; 'before' runs ahead of the header (renderAll)
+//   onRender(fn, {view})         draw only while that screen is showing (a view id or a list of them), once
+//                                the `fastdraw` switch is on (1.7); the screen is drawn again when she opens it
+//   onTick(fn)                   once-a-day work (monsters wander in, the dailies reset): fn() runs when a hero
+//                                is loaded and when the game day changes, and returns true if it changed the save
 //   headerChip(chip, text)       a header chip (HTML) and its words in the long status line
 //   settingDefaults({...})       default values for the feature's keys in meta/settings
 //   stateDefaults({...})         (rules.js) the feature's keys in a fresh save; raise STATE_V with it
@@ -88,7 +94,28 @@ let settings = {
 //                                gear, perks and today's spell (pets' abilities, gear set bonuses)
 const renderers = [],
   preRenderers = [];
-export const onRender = (fn, when) => (when === 'before' ? preRenderers : renderers).push(fn);
+export const onRender = (fn, when) =>
+  when === 'before' ? preRenderers.push(fn) : renderers.push({ fn, views: when?.view ? [].concat(when.view) : null });
+const tickHooks = [];
+export const onTick = fn => tickHooks.push(fn);
+// Once-a-day work, out of the drawing path (1.7). With `fastdraw` off it runs on every render, as it always has
+// (each hook keeps its own once-a-day guard). With it on, it runs once per hero and game day; a timer and coming
+// back to the tab notice a new day.
+let tickSeen = '';
+function tick(force) {
+  const key = tickKey(active, gameDay(), !!lab);
+  if (!flag('fastdraw') || force || key !== tickSeen) {
+    tickSeen = key;
+    let changed = false;
+    tickHooks.forEach(f => {
+      if (f()) changed = true;
+    });
+    if (changed) save();
+  }
+}
+function dayCheck() {
+  if (loaded && flag('fastdraw') && tickKey(active, gameDay(), !!lab) !== tickSeen) render();
+}
 const actors = [],
   bubbles = [];
 export const sceneActor = fn => actors.push(fn);
@@ -363,6 +390,7 @@ function render() {
 }
 function renderAll() {
   setLevelCurve(flag('levels'));
+  tick();
   preRenderers.forEach(f => f());
   const L = lvlFrom(state.xp);
   $('scene').style.backgroundImage = `url(art/battle/${sceneRegion()}.png)`;
@@ -391,8 +419,11 @@ function renderAll() {
   $('stats').innerHTML = STATS.map(
     ([k, n]) => `<div class="stat"><b>${statTotal(k)}</b><span>${k} · ${n}</span></div>`,
   ).join('');
-  renderers.forEach(f => f());
-  if (isOwner) adminCards.forEach(c => c.fn(c.body));
+  // 1.7: with `fastdraw` on, a screen that isn't showing isn't drawn; nav.js draws again when she opens one
+  const cur = document.body.dataset.view || '',
+    fast = flag('fastdraw');
+  renderers.forEach(r => drawDue(r.views, cur, fast) && r.fn());
+  if (isOwner && drawDue(['admin'], cur, fast)) adminCards.forEach(c => c.fn(c.body));
 }
 // Background re-renders (any family member's save) skip a container while someone is typing in it,
 // and catch up when they leave the field. Returns true when the HTML was replaced.
@@ -756,6 +787,7 @@ function loadChar(cid, drop) {
   } catch (e) {}
   applyGrants(c);
   loadHooks.forEach(f => f(cid));
+  tickSeen = ''; // a hero just loaded: the once-a-day work runs on the next draw
 }
 
 // ---------- XP & completion ----------
@@ -987,8 +1019,10 @@ export function init() {
     if (document.hidden) {
       flushUndo();
       flushSave();
-    }
+    } else dayCheck();
   });
+  addEventListener('focus', dayCheck);
+  setInterval(dayCheck, 60000);
 }
 
 export {

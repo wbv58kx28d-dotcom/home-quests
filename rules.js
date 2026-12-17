@@ -3,6 +3,11 @@
 
 import { emptyEquip, migrateEquip } from './gear-rules.js';
 export const r1 = n => Math.round(n * 10) / 10;
+// 1.7 drawing: is a renderer due? views = the screens it draws into (null: always); cur = the screen showing.
+// With the fast switch off, or before a screen is known, everything is drawn.
+export const drawDue = (views, cur, fast) => !fast || !cur || !views || views.includes(cur);
+// the once-a-day work is due again when the hero, the game day or test mode changes
+export const tickKey = (hero, day, lab) => `${hero || ''}|${day}|${lab ? 1 : 0}`;
 // AP is kept to the nearest tenth: compare rounded amounts, so 0.1 + 0.2 always covers a cost of 0.3
 export const apAtLeast = (have, need) => r1(+have || 0) >= r1(+need || 0);
 // Level n needs 100·n XP; returns the level, XP into it and XP it needs

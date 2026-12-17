@@ -791,7 +791,7 @@ export function init() {
     () => `<span class="a">➤ ${apf(state.map.ap)} AP</span>`,
     () => `${apf(state.map.ap)} AP`,
   );
-  onRender(renderMap);
+  onRender(renderMap, { view: 'map' });
   addEventListener('hashchange', () => {
     if (location.hash === '#map')
       requestAnimationFrame(() => {

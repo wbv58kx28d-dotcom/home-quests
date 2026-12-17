@@ -237,7 +237,7 @@ function renderMine() {
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
   feature('levels', 'Levels: the one-year curve to level 60 (docs/plans/00-leveling.md)');
-  onRender(renderProfs);
+  onRender(renderProfs, { view: 'professions' });
   $('profs').addEventListener('click', e => {
     const b = e.target.closest('[data-prof]');
     if (!b) return;
@@ -245,10 +245,10 @@ export function init() {
     renderProfs();
     document.querySelector(`[data-prof="${profPick}"]`)?.focus();
   });
-  onRender(renderChar);
+  onRender(renderChar, { view: 'character' });
   $('meTabs').addEventListener('click', e => {
     const b = e.target.closest('[data-metab]');
     if (b) setMeTab(b.dataset.metab);
   });
-  onRender(renderMine);
+  onRender(renderMine, { view: 'creator' });
 }
