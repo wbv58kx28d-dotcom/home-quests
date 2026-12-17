@@ -991,7 +991,8 @@
   font-size: 13px;
 }
 .ftr.bpet {
-  left: calc(12% - 52px);
+  left: calc(12% - 110px);
+  z-index: 1;
 }
 .bcheer {
   position: absolute;
@@ -1104,7 +1105,7 @@
 }
 @media (max-width: 600px) {
   .ftr.bpet {
-    left: 2%;
+    left: 0;
   }
   .ftr.hero {
     left: 22%;
@@ -1132,4 +1133,98 @@
 .mgopts button.out {
   opacity: 0.35;
   text-decoration: line-through;
+}
+
+/* the pet's battle abilities: a picture on each button, and the move played over the scene (pets P5) */
+.bassist .bapic {
+  position: relative;
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.bassist .bapic img {
+  display: block;
+}
+.bassist .bapic.used > img:first-child {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.bassist .bapic .zz {
+  position: absolute;
+  inset: 0;
+}
+.bassist .qb {
+  display: inline-flex;
+  align-items: center;
+}
+.bassist .bused {
+  display: inline-flex;
+  align-items: center;
+}
+.ftr.bpet.act {
+  animation: bpetact 0.45s ease-out;
+}
+@keyframes bpetact {
+  35% {
+    transform: translate(10px, -14px);
+  }
+}
+.bfx {
+  --z: 2;
+  --n: 6;
+  position: absolute;
+  bottom: 12%;
+  left: 14%;
+  width: calc(80px * var(--z));
+  height: calc(80px * var(--z));
+  background-size: calc(80px * var(--n) * var(--z)) 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 3;
+}
+.bfx.ember {
+  background-image: url(art/pets/fx_ember.png);
+  animation:
+    bfxplay6 0.6s steps(6) forwards,
+    bfxfly 0.6s linear forwards;
+}
+.bfx.distract {
+  background-image: url(art/pets/fx_distract.png);
+  animation:
+    bfxplay6 0.9s steps(6) forwards,
+    bfxfly 0.9s linear forwards;
+}
+.bfx.guard {
+  --n: 4;
+  left: 12%;
+  background-image: url(art/pets/fx_guard.png);
+  animation: bfxplay4 0.7s steps(4) forwards;
+}
+@keyframes bfxplay6 {
+  to {
+    background-position: calc(-480px * var(--z)) 0;
+  }
+}
+@keyframes bfxplay4 {
+  to {
+    background-position: calc(-320px * var(--z)) 0;
+  }
+}
+/* from the pet's side of the scene to the monster's */
+@keyframes bfxfly {
+  to {
+    left: calc(90% - 80px * var(--z) - 40px);
+  }
+}
+@media (max-width: 600px) {
+  .bfx {
+    --z: 1.5;
+    left: 2%;
+  }
+  .bfx.guard {
+    left: 22%;
+  }
 }
