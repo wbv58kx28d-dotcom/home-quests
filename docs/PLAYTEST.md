@@ -61,6 +61,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `craft` | Workshops, recipes, the market | | `gather` |
 | `story` | A tale for every region | | |
 | `sets` | Armour sets for every region | | `craft`, `gearstats`, `story` |
+| `classes` | Class battles: the weapon is the class, elements, abilities, hunting grounds, the daily bounty | Fight with a sword, then a bow; class XP only from that weapon | |
 | `bestiary` | A book of beaten monsters | | |
 | `wordlists` | Family words and riddles in the mini-games (Admin) | Paste a spelling list | |
 
@@ -69,8 +70,6 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | Switch | What it does | Try | Needs |
 |---|---|---|---|
 | `reactions` | Cheer, strong, heart on the feed | React from another hero's device | |
-
-Not here yet: `classes` (the combat rework, PR 89, not merged).
 
 ## Real devices
 
