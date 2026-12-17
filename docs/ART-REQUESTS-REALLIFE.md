@@ -86,6 +86,8 @@ Goal pictures for the picture-led "My goal" form. She taps one instead of typing
 
 **Today:** reading is a text form (`reading.js`): book name, pages, done.
 
+**Wired (plan 8d, behind `library`):** `libcard.png`, `stamp-book.png`, `stamp-empty.png` and `shelf.png`. `art/town/library.png` is not used yet.
+
 | File | Size | What |
 |---|---|---|
 | `art/kid/libcard.png` | 64×64 | A cream library card with a small owl crest and three empty stamp boxes, no writing |
