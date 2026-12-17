@@ -4,6 +4,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 
 | # | Item | Plan | State |
 |---|---|---|---|
+| 0 | The leveling pace: one year to level 60 | [00-leveling.md](00-leveling.md) | Built, reviewed |
 | 1 | Hook up the art that's already delivered | [01-delivered-art.md](01-delivered-art.md) | Built, reviewed |
 | 2 | Quest Creator: edit a quest, set its Stars | [02-edit-quest-stars.md](02-edit-quest-stars.md) | Built, reviewed |
 | 3 | Gear stats (G3b) and the platform stat totals | | |
@@ -15,11 +16,12 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 
 ## Leveling pace (Josh, 2026-12-17)
 
-This applies to every plan that touches XP, gold, AP or the level cap. The numbers get worked out in their own plan before item 3's balance work.
+This applies to every plan that touches XP, gold, AP or the level cap. The numbers are in [00-leveling.md](00-leveling.md).
 
 - The first map should take **about a year of regular play** to finish.
 - After that, **yearly updates** make the map bigger and raise the level cap.
-- The XP curve follows the classic-WoW shape: **half of all the XP to the cap is earned by about three quarters of the way up** (level 45 of 60 there; scaled to this game's cap). Early levels come quickly, late ones slowly.
+- The XP curve follows the classic-WoW shape: **half of all the XP to the cap is earned by three quarters of the way up** (level 45 of 60). Early levels come quickly, late ones slowly.
+- Decided 2026-12-17: regular play is 30 minutes of real-life quests a day, 5 days a week (about 33,000 XP a year), and the first cap is **level 60**. Game content keeps its 1 to 30 "content level" scale; shown levels are doubled. Details: [00-leveling.md](00-leveling.md).
 - Real-life quests are the main source of XP, gold and AP, so the year is counted in real-life quests done, not in time spent in the game.
 
 ## Rules every build follows

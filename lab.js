@@ -1,5 +1,5 @@
 // Home Quests: Test lab (owner only).
-import { fresh } from './rules.js';
+import { fresh, lvlFrom, showLv, xpForLevel } from './rules.js';
 import { $, esc } from './util.js';
 import {
   FEATURES,
@@ -57,7 +57,6 @@ const MG_NAMES = {
   mgCalm: 'Calm focus',
   mgRiddle: 'Lore riddle',
 };
-const xpForLevel = l => 50 * l * (l - 1);
 function labStore() {
   if (!lab) return;
   $('sync').textContent = 'Test mode: not saved';
@@ -163,7 +162,7 @@ function renderLab() {
   $('labModeBody').innerHTML = lab
     ? `<p>You are testing with <b>${esc(lab.from)}</b>. Play anything: quests, the map, shops, battles. Changes stay in this browser and nothing reaches the family feed. The Quest Creator is paused, and the Admin tab still changes real data.</p>
     ${window.WORLD_TRY ? `<p class="labtry"><b>Play-testing your map draft.</b> Places, trails, monster spots and quest markers come from the draft; the painted art is still the live map until you publish. <button class="ghost" data-labact="trystop">Stop testing the draft</button></p>` : ''}
-    <p class="sub">Game day: <b>${esc(gameDay())}</b>${days ? ` (${days} ahead of today)` : ''} · Level ${myLevel()} · ${state.xp.toLocaleString()} XP · ${state.gold.toLocaleString()} gold</p>
+    <p class="sub">Game day: <b>${esc(gameDay())}</b>${days ? ` (${days} ahead of today)` : ''} · Level ${lvlFrom(state.xp).l} · ${state.xp.toLocaleString()} XP · ${state.gold.toLocaleString()} gold</p>
     <div class="row"><button class="ghost" data-labact="reset">Reset to where I started</button><button class="go" data-labact="exit">Exit test mode</button></div>`
     : `<p>Test mode gives you a throwaway hero. Everything in the game works as usual, but nothing is saved to the family database, nothing posts to the family feed and your real progress isn't touched. Exiting throws the test hero away.</p>
     <div class="row"><button class="go" data-labact="start-copy">Test with a copy of ${esc(profile.name)}</button><button data-labact="start-fresh">Test with a fresh level 1 hero</button></div>
@@ -205,13 +204,13 @@ function labSetup() {
       const sl = Object.keys(SLOTS)[i];
       return `<optgroup label="${esc(n)}">${Object.values(ITEMS)
         .filter(x => x.slot === sl)
-        .map(x => opt(x.id, `${x.n} (Lv ${x.lv})`))
+        .map(x => opt(x.id, `${x.n} (Lv ${showLv(x.lv)})`))
         .join('')}</optgroup>`;
     })
     .join('');
   $('labPlace').innerHTML = $('labMonAt').innerHTML = REGIONS.map(
     r =>
-      `<optgroup label="${esc(r.n)} · Lv ${r.lv}">${PLACES.filter(p => p.r === r.id)
+      `<optgroup label="${esc(r.n)} · Lv ${showLv(r.lv)}">${PLACES.filter(p => p.r === r.id)
         .map(p => opt(p.id, p.n))
         .join('')}</optgroup>`,
   ).join('');
@@ -534,7 +533,7 @@ export function init() {
           const L = Math.max(1, Math.min(99, Math.round(v) || 1));
           state.xp = xpForLevel(L);
         },
-        `Now level ${Math.max(1, Math.min(99, Math.round(v) || 1))}`,
+        () => `Now level ${lvlFrom(state.xp).l}`,
       );
     if (k === 'xp')
       return labDo(

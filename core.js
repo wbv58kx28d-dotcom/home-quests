@@ -2,6 +2,7 @@
 import { firebaseConfig } from './config.js';
 import {
   lvlFrom,
+  setLevelCurve,
   titleFor as titleOf,
   color,
   quoteXP,
@@ -342,6 +343,7 @@ function render() {
   }
 }
 function renderAll() {
+  setLevelCurve(flag('levels'));
   preRenderers.forEach(f => f());
   const L = lvlFrom(state.xp);
   $('scene').style.backgroundImage = `url(art/battle/${sceneRegion()}.png)`;
@@ -360,11 +362,11 @@ function renderAll() {
   $('xpbar').style.width = (100 * L.into) / L.need + '%';
   $('xpwrap').setAttribute('aria-valuenow', String(Math.round((100 * L.into) / L.need)));
   $('xptxt').textContent = [
-    `${L.into} / ${L.need} XP to level ${L.l + 1}`,
+    L.cap ? 'Top level for now' : `${L.into} / ${L.need} XP to level ${L.l + 1}`,
     `${state.xp} total`,
     ...chips.map(c => c.text()).filter(Boolean),
   ].join(' · ');
-  $('title').textContent = titleFor(L.l);
+  $('title').textContent = titleFor(L.c);
   $('chips').innerHTML = chips.map(c => c.chip()).join('');
   $('rest').innerHTML = rested() ? '<span class="badge rest">Rested: next quest 2× XP</span>' : '';
   $('stats').innerHTML = STATS.map(
@@ -863,6 +865,7 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, boss, stars: sr }
     state.stars = (state.stars || 0) + sr;
     rb += ` · +${sr} ★`;
   }
+  setLevelCurve(flag('levels'));
   const before = lvlFrom(state.xp).l;
   state.xp += xp;
   state.last = now();

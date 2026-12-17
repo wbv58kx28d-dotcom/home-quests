@@ -1,6 +1,7 @@
 // Home Quests: the family views: Party, the family feed and the adventure log.
 import { collection, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { $, dkey, esc } from './util.js';
+import { contentLv } from './rules.js';
 import {
   active,
   chars,
@@ -83,7 +84,7 @@ function renderFamily() {
     list
       .map(
         ([id, m]) =>
-          `<div class="member" style="--mc:${colourOf(id)}">${heroSvg(m.look, 30)}<div><div class="nm">${esc(m.name)}${id === active ? ' (playing)' : ''}${m.email ? '' : ' · no login'}</div><div class="mt">${esc(titleFor(m.level))} · ${Number(m.xp) || 0} XP</div></div><span class="lvb">Lv ${Number(m.level) || 1}</span></div>`,
+          `<div class="member" style="--mc:${colourOf(id)}">${heroSvg(m.look, 30)}<div><div class="nm">${esc(m.name)}${id === active ? ' (playing)' : ''}${m.email ? '' : ' · no login'}</div><div class="mt">${esc(titleFor(contentLv(m.level)))} · ${Number(m.xp) || 0} XP</div></div><span class="lvb">Lv ${Number(m.level) || 1}</span></div>`,
       )
       .join('') || '<p class="empty">No one here yet.</p>';
 }

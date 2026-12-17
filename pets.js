@@ -4,7 +4,7 @@
 // P3: finds from the world, the Stable in every town (swap, colours, letting go), treats.
 // P4a: built-in traits, the three-offer ability pick, plain bonuses and the bonus Star. Behind flag('pets').
 // The rules (hearts, limits, hatching) are in pets-rules.js; this file draws them and wires them in.
-import { lvlFrom, needsCheck, stateDefaults } from './rules.js';
+import { lvlFrom, needsCheck, showLv, stateDefaults } from './rules.js';
 import {
   KINDS,
   KIND_IDS,
@@ -120,7 +120,7 @@ const num = k => {
 };
 const opts = () => ({ max: num('petHalf'), warm: Math.max(1, num('petWarm')) });
 const starterNeed = () => INTRO.length;
-const level = () => lvlFrom(state.xp).l;
+const level = () => lvlFrom(state.xp).c; // content level: what a stage's level is compared with
 const petName = pet =>
   pet.name || (pet.stage === 0 ? (pet.kind === 'dragon' ? 'Your dragon egg' : 'A shy ' + KINDS[pet.kind].baby) : '');
 const on_ = () => flag('pets');
@@ -277,7 +277,7 @@ function petNudge() {
   if (d.real < max && d.play < max) return 'What shall we do today? A quest or an adventure?';
   if (d.real < max) return 'That was fun! Can we do a real-life quest now?';
   if (d.play < max) return 'Great job today! Can we go exploring?';
-  if (g.next && !g.bond && g.lv) return `When you reach level ${g.next.lv}, I can grow!`;
+  if (g.next && !g.bond && g.lv) return `When you reach level ${showLv(g.next.lv)}, I can grow!`;
   return 'What a day! I love being your friend.';
 }
 
@@ -386,7 +386,7 @@ function growBlock(pet, g, kid) {
         now_ = n === pet.stage,
         past = n < pet.stage;
       const spr = petSprite({ ...pet, stage: n }, 56, { sil: !past && !now_ });
-      const lab = past || now_ ? st.n : n === pet.stage + 1 && g.ok ? 'Ready!' : `Lv ${st.lv}`;
+      const lab = past || now_ ? st.n : n === pet.stage + 1 && g.ok ? 'Ready!' : `Lv ${showLv(st.lv)}`;
       return `<div class="ptile${now_ ? ' now' : past ? ' past' : ' later'}">${spr}<span>${esc(lab)}</span></div>`;
     })
     .join('');
@@ -399,11 +399,11 @@ function growBlock(pet, g, kid) {
     if (g.ok) {
       line = `${esc(pet.name)} is ready to grow into ${/^[aeiou]/.test(into) ? 'an' : 'a'} ${esc(into)}!`;
       act = `<div class="row pacts"><button class="big pgrowbtn" data-petgrow>Grow up!</button></div>`;
-    } else if (!g.bond) line = `Ready to grow at level ${g.next.lv}`;
+    } else if (!g.bond) line = `Ready to grow at level ${showLv(g.next.lv)}`;
     else
       line =
         `${have} of ${g.next.bond} to grow into ${/^[aeiou]/.test(into) ? 'an' : 'a'} ${esc(into)}` +
-        (g.lv && !kid ? ` <span class="sub">(and level ${g.next.lv})</span>` : '');
+        (g.lv && !kid ? ` <span class="sub">(and level ${showLv(g.next.lv)})</span>` : '');
   }
   return `<div class="pgrow"><h3>Growing up</h3><div class="ptiles">${tiles}</div><p class="pgline">${line}</p>${act}</div>`;
 }

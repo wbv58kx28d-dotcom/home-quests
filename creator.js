@@ -1,5 +1,5 @@
 // Home Quests: Quest Creator and character creator.
-import { STAR_MAX, applyEdit, liveSteps, lvlFrom } from './rules.js';
+import { STAR_MAX, applyEdit, liveSteps, lvlFrom, showLv } from './rules.js';
 import {
   addDoc,
   collection,
@@ -180,7 +180,7 @@ function looksHtml(look, lvl, admin) {
             typeof val === 'string'
               ? `<span class="sw" style="background:${val}"></span>`
               : heroSvg({ ...look, [slot]: id }, 40);
-          return `<button type="button" class="lopt ${on ? 'on' : ''}" ${locked ? 'disabled' : ''} data-look="${slot}:${id}" title="${esc(name)}${locked ? ' · unlocks at level ' + need : ''}">${sw}<span>${locked ? 'Lv ' + need : esc(name)}</span></button>`;
+          return `<button type="button" class="lopt ${on ? 'on' : ''}" ${locked ? 'disabled' : ''} data-look="${slot}:${id}" title="${esc(name)}${locked ? ' · unlocks at level ' + showLv(need) : ''}">${sw}<span>${locked ? 'Lv ' + showLv(need) : esc(name)}</span></button>`;
         })
         .join('')}</div></div>`,
   ).join('');
@@ -192,17 +192,17 @@ function renderLooks() {
     draftFor = active;
   }
   $('lkPrev').innerHTML = heroSvg(draft, 144, false);
-  $('lkOpts').innerHTML = looksHtml(draft, lvlFrom(state.xp).l, false);
+  $('lkOpts').innerHTML = looksHtml(draft, lvlFrom(state.xp).c, false);
   const changed = JSON.stringify(draft) !== JSON.stringify(profile.look);
   $('lkSave').disabled = !changed;
   $('lkUndo').disabled = !changed;
-  const next = LOOK_SLOTS.flatMap(([slot]) => LOOK[slot].filter(o => o[2] > lvlFrom(state.xp).l)).sort(
+  const next = LOOK_SLOTS.flatMap(([slot]) => LOOK[slot].filter(o => o[2] > lvlFrom(state.xp).c)).sort(
     (a, b) => a[2] - b[2],
   )[0];
   $('lkNext').textContent = settings.unlockAll
     ? 'Everything is unlocked.'
     : next
-      ? `Next unlock at level ${next[2]}: ${next[1]}.`
+      ? `Next unlock at level ${showLv(next[2])}: ${next[1]}.`
       : 'You have unlocked every look.';
 }
 
@@ -382,7 +382,7 @@ export function init() {
     renderLooks();
   };
   $('lkRandom').onclick = () => {
-    const l = lvlFrom(state.xp).l;
+    const l = lvlFrom(state.xp).c;
     LOOK_SLOTS.forEach(([slot]) => {
       const ok = LOOK[slot].filter(o => settings.unlockAll || o[2] <= l);
       if (slot === 'skin') ok.splice(0, ok.length, ...ok.filter(o => skinOk(o, draft.race)));

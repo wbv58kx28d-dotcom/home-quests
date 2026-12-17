@@ -9,6 +9,8 @@ export const BATTLE_DEFAULTS = {
   dropPct: 8, // chance in % that a battle win finds a piece of gear
   bossXP: 150, // a boss step pays max(bossXP, minutes × bossXPMin)
   bossXPMin: 2,
+  battleXpPct: 50, // battle XP as a share of the first curve's, on the one-year level curve (flag levels), so
+  // real-life quests stay the main source of XP (docs/plans/00-leveling.md); gold, drops and pets are untouched
   windQuests: 3, // Second Wind: 2× XP on this many quests on the day it is cast
 };
 
@@ -22,6 +24,12 @@ export const fightCost = settings => Math.max(0, Math.round(setting(settings, 'f
 export function battleMul(diff, settings) {
   const k = { easy: 'battleEasy', hard: 'battleHard' }[diff] || 'battleMedium';
   return Math.max(0, setting(settings, k));
+}
+
+// Battle XP: 20 + a third of the monster's health, times the challenge picked, times battleXpPct on the year curve.
+export function battleXP(max, mul, settings, yearCurve) {
+  const pct = yearCurve ? Math.max(0, setting(settings, 'battleXpPct')) / 100 : 1;
+  return Math.round((20 + Math.round((+max || 0) / 3)) * mul * pct);
 }
 
 // the shop tier of a region: the highest tier among its towns, else from the region's level (as shop.js does for

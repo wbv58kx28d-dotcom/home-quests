@@ -17,7 +17,7 @@ export function heroFrom(state, { ilvl = 0, tool = 0 } = {}) {
   const st = {};
   for (const k of STAT_KEYS) st[k] = 1 + Math.floor((+sx[k] || 0) / 150);
   return {
-    lv: lvlFrom(+(state && state.xp) || 0).l,
+    lv: lvlFrom(+(state && state.xp) || 0).c, // content level (rules.js): requirements are written on that scale
     st,
     ilvl: +ilvl || 0,
     prof: { ...((state && state.skill) || {}) },

@@ -94,6 +94,9 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `state.fin` | State key (v5) | C | Ids of chains and one-offs this hero has finished, so a step added by a later edit doesn't reopen them (`docs/plans/02-edit-quest-stars.md`) |
 | `x`, `o` (on a quest step), `edited` (on a quest) | `quests/` fields | C | A removed step (kept in place, hidden), a step's order on screen, when the quest was last edited. Read steps through `liveSteps()` / `firstStep()` / `chainDone()` in `rules.js`, never `q.steps` directly |
 | `questedit` | Flag | C | Edit a quest you made and set its Stars in the Quest Creator |
+| `levels` | Flag | this list (plan 0) | The one-year level curve to level 60 (`docs/plans/00-leveling.md`) |
+| `lvlFrom(xp).c`, `showLv()`, `showLvTop()`, `contentLv()` | `rules.js` | plan 0 | Content level (the 1 to 30 scale all level data is written in) and how a content level is shown. Gate on `.c`, show the hero's own level with `.l`, show a data level with `showLv()`. Never print a data level raw |
+| `battleXpPct` | Key in `meta/settings` | plan 0 | Battle XP share on the one-year curve |
 
 ## Ground rules
 
