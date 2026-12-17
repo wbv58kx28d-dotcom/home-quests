@@ -2,7 +2,7 @@
 
 One list of every piece of art the game is waiting for, so a Pixel Lab session can find it all in one place. Each row points to the doc that holds the full request (sizes, file names, prompts, style). Pixel Lab makes the art; Claude threads only post-process it (masks, palettes, atlases) and wire it into the code.
 
-**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** What is still to make is section 2: 37 images, none of them blocking a build. When you deliver something, tick it in its own doc and change its row here.
+**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** What is still to make is section 2: 44 images, none of them blocking a build. When you deliver something, tick it in its own doc and change its row here.
 
 ## Style for everything
 
@@ -22,6 +22,7 @@ Nothing. The section 1 and 1b lists of 2026-12-17 were delivered the same day (t
 | Pet trick animations: hop, spin, bow, roll over, dance, backflip for the Grown dragon, wolf and cat (optional) | 18 strips of 6 frames at 80×80 | `art-src/pets/README.md` Step 10 | Replaces the CSS moves; nothing waits on it |
 | Armour on the hero: metal chest and helm, standing and the 8 battle frames | 1 trial | `docs/ART-REQUESTS-GEAR.md` section 4 | Before gear G3c |
 | Cook mode and shopping list button icons: timer, read-aloud, basket | 3 at 32×32 | `docs/ART-REQUESTS-REALLIFE.md` section 5 | Polish for plan L2 (the buttons are words today) |
+| Story pictures: one per region's story | 7 at 96×96 | `docs/ART-REQUESTS.md` "Story pictures" | Polish for story quests (plan 15; the landmark's activity picture stands in) |
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 

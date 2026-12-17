@@ -105,6 +105,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `routes` | Flag | B (plan 4) | Plan a route to a far-off place on the Map |
 | `planRoute`, `routeNext` | Functions in `travel-rules.js` | B (plan 4) | Cheapest way by AP between two places; what a route does on arriving at a stop |
 | `state.map.act` | State key (inside `map`, no version bump) | D (plan 5) | Today's landmark and camp activities: `{day, open, done, rest}` (`docs/plans/05-landmark-activities.md`) |
+| `state.map.story`, flag `story`, settings `storyXp`, `storyGold`, event `storyDone` | State key (inside `map`, no version bump), switch, settings, event | D (plan 15) | Story quests: `{cur, at: {region: [step, count]}, done: [regions]}` (`docs/plans/15-story-quests.md`) |
 | `places` | Flag | D (plan 5) | Things to do at landmarks and camps |
 | `placeAP`, `placeXp`, `campRest` | Keys in `meta/settings` | D (plan 5) | AP to start an activity, base XP for a landmark win, AP a camp rest takes off the next trip |
 | `placeAct` | Event | D (plan 5) | `{place, rest}` after an activity is won |
@@ -250,7 +251,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
   5. 2.8 route planning: shortest path by AP over places the hero may enter (`meets()`), in `travel-rules.js` with tests; `state.map.route` as a queue; arriving starts the next leg; "Turn back" clears the route.
   6. 2.6 things to do at landmarks and camps: one interaction per place in `places.js`, each reusing an existing mini-game or reward.
   7. **Map review M7:** fog lifts per place (with G for the `build.py` fog step), after the place list is final.
-  8. 3.2 story quests, after 2.6. **Plan these with E:** the armour set recipes (G3c) are handed out by story quests.
+  8. 3.2 story quests. **Built** behind `story` (plan 15; `story-rules.js`, `story.js`): a tale per region, map steps and real-life quests in turn, ending at the landmark; finishing one teaches a recipe and emits `storyDone`. The armour set recipes (G3c, plan 16) hang on that event.
   9. **Economy G4, place and spot part:** `req` on places and spots, the "what you need" card, kid wording.
   10. 3.8 retire the canvas map styles (or keep one as a low-memory option).
 - **Collides with:** G, through the Map editor and its output; E on `shop.js` (`has`, packs) and `town.js` (workshops, through `shopExtra`); I on the Stable building.
