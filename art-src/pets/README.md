@@ -60,6 +60,8 @@ Short strips, each frame 80×80, saved as one PNG per strip with the frames side
 | `wolf_peek.png` | 4 | Pup edges out of the log |
 | `cat_peek.png` | 4 | Kitten climbs out of the basket |
 
+**Not wired (checked 2026-12-17):** the three strips are in this folder but `atlas.py` and the game don't use them; the hatch moment is a CSS wobble and pop of the stage sprites (`openHatch` in `pets.js`). Listed in `docs/ART-REQUESTS-INDEX.md` section 3.
+
 ## Step 4: icons
 
 48×48, matching `art/icons/`. Normal colours here (not the reference palette). Put them in `icons/`.
