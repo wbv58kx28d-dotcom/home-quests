@@ -2,7 +2,7 @@
 
 All art requests are indexed in `docs/ART-REQUESTS-INDEX.md`. **Status 2026-12-17:** Bridges and New places were delivered in the second Pixel Lab pass (`art-src/requests/gen.py` `bridge`, `place`, `foot2`; picks in `pick2.py`, every take in `cand/bridge/` and `cand/place/`). Nothing in this file is open; the bridges need the `build.py` bridge loop and the places need adding to `ART` in `editor.js`.
 
-**Status, 2026-12-15:** everything below was delivered in PR 43. In use by `build.py` now: the Sky Citadel (`sky_3`/`sky_4`), great peaks, ridges, dunes, palms, boats, sea stacks, the `ocean_snow` and `ocean_ash` tile sets, the snow and ash cliff faces, and these textures: dry grass, meadow, forest floor, dune grass, scree, frost, scorched, crust, mud, crop, furrow, and the third takes of grass, rock, snow and ash. `moon_3` and `rift_3` are in the Map editor's art picker. Delivered but not used yet: `jetty_1`, `lavapool_1`, `hedge_1`, `cliff_grass_1`, `tex_ice_1`, `tex_marsh_1`, `tex_cobble_1` (for V8 roads), and the `ocean_cliff` and `ocean_reef` tile sets.
+**Status, 2026-12-15:** everything below was delivered in PR 43. In use by `build.py` now: the Sky Citadel (`sky_3`/`sky_4`), great peaks, ridges, dunes, palms, boats, sea stacks, the `ocean_snow` and `ocean_ash` tile sets, the snow and ash cliff faces, and these textures: dry grass, meadow, forest floor, dune grass, scree, frost, scorched, crust, mud, crop, furrow, and the third takes of grass, rock, snow and ash. `moon_3` and `rift_3` are in the Map editor's art picker. Wired 2026-12-17 (`docs/plans/13-map-build-catchup.md`): `jetty_1`, `lavapool_1`, `hedge_1`, `cliff_grass_1`, `tex_ice_1`, `tex_marsh_1` and the `ocean_cliff` tile set. Delivered but not used yet: `tex_cobble_1` (for V8 roads) and the `ocean_reef` tile set (wired, but off: see the plan).
 
 Artwork the map needs that has to be generated in Pixel Lab. Each request says what it is for, the file to save, the size, and a prompt to start from. Style for all of them: the "Storybook detail" look of the existing sprites (anchor: `art-src/style-anchor.png`), three-quarter top-down view, transparent background, no ground plate unless asked for, light from the upper left.
 
@@ -62,7 +62,7 @@ Wang tile sets (16 px, same chained format as `art-src/tiles/`, see `tilesets.js
 
 Each texture needs about five lines in `build.py` to use (a new ground in the border painter). The four tile sets need an entry in `PAIRS`. They are in `tiles/` and `tilesets.json` (pro mode, chained to the existing ocean, rock, snow and ash base tiles; `art-src/requests/tiles.py`). `ocean_snow`, `ocean_ash` and `ocean_cliff` are 25-tile cliff sets like `ocean_rock`; `ocean_reef` is a flat 16-tile set whose upper terrain is a new reef-and-sandbar ground (its base tile id is in `tilesets.json`, ready to chain to sand).
 
-## Bridges (delivered 2026-12-17; straight pieces and fords wired, diagonals waiting)
+## Bridges (delivered 2026-12-17; all wired)
 
 The bridges are the weakest pieces on the map. There are only two, `bridgeh_31` (64×32) and `bridgev_31` (32×64): flat plank decks seen from straight above, one length, east-west or north-south only. Rivers run at every angle and from 14 to 90 px wide, so a bridge often sits askew on a slanting river or overshoots a narrow one. `build.py` now makes trails cross a river square-on where they can, and paints a shadow on the water and stone footings on the banks, but the art is the limit.
 
@@ -79,7 +79,7 @@ Style as above. Every bridge: three-quarter top-down view like the buildings (so
 | [x] || `ashbridge_h_1.png`, `ashbridge_v_1.png` | 64×32, 32×64 | Bridge for the Ashlands, where timber looks wrong. | A black basalt slab bridge with iron chains for rails, faint orange glow underneath. |
 | [x] || `icebridge_h_1.png`, `icebridge_v_1.png` | 64×32, 32×64 | Bridge for Starfall. | A stone bridge covered in snow with icicles hanging from the arch, blue-violet shadows. |
 
-**Wired 2026-12-17 (`docs/plans/12-wire-delivered-art.md`):** `build.py` picks ice or basalt by the ground at the ends, then footbridge, timber or stone by the span, and stepping stones for a brook far from any place. The map changes at the next Map editor publish. The four diagonal pieces are not used: trails only cross water straight, so there is no diagonal crossing to give them to until the router changes.
+**Wired 2026-12-17 (`docs/plans/12-wire-delivered-art.md`):** `build.py` picks ice or basalt by the ground at the ends, then footbridge, timber or stone by the span, and stepping stones for a brook far from any place. The map changes at the next Map editor publish. The four diagonal pieces are wired too (`docs/plans/13-map-build-catchup.md`): a trail may cross a river at their slant, and does where that sits squarer to the river and a timber or stone piece fits.
 
 ## New places (delivered 2026-12-17, in the art picker)
 

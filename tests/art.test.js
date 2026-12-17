@@ -113,3 +113,15 @@ test('every pet battle ability has its picture and its effect strip', () => {
     assert.equal(w, 80 * +n[1], `fx_${m[1]}: frames in the strip and in the CSS differ`);
   }
 });
+test('the pet hatch sheet matches what pets.json says about it', () => {
+  const A = JSON.parse(read('art/pets.json')),
+    Hh = A.hatch;
+  assert.ok(Hh, 'pets.json has no hatch block');
+  assert.ok(has(Hh.src), `no ${Hh.src}`);
+  assert.deepEqual(pngSize(Hh.src), [2 * Hh.cols * A.w, A.kinds.length * A.h]);
+  for (const k of A.kinds) {
+    const r = Hh.ref[k];
+    assert.ok(r && r.frames >= 2 && r.frames <= Hh.cols, `${k}: frames within the sheet's columns`);
+    for (const z of ['body', 'second']) assert.ok(r[z], `${k} hatch strip has no ${z} colour`);
+  }
+});

@@ -17,6 +17,8 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 10 | Map pacing: the map lasts the year | [10-map-pacing.md](10-map-pacing.md) | Built, reviewed |
 | 11 | Pets P6: the family (everyone's pets, playdates, giving a find, cooking treats, tricks) | [11-pets-family.md](11-pets-family.md) | Built, reviewed |
 | 12 | Wire in the rest of the delivered art (second and third Pixel Lab passes) | [12-wire-delivered-art.md](12-wire-delivered-art.md) | Built, reviewed |
+| 13 | Map build catch-up: diagonal bridges and the unused map pieces | [13-map-build-catchup.md](13-map-build-catchup.md) | Built, reviewed |
+| 14 | The pet hatch and peek strips, and the kitchen on its own workshop | [14-pet-hatch-strips.md](14-pet-hatch-strips.md) | Built, reviewed |
 
 ## The parked leftovers
 
