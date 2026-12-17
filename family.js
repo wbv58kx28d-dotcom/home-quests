@@ -30,6 +30,9 @@ const colourByName = n => {
 };
 let famTab = 'feed';
 let lastFeed = [];
+// extra HTML under a feed line: feedExtra(line => html). A line is the feed document plus its id.
+const feedExtras = [];
+export const feedExtra = fn => feedExtras.push(fn);
 
 function renderLog() {
   const ws = weekStart();
@@ -96,7 +99,7 @@ function renderFeed(items) {
     ? items
         .map(f => {
           const d = new Date(f.ts);
-          return `<li style="--mc:${colourByName(f.name)}"><span class="favatar">${heroSvg(f.look, 28)}</span><div><div class="nm"><b class="fname">${esc(f.name)}</b> ${f.xp ? 'finished' : ''} ${esc(f.t)}</div><div class="mt">${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div></div><span class="xp">${f.xp ? '+' + Number(f.xp) : ''}</span></li>`;
+          return `<li style="--mc:${colourByName(f.name)}"><span class="favatar">${heroSvg(f.look, 28)}</span><div><div class="nm"><b class="fname">${esc(f.name)}</b> ${f.xp ? 'finished' : ''} ${esc(f.t)}</div><div class="mt">${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div>${feedExtras.map(fn => fn(f)).join('')}</div><span class="xp">${f.xp ? '+' + Number(f.xp) : ''}</span></li>`;
         })
         .join('')
     : '<li><span></span><div class="empty">Family quests will show up here.</div><span></span></li>';
@@ -109,7 +112,7 @@ export function init() {
     () => query(collection(fs, 'feed'), orderBy('ts', 'desc'), limit(40)),
     s => {
       try {
-        renderFeed(s.docs.map(d => d.data()));
+        renderFeed(s.docs.map(d => ({ ...d.data(), id: d.id })));
       } catch (e) {
         console.error(e);
       }

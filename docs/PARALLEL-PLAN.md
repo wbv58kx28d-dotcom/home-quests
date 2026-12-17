@@ -79,7 +79,8 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `state.inv`, `state.equip` | State keys (exist) | E | Gear (G3a, `gear-rules.js`): `inv` holds catalogue ids and pieces of their own `{uid, id, r, ilvl}`; `equip` has nine slots (`armor` became `chest`, moved by `mergeState()`, `STATE_V` 2) and holds an id or a uid |
 | `armoury` | View | E | Reached from the Character tab, no nav link |
 | `state.pets` | State key | I | See `PETS.md` "Data" |
-| `state.bestiary` | State key | E | Wins per monster |
+| `state.bestiary`, flag `bestiary` | State key (`STATE_V` 8), switch | E (plan 17) | Wins per monster: `{monsterId: wins}` (`bestiary.js`) |
+| flags `wordlists`, `reactions`; settings `famWords`, `famRiddles`; feed field `re`; `MG_FAM` in `battle.js`; `feedExtra(fn)` in `family.js` | Switches, settings, document field, hooks | E, F (plan 17) | Family word lists for the mini-games; feed reactions `re: {heroId: kind}` (rules: update of `re` only) |
 | `craft`, `gather`, `gearstats`, `pets`, `kid` | Flags | E, D, E, I, A | |
 | `asks` `kind: 'release'` | Inbox entry type | I (rules change by A) | A kid letting a pet go |
 | `kid.js`, `kid.css`, `kid-rules.js` | Module, stylesheet, rules file | A | Kid mode: the kid board, the parent PIN |
@@ -265,8 +266,8 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
   - **Next, before G2:** the 1 AP fight cost and the balance pass (both decided, see Decisions). One small PR, values in `settingDefaults()`, the start-battle check through `apAtLeast()`.
   2. **Economy G2, crafting:** `CRAFT` in `shop.js` (output, materials, gold fee, workshop type, profession skill); `craft-rules.js` with tests; earned recipes in `state.craft.known`; refining; meals; the market; monsters stop dropping gathered materials. Workshop sheets through `shopExtra` and D's town work. Behind `flag('craft')`. Needs D's G1.
   3. **Economy G3b, gear stats:** stat points on gear, capped totals (with B's `statTotal`), "Strength 6 + 3" on the Character tab, set bonuses through `fxSource`.
-  4. Bestiary: wins per monster in `state.bestiary`, a card on the Character tab, a title for all of them. Listen to `battleWin`.
-  5. Family word lists for Word forge and riddles (`adminCard`, stored in `meta/settings`).
+  4. Bestiary: **built** behind `bestiary` (plan 17): wins per monster in `state.bestiary`, a book in the Titles pane of the Character tab, a title for all of them.
+  5. Family word lists: **built** behind `wordlists` (plan 17): an Admin card, stored in `meta/settings`.
   6. **Economy G3c, armour sets:** **built** behind `sets` (plan 16): all seven regions at Uncommon in three types, taught by the region's story; the step to Rare; a set bonus. Epic and Legendary wait for elites and long real-life achievements. Armour drawn on the hero waits for the Pixel Lab trial.
   7. **Economy G4, monster and recipe part**, then **G5**: tools and their slot, the ferry (with D), stat gems.
 - **Replaced:** 2.1 crafting as a Forge section in the Blacksmith (now G2). 3.6 stats with effects is mostly covered by G3b and the pets' stat abilities; the rest was closed with the balance pass (see Decisions).
@@ -277,7 +278,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 - **Owns:** `family.js`, `family.css`, `house.js`, `house.css`, `family-rules.js`, `feed/*`, `house/*` and raid documents in the rules.
 - **Queue:**
   1. 2.5 active days: **built** behind `activedays` (plan 8f; `activeDays` in `rules.js`, `days.js`). A kid's hero sees this week, total active days and the best week, never days in a row. Still open: the weekly family summary.
-  2. 2.7 feed reactions: three fixed reactions stored as a map on the feed line. Rules change: today `feed` allows create only, so add an update that may touch the reactions field and nothing else.
+  2. 2.7 feed reactions: **built** behind `reactions` (plan 17): three fixed reactions stored as a map on the feed line; the rules gained an update that may touch the reactions field and nothing else. The Bond point for the person reacted to waits for 1.13.
   3. Weekly family summary on Mondays.
   4. 2.2 shared household board (after B's 1.13): `house/{questId}` with who did it and when. A chore can be claimed again the same day by anyone (decided), so the Complete button stays and the row adds "Last done today by ... (2 times today)". A grown-up may set a daily limit on a single chore, off by default. A kid's Stars for a repeat still go through the chore check from step 4.
   5. 3.1 family boss raids, after 2.2.
