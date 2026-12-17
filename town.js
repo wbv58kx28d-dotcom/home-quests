@@ -1,5 +1,6 @@
 // Home Quests: Towns and their shops.
 import { lvlFrom, showLv } from './rules.js';
+import { itemStatLine } from './gear.js';
 import { $, esc } from './util.js';
 import {
   active,
@@ -87,7 +88,7 @@ function shopSheet() {
     lv = myLevel(),
     g = state.gold;
   const row = (x, state2, btn) =>
-    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${esc(x.pack ? `Holds ${x.pack} units of materials` : fxText(x.fx))}${x.lv > lv ? ` · needs level ${showLv(x.lv)}` : ''}${x.slot ? ` · ${SLOTS[x.slot] || MORE_SLOTS[x.slot] || GATHER_SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
+    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${itemStatLine(x.id) ? esc(itemStatLine(x.id)) + ' · ' : ''}${esc(x.pack ? `Holds ${x.pack} units of materials` : fxText(x.fx))}${x.lv > lv ? ` · needs level ${showLv(x.lv)}` : ''}${x.slot ? ` · ${SLOTS[x.slot] || MORE_SLOTS[x.slot] || GATHER_SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
   const buyBtn = (x, act) =>
     x.lv > lv
       ? `<button disabled>Lv ${showLv(x.lv)}</button>`

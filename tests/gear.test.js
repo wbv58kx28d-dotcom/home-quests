@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import {
   GEAR_SLOTS,
   RARITY,
+  SLOT_STAT,
   avgIlvl,
   compare,
+  gearPoints,
+  piecePoints,
   emptyEquip,
   migrateEquip,
   newPiece,
@@ -14,7 +17,10 @@ import {
   sortPieces,
   wornPieces,
 } from '../gear-rules.js';
-import { mergeState, fresh, STATE_V } from '../rules.js';
+import { mergeState, fresh, STATE_V, statParts, statFromXP } from '../rules.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import { loadSite } from './load.js';
 
 const ITEMS = {
@@ -139,4 +145,68 @@ test('head and hands pieces are sold by exactly one shop that lists the slot', (
     assert.ok((SHOPS[it.at].more || []).includes(it.slot), `${it.id} slot listed`);
     assert.ok(it.look && it.type, `${it.id} look`);
   }
+});
+
+// ---------- stat points (G3b, docs/plans/03-gear-stats.md) ----------
+const pc = (slot, ilvl, r, st) => ({ slot, ilvl, r, st: st || null });
+test('piecePoints: the ECONOMY.md table, and Normal gear has none', () => {
+  assert.deepEqual(piecePoints(pc('feet', 3, 1)), { FLX: 1 });
+  assert.deepEqual(piecePoints(pc('chest', 14, 1)), { END: 3 });
+  assert.deepEqual(piecePoints(pc('chest', 14, 3)), { END: 4 });
+  assert.deepEqual(piecePoints(pc('chest', 27, 2)), { END: 7 });
+  assert.deepEqual(piecePoints(pc('chest', 27, 4)), { END: 11 });
+  assert.deepEqual(piecePoints(pc('chest', 27, 0)), {});
+  assert.deepEqual(piecePoints(null), {});
+  assert.deepEqual(piecePoints(pc('chest', 30, 4)), { END: 12 });
+});
+
+test('piecePoints: every slot has a home stat, a piece can name its own, two stats split with the odd point first', () => {
+  const keys = new Set(['STR', 'END', 'FLX', 'INT', 'CRE', 'CHA']);
+  for (const [sl] of GEAR_SLOTS) {
+    assert.ok(SLOT_STAT[sl] && SLOT_STAT[sl].every(k => keys.has(k)), `slot ${sl}`);
+    assert.equal(Object.values(piecePoints(pc(sl, 10, 1)))[0], 2);
+  }
+  assert.deepEqual(new Set(Object.values(SLOT_STAT).flat()), keys); // no stat is left out
+  assert.deepEqual(piecePoints(pc('chest', 27, 2, ['STR', 'END'])), { STR: 4, END: 3 });
+  assert.deepEqual(piecePoints(pc('chest', 3, 1, ['STR', 'END'])), { STR: 1 });
+  assert.deepEqual(piecePoints(pc('chest', 27, 2, ['STR', 'END', 'INT'])), { STR: 4, END: 3 });
+});
+
+test('piecePoints: the Admin number tunes it, and 0 switches stat points off', () => {
+  assert.deepEqual(piecePoints(pc('weapon', 20, 1), 10), { STR: 2 });
+  assert.deepEqual(piecePoints(pc('weapon', 20, 1), 0), {});
+});
+
+test('gearPoints: sums what is worn, and nothing that is only stored', () => {
+  const s = fresh();
+  s.inv = [
+    { uid: 'a', id: 'chain', r: 2, ilvl: 10 },
+    { uid: 'b', id: 'sword', r: 1, ilvl: 5 },
+    { uid: 'c', id: 'chain', r: 4, ilvl: 30 },
+  ];
+  s.equip.chest = 'a';
+  s.equip.weapon = 'b';
+  assert.deepEqual(gearPoints(s, ITEMS), { END: 3, STR: 1 });
+  assert.deepEqual(gearPoints(s, ITEMS, 0), {});
+  assert.deepEqual(gearPoints(fresh(), ITEMS), {});
+});
+
+test('statParts: gear counts up to half the real-life stat, and at least 1', () => {
+  assert.deepEqual(statParts(6, 3), { real: 6, gear: 3, used: 3, unused: 0, total: 9 });
+  assert.deepEqual(statParts(6, 10), { real: 6, gear: 10, used: 3, unused: 7, total: 9 });
+  assert.deepEqual(statParts(2, 10), { real: 2, gear: 10, used: 1, unused: 9, total: 3 });
+  assert.equal(statParts(1, 5).total, 2);
+  assert.equal(statParts(3, 5).total, 4);
+  assert.equal(statParts(7, 5).total, 10);
+  assert.equal(statParts(7, 0).total, 7);
+  assert.equal(statParts(undefined, undefined).total, 1);
+  assert.equal(statFromXP(0), 1);
+  assert.equal(statFromXP(149), 1);
+  assert.equal(statFromXP(150), 2);
+});
+
+test('the stat sum lives in one place', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  for (const f of readdirSync(join(here, '..')).filter(f => f.endsWith('.js') && f !== 'rules.js'))
+    assert.ok(!/\/ 150\b/.test(readFileSync(join(here, '..', f), 'utf8')), `${f} works a stat out for itself`);
 });

@@ -97,6 +97,9 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `levels` | Flag | this list (plan 0) | The one-year level curve to level 60 (`docs/plans/00-leveling.md`) |
 | `lvlFrom(xp).c`, `showLv()`, `showLvTop()`, `contentLv()` | `rules.js` | plan 0 | Content level (the 1 to 30 scale all level data is written in) and how a content level is shown. Gate on `.c`, show the hero's own level with `.l`, show a data level with `showLv()`. Never print a data level raw |
 | `battleXpPct` | Key in `meta/settings` | plan 0 | Battle XP share on the one-year curve |
+| `statReal(k)`, `statTotal(k)`, `statInfo(k)`, `statSource(fn)` | Exports of `core.js` | B (plan 3) | A stat's real-life part, its total with the gear part (capped at half of real), both with what's unused, and how a feature adds gear points. Never work a stat out from `statXP` yourself |
+| `SLOT_STAT`, `piecePoints()`, `gearPoints()`, `st` (on an item) | `gear-rules.js`, `shop.js` field | E (plan 3) | Stat points on gear (G3b): each slot's home stat, or the item's own `st: ['STR', 'END']` |
+| `gearStatDiv` | Key in `meta/settings` | E (plan 3) | Item levels per gear stat point (default 5; 0 switches stat points off) |
 
 ## Ground rules
 
@@ -386,7 +389,7 @@ None right now. Ask new ones one at a time; record the answer here.
 | B. Platform | S1 to S3 done (PRs 29, 30, 36). Deploy retry (PR 50). Next: 1.7 | |
 | C. Quests and board | Edit a quest and Stars in the Creator built behind `questedit` (plan `docs/plans/02-edit-quest-stars.md`). Next: "Run it again" templates | |
 | D. World, travel, gathering | G0 (D's part, M1) and G1 done (PR 40, flag `gather`). `MAP-PLACES.md` written. Quest markers capped and linked to real quests. Next: G2's town part with E; M2 to M6 follow-up after Josh's paste | |
-| E. Combat, items, gear, crafting | G3a done (PR 38, flag `gearstats`). Next: 1 AP fight cost and balance pass, then G2 crafting (wave 2) | |
+| E. Combat, items, gear, crafting | G3a, the 1 AP fight and balance pass, G2 crafting done. G3b gear stats built behind `gearstats` (plan `docs/plans/03-gear-stats.md`). Next: G3c armour sets (needs story quests) | |
 | F. Family and social | Not started (wave 3) | |
 | G. Art and Map editor | Pixel Lab pass done (PR 43). Map art V1 to V7, V11, generator stage 1, seed 2 live (PRs 41, 44, 47 to 49). Next: bridges when the art lands; V8 to V10; editor change preview | |
 | H. Real-life content | Not started (wave 3: library card and recipe book as two threads) | |

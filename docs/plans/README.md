@@ -7,7 +7,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 0 | The leveling pace: one year to level 60 | [00-leveling.md](00-leveling.md) | Built, reviewed |
 | 1 | Hook up the art that's already delivered | [01-delivered-art.md](01-delivered-art.md) | Built, reviewed |
 | 2 | Quest Creator: edit a quest, set its Stars | [02-edit-quest-stars.md](02-edit-quest-stars.md) | Built, reviewed |
-| 3 | Gear stats (G3b) and the platform stat totals | | |
+| 3 | Gear stats (G3b) and the platform stat totals | [03-gear-stats.md](03-gear-stats.md) | Built, reviewed |
 | 4 | Route planning (2.8) | | |
 | 5 | Landmark and camp activities (2.6) | | |
 | 6 | Platform 1.7: draw only what's on screen, daily reset on a tick | | |

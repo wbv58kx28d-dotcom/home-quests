@@ -64,12 +64,13 @@ A piece with two stats splits its points, the first stat getting the odd one. Si
 - **Compare, better or not:** unchanged order (item level, then rarity), since points follow from those. Stat rows are shown, not scored.
 - **Shops and crafting:** the stat line shows wherever an item's bonus text shows today.
 - The radar chart draws the total, with the real-life shape as an inner line.
+- The header's stat numbers show the total.
 
 ### 5. What it does to balance
 
 With the leveling pace (about 23,000 real-life XP a year over six stats), a regular hero ends year one with stats near 20 to 30. Gear can add up to half, but the best gear holds 12 points in one or two stats, so the real cap is the gear, not the half rule, late on; early on (stats 2 to 6) the half rule is what bites. The effects stay modest because the readers are gentle: +1 Strength is +0.5 AP of pool room and one pack slot; +1 Endurance is +0.1 AP on the Road quest and +2 battle health.
 
-No number in Admin changes. One new Admin number: `gearStatDiv` (item levels per stat point, default 5), so the whole system can be tuned or switched off (0).
+No number in Admin changes. One new Admin number (on the "Battles and balance" card): `gearStatDiv` (item levels per stat point, default 5), so the whole system can be tuned or switched off (0).
 
 ## Not in this build
 

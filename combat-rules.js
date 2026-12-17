@@ -11,6 +11,7 @@ export const BATTLE_DEFAULTS = {
   bossXPMin: 2,
   battleXpPct: 50, // battle XP as a share of the first curve's, on the one-year level curve (flag levels), so
   // real-life quests stay the main source of XP (docs/plans/00-leveling.md); gold, drops and pets are untouched
+  gearStatDiv: 5, // gear stat points: item level / this x the rarity multiplier (docs/plans/03-gear-stats.md)
   windQuests: 3, // Second Wind: 2× XP on this many quests on the day it is cast
 };
 

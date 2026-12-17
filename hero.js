@@ -16,6 +16,7 @@ import {
   starTag,
   stars,
   state,
+  statInfo,
 } from './core.js';
 import { coin, ico } from './town.js';
 import { gearSummary } from './gear.js';
@@ -157,13 +158,16 @@ function renderChar() {
   }
   const L = lvlFrom(state.xp).l,
     Lc = lvlFrom(state.xp).c; // titles are written in content levels; level rewards are the hero's own levels
-  const vals = STATS.map(([k]) => 1 + Math.floor(state.statXP[k] / 150));
+  // each stat: what real life earned, plus the part of her gear's points that counts (core.js statInfo)
+  const info = STATS.map(([k]) => statInfo(k));
+  const vals = info.map(x => x.total);
   const top = Math.max(10, ...vals);
   $('statBars').innerHTML =
     STATS.map(
       ([k, n], i) =>
-        `<div class="statbar" style="--sc:${STAT_C[k]}"><span class="sn">${n}</span><div class="bar"><i style="width:${(100 * vals[i]) / top}%"></i></div><b>${vals[i]}</b></div>`,
-    ).join('') + `<p class="note">${STATS.map(([k, n]) => `${n} grows from ${STAT_FROM[k]}`).join('. ')}.</p>`;
+        `<div class="statbar" style="--sc:${STAT_C[k]}"><span class="sn">${n}</span><div class="bar"><i style="width:${(100 * info[i].real) / top}%"></i>${info[i].used ? `<i class="sgear" style="width:${(100 * info[i].used) / top}%"></i>` : ''}</div><b aria-label="${n} ${info[i].real}${info[i].used ? ` plus ${info[i].used} from gear` : ''}">${info[i].real}${info[i].used ? `<span class="sg"> + ${info[i].used}</span>` : ''}</b></div>`,
+    ).join('') +
+    `<p class="note">${STATS.map(([k, n]) => `${n} grows from ${STAT_FROM[k]}`).join('. ')}.${info.some(x => x.gear) ? ' The blue part comes from gear, and counts up to half of your own.' : ''}</p>`;
   const mx = Math.max(5, ...vals);
   const cx = 160,
     cy = 150,
@@ -184,6 +188,9 @@ function renderChar() {
     s += `<text x="${lx}" y="${ly + 5}" text-anchor="middle" fill="${STAT_C[st[0]]}" font-family="HQ Digits,Pixelify Sans,monospace" font-size="15">${st[0]} ${vals[i]}</text>`;
   });
   s += `<polygon points="${vals.map((v, i) => pt(i, (R * v) / mx).join(',')).join(' ')}" fill="rgba(255,138,42,.35)" stroke="#ff8a2a" stroke-width="2"/>`;
+  // the real-life shape inside the total, when gear adds anything
+  if (info.some(x => x.used))
+    s += `<polygon points="${info.map((x, i) => pt(i, (R * x.real) / mx).join(',')).join(' ')}" fill="none" stroke="#ffd9b0" stroke-width="1" stroke-dasharray="3 3"/>`;
   $('radar').innerHTML = s;
   const best = STATS[vals.indexOf(Math.max(...vals))][1];
   $('radar').nextElementSibling.textContent =

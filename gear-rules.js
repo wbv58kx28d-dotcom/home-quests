@@ -57,11 +57,47 @@ export function piece(entry, items) {
     slot: base.slot,
     fx: base.fx || {},
     look: base.look || '',
+    st: Array.isArray(base.st) ? base.st : null, // the piece's own stats, else its slot's (SLOT_STAT)
     type: base.type || '',
     r: rr(own && entry.r !== undefined ? entry.r : base.r),
     ilvl,
     need: ilvl, // the hero's level needed to wear it
   };
+}
+
+// ---------- stat points (G3b, docs/plans/03-gear-stats.md) ----------
+// each slot's home stat; a catalogue item can name its own with st: ['STR', 'END']
+export const SLOT_STAT = {
+  weapon: ['STR'],
+  offhand: ['END'],
+  head: ['INT'],
+  chest: ['END'],
+  hands: ['CRE'],
+  feet: ['FLX'],
+  trinket: ['CHA'],
+  pack: ['STR'],
+  tool: ['CRE'],
+};
+// Stat points on a piece: item level / div x the rarity multiplier, rounded, at least 1. Normal gear has none.
+// Returns {STR: 2, END: 1}: one or two stats, the first getting the odd point. div 0 switches points off.
+export function piecePoints(p, div = 5) {
+  const mult = p ? RARITY[rr(p.r)].mult : 0;
+  if (!mult || !(+div > 0)) return {};
+  const n = Math.max(1, Math.round((p.ilvl / div) * mult));
+  const stats = (p.st && p.st.length ? p.st : SLOT_STAT[p.slot] || []).slice(0, 2);
+  if (!stats.length) return {};
+  if (stats.length === 1 || n === 1) return { [stats[0]]: n };
+  return { [stats[0]]: Math.ceil(n / 2), [stats[1]]: Math.floor(n / 2) };
+}
+// stat points from everything worn: {STR: 5, END: 3, ...}
+export function gearPoints(state, items, div = 5) {
+  const out = {};
+  const w = wornPieces(state, items);
+  for (const sl in w) {
+    const pts = piecePoints(w[sl], div);
+    for (const k in pts) out[k] = (out[k] || 0) + pts[k];
+  }
+  return out;
 }
 
 // Every piece the hero owns, once each (worn ones included), in the order they were got.

@@ -1616,7 +1616,7 @@ body[data-view='character'] #pgTitle {
 }
 .statbar {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr) 32px;
+  grid-template-columns: 92px minmax(0, 1fr) minmax(32px, auto);
   align-items: center;
   gap: 10px;
   padding: 5px 0;
@@ -1629,6 +1629,16 @@ body[data-view='character'] #pgTitle {
   margin: 0;
   height: 14px;
   border-radius: 7px;
+}
+.statbar .bar {
+  display: flex;
+}
+.statbar .bar i.sgear {
+  background: #8fc8ff;
+  border-radius: 0 4px 4px 0;
+}
+.statbar .sg {
+  color: #8fc8ff;
 }
 .statbar .bar i {
   background: var(--sc);

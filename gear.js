@@ -16,6 +16,9 @@ import {
   profile,
   render,
   save,
+  settings,
+  statInfo,
+  statSource,
   sceneActors,
   sceneRegion,
   state,
@@ -28,10 +31,13 @@ import {
   SLOT_NAME,
   avgIlvl,
   compare,
+  gearPoints,
   isWorn,
   newPiece,
   ownPieceFx,
   ownedPieces,
+  piece,
+  piecePoints,
   sortPieces,
   wornPieces,
 } from './gear-rules.js';
@@ -61,6 +67,29 @@ const frame = (p, sz = 40) =>
     : `<span class="gfr empty" style="--sz:${sz}px"></span>`;
 // rarity is always named next to its colour (colour-blind players, and a child who hasn't learned the code)
 const rarTag = p => `<b class="rtag" style="--rc:${rar(p).c}">${rar(p).n}</b>`;
+// ---------- stat points (G3b) ----------
+const statDiv = () => (flag('gearstats') ? (settings.gearStatDiv ?? 5) : 0);
+const STAT_N = () => Object.fromEntries(STATS);
+// "+2 Strength, +1 Endurance" for a piece (or a catalogue item id); '' when it has none
+export function statLine(p) {
+  const pts = piecePoints(p, statDiv()),
+    N = STAT_N();
+  return Object.entries(pts)
+    .map(([k, v]) => `+${v} ${N[k] || k}`)
+    .join(', ');
+}
+// the stat line of a catalogue item, for shops and crafting
+export const itemStatLine = id => statLine(piece(id, ITEMS));
+// gear points she wears but can't use yet: [{k, n: 'Strength', unused}]
+const unusedStats = () => STATS.map(([k, n]) => ({ k, n, unused: statInfo(k).unused })).filter(x => x.unused > 0);
+function unusedNote(kid) {
+  const u = unusedStats();
+  if (!u.length) return '';
+  const list = u.map(x => `${x.unused} ${x.n}`).join(', ');
+  return kid
+    ? `<p class="sub aunused">Do ${esc(u[0].n)} quests to use all of your gear!</p>`
+    : `<p class="sub aunused"><b>${esc(list)}</b> point${u.reduce((a, x) => a + x.unused, 0) > 1 ? 's' : ''} from gear ${u.reduce((a, x) => a + x.unused, 0) > 1 ? "aren't" : "isn't"} counting yet. Real-life quests raise your own stats, and gear can add up to half of each.</p>`;
+}
 const facts = p => `${rarTag(p)} · item level ${showLv(p.ilvl)}`; // shown on the hero-level scale, so it reads as the level needed
 const arrow = (d, kid) =>
   `<span class="garrow g-${DIR[d][2]}">${DIR[d][0]}${kid || d !== 'same' ? ' ' + DIR[d][1] : ''}</span>`;
@@ -107,6 +136,15 @@ function petTip(stored, w, L) {
   return `<button class="card apettip" data-apiece="${esc(up.key)}">${pet ? `<span class="apet">${pet}</span>` : ''}<span class="bubble">Ooh, ${/^[aeiou]/i.test(up.n) ? 'an' : 'a'} ${esc(up.n)}! ${cur ? `It's better than your ${esc(cur.n)}.` : `Your ${esc(SLOT_NAME[up.slot]).toLowerCase()} slot is empty.`} Want to wear it?</span></button>`;
 }
 
+// one compare row per stat either piece has
+function statRows(p, cur, row, num) {
+  const a = piecePoints(p, statDiv()),
+    b = cur ? piecePoints(cur, statDiv()) : {},
+    N = STAT_N();
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])]
+    .map(k => row(esc(N[k] || k), a[k] ? `+${a[k]}` : '–', b[k] ? `+${b[k]}` : '–', num(a[k] || 0, b[k] || 0)))
+    .join('');
+}
 function compareCard(p, w, kid) {
   const cur = w[p.slot],
     c = compare(p, cur),
@@ -123,6 +161,7 @@ function compareCard(p, w, kid) {
       `<table class="acmp"><thead><tr><th></th><th>This</th><th>Worn now</th><th></th></tr></thead><tbody>` +
       row('Rarity', rar(p).n, cur ? rar(cur).n : '–', cur ? num(p.r, cur.r) : 'up') +
       row('Item level', showLv(p.ilvl), cur ? showLv(cur.ilvl) : '–', cur ? num(p.ilvl, cur.ilvl) : 'up') +
+      statRows(p, cur, row, num) +
       c.lines
         .map(l =>
           row(
@@ -137,7 +176,7 @@ function compareCard(p, w, kid) {
   }
   return `<div class="card acard" id="aCompare" style="--rc:${rar(p).c}"><header><h2>New for your ${esc(SLOT_NAME[p.slot]).toLowerCase()}</h2><button class="ghost mini" data-aclose aria-label="Close compare">✕</button></header><div class="body">
   <div class="acols">${col(p, 'This')}<div class="avs">${arrow(c.dir, true)}</div>${col(cur, 'Worn now')}</div>${rows}
-  ${!kid && p.fx && Object.keys(p.fx).length ? `<p class="sub">${esc(fxText(p.fx))}</p>` : ''}
+  ${statLine(p) ? `<p class="astat">${esc(statLine(p))}</p>` : ''}${!kid && p.fx && Object.keys(p.fx).length ? `<p class="sub">${esc(fxText(p.fx))}</p>` : ''}
   <div class="row">${
     tooHigh
       ? `<button disabled>Needs level ${showLv(p.need)}</button><span class="sub">You are level ${lvlFrom(state.xp).l}.</span>`
@@ -176,7 +215,7 @@ function renderArmoury() {
   const rows = stored
     .map(x => {
       const d = compare(x, w[x.slot]).dir;
-      return `<button class="arow${sel === x.key ? ' on' : ''}${x.need > L ? ' locked' : ''}" data-apiece="${esc(x.key)}">${frame(x, kid ? 56 : 40)}<span class="ai"><b>${esc(x.n)}</b><span class="sub">${esc(SLOT_NAME[x.slot] || x.slot)} · ${kid ? rarTag(x) : facts(x)}${x.need > L ? ` · needs level ${showLv(x.need)}` : ''}</span>${kid ? '' : `<span class="sub">${esc(fxText(x.fx))}</span>`}</span>${arrow(d, kid)}</button>`;
+      return `<button class="arow${sel === x.key ? ' on' : ''}${x.need > L ? ' locked' : ''}" data-apiece="${esc(x.key)}">${frame(x, kid ? 56 : 40)}<span class="ai"><b>${esc(x.n)}</b><span class="sub">${esc(SLOT_NAME[x.slot] || x.slot)} · ${kid ? rarTag(x) : facts(x)}${x.need > L ? ` · needs level ${showLv(x.need)}` : ''}</span>${statLine(x) ? `<span class="astat">${esc(statLine(x))}</span>` : ''}${kid ? '' : `<span class="sub">${esc(fxText(x.fx))}</span>`}</span>${arrow(d, kid)}</button>`;
     })
     .join('');
   const sorter = kid
@@ -194,6 +233,7 @@ function renderArmoury() {
   <div class="card"><header><h2>What you wear</h2><a class="abtn mini" href="#character">‹ Me</a></header><div class="body">
    <p class="sub">${kid ? 'Tap a slot to see what fits there.' : `What you wear. Tap a slot to see only the gear that fits it.${avg ? ` Average item level worn: <b>${showLv(avg)}</b>.` : ''}`}</p>
    ${wornGrid(w, better)}
+   ${unusedNote(kid)}
    ${!kid ? `<p class="sub arar">${RARITY.map(r => `<b class="rtag" style="--rc:${r.c}">${r.n}</b>`).join(' · ')}</p>` : ''}
   </div></div>
   ${p ? '' : tip}
@@ -227,6 +267,8 @@ export function init() {
   onRender(renderArmoury);
   // pieces of their own (crafted, improved) aren't in ITEMS, so fxSum() can't see them: add their bonuses here
   fxSource(s => ownPieceFx(s, ITEMS));
+  // stat points from worn gear (G3b); core.js caps them at half the real-life stat
+  statSource(s => gearPoints(s, ITEMS, statDiv()));
   document.addEventListener('click', e => {
     const t = e.target;
     if (!t.closest('#v-armoury')) return;
