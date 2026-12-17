@@ -39,13 +39,14 @@ export function workshopsIn(town, at, basic = 'hearth') {
 export const knows = (r, known) => !!r && (r.how === 'start' || (known || []).includes(r.id));
 
 // Everything that stands between the hero and making one: [] when it can be made.
+// A recipe may name the town tier it needs (`at`) apart from its rarity tier (armour sets, plan 16).
 // ctx: {known, mats, gold, skill, tierHere (the workshop's tier in this town, 0 when absent), owned (item ids),
 //       itemOk(id) (false for an item whose slot is switched off), room (pack room left)}
 export function craftCheck(r, ctx) {
   const miss = [];
   if (!knows(r, ctx.known)) miss.push({ k: 'recipe' });
   if (!ctx.tierHere) miss.push({ k: 'workshop' });
-  else if (r.tier > ctx.tierHere) miss.push({ k: 'town' });
+  else if ((r.at ?? r.tier) > ctx.tierHere) miss.push({ k: 'town' });
   const sk = n0(ctx.skill?.[r.prof]);
   if (r.skill && sk < r.skill) miss.push({ k: 'skill', need: r.skill, have: sk });
   for (const [m, n] of Object.entries(r.mats)) {

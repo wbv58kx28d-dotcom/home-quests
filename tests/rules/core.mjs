@@ -181,6 +181,23 @@ export default async ({ env, t }) => {
   await t('kid cannot mark own request given', assertFails(updateDoc(doc(kid, 'asks/a1'), { status: 'given' })));
   await t('owner marks it given', assertSucceeds(updateDoc(doc(owner, 'asks/a1'), { status: 'given' })));
   await t('kid cannot delete requests', assertFails(deleteDoc(doc(kid, 'asks/a1'))));
+  // feed reactions (2.7): the reactions map and nothing else
+  await t(
+    'owner posts a feed line',
+    assertSucceeds(
+      setDoc(doc(owner, 'feed/f1'), { uid: 'o', cid: 'c9', name: 'Owner', t: 'did a thing', xp: 10, ts: 1 }),
+    ),
+  );
+  await t('kid reacts to it', assertSucceeds(updateDoc(doc(kid, 'feed/f1'), { 're.c1': 'cheer' })));
+  await t('kid swaps the reaction', assertSucceeds(updateDoc(doc(kid, 'feed/f1'), { 're.c1': 'heart' })));
+  await t('kid cannot change the text', assertFails(updateDoc(doc(kid, 'feed/f1'), { t: 'something else' })));
+  await t(
+    'kid cannot change the XP along with a reaction',
+    assertFails(updateDoc(doc(kid, 'feed/f1'), { 're.c1': 'cheer', xp: 999 })),
+  );
+  await t('reactions must be a map', assertFails(updateDoc(doc(kid, 'feed/f1'), { re: 'cheer' })));
+  await t('stranger cannot react', assertFails(updateDoc(doc(stranger, 'feed/f1'), { 're.s': 'cheer' })));
+  await t('kid still cannot delete a feed line', assertFails(deleteDoc(doc(kid, 'feed/f1'))));
   // owners list
   await t(
     'owner adds owners list',

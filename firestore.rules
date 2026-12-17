@@ -88,6 +88,10 @@ service cloud.firestore {
     match /feed/{id} {
       allow read: if allowed();
       allow create: if allowed() && request.resource.data.uid == request.auth.uid;
+      // reactions (2.7): a family member may change the reactions map and nothing else
+      allow update: if allowed()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['re'])
+        && request.resource.data.re is map;
       allow delete: if isOwner();
     }
   }

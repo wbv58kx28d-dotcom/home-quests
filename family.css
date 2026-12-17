@@ -149,3 +149,61 @@ body[data-view='family'] #pgTitle {
   background: none;
   border: 2px solid #ffd95a;
 }
+/* feed reactions (plan 17) */
+.freact {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.frb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 2px 10px;
+  border-radius: 18px;
+  border: 1px solid #3a3644;
+  background: #1c1a22;
+  color: inherit;
+  font-size: 1rem;
+}
+.frb.on {
+  border-color: #ff8a2a;
+  background: #3a2414;
+}
+.frb:disabled {
+  opacity: 1;
+}
+.frb b {
+  font-size: 0.85rem;
+}
+/* bestiary (plan 17), in the Titles pane */
+.besth {
+  margin: 18px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bestr {
+  margin-top: 10px;
+}
+.bestg {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.bestm {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: #1c1a22;
+  border: 1px solid #2c2935;
+}
+.bestm.unseen img {
+  filter: brightness(0) invert(0.3);
+}

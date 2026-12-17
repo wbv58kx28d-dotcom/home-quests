@@ -107,8 +107,10 @@ function finish(st) {
   }
   feed(`finished the story of ${R.n}: ${st.n}`, 0);
   save();
-  emit('storyDone', { region: st.id });
-  ending(st, { gold, msg, recipe });
+  // listeners may add lines for the ending (the armour set a story teaches)
+  const notes = [];
+  emit('storyDone', { region: st.id, notes });
+  ending(st, { gold, msg, recipe, notes });
   return `${st.n}: the end!`;
 }
 
@@ -188,6 +190,7 @@ function ending(st, pay) {
     <p class="sendtxt">${esc(st.end)}</p>
     <p class="spay">${esc(pay.msg || '')}${pay.gold ? ` · +${pay.gold} bonus gold` : ''}</p>
     ${pay.recipe ? `<p class="spay">New recipe: <b>${esc(pay.recipe)}</b></p>` : ''}
+    ${(pay.notes || []).map(n => `<p class="spay">${esc(n)}</p>`).join('')}
     <div class="row"><button class="big" data-sclose>The end</button></div></div>`;
   ov.hidden = false;
   ov.querySelector('[data-sclose]').focus();
