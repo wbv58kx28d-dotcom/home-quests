@@ -135,6 +135,38 @@ export default async ({ env, t }) => {
       }),
     ),
   );
+  await t(
+    'kid proposes a goal (no Stars)',
+    assertSucceeds(
+      setDoc(doc(kid, 'asks/g1'), {
+        uid: 'k',
+        cid: 'c1',
+        kind: 'goal',
+        ref: '',
+        name: 'Ride my bike',
+        prof: 'iron',
+        size: 'big',
+        stars: 0,
+        status: 'asked',
+        at: 1,
+      }),
+    ),
+  );
+  await t(
+    'a goal cannot carry Stars',
+    assertFails(
+      setDoc(doc(kid, 'asks/g2'), {
+        uid: 'k',
+        cid: 'c1',
+        kind: 'goal',
+        ref: '',
+        name: 'Ride my bike',
+        stars: 3,
+        status: 'asked',
+        at: 1,
+      }),
+    ),
+  );
   await t('kid cannot mark own request given', assertFails(updateDoc(doc(kid, 'asks/a1'), { status: 'given' })));
   await t('owner marks it given', assertSucceeds(updateDoc(doc(owner, 'asks/a1'), { status: 'given' })));
   await t('kid cannot delete requests', assertFails(deleteDoc(doc(kid, 'asks/a1'))));

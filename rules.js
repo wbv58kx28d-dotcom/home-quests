@@ -348,6 +348,40 @@ export function wishItem(ask, cost, at) {
     wish: ask.id,
   };
 }
+// ---------- goals she proposes (wave 3, docs/plans/08c-kid-goals.md) ----------
+// "My goal": what it is, which kind (a profession) and big or small. Filed as asks kind 'goal' (no Stars); a
+// grown-up turns it into a quest in the Quest Creator, or says not now.
+export const GOAL_MAX = 2;
+export const GOAL_SIZES = { small: 'Small: one go', big: 'Big: lots of steps' };
+export function goalCheck(text, prof, size, asks, cid, profs) {
+  const name = String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+  if (name.length < 3) return { ok: false, why: 'Say what your goal is first' };
+  if (!profs?.[prof] || prof === 'iron') return { ok: false, why: 'Pick what kind of goal it is' };
+  const open = (asks || []).filter(a => a && a.cid === cid && a.kind === 'goal' && a.status === 'asked');
+  if (open.length >= GOAL_MAX)
+    return { ok: false, why: `You have ${GOAL_MAX} goals waiting. A grown-up will look soon.` };
+  if (open.some(a => String(a.name || '').toLowerCase() === name.toLowerCase()))
+    return { ok: false, why: 'You already sent that goal' };
+  return { ok: true, name, prof, size: size === 'big' ? 'big' : 'small' };
+}
+// What the Quest Creator starts from for a proposed goal: a chain for a big one, a one-off for a small one,
+// offered to the family so it can be put on her board (she is its first taker).
+export const goalDraft = ask => ({
+  n: String(ask?.name || '').slice(0, 120),
+  prof: ask?.prof && ask.prof !== 'iron' ? ask.prof : 'hearth',
+  type: ask?.size === 'big' ? 'chain' : 'once',
+  scope: 'offer',
+});
+// Her side, when a grown-up has made the quest: it goes on her board. Returns true when the save changed.
+export function goalAccept(state, ask) {
+  if (!ask || ask.kind !== 'goal' || ask.status !== 'given' || !ask.questId) return false;
+  if (state.accepted.includes(ask.questId)) return false;
+  state.accepted.push(ask.questId);
+  return true;
+}
 export const LIMIT_TEXT = { '': '', day: 'Once a day', week: 'Once a week' };
 // Can this child buy this item now? asks = every request we know of; since = {day, week} start times in ms.
 export function canBuy(item, { stars, asks, cid, since }) {

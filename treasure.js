@@ -1,6 +1,9 @@
 // Home Quests: Treasure Shop: real rewards bought with Stars, the grown-ups' inbox, savings goal.
 import {
+  GOAL_SIZES,
   GROWN_STARTER,
+  goalAccept,
+  goalCheck,
   WISH_ICONS,
   wishCheck,
   wishItem,
@@ -61,6 +64,7 @@ import {
 } from './core.js';
 import { armBtn, dailyList } from './board.js';
 import { armed, setArmed } from './admin.js';
+import { startFromGoal } from './creator.js';
 import { kidLocked } from './kid.js';
 
 // ---------- Treasure Shop: real rewards bought with Stars (kid reward loop step 2) ----------
@@ -137,12 +141,17 @@ function processAsks() {
   if (!out.length) return all.length ? save() : undefined;
   const sum = l => l.reduce((s, a) => s + (+a.stars || 0), 0);
   const wish = out.filter(a => a.kind === 'wish'),
-    buy = out.filter(a => a.kind !== 'check' && a.kind !== 'wish'),
+    goal = out.filter(a => a.kind === 'goal'),
+    buy = out.filter(a => a.kind !== 'check' && a.kind !== 'wish' && a.kind !== 'goal'),
     chk = out.filter(a => a.kind === 'check');
   // a wish a grown-up priced is on her shelf now; with no goal yet, it becomes what she's saving for
   const wOk = wish.filter(a => a.status === 'given'),
     wNo = wish.filter(a => a.status !== 'given');
   if (!state.goal && wOk[0]?.shopId) state.goal = wOk[0].shopId;
+  // a goal she proposed that a grown-up turned into a quest goes on her board
+  const gOk = goal.filter(a => a.status === 'given'),
+    gNo = goal.filter(a => a.status !== 'given');
+  gOk.forEach(a => goalAccept(state, a));
   const back = buy.filter(a => a.status === 'declined'),
     got = buy.filter(a => a.status === 'given'),
     ok = chk.filter(a => a.status === 'given'),
@@ -155,6 +164,8 @@ function processAsks() {
       no.length ? `Not checked off yet: ${no.map(a => a.name).join(', ')}.` : '',
       wOk.length ? `Your wish is in the shop: ${wOk.map(a => a.name).join(', ')}! Start saving.` : '',
       wNo.length ? `Not this one: ${wNo.map(a => a.name).join(', ')}. Wish for something else any time.` : '',
+      gOk.length ? `Your goal is on your board: ${gOk.map(a => a.name).join(', ')}!` : '',
+      gNo.length ? `Not right now: ${gNo.map(a => a.name).join(', ')}. Talk it over with a grown-up.` : '',
     ]
       .filter(Boolean)
       .join(' '),
@@ -300,6 +311,79 @@ function wishCard() {
   <div class="wishicons" role="radiogroup" aria-label="Pick a picture">${WISH_ICONS.map(i => `<button type="button" role="radio" aria-checked="${i === wishIcon}" class="wishic${i === wishIcon ? ' on' : ''}" data-wishicon="${i}">${i}</button>`).join('')}</div>
   <form class="row" data-wishform><input id="wishText" maxlength="60" placeholder="A kite, a trip to the pool…" aria-label="What do you wish for?"><button class="go">Send my wish</button></form></div></div>`;
 }
+// ---------- goals she proposes ----------
+const goalsOn = () => flag('kidgoals');
+// the Iron Path has its own ladder and the Quest Creator makes no Iron quests, so it isn't offered
+const GOAL_PROFS = () => Object.keys(PROF).filter(k => k !== 'iron');
+let goalProf = '',
+  goalSize = 'small';
+function makeGoal(text) {
+  const c = goalCheck(text, goalProf, goalSize, allAsks(), active, PROF);
+  if (!c.ok) return toast(c.why);
+  const a = {
+    uid: me.uid,
+    cid: active,
+    by: profile.name,
+    kind: 'goal',
+    ref: '',
+    name: c.name,
+    icon: '🎯',
+    prof: c.prof,
+    size: c.size,
+    stars: 0,
+    status: 'asked',
+    at: lab ? now() : Date.now(),
+  };
+  const done = () => {
+    const i = $('goalText');
+    if (i) i.value = '';
+    goalProf = '';
+    render();
+    toast(`Goal sent: ${c.name}. A grown-up will help you plan it.`);
+  };
+  if (lab) {
+    const lid = 'lab' + Date.now();
+    labAsks[lid] = { ...a, id: lid };
+    return done();
+  }
+  addDoc(collection(fs, 'asks'), a)
+    .then(done)
+    .catch(err => toast('Could not send the goal: ' + (err.code || 'error')));
+}
+function goalFormCard() {
+  if (!goalsOn()) return '';
+  const open = allAsks().filter(a => a.cid === active && a.kind === 'goal' && a.status === 'asked').length;
+  return `<div class="card wishcard"><header><h2>My goal</h2>${open ? `<span class="badge">${open} waiting</span>` : ''}</header><div class="body"><p class="sub">Something you want to learn or do? Send it to a grown-up and they'll turn it into a quest with you.</p>
+  <form data-goalform><input id="goalText" maxlength="80" placeholder="Ride my bike with no training wheels" aria-label="What is your goal?">
+  <div class="goalprofs" role="radiogroup" aria-label="What kind of goal">${GOAL_PROFS()
+    .map(
+      k =>
+        `<button type="button" role="radio" aria-checked="${k === goalProf}" class="goalprof${k === goalProf ? ' on' : ''}" data-goalprof="${k}">${spr(k, 22, PROF[k].c)}<span>${esc(PROF[k].n)}</span></button>`,
+    )
+    .join('')}</div>
+  <div class="row"><div class="segtabs" role="radiogroup" aria-label="How big">${Object.entries(GOAL_SIZES)
+    .map(
+      ([k, l]) =>
+        `<button type="button" role="radio" aria-checked="${k === goalSize}" class="${k === goalSize ? 'on' : ''}" data-goalsize="${k}">${l}</button>`,
+    )
+    .join('')}</div><button class="go">Send my goal</button></div></form></div></div>`;
+}
+// the grown-up made the quest in the Quest Creator: answer the goal with it
+function goalMade(id, quest) {
+  const a = labAsks[id] || asks[id];
+  if (!a || a.kind !== 'goal' || a.status !== 'asked') return;
+  if (labAsks[id]) {
+    Object.assign(a, { status: 'given', questId: quest });
+    processAsks();
+    return render();
+  }
+  updateDoc(doc(fs, 'asks', id), {
+    status: 'given',
+    questId: quest,
+    answeredBy: profile.name,
+    answeredAt: Date.now(),
+  }).catch(err => toast('The quest is made, but the goal could not be answered: ' + (err.code || 'error')));
+}
 function answerAsk(id, status) {
   const a = labAsks[id] || asks[id];
   if (!a || a.self || a.status !== 'asked' || !isOwner || kidLocked()) return;
@@ -318,13 +402,15 @@ function answerAsk(id, status) {
             : `Not checked off: ${a.name}`
           : a.kind === 'wish'
             ? `Not this one: ${a.name}`
-            : a.kind === 'release'
-              ? status === 'given'
-                ? `OK: ${a.by || 'they'} can let the pet go`
-                : `The pet stays with ${a.by || 'them'}`
-              : status === 'given'
-                ? `Marked given: ${a.name}`
-                : `Not now: ${a.name}. ${a.by || 'They'} get${a.by ? 's' : ''} the Stars back.`,
+            : a.kind === 'goal'
+              ? `Not right now: ${a.name}`
+              : a.kind === 'release'
+                ? status === 'given'
+                  ? `OK: ${a.by || 'they'} can let the pet go`
+                  : `The pet stays with ${a.by || 'them'}`
+                : status === 'given'
+                  ? `Marked given: ${a.name}`
+                  : `Not now: ${a.name}. ${a.by || 'They'} get${a.by ? 's' : ''} the Stars back.`,
       ),
     )
     .catch(err => toast('Could not answer: ' + (err.code || 'error')));
@@ -372,7 +458,9 @@ function renderTreasure() {
     mine = allAsks()
       .filter(a => a.cid === active)
       .sort((a, b) => (+b.at || 0) - (+a.at || 0));
-  const held = mine.filter(a => askStatus(a) === 'asked' && a.kind !== 'check' && a.kind !== 'wish'),
+  const held = mine.filter(
+      a => askStatus(a) === 'asked' && a.kind !== 'check' && a.kind !== 'wish' && a.kind !== 'goal',
+    ),
     heldN = held.reduce((s, a) => s + (+a.stars || 0), 0);
   const chk = mine.filter(a => a.status === 'asked' && a.kind === 'check'),
     chkN = chk.reduce((s, a) => s + (+a.stars || 0), 0);
@@ -396,7 +484,7 @@ function renderTreasure() {
   $('treasureSum').innerHTML =
     `<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${[held.length ? `${heldN} ★ held for ${held.length} request${held.length > 1 ? 's' : ''}` : '', chk.length ? `${chkN} ★ coming after ${chk.length} chore check${chk.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Stars to spend on real rewards'}${pend.length ? ` · <b>${pend.length} request${pend.length > 1 ? 's' : ''} for you</b>` : ''}</span></div>${goalBlock(st)}<a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
   $('shopGoal').innerHTML = goalCard(st);
-  setHTML('wishBox', wishCard());
+  setHTML('wishBox', wishCard() + goalFormCard());
   $('shopStars').textContent = `★ ${st.toLocaleString()}`;
   const items = shopFor(active),
     since = sinceNow();
@@ -418,7 +506,7 @@ function renderTreasure() {
         .slice(0, 12)
         .map(
           a =>
-            `<div class="q${askStatus(a) === 'asked' ? ' waitrow' : ''}"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">${a.kind === 'wish' ? 'A wish' : `★ ${+a.stars || 0}${askStatus(a) === 'asked' && a.kind !== 'check' ? ' held' : ''}`} · ${askAge(a.at)}</div></div><span class="badge ${askStatus(a)}">${a.self ? 'Yours ✓' : a.kind === 'wish' ? { asked: 'A grown-up will look', given: 'In the shop ✓', declined: 'Not this one' }[a.status] || '' : (a.kind === 'check' ? { asked: 'Waiting for a check', given: 'Checked ✓', declined: 'Not checked' } : { asked: 'Waiting', given: 'Given', declined: 'Not now, Stars back' })[a.status] || ''}</span></div>`,
+            `<div class="q${askStatus(a) === 'asked' ? ' waitrow' : ''}"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">${a.kind === 'wish' ? 'A wish' : a.kind === 'goal' ? 'A goal' : `★ ${+a.stars || 0}${askStatus(a) === 'asked' && a.kind !== 'check' ? ' held' : ''}`} · ${askAge(a.at)}</div></div><span class="badge ${askStatus(a)}">${a.self ? 'Yours ✓' : a.kind === 'wish' ? { asked: 'A grown-up will look', given: 'In the shop ✓', declined: 'Not this one' }[a.status] || '' : a.kind === 'goal' ? { asked: 'A grown-up will look', given: 'On your board ✓', declined: 'Not right now' }[a.status] || '' : (a.kind === 'check' ? { asked: 'Waiting for a check', given: 'Checked ✓', declined: 'Not checked' } : { asked: 'Waiting', given: 'Given', declined: 'Not now, Stars back' })[a.status] || ''}</span></div>`,
         )
         .join('')
     : `<p class="empty">${grownOn() && !isKid() ? 'Rewards you cash in show up here.' : 'Rewards you buy show up here until a grown-up hands them over.'}</p>`;
@@ -429,9 +517,11 @@ function renderTreasure() {
       pend.length
         ? pend
             .map(a =>
-              a.kind === 'wish'
-                ? `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} wishes for ${esc(a.name)}</div><div class="mt">Set a Star price to put it on their shelf · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><span class="starin">★<input type="number" min="1" max="999" value="20" data-wishcost="${esc(a.id)}" aria-label="Price in Stars"></span><button class="go mini" data-wishadd="${esc(a.id)}">Add</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not this one</button></div></div>`
-                : `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} ${a.kind === 'check' ? 'did' : 'wants'} ${esc(a.name)}</div><div class="mt">${a.kind === 'release' ? 'A pet from their stable' : `★ ${+a.stars || 0} ${a.kind === 'check' ? 'when you approve' : 'held'}`} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">${a.kind === 'check' ? 'Approve' : a.kind === 'release' ? 'Let go' : 'Given'}</button><button class="ghost mini" data-asknot="${esc(a.id)}">${a.kind === 'check' ? 'Not done' : a.kind === 'release' ? 'Keep' : 'Not now'}</button></div></div>`,
+              a.kind === 'goal'
+                ? `<div class="q"><span class="sic" aria-hidden="true">🎯</span><div><div class="nm">${esc(a.by || 'Someone')} has a goal: ${esc(a.name)}</div><div class="mt">${esc(PROF[a.prof]?.n || '')} · ${a.size === 'big' ? 'big' : 'small'} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-goalplan="${esc(a.id)}">Make the quest</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not now</button></div></div>`
+                : a.kind === 'wish'
+                  ? `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} wishes for ${esc(a.name)}</div><div class="mt">Set a Star price to put it on their shelf · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><span class="starin">★<input type="number" min="1" max="999" value="20" data-wishcost="${esc(a.id)}" aria-label="Price in Stars"></span><button class="go mini" data-wishadd="${esc(a.id)}">Add</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not this one</button></div></div>`
+                  : `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} ${a.kind === 'check' ? 'did' : 'wants'} ${esc(a.name)}</div><div class="mt">${a.kind === 'release' ? 'A pet from their stable' : `★ ${+a.stars || 0} ${a.kind === 'check' ? 'when you approve' : 'held'}`} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">${a.kind === 'check' ? 'Approve' : a.kind === 'release' ? 'Let go' : 'Given'}</button><button class="ghost mini" data-asknot="${esc(a.id)}">${a.kind === 'check' ? 'Not done' : a.kind === 'release' ? 'Keep' : 'Not now'}</button></div></div>`,
             )
             .join('') +
             (n =>
@@ -482,6 +572,28 @@ export function init() {
     () => `<span class="s">★ ${(state.stars || 0).toLocaleString()}</span>`,
     () => `${(state.stars || 0).toLocaleString()} ★`,
   );
+  feature('kidgoals', 'My goal: propose a goal for a grown-up to turn into a quest');
+  document.addEventListener('click', e => {
+    const p = e.target.closest('[data-goalprof],[data-goalsize]');
+    if (p) {
+      if (p.dataset.goalprof) goalProf = p.dataset.goalprof;
+      else goalSize = p.dataset.goalsize;
+      const grp = p.parentElement;
+      grp.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('on', b === p);
+        b.setAttribute('aria-checked', String(b === p));
+      });
+      return;
+    }
+    const g = e.target.closest('[data-goalplan]');
+    if (g && loaded && isOwner && !kidLocked()) startFromGoal(labAsks[g.dataset.goalplan] || asks[g.dataset.goalplan]);
+  });
+  document.addEventListener('submit', e => {
+    if (!e.target.closest('[data-goalform]')) return;
+    e.preventDefault();
+    if (loaded) makeGoal($('goalText')?.value);
+  });
+  document.addEventListener('hq-goalmade', e => goalMade(e.detail.ask, e.detail.quest));
   feature('wishes', 'Wish list: ask for a reward that is not in the shop');
   document.addEventListener('click', e => {
     const ic = e.target.closest('[data-wishicon]');

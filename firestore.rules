@@ -58,15 +58,17 @@ service cloud.firestore {
       allow write: if isOwner();
     }
     // reward requests, chore checks, a kid letting a pet go ('release', no Stars) and a wish for a reward that
-    // isn't in the shop yet ('wish', no Stars): a player files their own;
+    // isn't in the shop yet ('wish', no Stars), and a goal she proposes for a grown-up to turn into a quest
+    // ('goal', no Stars): a player files their own;
     // only a grown-up answers (given / declined) or removes one
     match /asks/{id} {
       allow read: if allowed();
       allow create: if allowed() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'asked' && request.resource.data.kind in ['buy', 'check', 'release', 'wish']
+        && request.resource.data.status == 'asked' && request.resource.data.kind in ['buy', 'check', 'release', 'wish', 'goal']
         && request.resource.data.stars is int && request.resource.data.stars >= 0
         && (request.resource.data.kind != 'release' || request.resource.data.stars == 0)
-        && (request.resource.data.kind != 'wish' || request.resource.data.stars == 0);
+        && (request.resource.data.kind != 'wish' || request.resource.data.stars == 0)
+        && (request.resource.data.kind != 'goal' || request.resource.data.stars == 0);
       allow update, delete: if isOwner();
     }
     // family feed: add your own lines only

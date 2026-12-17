@@ -556,3 +556,46 @@ test('wish list: a priced wish becomes a reward on that hero’s shelf only', ()
   assert.equal(st.stars, 4);
   assert.deepEqual(st.asksDone, ['w1', 'w2']);
 });
+
+// ---------- goals she proposes (wave 3) ----------
+test('my goal: checked, two can wait, and the Creator starts from it', () => {
+  const P = { lore: {}, fellow: {}, iron: {} };
+  assert.deepEqual(R.goalCheck('  ride   my bike ', 'fellow', 'big', [], 'mia', P), {
+    ok: true,
+    name: 'ride my bike',
+    prof: 'fellow',
+    size: 'big',
+  });
+  assert.equal(R.goalCheck('ab', 'fellow', 'big', [], 'mia', P).ok, false);
+  assert.equal(R.goalCheck('ride my bike', '', 'big', [], 'mia', P).why, 'Pick what kind of goal it is');
+  assert.equal(R.goalCheck('ride my bike', 'nope', 'big', [], 'mia', P).ok, false);
+  assert.equal(R.goalCheck('ride my bike', 'lore', 'huge', [], 'mia', P).size, 'small');
+  const g = n => ({ cid: 'mia', kind: 'goal', status: 'asked', name: n });
+  assert.equal(
+    R.goalCheck('Ride my bike', 'fellow', 'big', [g('ride my bike')], 'mia', P).why,
+    'You already sent that goal',
+  );
+  assert.equal(R.goalCheck('swim', 'fellow', 'big', [g('a'), g('b')], 'mia', P).ok, false);
+  assert.equal(R.goalCheck('swim', 'fellow', 'big', [g('a'), { ...g('b'), status: 'given' }], 'mia', P).ok, true);
+  assert.deepEqual(R.goalDraft({ name: 'ride my bike', prof: 'fellow', size: 'big' }), {
+    n: 'ride my bike',
+    prof: 'fellow',
+    type: 'chain',
+    scope: 'offer',
+  });
+  assert.equal(R.goalDraft({ name: 'x', prof: 'lore', size: 'small' }).type, 'once');
+  // the Quest Creator makes no Iron Path quests
+  assert.equal(R.goalCheck('lift a car', 'iron', 'big', [], 'mia', P).ok, false);
+  assert.equal(R.goalDraft({ name: 'x', prof: 'iron' }).prof, 'hearth');
+});
+test('my goal: the quest a grown-up makes lands on her board once', () => {
+  const st = { accepted: ['q0'] };
+  const ask = { kind: 'goal', status: 'given', questId: 'q9' };
+  assert.equal(R.goalAccept(st, ask), true);
+  assert.deepEqual(st.accepted, ['q0', 'q9']);
+  assert.equal(R.goalAccept(st, ask), false);
+  assert.equal(R.goalAccept(st, { ...ask, status: 'declined', questId: 'q8' }), false);
+  assert.equal(R.goalAccept(st, { kind: 'wish', status: 'given', questId: 'q7' }), false);
+  assert.equal(R.goalAccept(st, { kind: 'goal', status: 'given' }), false);
+  assert.deepEqual(st.accepted, ['q0', 'q9']);
+});
