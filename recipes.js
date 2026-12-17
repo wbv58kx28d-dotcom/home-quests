@@ -1,7 +1,7 @@
 // Home Quests: the family recipe book (stream H, wave 3, docs/plans/08e-recipe-book.md). Behind flag('recipes').
 // Real dishes with fantasy names in the `recipes` collection. "Cook this" is a Cooking quest in the usual quest
 // dialog: ingredients to gather and steps to tick, minutes = prep + cook. state.cooked counts cooks per recipe.
-import { addDoc, collection, doc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { addDoc, collection, doc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { color, stateDefaults } from './rules.js';
 import { $, esc } from './util.js';
 import {

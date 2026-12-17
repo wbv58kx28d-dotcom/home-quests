@@ -1,7 +1,7 @@
 // Home Quests: family word lists (docs/plans/17-bestiary-words-reactions.md). Behind flag('wordlists').
 // A grown-up types words (a school spelling list) and riddles in Admin; Word forge and Lore riddle use them
 // through the MG_FAM hooks in battle.js. Saved in meta/settings as famWords and famRiddles.
-import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { adminCard, feature, flag, fs, isOwner, setSettings, settings, toast } from './core.js';
 import {
   RIDDLES_MAX,

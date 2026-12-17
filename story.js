@@ -2,7 +2,7 @@
 // One tale per region, five steps that alternate the map and real life; she follows one at a time.
 // The rules are in story-rules.js; this file draws the card and the ending and listens for what happens.
 // The save is state.map.story (inside map, so older code keeps it and STATE_V stays).
-import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { esc } from './util.js';
 import {
   adminCard,

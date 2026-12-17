@@ -1,5 +1,5 @@
 // Home Quests: the family views: Party, the family feed and the adventure log.
-import { collection, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { collection, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, dkey, esc } from './util.js';
 import { contentLv } from './rules.js';
 import {

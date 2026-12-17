@@ -7,7 +7,7 @@ import {
   setDoc,
   deleteDoc,
   serverTimestamp,
-} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { MAT_TIER, SPOTS } from './gather-rules.js';
 import { DEF_ART, parseImport, worldText } from './editor-rules.js';
 import { QM_CAP } from './travel-rules.js';

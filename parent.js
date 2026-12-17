@@ -2,7 +2,7 @@
 // (switch `levelgifts`), built-in dailies per hero in Admin (`dailyoff`), and the first-run tour with a
 // "How it works" page (`tour`). The Treasure Shop half of level gifts is in treasure.js; "Make one like it" in
 // creator.js and board.js; the good next quest line in board.js.
-import { addDoc, collection, doc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { addDoc, collection, doc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, esc } from './util.js';
 import {
   active,
