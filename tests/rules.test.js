@@ -479,3 +479,32 @@ test('every screen named by a renderer exists', async () => {
   }
   assert.ok(n >= 12);
 });
+
+// ---------- grown-up rewards (wave 3) ----------
+test('grown-up rewards: a starter shelf for each grown-up hero, once', () => {
+  assert.ok(R.GROWN_STARTER.length >= 4);
+  for (const i of R.GROWN_STARTER) {
+    assert.ok(i.name && i.icon && i.cost > 0, i.name);
+    assert.ok(i.limit in R.LIMIT_TEXT, i.name);
+  }
+  const chars = { dad: {}, mum: { kid: false }, mia: { kid: true }, gone: null };
+  assert.deepEqual(R.grownToSeed(chars, undefined), ['dad', 'mum']);
+  assert.deepEqual(R.grownToSeed(chars, { dad: true }), ['mum']);
+  assert.deepEqual(R.grownToSeed(chars, { dad: true, mum: true }), []);
+  assert.deepEqual(R.grownToSeed(undefined, {}), []);
+});
+test('grown-up rewards: a self-claimed reward counts as given, never waits and never refunds', () => {
+  const self = { id: 'a1', cid: 'dad', kind: 'buy', ref: 'r1', stars: 20, status: 'asked', self: true, at: 100 };
+  const kid = { id: 'a2', cid: 'mia', kind: 'buy', ref: 'r1', stars: 5, status: 'asked', at: 100 };
+  assert.equal(R.askStatus(self), 'given');
+  assert.equal(R.askStatus(kid), 'asked');
+  assert.equal(R.askStatus({ ...kid, status: 'declined' }), 'declined');
+  assert.equal(R.askStatus(null), '');
+  // the Stars were spent at the till: settling changes nothing
+  const st = { stars: 7, asksDone: [] };
+  assert.deepEqual(R.settleAsks(st, [self], 'dad'), []);
+  assert.equal(st.stars, 7);
+  // it still counts toward a once-a-week limit
+  const it = { id: 'r1', cost: 5, limit: 'week' };
+  assert.equal(R.canBuy(it, { stars: 9, asks: [self], cid: 'dad', since: { day: 0, week: 0 } }).ok, false);
+});

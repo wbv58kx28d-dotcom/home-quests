@@ -301,6 +301,19 @@ export const SHOP_STARTER = [
   { icon: '🧸', name: 'A small toy', cost: 30, limit: '' },
   { icon: '🏞️', name: 'A special outing with a grown-up', cost: 40, limit: '' },
 ];
+// Grown-up rewards (wave 3, docs/plans/08a-grown-up-rewards.md): a starter shelf for each grown-up hero, to edit.
+export const GROWN_STARTER = [
+  { icon: '🤫', name: 'An hour of quiet time', cost: 20, limit: 'week' },
+  { icon: '🍕', name: 'A night off cooking', cost: 30, limit: 'week' },
+  { icon: '💆', name: 'A massage', cost: 40, limit: '' },
+  { icon: '💵', name: 'Extra spending money', cost: 50, limit: '' },
+];
+// Which grown-up heroes still need their starter shelf? chars = {cid: {kid}}; seeded = {cid: true}.
+export const grownToSeed = (chars, seeded) =>
+  Object.keys(chars || {}).filter(cid => chars[cid] && !chars[cid].kid && !seeded?.[cid]);
+// A grown-up claims their own reward (Josh, 2026-12-17): the request is filed with self: true and counts as
+// given from the start. Nobody has to answer it and the Stars never come back.
+export const askStatus = a => (a?.self ? 'given' : a?.status || '');
 export const LIMIT_TEXT = { '': '', day: 'Once a day', week: 'Once a week' };
 // Can this child buy this item now? asks = every request we know of; since = {day, week} start times in ms.
 export function canBuy(item, { stars, asks, cid, since }) {

@@ -1,5 +1,15 @@
 // Home Quests: Treasure Shop: real rewards bought with Stars, the grown-ups' inbox, savings goal.
-import { SHOP_STARTER, LIMIT_TEXT, canBuy, settleAsks, goalProgress, needsCheck } from './rules.js';
+import {
+  GROWN_STARTER,
+  SHOP_STARTER,
+  LIMIT_TEXT,
+  askStatus,
+  canBuy,
+  grownToSeed,
+  settleAsks,
+  goalProgress,
+  needsCheck,
+} from './rules.js';
 import {
   doc,
   setDoc,
@@ -16,11 +26,14 @@ import {
   active,
   beforeAward,
   chars,
+  feature,
   feed,
+  flag,
   fs,
   gameDay,
   headerChip,
   isKid,
+  onTick,
   isOwner,
   lab,
   labAct,
@@ -85,6 +98,35 @@ function seedShop() {
       seeding = false;
     });
 }
+// Grown-up rewards: each grown-up hero gets a starter shelf of their own, once, for the owner to edit in Admin
+const grownOn = () => flag('grownrewards');
+const grownDone = {};
+function seedGrown() {
+  if (!isOwner || seeding || lab || !grownOn() || !shopSeen) return;
+  // grownDone: seeded in this visit, in case the settings snapshot is slower than the next tick
+  const todo = grownToSeed(chars, { ...(settings.grownSeeded || {}), ...grownDone });
+  if (!todo.length) return;
+  seeding = true;
+  todo.forEach(c => (grownDone[c] = true));
+  Promise.all(
+    todo.flatMap(cid =>
+      GROWN_STARTER.map(i => addDoc(collection(fs, 'shop'), { ...i, for: cid, active: true, at: Date.now() })),
+    ),
+  )
+    .then(() =>
+      setDoc(doc(fs, 'meta', 'settings'), {
+        ...settings,
+        grownSeeded: { ...(settings.grownSeeded || {}), ...Object.fromEntries(todo.map(c => [c, true])) },
+      }),
+    )
+    .catch(e => {
+      console.warn('Could not add the grown-up rewards', e);
+      todo.forEach(c => delete grownDone[c]);
+    })
+    .finally(() => {
+      seeding = false;
+    });
+}
 function processAsks() {
   // a kid's let-go request for a pet (kind 'release') is settled by pets.js
   const all = settleAsks(state, allAsks(), active),
@@ -132,6 +174,9 @@ function buyReward(id) {
     status: 'asked',
     at: lab ? now() : Date.now(),
   };
+  // a grown-up claims their own reward: nobody has to hand it over
+  const self = grownOn() && !isKid();
+  if (self) a.self = true;
   state.stars -= cost;
   if (state.goal === id) state.goal = '';
   save();
@@ -139,12 +184,18 @@ function buyReward(id) {
     const lid = 'lab' + Date.now();
     labAsks[lid] = { ...a, id: lid };
     render();
-    toast(`Asked for ${a.name}. ${cost} ★ are held until a grown-up answers (test mode).`);
+    toast(
+      self
+        ? `Enjoy: ${a.name}! ${cost} ★ spent (test mode).`
+        : `Asked for ${a.name}. ${cost} ★ are held until a grown-up answers (test mode).`,
+    );
     return;
   }
   render();
-  toast(`Asked for ${a.name}. ${cost} ★ are held until a grown-up says yes.`);
-  feed(`asked for ${a.icon} ${a.name} (${cost} ★)`, 0);
+  toast(
+    self ? `Enjoy: ${a.name}! ${cost} ★ spent.` : `Asked for ${a.name}. ${cost} ★ are held until a grown-up says yes.`,
+  );
+  feed(`${self ? 'cashed in' : 'asked for'} ${a.icon} ${a.name} (${cost} ★)`, 0);
   addDoc(collection(fs, 'asks'), a).catch(err => {
     state.stars += cost;
     save();
@@ -176,7 +227,7 @@ function fileCheck(txt, n) {
 }
 function answerAsk(id, status) {
   const a = labAsks[id] || asks[id];
-  if (!a || a.status !== 'asked' || !isOwner || kidLocked()) return;
+  if (!a || a.self || a.status !== 'asked' || !isOwner || kidLocked()) return;
   if (labAsks[id]) {
     a.status = status;
     processAsks();
@@ -244,7 +295,7 @@ function renderTreasure() {
     mine = allAsks()
       .filter(a => a.cid === active)
       .sort((a, b) => (+b.at || 0) - (+a.at || 0));
-  const held = mine.filter(a => a.status === 'asked' && a.kind !== 'check'),
+  const held = mine.filter(a => askStatus(a) === 'asked' && a.kind !== 'check'),
     heldN = held.reduce((s, a) => s + (+a.stars || 0), 0);
   const chk = mine.filter(a => a.status === 'asked' && a.kind === 'check'),
     chkN = chk.reduce((s, a) => s + (+a.stars || 0), 0);
@@ -252,7 +303,7 @@ function renderTreasure() {
   const pend =
     isOwner && !kidLocked()
       ? allAsks()
-          .filter(a => a.status === 'asked')
+          .filter(a => askStatus(a) === 'asked')
           .sort((a, b) => (+a.at || 0) - (+b.at || 0))
       : [];
   $('navTreasure').textContent = pend.length ? `Treasure (${pend.length})` : 'Treasure';
@@ -279,7 +330,7 @@ function renderTreasure() {
             const c = canBuy(it, { stars: st, asks: allAsks(), cid: active, since });
             const cost = +it.cost || 0,
               pct = cost ? Math.min(100, (100 * st) / cost) : 100;
-            return `<div class="shopit${c.ok ? '' : ' no'}"><span class="sic" aria-hidden="true">${esc(it.icon || '🎁')}</span><div><div class="nm">${esc(it.name)} <b class="cost">★ ${cost}</b></div><div class="spbar${st >= cost ? ' ok' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div><div class="mt">${LIMIT_TEXT[it.limit || ''] ? LIMIT_TEXT[it.limit] + ' · ' : ''}${state.goal === it.id ? '<button class="linkish on" data-goal="">Your goal ✓</button>' : `<button class="linkish" data-goal="${esc(it.id)}">Save for this</button>`}</div></div>${c.ok ? armBtn('buy:' + it.id, 'Ask', 'Tap again to ask') : `<span class="smore">${esc(c.short ? `${cost - st} more` : c.why)}</span>`}</div>`;
+            return `<div class="shopit${c.ok ? '' : ' no'}"><span class="sic" aria-hidden="true">${esc(it.icon || '🎁')}</span><div><div class="nm">${esc(it.name)} <b class="cost">★ ${cost}</b></div><div class="spbar${st >= cost ? ' ok' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div><div class="mt">${LIMIT_TEXT[it.limit || ''] ? LIMIT_TEXT[it.limit] + ' · ' : ''}${state.goal === it.id ? '<button class="linkish on" data-goal="">Your goal ✓</button>' : `<button class="linkish" data-goal="${esc(it.id)}">Save for this</button>`}</div></div>${c.ok ? (grownOn() && !isKid() ? armBtn('buy:' + it.id, 'Get it', 'Tap again to spend') : armBtn('buy:' + it.id, 'Ask', 'Tap again to ask')) : `<span class="smore">${esc(c.short ? `${cost - st} more` : c.why)}</span>`}</div>`;
           })
           .join('')
       : `<p class="empty">${isOwner ? 'No rewards yet. Add some in Admin.' : 'No rewards yet. Ask a grown-up to add some.'}</p>`,
@@ -289,10 +340,10 @@ function renderTreasure() {
         .slice(0, 12)
         .map(
           a =>
-            `<div class="q${a.status === 'asked' ? ' waitrow' : ''}"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0}${a.status === 'asked' && a.kind !== 'check' ? ' held' : ''} · ${askAge(a.at)}</div></div><span class="badge ${a.status}">${(a.kind === 'check' ? { asked: 'Waiting for a check', given: 'Checked ✓', declined: 'Not checked' } : { asked: 'Waiting', given: 'Given', declined: 'Not now, Stars back' })[a.status] || ''}</span></div>`,
+            `<div class="q${askStatus(a) === 'asked' ? ' waitrow' : ''}"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0}${askStatus(a) === 'asked' && a.kind !== 'check' ? ' held' : ''} · ${askAge(a.at)}</div></div><span class="badge ${askStatus(a)}">${a.self ? 'Yours ✓' : (a.kind === 'check' ? { asked: 'Waiting for a check', given: 'Checked ✓', declined: 'Not checked' } : { asked: 'Waiting', given: 'Given', declined: 'Not now, Stars back' })[a.status] || ''}</span></div>`,
         )
         .join('')
-    : '<p class="empty">Rewards you buy show up here until a grown-up hands them over.</p>';
+    : `<p class="empty">${grownOn() && !isKid() ? 'Rewards you cash in show up here.' : 'Rewards you buy show up here until a grown-up hands them over.'}</p>`;
   $('inboxCard').hidden = !isOwner || kidLocked();
   if (isOwner && !kidLocked())
     $('inbox').innerHTML = pend.length
@@ -349,6 +400,11 @@ export function init() {
     () => `<span class="s">★ ${(state.stars || 0).toLocaleString()}</span>`,
     () => `${(state.stars || 0).toLocaleString()} ★`,
   );
+  feature('grownrewards', 'Grown-up rewards: a shelf for each grown-up, claimed by themselves');
+  // a grown-up hero added later, or the switch turned on later, still gets the starter shelf
+  onTick(() => {
+    seedGrown();
+  });
   onRender(renderTreasure);
   // a kid's chore Stars wait for a grown-up's check
   beforeAward(ctx => {
@@ -370,6 +426,7 @@ export function init() {
         shopSeen = true;
         seedShop();
       }
+      seedGrown();
       render();
     },
   );

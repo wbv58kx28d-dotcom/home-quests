@@ -18,7 +18,7 @@ Each is good for one use a fight (Quick paws lasts the whole fight).
 
 ## How she uses them
 
-**She taps the pet** *(asked of Josh on a card; this is the recommended answer and what's built)*: a row under the health bars shows the pet's name and one button per ability, "Ember: free hit", "Distract: more time", "Sharp eyes: hint". Distract lights up only while a timer runs and Sharp eyes only in a game that can give a hint. Guard and Quick paws need no tap and show as a note. A used ability reads "used".
+**She taps the pet** *(Josh's call, 2026-12-17)*: a row under the health bars shows the pet's name and one button per ability, "Ember: free hit", "Distract: more time", "Sharp eyes: hint". Distract lights up only while a timer runs and Sharp eyes only in a game that can give a hint. Guard and Quick paws need no tap and show as a note. A used ability reads "used".
 
 ## How it's built
 

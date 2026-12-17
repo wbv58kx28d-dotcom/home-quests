@@ -110,6 +110,9 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `placeAct` | Event | D (plan 5) | `{place, rest}` after an activity is won |
 | `fastdraw` | Flag | B (plan 6) | Draw only the screen showing; once-a-day work on a tick (1.7) |
 | `mgBoost` | Global in `battle.js` | I (plan 7) | Help from outside a mini-game: `mul` (timer length), `add` (ms for the running timer), `timed`, `hint`. Only battles set it |
+| `grownrewards` | Flag | A (plan 8a) | A starter reward shelf for each grown-up hero, claimed by themselves |
+| `grownSeeded` | Key in `meta/settings` | A (plan 8a) | `{cid: true}` for grown-up heroes whose starter shelf was added |
+| `self` on an `asks` document | Field | A (plan 8a) | A grown-up's own claim: read as given through `askStatus()` in `rules.js` |
 | `onRender(fn, {view})`, `onTick(fn)` | Plug-in points in `core.js` | B (plan 6) | A renderer names its screen; once-a-day work runs on hero load and day change (`docs/plans/06-render-per-view.md`) |
 
 ## Ground rules
