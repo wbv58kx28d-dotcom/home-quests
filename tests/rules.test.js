@@ -599,3 +599,52 @@ test('my goal: the quest a grown-up makes lands on her board once', () => {
   assert.equal(R.goalAccept(st, { kind: 'goal', status: 'given' }), false);
   assert.deepEqual(st.accepted, ['q0', 'q9']);
 });
+
+// ---------- the library card (wave 3) ----------
+test('library card: a book can be easy, just right or a stretch for this reader', () => {
+  assert.equal(R.bookDiff({ pages: 300 }, 40), 60); // no level: pages / 5, as before
+  assert.equal(R.bookDiff({ pages: 24 }, 40), 5);
+  assert.equal(R.bookDiff({ pages: 24, lvl: 'right' }, 40), 43);
+  assert.equal(R.bookDiff({ pages: 24, lvl: 'stretch' }, 40), 52);
+  assert.equal(R.bookDiff({ pages: 24, lvl: 'stretch' }, 95), 100);
+  assert.equal(R.bookDiff({ pages: 2 }, 1), 1);
+  // a just-right picture book still teaches a strong reader; an easy one is grey
+  assert.equal(R.color(R.bookDiff({ pages: 24, lvl: 'right' }, 40), 40)[0], 'or');
+  assert.equal(R.color(R.bookDiff({ pages: 24 }, 40), 40)[0], 'gy');
+});
+test('library card: stamps, pages and the shelf', () => {
+  const books = [
+    { id: 'a', t: 'Owl Moon', pages: 32, read: 32, done: true, fin: 200 },
+    { id: 'b', t: 'Frog and Toad', pages: 64, read: 64, done: true, fin: 100 },
+    { id: 'c', t: 'Matilda', pages: 240, read: 50 },
+    null,
+  ];
+  const L = R.libraryCard(books);
+  assert.deepEqual(
+    L.done.map(b => b.id),
+    ['b', 'a'],
+  );
+  assert.deepEqual(
+    L.reading.map(b => b.id),
+    ['c'],
+  );
+  assert.equal(L.pages, 146);
+  assert.equal(L.slots, 5);
+  assert.equal(R.libraryCard(Array.from({ length: 5 }, (_, i) => ({ t: 'b' + i, pages: 10, done: true }))).slots, 10);
+  assert.deepEqual(R.libraryCard(undefined), { done: [], reading: [], pages: 0, slots: 5 });
+  const sp = R.bookSpine('Owl Moon', 32);
+  assert.deepEqual(sp, R.bookSpine('Owl Moon', 32));
+  assert.ok(sp.hue >= 0 && sp.hue < 360 && sp.h >= 34 && sp.h <= 56);
+});
+test('library card: her review of a finished book', () => {
+  const b = { t: 'Owl Moon', done: true };
+  assert.equal(R.bookReview(b, 0, 'x'), false);
+  assert.equal(R.bookReview(b, 6, 'x'), false);
+  assert.equal(R.bookReview(b, undefined, 'x'), false);
+  assert.equal(R.bookReview({ t: 'x' }, 4, ''), false); // not finished yet
+  assert.equal(R.bookReview(b, '4', '  so   quiet and snowy '), true);
+  assert.equal(b.rate, 4);
+  assert.equal(b.note, 'so quiet and snowy');
+  assert.equal(R.bookReview(b, 5, 'n'.repeat(300)), true);
+  assert.equal(b.note.length, 100);
+});

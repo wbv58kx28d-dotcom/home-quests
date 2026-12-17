@@ -1737,3 +1737,64 @@ body[data-view='character'] #pgTitle {
 .cform > .big {
   width: 100%;
 }
+
+/* the library card (wave 3) */
+.libcard {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--pan);
+}
+.libtop {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.libstamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.libshelf {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  min-height: 56px;
+  margin-top: 10px;
+  padding: 0 12px;
+  position: relative;
+  z-index: 1;
+}
+.libplank {
+  height: 40px;
+  margin-top: -14px;
+  background: url(art/kid/shelf.png) top left / auto 40px repeat-x;
+  image-rendering: pixelated;
+}
+.libshelf .spine {
+  display: block;
+  width: 12px;
+  border-radius: 2px 2px 0 0;
+  box-shadow: inset -2px 0 rgba(0, 0, 0, 0.25);
+}
+.librow {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.librate {
+  margin-left: 8px;
+  color: #f4c34f;
+}
+.libstars button {
+  font-size: 22px;
+  padding: 2px 6px;
+  background: none;
+  border: 0;
+  color: #f4c34f;
+}
+.librow .row input {
+  flex: 1;
+  min-width: 0;
+}

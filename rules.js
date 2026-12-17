@@ -314,6 +314,47 @@ export const grownToSeed = (chars, seeded) =>
 // A grown-up claims their own reward (Josh, 2026-12-17): the request is filed with self: true and counts as
 // given from the start. Nobody has to answer it and the Stars never come back.
 export const askStatus = a => (a?.self ? 'given' : a?.status || '');
+// ---------- the library card (wave 3, docs/plans/08d-library-card.md) ----------
+// How hard a book is for this reader. A grown-up (or she) can say so per book: 'right' sits just above her Lore
+// skill and 'stretch' well above, so a picture book that is real effort for her still teaches. With no level
+// set it is the old rule, pages divided by 5.
+export const BOOK_LEVELS = { '': 'Easy read', right: 'Just right', stretch: 'A stretch' };
+export function bookDiff(book, skill) {
+  const clamp = n => Math.min(100, Math.max(1, Math.round(n)));
+  const sk = +skill || 1;
+  if (book?.lvl === 'right') return clamp(sk + 3);
+  if (book?.lvl === 'stretch') return clamp(sk + 12);
+  return clamp((+book?.pages || 0) / 5);
+}
+// The card: finished books (oldest first), pages read in all, and a stamp row that always shows the next stamps
+// to earn (rows of five).
+export function libraryCard(books) {
+  const all = Array.isArray(books) ? books.filter(b => b && b.t) : [];
+  const done = all.filter(b => b.done).sort((a, b) => (+a.fin || 0) - (+b.fin || 0));
+  const pages = all.reduce(
+    (s, b) => s + Math.max(0, Math.min(+b.pages || 0, b.done ? +b.pages || 0 : +b.read || 0)),
+    0,
+  );
+  const slots = Math.max(5, Math.ceil((done.length + 1) / 5) * 5);
+  return { done, reading: all.filter(b => !b.done), pages, slots };
+}
+// a steady colour and height for a book's spine on the shelf, from its title
+export function bookSpine(title, pages) {
+  let h = 0;
+  for (const ch of String(title || '')) h = (h * 31 + ch.codePointAt(0)) % 360;
+  return { hue: h, h: Math.round(34 + Math.min(1, (+pages || 0) / 300) * 22) };
+}
+// her review when a book is finished: 1 to 5 stars and one line
+export function bookReview(book, rate, note) {
+  const r = Math.round(+rate);
+  if (!book || !book.done || !(r >= 1 && r <= 5)) return false;
+  book.rate = r;
+  book.note = String(note || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100);
+  return true;
+}
 // ---------- wish list (wave 3, docs/plans/08b-wish-list.md) ----------
 // She asks for a reward that isn't in the shop (asks kind 'wish', no Stars); a grown-up prices it onto her shelf
 // or says not this one. Pictures to pick from, and how many wishes can wait at once.
