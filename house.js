@@ -20,6 +20,7 @@ import {
   isKid,
   isOwner,
   lab,
+  later,
   listen,
   on,
   render,
@@ -35,17 +36,21 @@ const isHouse = q => !!q && (q.scope === 'house' || houseQuests().some(h => h.id
 const dayName = ts => (ts ? new Date(ts).toLocaleDateString(undefined, { weekday: 'short' }) : 'before');
 const nameOf = () => chars[active]?.name || 'Someone';
 
+// `who` and `day` are taken when she finishes; the write waits out the Undo window (Undo drops it), so a
+// finish that is taken back never counts against the chore's limit or closes a house chain step for everyone
 function record(id, step) {
   if (lab) return; // the Test lab never writes the family's data
   const who = { cid: active, name: nameOf(), ts: Date.now() },
     day = gameDay(),
     ref = doc(fs, 'house', id);
-  runTransaction(fs, async tx => {
-    const cur = await tx.get(ref);
-    const next = houseRecord(cur.exists() ? cur.data() : null, who, day, step);
-    if (cur.exists()) tx.update(ref, next);
-    else tx.set(ref, next);
-  }).catch(e => console.warn('Could not record the household quest', e));
+  later(() =>
+    runTransaction(fs, async tx => {
+      const cur = await tx.get(ref);
+      const next = houseRecord(cur.exists() ? cur.data() : null, who, day, step);
+      if (cur.exists()) tx.update(ref, next);
+      else tx.set(ref, next);
+    }).catch(e => console.warn('Could not record the household quest', e)),
+  );
 }
 
 export function init() {

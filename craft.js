@@ -43,8 +43,9 @@ const ownedFor = r =>
   r.up
     ? (state.inv || []).filter(e => e && typeof e === 'object' && +e.r >= ITEMS[r.item].r + r.up).map(e => e.id)
     : owned();
-// recipes behind a switch that is off are not shown, taught or made
-const recipes = () => Object.values(CRAFT).filter(r => !r.sw || flag(r.sw));
+// recipes behind a switch that is off are not shown, taught or made. A Fine recipe (`up`) makes a piece with its
+// own rarity, which only the Armoury can show and put on: without it the weapon would be made and never seen.
+const recipes = () => Object.values(CRAFT).filter(r => (!r.sw || flag(r.sw)) && (!r.up || flag('gearstats')));
 const recipeBook = () => Object.fromEntries(recipes().map(r => [r.id, r]));
 // an item recipe is shown only while its slot exists: head and hands with the Armoury, packs with gathering
 const itemOk = id => {
@@ -221,7 +222,7 @@ function make(id) {
     const x = out.item && ITEMS[out.item];
     toast(
       x
-        ? `Made ${r.up ? r.n : x.n}. ${wearLock(x.id) ? `It ${wearLock(x.id)} to wear. ` : ''}Wear it from the Character tab.`
+        ? `Made ${r.up ? r.n : x.n}. ${wearLock(x.id) ? `It ${wearLock(x.id)} to wear. ` : ''}Wear it from ${flag('gearstats') ? 'the Armoury' : 'the Character tab'}.`
         : `Made ${r.cnt} ${matN(r.out)}`,
     );
     save();

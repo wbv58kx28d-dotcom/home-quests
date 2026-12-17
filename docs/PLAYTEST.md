@@ -14,7 +14,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 |---|---|---|---|
 | `fastdraw` | Draws only the screen that is showing; daily resets on a tick | Move between tabs; the day rolls over at the reset hour | |
 | `offline` | Saves wait on the device with no signal; Firestore's cache from the next load | Airplane mode, finish a quest, close the tab, reconnect, reopen: the XP is there | |
-| `installable` | Service worker: opens fast and offline; Install button on the Me tab | Install it on the phone; open it in airplane mode | |
+| `installable` | Service worker: opens fast and offline; Install button on the Me tab | Install it on the phone; open it in airplane mode | `offline`, to open with no signal (the family's data comes from its device cache) |
 | `levels` | The one-year curve to level 60 | Levels shown on the board, the Me tab, the family list | |
 
 ### 2. Real-life core
@@ -61,7 +61,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `craft` | Workshops, recipes, the market | | `gather` |
 | `story` | A tale for every region | | |
 | `sets` | Armour sets for every region | | `craft`, `gearstats`, `story` |
-| `classes` | Class battles: the weapon is the class, elements, abilities, hunting grounds, the daily bounty | Fight with a sword, then a bow; class XP only from that weapon | |
+| `classes` | Class battles: the weapon is the class, elements, abilities, hunting grounds, the daily bounty | Fight with a sword, then a bow; class XP only from that weapon | The Fine weapon recipes also need `craft` and `gearstats` |
 | `bestiary` | A book of beaten monsters | | |
 | `wordlists` | Family words and riddles in the mini-games (Admin) | Paste a spelling list | |
 

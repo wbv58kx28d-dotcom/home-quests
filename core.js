@@ -75,7 +75,9 @@ let settings = {
 //   onProfile(fn)                the admin renamed or re-dressed the hero being played
 //   onReady(fn)                  once after sign-in, when the first render is done
 //   beforeAward(fn), afterAward(fn)  fn(ctx) around paying a reward. ctx = {xp, prof, st, diff, txt, party,
-//                                boss, stars, nohit, quiet, notes: []}. Before: may change ctx.xp / ctx.stars.
+//                                boss, stars, nohit, quiet, real, notes: []}. Before: may change ctx.xp / ctx.stars.
+//                                quiet: no toast of its own (game play, or a caller that words its own toast);
+//                                real: a quiet award that is real life all the same (the kitchen helper's).
 //                                Each note is added to the reward toast.
 //   addView(id, label, {owner})  a new tab: its <section id="v-id">, nav link and route; returns the section
 //   adminCard(id, title, fn)     a card on the Admin tab; fn(body) draws it on every render (owner only)
@@ -85,7 +87,8 @@ let settings = {
 //                                flags), the Test lab for this tab only; flag() says if it is on
 //   on(event, fn), emit(event, data)  game events; on() returns a function that removes the listener.
 //                                battleWin {monster, region, at, how: 'battle'|'passive', gold} from combat.js;
-//                                a won hunt (class battles) is one 'battle' with hunt: the pack's size
+//                                a won hunt (class battles) is one 'battle' with hunt: the pack's size and
+//                                pack: the monster id of each one in it
 //                                classXp {cls, xp, from, to} from combat.js, after a class battle is won
 //                                arrive {place, first} from travel.js, every arrival (a discovery too)
 //                                discover {place} from travel.js, after arrive, the first visit only
@@ -1002,7 +1005,7 @@ const quote = (min, o = {}) =>
     bossMin: settings.bossXP ?? 150,
     bossPerMin: settings.bossXPMin ?? 2,
   });
-function award({ xp, prof, st, diff, txt, party, nohit, quiet, boss, stars: sr }) {
+function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, stars: sr }) {
   const reg = REGION[PLACE[state.map.at]?.r];
   let rb = '';
   if (reg && prof && reg.bonus === prof && xp > 0) {
@@ -1022,7 +1025,7 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, boss, stars: sr }
     }
   }
   sr = Math.max(0, Math.round(+sr || 0));
-  const ctx = { xp, prof, st, diff, txt, party, boss, stars: sr, nohit, quiet, notes: [] };
+  const ctx = { xp, prof, st, diff, txt, party, boss, stars: sr, nohit, quiet, real: !!real, notes: [] };
   beforeHooks.forEach(f => f(ctx));
   xp = Math.round(+ctx.xp || 0);
   sr = Math.max(0, Math.round(+ctx.stars || 0));

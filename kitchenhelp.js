@@ -80,7 +80,8 @@ function pay() {
       diff: rw.diff,
       txt: `Kitchen helper: ${String(h.n || 'a family recipe').slice(0, 80)}`,
       stars: helpStars(stars('recipe-help'), { cookKid: !!cook?.kid, helperKid: isKid() }),
-      quiet: true,
+      quiet: true, // the toast below says it in its own words
+      real: true, // helping in the kitchen is real life: the pet's heart and a story's steps count it
     });
     toast(
       `You helped ${String(h.by || cook?.name || 'the cook').slice(0, 40)} cook ${String(h.n || 'dinner').slice(0, 80)}! ${msg}`,

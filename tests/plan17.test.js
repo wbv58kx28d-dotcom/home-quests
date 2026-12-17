@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadSite } from './load.js';
-import { bestiaryDone, bestiaryFound, bestiaryRows, countWin } from '../bestiary-rules.js';
+import { bestiaryDone, bestiaryFound, bestiaryRows, countWin, countWins } from '../bestiary-rules.js';
 import {
   NO_CLUE,
   WORDS_MAX,
@@ -177,4 +177,13 @@ test('reactions: counts, names and which one is mine', () => {
     reactSummary(undefined, 'kid').every(s => s.n === 0),
     true,
   );
+});
+
+test('bestiary: every monster of a hunted pack is counted', () => {
+  const M = { wolf: {}, boar: {} };
+  assert.deepEqual(countWins({ wolf: 1 }, ['wolf', 'boar', 'wolf'], M), { wolf: 3, boar: 1 });
+  assert.deepEqual(countWins(undefined, ['boar', 'ghost'], M), { boar: 1 }, 'an id that is not a monster is skipped');
+  const b = { wolf: 1 };
+  countWins(b, ['wolf'], M);
+  assert.deepEqual(b, { wolf: 1 }, 'the old book is not changed');
 });

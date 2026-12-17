@@ -104,6 +104,7 @@ test('a game reward is never a real-life quest', () => {
   assert.equal(isRealQuest({ prof: 'cook', xp: 20 }), true);
   assert.equal(isRealQuest({ stars: 1 }), true);
   assert.equal(isRealQuest({ prof: 'cook', quiet: true }), false, 'a landmark win pays quietly');
+  assert.equal(isRealQuest({ prof: 'cook', quiet: true, real: true }), true, "the kitchen helper's reward");
   assert.equal(isRealQuest({ xp: 30, quiet: true, nohit: true }), false, 'a battle');
   assert.equal(isRealQuest({ xp: 30 }), false);
 });
