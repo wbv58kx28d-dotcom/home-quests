@@ -49,6 +49,7 @@ import {
   hoardGold,
   learnAbility,
   liveAbilities,
+  battleHelp,
   needsAbility,
   offerAbilities,
   petFx,
@@ -1346,4 +1347,6 @@ export function init() {
   });
 }
 
+// what the companion brings to a fight (combat.js asks at the start of a battle), or null
+export const petBattleHelp = () => (on_() ? battleHelp(companion(P())) : null);
 export { petSprite, petNudge };

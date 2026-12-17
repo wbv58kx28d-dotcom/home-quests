@@ -42,6 +42,8 @@ import {
 import { AP, apf, canEnter, mapDragged, myLevel } from './travel.js';
 import { closeTown } from './town.js';
 import { lootToPack } from './gather.js';
+import { petBattleHelp } from './pets.js';
+import { DISTRACT_MS, QUICK_MUL, canAssist, freeHit } from './pets-rules.js';
 
 // ---------- monsters and battles ----------
 // Monsters wander in near you each day. Finished quests and steps wear down your target;
@@ -196,7 +198,11 @@ function openBattle(id) {
   save();
   closeTown();
   const hmax = 60 + 3 * myLevel() + 2 * statPts('END');
-  bt = { id, hp: hmax, max: hmax, streak: 0, round: 0, over: false, paid };
+  // the companion's battle abilities (pets P5): help = what it brings, used = what's spent this fight
+  bt = { id, hp: hmax, max: hmax, streak: 0, round: 0, over: false, paid, help: petBattleHelp(), used: {} };
+  mgBoost.mul = bt.help?.quick ? QUICK_MUL : 1;
+  mgBoost.add = 0;
+  mgBoost.hint = null;
   renderBattle();
   const b = $('battle');
   b.hidden = false;
@@ -212,6 +218,9 @@ function closeBattle() {
   }
   if (bt) bt.over = true;
   bt = null;
+  mgBoost.mul = 1;
+  mgBoost.add = 0;
+  mgBoost.hint = null;
   const b = $('battle');
   b.hidden = true;
   b.innerHTML = '';
@@ -231,6 +240,7 @@ function renderBattle() {
   <div class="ftr foe"><div class="fsp" id="bFoe"><img class="pix" src="art/mon/${M.id}.png" alt="${esc(M.n)}" width="112" height="112"></div></div></div>
   <div class="bvs"><div class="fhp hero"><b>${esc(profile.name || 'You')}</b><div class="hp"><i id="bHeroHp"></i></div><span id="bHeroTxt"></span></div><span class="vs">VS</span><div class="fhp foe"><b>${esc(M.n)}</b><div class="hp"><i id="bFoeHp"></i></div><span id="bFoeTxt"></span></div></div>
   <div class="bchips"><span class="bweak">Weak to ${WEAK_TXT[M.weak]}</span>${stewBtn()}<span class="brounds">Rounds <span id="bDots"></span></span></div>
+  <div class="bassist" id="bAssist" ${bt.help ? '' : 'hidden'}></div>
   <div class="bbody"><div class="mg" id="mgBox"></div><p class="sub bhint">${esc(R.n)}. Win a round to strike. Lose one and it strikes you.</p></div></div>`;
   bars();
 }
@@ -241,6 +251,61 @@ function battleHero() {
   return url
     ? `<div class="bhero" style="background-image:url(${url})" role="img" aria-label="${esc(profile.name || 'You')}"></div>`
     : heroSvg(profile.look, 64, false);
+}
+
+// ---------- the companion's battle abilities (pets P5) ----------
+// One button per ability it knows, each good for one use a fight. Ember's hit works any time; Distract needs a
+// timer running and Sharp eyes a game that can give a hint, so those two light up only then. Guard and Quick
+// paws need no tap: they show as a note.
+const ASSIST = {
+  hit: ['Ember', 'free hit'],
+  time: ['Distract', 'more time'],
+  hint: ['Sharp eyes', 'hint'],
+};
+const assistNow = () => ({ timed: mgBoost.timed, hint: !!mgBoost.hint });
+function assistBar() {
+  const box = $('bAssist');
+  if (!box || !bt || !bt.help) return;
+  const h = bt.help,
+    now = assistNow();
+  const btns = Object.keys(ASSIST)
+    .filter(k => h[k])
+    .map(k =>
+      bt.used[k]
+        ? `<span class="bused">${ASSIST[k][0]}: used</span>`
+        : `<button class="qb" data-bassist="${k}" ${canAssist(h, bt.used, k, now) && !bt.over ? '' : 'disabled'}>${ASSIST[k][0]}: ${ASSIST[k][1]}</button>`,
+    );
+  const notes = [
+    h.guard ? (bt.used.guard ? 'Guard: used' : 'Guard: blocks the first hit') : '',
+    h.quick ? 'Quick paws: more time' : '',
+  ].filter(Boolean);
+  box.innerHTML = `<b>${esc(h.name)}</b>${btns.join('')}${notes.map(n => `<span class="bused">${n}</span>`).join('')}`;
+}
+function useAssist(kind) {
+  if (!bt || bt.over || !canAssist(bt.help, bt.used, kind, assistNow())) return;
+  const e = state.enc.find(x => x.id === bt.id);
+  if (!e) return;
+  bt.used[kind] = true;
+  if (kind === 'time') {
+    mgBoost.add += DISTRACT_MS;
+    pop('foe', 'Distracted!', 'crit');
+  } else if (kind === 'hint') {
+    mgBoost.hint();
+    pop('hero', 'Hint!', 'heal');
+  } else if (kind === 'hit') {
+    const d = freeHit(e.max, myLevel(), e.hp);
+    e.hp -= d;
+    pop('foe', `−${d}`, 'crit');
+    bars();
+    if (e.hp <= 0) {
+      // the pet lands the last blow: the game on screen stops and the fight is won
+      const t = victory(e.id, 'battle');
+      assistBar();
+      return battleEnd(true, t);
+    }
+    save();
+  }
+  assistBar();
 }
 
 // a Hearty stew (crafting) eaten before the first round is decided: more HP for this fight
@@ -315,11 +380,13 @@ function nextRound() {
   const tok = bt,
     g = nextGame();
   bt.round++;
+  mgBoost.hint = null;
   // a game that throws while starting is skipped (no damage either way) instead of stalling the battle
   try {
     g($('mgBox'), state.prefs.math || 'medium', (win, info) => {
       if (bt === tok && !bt.over) roundEnd(win, info);
     });
+    assistBar();
   } catch (e) {
     console.error(e);
     bt.round--;
@@ -335,6 +402,8 @@ function nextRound() {
 function roundEnd(win, info) {
   const e = state.enc.find(x => x.id === bt.id);
   if (!e) return closeBattle();
+  mgBoost.hint = null;
+  assistBar();
   const M = MONSTERS[e.m];
   if (info && info.calm) {
     // Calm focus heals and steadies the next strike instead of dealing damage; losing it costs nothing
@@ -368,6 +437,13 @@ function roundEnd(win, info) {
       return battleEnd(true, t);
     }
     save();
+  } else if (canAssist(bt.help, bt.used, 'guard')) {
+    // Guard (a wolf's ability): the first hit of the fight is blocked. The streak still ends.
+    bt.used.guard = true;
+    bt.streak = 0;
+    pop('hero', `${bt.help.name} blocked it!`, 'heal');
+    bars();
+    assistBar();
   } else {
     bt.streak = 0;
     bt.hp = Math.max(0, bt.hp - M.atk);
@@ -459,6 +535,8 @@ export function init() {
       return closeBattle();
     }
     if (e.target.closest('[data-bclose]')) return closeBattle();
+    const ab = e.target.closest('[data-bassist]');
+    if (ab) return useAssist(ab.dataset.bassist);
     if (e.target.closest('[data-bstew]')) return eatStew();
   });
   document.addEventListener('click', e => {

@@ -434,7 +434,7 @@ export const ABILITIES = Object.fromEntries(
       live: true,
     }),
     ab('longLegs', 'Long legs', 'stat:END', 'travel', '+3 room in your AP pool', { fx: { apcap: 3 }, live: true }),
-    ab('quickPaws', 'Quick paws', 'stat:FLX', 'battle', '+10% time in timed mini-games'),
+    ab('quickPaws', 'Quick paws', 'stat:FLX', 'battle', '+10% time in timed battle games', { live: true }),
     ab('lightStep', 'Light step', 'stat:FLX', 'travel', '"Turn back" on a journey refunds all the AP', {
       fx: { turnfree: 1 },
       live: true,
@@ -450,7 +450,9 @@ export const ABILITIES = Object.fromEntries(
         live: true,
       },
     ),
-    ab('sharpEyes', 'Sharp eyes', 'stat:INT', 'battle', 'One free hint per battle in the riddle and number games'),
+    ab('sharpEyes', 'Sharp eyes', 'stat:INT', 'battle', 'One free hint per battle in the riddle and number games', {
+      live: true,
+    }),
     ab('muse', 'Muse', 'stat:CRE', 'star', '+1 Star on the first Bardcraft or Tinkering quest of the day', {
       star: { prof: ['bard', 'tink'] },
       live: true,
@@ -515,16 +517,18 @@ export const ABILITIES = Object.fromEntries(
         live: true,
       },
     ),
-    ab('ember', 'Ember', 'kind:dragon', 'battle', 'Battle assist: one free hit per battle'),
+    ab('ember', 'Ember', 'kind:dragon', 'battle', 'Battle assist: one free hit per battle', { live: true }),
     ab('pathfinder', 'Pathfinder', 'kind:wolf', 'travel', 'Trips into Whisperwood and Goldmeadow cost 1 AP less', {
       fx: { 'trip:wood': 1, 'trip:plains': 1 },
       live: true,
     }),
     ab('packHunter', 'Pack hunter', 'kind:wolf', 'loot', '+1 fang or hide from a battle win', { live: true }),
-    ab('guard', 'Guard', 'kind:wolf', 'battle', 'Battle assist: blocks one hit per battle'),
+    ab('guard', 'Guard', 'kind:wolf', 'battle', 'Battle assist: blocks one hit per battle', { live: true }),
     ab('townCat', 'Town cat', 'kind:cat', 'loot', 'Town shop prices are 5% lower', { fx: { shop: 5 }, live: true }),
     ab('curious', 'Curious', 'kind:cat', 'loot', 'Finding a new pet is half again as likely', { live: true }),
-    ab('distract', 'Distract', 'kind:cat', 'battle', 'Battle assist: extra time on one mini-game per battle'),
+    ab('distract', 'Distract', 'kind:cat', 'battle', 'Battle assist: extra time on one mini-game per battle', {
+      live: true,
+    }),
   ].map(a => [a.id, a]),
 );
 // what an ability says, with the gathering part when it has one
@@ -603,6 +607,37 @@ export function learnAbility(pet, id) {
 // the companion's abilities that work now
 export const liveAbilities = pet => (pet?.abil || []).map(id => ABILITIES[id]).filter(a => a && a.live);
 export const hasAbility = (pet, id) => liveAbilities(pet).some(a => a.id === id);
+
+// ---------- battle abilities (P5) ----------
+// What the companion brings to a fight, or null when it brings nothing. quick: every timer runs 10% longer.
+// guard: the first hit on the hero is blocked. hit, time, hint: one use each per battle, when she taps the pet
+// (Josh's call pending; `auto` in pets.js would fire them at the first chance instead).
+export const QUICK_MUL = 1.1,
+  DISTRACT_MS = 8000;
+export function battleHelp(pet) {
+  if (!pet) return null;
+  const h = {
+    name: pet.name || 'Your pet',
+    quick: hasAbility(pet, 'quickPaws'),
+    guard: hasAbility(pet, 'guard'),
+    hit: hasAbility(pet, 'ember'),
+    time: hasAbility(pet, 'distract'),
+    hint: hasAbility(pet, 'sharpEyes'),
+  };
+  return h.quick || h.guard || h.hit || h.time || h.hint ? h : null;
+}
+// Can an assist be used now? used = {hit: true, ...} for this battle; now = {timed, hint}: a timer is running,
+// the game on screen can give a hint.
+export function canAssist(help, used, kind, now = {}) {
+  if (!help || !help[kind] || used?.[kind]) return false;
+  if (kind === 'time') return !!now.timed;
+  if (kind === 'hint') return !!now.hint;
+  return kind === 'hit' || kind === 'guard';
+}
+// The free hit: a plain round's damage (a quarter of the monster's health plus the hero's level), no streak,
+// weakness or focus bonus, and never more than the health it has left.
+export const freeHit = (max, level, hp) =>
+  Math.max(0, Math.min(+hp || 0, Math.ceil((+max || 0) * 0.25) + (+level || 0)));
 // plain bonuses for fxSum(): only the companion's, only live ones
 export function petFx(p) {
   const out = {};

@@ -69,21 +69,34 @@ const mgShuffle = a => {
   return a;
 };
 const mgImg = (ic, sz = 40) => `<img class="pix" src="art/icons/${ic}.png" alt="" width="${sz}" height="${sz}">`;
+// Help from outside a game (a pet's battle abilities, pets P5). mul: every timer runs this much longer. add:
+// milliseconds handed to the timer that's running (or the next one). timed: a timer is running. hint: set by a
+// game that can give one (it removes wrong answers), cleared when the game ends. Left alone, nothing changes.
+const mgBoost = { mul: 1, add: 0, timed: false, hint: null };
 function mgTimer(el, secs, onOut) {
   const bar = el.querySelector('.mgtime i');
   const t0 = performance.now();
+  secs *= mgBoost.mul > 0 ? mgBoost.mul : 1;
+  let extra = 0;
+  mgBoost.timed = true;
   let id = 0,
     stop = false;
   const tick = now => {
     if (stop) return;
     if (bar && !bar.isConnected) {
       stop = true;
+      mgBoost.timed = false;
       return;
     }
-    const f = 1 - (now - t0) / (secs * 1000);
+    if (mgBoost.add > 0) {
+      extra += mgBoost.add;
+      mgBoost.add = 0;
+    }
+    const f = 1 - (now - t0) / (secs * 1000 + extra);
     if (bar) bar.style.width = Math.max(0, f * 100) + '%';
     if (f <= 0) {
       stop = true;
+      mgBoost.timed = false;
       onOut();
       return;
     }
@@ -92,7 +105,19 @@ function mgTimer(el, secs, onOut) {
   id = requestAnimationFrame(tick);
   return () => {
     stop = true;
+    mgBoost.timed = false;
     cancelAnimationFrame(id);
+  };
+}
+// a hint for a pick-the-answer game: half of the wrong answers are crossed out. isRight(button) knows the answer.
+function mgHint(el, isRight) {
+  mgBoost.hint = () => {
+    mgBoost.hint = null;
+    const wrong = mgShuffle([...el.querySelectorAll('.mgopts button')].filter(b => !b.disabled && !isRight(b)));
+    wrong.slice(0, Math.ceil(wrong.length / 2)).forEach(b => {
+      b.disabled = true;
+      b.classList.add('out');
+    });
   };
 }
 function mgDuel(el, lv, done) {
@@ -157,6 +182,7 @@ function mgDuel(el, lv, done) {
     setTimeout(() => done(win), 650);
   }
   el.querySelectorAll('.mgopts button').forEach(b => (b.onclick = () => finish(+b.dataset.v === ans, b)));
+  mgHint(el, b => +b.dataset.v === ans);
 }
 function mgPairs(el, lv, done) {
   const n = { easy: 3, medium: 4, hard: 6 }[lv],
@@ -973,5 +999,6 @@ function mgRiddle(el, lv, done) {
     setTimeout(() => done(win), win ? 700 : 1300);
   }
   el.querySelectorAll('.mgopts button').forEach(b => (b.onclick = () => finish(b.dataset.v === ans, b)));
+  mgHint(el, b => b.dataset.v === ans);
 }
 MINIGAMES.push(mgWord, mgPath, mgRhythm, mgCalm, mgRiddle);
