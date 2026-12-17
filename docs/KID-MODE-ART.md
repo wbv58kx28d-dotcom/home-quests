@@ -71,7 +71,7 @@ Files: `art/kid/pin-<name>.png` (64×64), then add each `pin-<name>` to `KID_ART
 
 ## C. Later (not needed now)
 
-A picture for each new real-life quest the family adds can follow the same naming (`art/kid/<quest id>.png`). Kid-proposed quests (stream A, step 5) may want a "my own goal" picture; that will be listed here when it's built.
+A picture for each new real-life quest the family adds can follow the same naming (`art/kid/<quest id>.png`). Kid-proposed quests (stream A, step 5) may want a "my own goal" picture; that is now asked for in `docs/ART-REQUESTS-REALLIFE.md` section 3, with the goal pictures.
 
 ## Priority
 

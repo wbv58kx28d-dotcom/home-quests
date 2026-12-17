@@ -116,7 +116,7 @@ An 8-frame idle loop at 80×80 for stages 1 to 4 of each kind: 12 strips, frames
 
 Masks for every frame are made by script (`atlas.py`), not by Pixel Lab.
 
-## Step 8: battle assist effects (P5, optional)
+## Step 8: battle assist effects (P5; the abilities are built, so these are wanted now)
 
 Short strips at 80×80, normal colours, transparent background. P5 should fall back to a text toast and a flash until they exist.
 
@@ -125,3 +125,17 @@ Short strips at 80×80, normal colours, transparent background. P5 should fall b
 | `fx_ember.png` | 6 | A small burst of orange dragon fire flying left to right, ending in sparks |
 | `fx_guard.png` | 4 | A pale blue paw-print shield popping up and fading |
 | `fx_distract.png` | 6 | A ball of yarn bouncing across with two little stars |
+
+## Step 9: battle ability icons (P5, in the game now as words)
+
+The five battle abilities are built (`docs/plans/07-pet-battle-abilities.md`). In a fight a row under the health bars has one button per ability, and today each button is words only ("Ember: free hit"). 48×48, matching `art/icons/`, put in `art/icons/` as `pabil_<id>.png`. They must read at 24 px on a button and be easy to tell apart from each other.
+
+| File | Ability | What |
+|---|---|---|
+| `pabil_ember.png` | Ember (dragon): one free hit | A small orange flame puff with a tiny dragon snout behind it |
+| `pabil_distract.png` | Distract (cat): more time | A ball of yarn with a small clock face and a plus spark |
+| `pabil_eyes.png` | Sharp eyes: a hint | Two bright cat-like eyes with a sparkle, one answer card ticked |
+| `pabil_guard.png` | Guard (wolf): blocks the first hit | A round blue shield with a wolf's head on it |
+| `pabil_paws.png` | Quick paws: longer timers | Two running paw prints with speed lines and an hourglass |
+
+Also wanted for the same row: `pabil_used.png`, 48×48, a grey sleeping "zzz" puff, laid over an ability that's been used this fight.

@@ -98,6 +98,38 @@ For the 14 places in `docs/MAP-PLACES.md`. Four already have a good sprite to pi
 | [x] || `cove_1.png` | Smuggler's Cove (landmark, Saltreach) | A small hidden cove between dark rocks, a cave mouth and a few wooden crates. |
 | [x] || `wayfarer_1.png` | Wayfarer's Rest (camp, Goldmeadow) | A stone well with a wooden bench and a carved signpost beside it. |
 
+## Things to do at places (2.6, built behind the `places` switch)
+
+Each landmark and camp has one thing to do, once a day (`docs/plans/05-landmark-activities.md`). The card on the Map tab shows the compass icon for every landmark and the flame for the camp. One picture per activity makes each place feel different and tells a 7-year-old what she'll be doing.
+
+64×64, the kid board brief (`docs/KID-MODE-ART.md` "Style"). Files: `art/place/<id>.png`, the id being the place's id in `places-rules.js`.
+
+| File | Activity | Describe it as |
+|---|---|---|
+| `mill.png` | Mend the waterwheel | A wooden waterwheel with one paddle missing and a mallet beside it |
+| `moon.png` | Read the moonwell runes | A round stone well glowing pale blue with three runes floating above it |
+| `tide.png` | Sort the catch at low tide | A wicker basket of fish, a crab and a shell on wet sand |
+| `stones.png` | Drum with the stones | A hand drum in front of two standing stones, music notes rising |
+| `tooth.png` | Crack the dragon's lock | A big brass padlock shaped like a dragon's head with a rune dial |
+| `rift.png` | Count the embers | A handful of glowing embers floating up from a dark crack |
+| `sky.png` | Finish the sky verse | A scroll with a feather quill on a cloud, a star at the end of the line |
+| `bramble.png` | Rest by the fire | A small campfire with a bedroll and a steaming mug |
+| `explore.png` | Any new landmark with no row of its own | A spyglass and a folded map with a dotted trail |
+
+Wiring when they land: `places.js` shows `art/place/<id>.png` on the card and at the top of the game screen, falling back to `explore.png`, then to today's icon.
+
+## Route markers (2.8, built behind the `routes` switch)
+
+A route to a far-off place is planned in words on the place card (`docs/plans/04-route-planning.md`); the map shows nothing. Three small markers let her see the trip on the map. 32×32, top-down like the map sprites, readable over any ground, with a 1 px dark outline.
+
+| File | What |
+|---|---|
+| `art-src/sprites/route_flag_1.png` | A red pennant on a short pole, planted: where the route ends |
+| `art-src/sprites/route_stop_1.png` | A small white waystone with a gold dot: a place the route passes through |
+| `art-src/sprites/route_wait_1.png` | A tiny tent with a "!" flag drawn as a shape: the route is waiting at a newly found place |
+
+Wiring when they land: `map.js` draws them over the places in `state.map.route` (the map draws no route today).
+
 ## Already asked for in MAP-REVIEW (V10)
 
 | Done | File | Size | What |
