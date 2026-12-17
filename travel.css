@@ -217,3 +217,35 @@
   display: grid;
   gap: 3px;
 }
+
+/* things to do at landmarks and camps (2.6): the game, full screen like the pet's play time */
+#placeOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 17;
+  background: rgba(8, 8, 10, 0.88);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#placeOverlay .pw {
+  max-width: 640px;
+  margin: 0 auto;
+  min-height: 100%;
+  padding: 24px 18px;
+  background: var(--bg);
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+}
+#placeOverlay .ptop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+#placeOverlay .ptop h2 {
+  flex: 1;
+  margin: 0;
+}
+#placeMsg {
+  margin-top: 12px;
+}
