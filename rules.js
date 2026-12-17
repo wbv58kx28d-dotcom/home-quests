@@ -314,6 +314,40 @@ export const grownToSeed = (chars, seeded) =>
 // A grown-up claims their own reward (Josh, 2026-12-17): the request is filed with self: true and counts as
 // given from the start. Nobody has to answer it and the Stars never come back.
 export const askStatus = a => (a?.self ? 'given' : a?.status || '');
+// ---------- wish list (wave 3, docs/plans/08b-wish-list.md) ----------
+// She asks for a reward that isn't in the shop (asks kind 'wish', no Stars); a grown-up prices it onto her shelf
+// or says not this one. Pictures to pick from, and how many wishes can wait at once.
+export const WISH_ICONS = ['🎁', '🧸', '📚', '🎨', '⚽', '🎮', '🍦', '🎬', '🏞️', '🛼', '🐠', '🎪'];
+export const WISH_MAX = 3;
+// Tidy what she typed and say if she may wish now. Returns {ok, name, icon} or {ok: false, why}.
+export function wishCheck(text, icon, asks, cid) {
+  const name = String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60);
+  if (name.length < 2) return { ok: false, why: 'Say what you wish for first' };
+  const open = (asks || []).filter(a => a && a.cid === cid && a.kind === 'wish' && a.status === 'asked');
+  if (open.length >= WISH_MAX)
+    return { ok: false, why: `You have ${WISH_MAX} wishes waiting. A grown-up will look soon.` };
+  if (open.some(a => String(a.name || '').toLowerCase() === name.toLowerCase()))
+    return { ok: false, why: 'You already wished for that' };
+  return { ok: true, name, icon: WISH_ICONS.includes(icon) ? icon : WISH_ICONS[0] };
+}
+// The shop item a grown-up makes from a wish, or null when the price isn't a whole number of Stars from 1 to 999.
+export function wishItem(ask, cost, at) {
+  const c = Math.round(+cost);
+  if (!ask || ask.kind !== 'wish' || !(c >= 1 && c <= 999)) return null;
+  return {
+    icon: ask.icon || '🎁',
+    name: String(ask.name || '').slice(0, 80),
+    cost: c,
+    limit: '',
+    for: ask.cid,
+    active: true,
+    at,
+    wish: ask.id,
+  };
+}
 export const LIMIT_TEXT = { '': '', day: 'Once a day', week: 'Once a week' };
 // Can this child buy this item now? asks = every request we know of; since = {day, week} start times in ms.
 export function canBuy(item, { stars, asks, cid, since }) {

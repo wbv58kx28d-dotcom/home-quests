@@ -113,6 +113,8 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `grownrewards` | Flag | A (plan 8a) | A starter reward shelf for each grown-up hero, claimed by themselves |
 | `grownSeeded` | Key in `meta/settings` | A (plan 8a) | `{cid: true}` for grown-up heroes whose starter shelf was added |
 | `self` on an `asks` document | Field | A (plan 8a) | A grown-up's own claim: read as given through `askStatus()` in `rules.js` |
+| `wishes` | Flag | A (plan 8b) | The wish list on the Treasure screen |
+| `asks` kind `wish` | Request kind (in `firestore.rules`) | A (plan 8b) | A wish for a reward not in the shop, 0 Stars; answered with `shopId` when priced. Shop items made from one carry `wish` |
 | `onRender(fn, {view})`, `onTick(fn)` | Plug-in points in `core.js` | B (plan 6) | A renderer names its screen; once-a-day work runs on hero load and day change (`docs/plans/06-render-per-view.md`) |
 
 ## Ground rules

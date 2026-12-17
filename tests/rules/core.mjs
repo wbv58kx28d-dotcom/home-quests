@@ -105,6 +105,36 @@ export default async ({ env, t }) => {
     'kid cannot turn kid mode off with a save',
     assertFails(updateDoc(doc(kid, 'chars/c1'), { kid: false, rev: 4 })),
   );
+  await t(
+    'kid makes a wish (no Stars)',
+    assertSucceeds(
+      setDoc(doc(kid, 'asks/w1'), {
+        uid: 'k',
+        cid: 'c1',
+        kind: 'wish',
+        ref: '',
+        name: 'A kite',
+        stars: 0,
+        status: 'asked',
+        at: 1,
+      }),
+    ),
+  );
+  await t(
+    'a wish cannot carry Stars',
+    assertFails(
+      setDoc(doc(kid, 'asks/w2'), {
+        uid: 'k',
+        cid: 'c1',
+        kind: 'wish',
+        ref: '',
+        name: 'A kite',
+        stars: 5,
+        status: 'asked',
+        at: 1,
+      }),
+    ),
+  );
   await t('kid cannot mark own request given', assertFails(updateDoc(doc(kid, 'asks/a1'), { status: 'given' })));
   await t('owner marks it given', assertSucceeds(updateDoc(doc(owner, 'asks/a1'), { status: 'given' })));
   await t('kid cannot delete requests', assertFails(deleteDoc(doc(kid, 'asks/a1'))));
