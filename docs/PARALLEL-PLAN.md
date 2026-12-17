@@ -103,6 +103,10 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `state.map.route` | State key (inside `map`, no version bump) | B (plan 4) | Places still ahead on a planned route, after `map.to` (`docs/plans/04-route-planning.md`) |
 | `routes` | Flag | B (plan 4) | Plan a route to a far-off place on the Map |
 | `planRoute`, `routeNext` | Functions in `travel-rules.js` | B (plan 4) | Cheapest way by AP between two places; what a route does on arriving at a stop |
+| `state.map.act` | State key (inside `map`, no version bump) | D (plan 5) | Today's landmark and camp activities: `{day, open, done, rest}` (`docs/plans/05-landmark-activities.md`) |
+| `places` | Flag | D (plan 5) | Things to do at landmarks and camps |
+| `placeAP`, `placeXp`, `campRest` | Keys in `meta/settings` | D (plan 5) | AP to start an activity, base XP for a landmark win, AP a camp rest takes off the next trip |
+| `placeAct` | Event | D (plan 5) | `{place, rest}` after an activity is won |
 
 ## Ground rules
 

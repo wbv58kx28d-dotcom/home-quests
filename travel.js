@@ -41,6 +41,7 @@ import { pendingSteps, setPendingSteps } from './nav.js';
 import { ico, openTown } from './town.js';
 import { encHit, monRows, openBattle, statPts } from './combat.js';
 import { gatherCard, keepEarn, spotLine, stopKeep } from './gather.js';
+import { actLine, placeCard, restUsed, tripRest } from './places.js';
 
 // ---------- world map & travel ----------
 let selPlace = '',
@@ -194,13 +195,19 @@ function setOut(dest, onRoute) {
   // a head start on the road: fx 'trip:<region>' (into that region) and 'tripfirst' (the day's first trip) are AP
   // off, from a pet's Wingbeat, Pathfinder or Trailmate. A trip never costs less than 1 AP.
   const d = AP.today();
-  const off = r1(Math.max(0, Math.min(len - 1, fxSum('trip:' + PLACE[dest].r) + (d.trips ? 0 : fxSum('tripfirst')))));
+  const petOff = r1(
+    Math.max(0, Math.min(len - 1, fxSum('trip:' + PLACE[dest].r) + (d.trips ? 0 : fxSum('tripfirst')))),
+  );
+  // rested at this camp today (2.6): AP off this one trip
+  const rest = tripRest(m.at, len, petOff);
+  if (rest) restUsed();
+  const off = r1(petOff + rest);
   d.trips = (d.trips || 0) + 1;
   const use = r1(Math.min(m.ap, len - off));
   m.ap = r1(m.ap - use);
   m.prog = r1(use + off);
   m.off = off; // not refunded on turning back
-  const aid = off ? ` (your pet saved ${apf(off)} AP)` : '';
+  const aid = (petOff ? ` (your pet saved ${apf(petOff)} AP)` : '') + (rest ? ` (rested: ${apf(rest)} AP less)` : '');
   if (!pre || !apAtLeast(m.prog, len))
     toast(
       pre +
@@ -514,7 +521,7 @@ function renderMap() {
   } else
     h += `<div class="card herecard"><div class="body"><div class="hererow">${spr(here.k, 28, '#ff8a2a')}<div><div class="triplabel">You're in</div><b class="hname">${esc(here.n)}</b></div>${here.k === 'town' ? `<button class="qb" data-town="${here.id}">Enter town</button>` : ''}</div><p class="sub">${esc(here.d)} ${esc(reg.n)}: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP here.</p>${routeLine()}</div></div>`;
   h += `<div class="card"><header>${ico('fang', 22)}<h2>Monsters nearby</h2></header><div class="body">${monRows()}</div></div>`;
-  h += apCard() + gatherCard();
+  h += placeCard() + apCard() + gatherCard();
   const QM = (WORLD.marks || []).find(q => q.id === selQM);
   if (QM) {
     const P = PLACE[QM.at],
@@ -545,14 +552,14 @@ function renderMap() {
         `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">Route</div><h2 class="tripname">${esc(here.n)} to ${esc(sel.n)}</h2>
   ${apMeter(m.ap, far.ap)}<p class="sub">${apf(Math.min(m.ap, far.ap))} of ${apf(far.ap)} AP${apAtLeast(m.ap, far.ap) ? ' · ready to go' : ` · ${apf(far.ap - m.ap)} more to go`}</p>
   <p class="sub routeline">By ${routeNames(stops)} · ${stops.length} stop${stops.length > 1 ? 's' : ''}${len ? ` · saves ${apf(len - far.ap)} AP on the road` : ''}.${fresh ? ` You'll discover ${fresh} new place${fresh > 1 ? 's' : ''}.` : ''}${stops.some(id => !m.visited.includes(id)) ? ' Your route waits at each new stop so you can look around.' : ''}</p>
-  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}
+  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}
   <div class="tripbtns">${routeBtn(sel.id)}${go ? `<button class="qb ghost" data-setout="${sel.id}">Road · ${apf(len)} AP</button>` : ''}<button class="qb ghost" data-selclear>Change</button></div></div></div>` +
         hh;
     } else
       h =
         `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">${go ? 'Next trip' : { town: 'Settlement', mark: 'Landmark', camp: 'Waypoint' }[sel.k]}</div><h2 class="tripname">${go ? `${esc(here.n)} to ${esc(sel.n)}` : esc(sel.n)}</h2>
   ${go ? `${apMeter(m.ap, len)}<p class="sub">${apf(Math.min(m.ap, len))} of ${apf(len)} AP${apAtLeast(m.ap, len) ? ' · ready to go' : ` · ${apf(len - m.ap)} more to go`}</p>` : ''}
-  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}
+  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}
   ${!len ? `<p class="sub">${flag('routes') && canEnter(sel.id) && !m.to ? 'There is no way there yet.' : m.to && flag('routes') ? 'Finish your current journey first.' : 'No road from where you are. Travel through a neighbouring place.'}</p>` : !canEnter(sel.id) ? `<p class="sub">Opens at level ${showLv(lvOf(sel.id))}.</p>` : m.to ? '<p class="sub">Finish your current journey first.</p>' : ''}
   <div class="tripbtns">${go ? setOutBtn(sel.id, len) : ''}<button class="qb ghost" data-selclear>${go ? 'Change' : 'Close'}</button></div></div></div>` +
         hh;

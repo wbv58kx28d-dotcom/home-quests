@@ -216,7 +216,18 @@ const freshBase = () => ({
   accepted: [],
   // route: the places still ahead after `to` on a planned route (2.8). Like keep and gprog, a key inside map
   // needs no STATE_V bump: mergeState copies every saved map key, so older code keeps it.
-  map: { at: 'hearth', to: '', prog: 0, ap: 0, apv: 1, apd: { day: '' }, visited: ['hearth'], steps: {}, route: [] },
+  map: {
+    at: 'hearth',
+    to: '',
+    prog: 0,
+    ap: 0,
+    apv: 1,
+    apd: { day: '' },
+    visited: ['hearth'],
+    steps: {},
+    route: [],
+    act: { day: '' },
+  },
   gold: 0,
   inv: [],
   equip: emptyEquip(),
