@@ -24,7 +24,7 @@ Three pieces the work list left for later, each with its own plan and switch.
 |---|---|---|---|
 | L1 | The family week: the weekly family summary | [L1-weekly-summary.md](L1-weekly-summary.md) | Built, reviewed |
 | L2 | Recipe book: cook mode and the shopping list | [L2-cook-mode.md](L2-cook-mode.md) | Built, reviewed |
-| L3 | Recipe book: the helper's own reward | L3-recipe-helper.md | After L2 |
+| L3 | Recipe book: the helper's own reward | [L3-recipe-helper.md](L3-recipe-helper.md) | Built, reviewed |
 
 ## Leveling pace (Josh, 2026-12-17)
 
