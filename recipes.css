@@ -1,1 +1,59 @@
 /* The family recipe book (stream H) */
+.rgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.rcard {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 10px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--pan);
+}
+.rcard.on {
+  border-color: #f4c34f;
+}
+.rcard .rtxt {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.rreal {
+  font-size: 13px;
+  color: var(--mut, #9a97a3);
+}
+.rdetail,
+.rform {
+  margin-top: 20px;
+}
+.rform {
+  display: grid;
+  gap: 10px;
+  margin-top: 0;
+}
+.rform textarea {
+  width: 100%;
+}
+.rings {
+  margin: 6px 0 12px 18px;
+}
+.rsteps {
+  list-style: none;
+  margin: 6px 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.rsteps li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+#v-recipes .card + .card {
+  margin-top: 20px;
+}

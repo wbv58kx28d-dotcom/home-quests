@@ -167,6 +167,17 @@ export default async ({ env, t }) => {
       }),
     ),
   );
+  await t(
+    'kid adds a family recipe',
+    assertSucceeds(
+      setDoc(doc(kid, 'recipes/r1'), { uid: 'k', n: 'Pancakes', steps: [{ t: 'Mix' }], gone: false, at: 1 }),
+    ),
+  );
+  await t(
+    'kid cannot add a recipe as someone else',
+    assertFails(setDoc(doc(kid, 'recipes/r2'), { uid: 'o', n: 'Pancakes', steps: [{ t: 'Mix' }], gone: false, at: 1 })),
+  );
+  await t('owner removes a recipe', assertSucceeds(updateDoc(doc(owner, 'recipes/r1'), { gone: true })));
   await t('kid cannot mark own request given', assertFails(updateDoc(doc(kid, 'asks/a1'), { status: 'given' })));
   await t('owner marks it given', assertSucceeds(updateDoc(doc(owner, 'asks/a1'), { status: 'given' })));
   await t('kid cannot delete requests', assertFails(deleteDoc(doc(kid, 'asks/a1'))));

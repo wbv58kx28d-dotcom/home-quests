@@ -98,7 +98,7 @@ Goal pictures for the picture-led "My goal" form. She taps one instead of typing
 
 ## 5. The family recipe book (12)
 
-**Today:** not built (`recipes.js` is a stub). Recipes will show a photo the family takes when there is one; these are for when there isn't.
+**Today:** built behind `recipes` (plan 8e). **Wired:** `recipebook.png`, `helper.png`, `grownup.png` and the eight `r-*.png`. `art/town/kitchen.png` is not used yet. Recipes will show a photo the family takes when there is one; these are for when there isn't.
 
 | File | Size | What |
 |---|---|---|
