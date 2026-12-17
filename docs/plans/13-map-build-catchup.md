@@ -57,3 +57,14 @@ Goldmeadow's hedges are a noisy ring painted in two greens. The ring stays (its 
 - The build's own audits stay clean: no trail pixels on open water, no object problems, no bad tile cells.
 - `DIAG=0` gives the same trails as before this change.
 - `npm test`, lint and format (docs and no JS change, but the art test reads paths).
+
+## What the build found
+
+Checked with draft builds of the live map (14 places) and of a scratch world with the 28 places pasted and the four old trails removed.
+
+- **Slanted crossings are for rivers only.** The first try also let a trail leave a beach at a slant (the lighthouse causeway), which looked like a pier going nowhere, so a slanted step now needs river under it.
+- **No trail on either map takes a slanted crossing today.** Every river crossing there already has a square spot nearby, so `roads.js` comes out byte for byte the same as before this build (`DIAG=0` and `DIAG=1` agree). The pieces are in place for the next trail that meets a slanting river: on a scratch world with two test trails laid across slanting rivers, a wide one got `woodbridge_d1` sitting square on the water; a narrow brook stayed straight, because the timber piece would have to shrink below `BRIDGE_FIT`.
+- **Sea cliffs:** the `ocean_cliff` tiles are on. Because the build finds water by colour, the new tiles nudge the painted cliff faces near rocky coasts, and a few mountains in Ironcrag stand a little differently. Places and trails don't move.
+- **Reef: off.** `ocean_reef` has a single full reef tile, so any patch bigger than its border is a slab of the same 16 px tile, and it looked pasted on. It is wired behind `REEF=1`; it needs either a few more interior tiles or a reef ground texture from Pixel Lab before it goes on the map. Not asked for yet.
+- **Counts on the 28-place draft:** 3 jetties, 6 lava pools, marsh on the shores of all four lakes, glacier patches across Starfall with its river frozen, grass-topped cliff faces along the highland edge.
+- Audits clean on all three builds: no trail pixels on open water, no object problems, no bad tile cells.

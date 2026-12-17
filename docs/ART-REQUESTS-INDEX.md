@@ -30,14 +30,18 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 | What | Where it is | What the code still does |
 |---|---|---|
 | Armour base icons with colour masks (cloth, leather, metal × head, chest, hands, feet) | `art/icons/armour/` | Not used until gear G3c (regional sets) |
-| Diagonal bridges: stone and timber, both diagonals | `art-src/sprites/stonebridge_d1_1.png`, `stonebridge_d2_1.png`, `woodbridge_d1_1.png`, `woodbridge_d2_1.png` | Not used: `build.py` only lets a trail cross water straight (east-west or north-south). They wait for a router that can cross at an angle (`docs/plans/12-wire-delivered-art.md` section 12) |
-| Map pieces from the first pass: jetty, lava pool, hedge strip, grass cliff face, and the ice, marsh and cobble ground textures | `art-src/sprites/jetty_1.png`, `lavapool_1.png`; `art-src/vary/raw/hedge_1.png`, `cliff_grass_1.png`, `tex_ice_1.png`, `tex_marsh_1.png`, `tex_cobble_1.png` | `build.py` doesn't read them: no `scatter` line for the jetty or lava pool, hedges and grass cliffs are still painted, and no ground uses the three textures (cobble waits for V8 roads). `docs/ART-REQUESTS.md` says what each needs |
-| Sea cliff and reef tile sets | `art-src/tiles/ocean_cliff.*`, `ocean_reef.*` | Not in `PAIRS` in `build.py` (only `ocean_snow` and `ocean_ash` were added) |
+| Cobble ground texture | `art-src/vary/raw/tex_cobble_1.png` | Not used: it is for main roads, which is map pass V8 (a change to what a road is) |
+| Reef tile set | `art-src/tiles/ocean_reef.*` | Wired in `build.py` but off (`REEF=1` to look). The set has one full reef tile, so a patch reads as a slab of the same tile; it wants a few more interior tiles or a reef texture before it goes on the map (`docs/plans/13-map-build-catchup.md`) |
 | Pet hatch and peek strips | `art-src/pets/dragon_hatch.png` (6 frames), `wolf_peek.png`, `cat_peek.png` (4 each) | Not in `atlas.py` or the game: the hatch moment wobbles the stage 0 sprite and pops in stage 1 with CSS (`openHatch` in `pets.js`). The frames carry the reference colours, so they need masks like the idle strips |
 | Great kitchen as a workshop banner | `art/town/kitchen.png` (in use on the recipe book) | The Workshops sheet shows `smithy.png` for every workshop; best switched when the other six scenes land |
 
 ## 4. Done and in use
 
+- Wired 2026-12-17 (`docs/plans/13-map-build-catchup.md`), all in `build.py`, on the map at the next Map editor publish:
+  - Diagonal bridges (stone and timber, both slants): a trail may cross a river at their slant where that sits squarer to the river.
+  - Jetty (up to three, on beaches by Saltreach's places) and lava pools (scattered in the Ashen Wastes).
+  - Hedge strip (colours Goldmeadow's hedges), grass cliff face (where grass tops a cliff), marsh (lake shores and river mouths), ice (glacier patches and frozen rivers in Starfall).
+  - Sea cliff tile set, in place of the short rock wall where rock meets the sea.
 - Wired 2026-12-17 (`docs/plans/12-wire-delivered-art.md`):
   - Kid sign-in secret pictures (`art/kid/pin-*.png`, in `KID_ART`).
   - Paw prints on the Pets screen (`art/icons/paw.png`, `paw_empty.png`).
