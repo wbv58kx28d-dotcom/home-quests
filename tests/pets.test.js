@@ -179,6 +179,7 @@ test('growth marks: level and bond both, with what is missing', () => {
 test('real-life quests are the ones with a profession or Stars', () => {
   assert.equal(isRealLife({ prof: 'hearth', stars: 0 }), true, "a kid's chore waiting for a check");
   assert.equal(isRealLife({ prof: 'iron', stars: 2 }), true);
+  assert.equal(isRealLife({ prof: 'lore', quiet: true }), false, 'a landmark win names a skill but is game play');
   assert.equal(isRealLife({ prof: null, stars: 0, txt: 'Defeated Gray Wolf' }), false);
   assert.equal(isRealLife({ prof: null, txt: 'Weekly cache opened' }), false);
   assert.equal(isRealLife(null), false);

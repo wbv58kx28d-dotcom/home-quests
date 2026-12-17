@@ -1,0 +1,93 @@
+# Playtest checklist
+
+Everything built since the first playtest sits behind a switch in **Admin > Features**, all off. This page is the list of switches, a suggested order to turn them on, and what to try on real devices. A test (`tests/plan21.test.js`) fails if a switch is added without a line here.
+
+Before a session: try a switch in the **Test lab** first (it turns a switch on for that tab only and never writes the family's data), then turn it on in Admin for everyone.
+
+## The switches
+
+Grouped in the order I'd turn them on. "Needs" means turn that one on first.
+
+### 1. Foundations (safe, mostly invisible)
+
+| Switch | What it does | Try | Needs |
+|---|---|---|---|
+| `fastdraw` | Draws only the screen that is showing; daily resets on a tick | Move between tabs; the day rolls over at the reset hour | |
+| `offline` | Saves wait on the device with no signal; Firestore's cache from the next load | Airplane mode, finish a quest, close the tab, reconnect, reopen: the XP is there | |
+| `installable` | Service worker: opens fast and offline; Install button on the Me tab | Install it on the phone; open it in airplane mode | |
+| `levels` | The one-year curve to level 60 | Levels shown on the board, the Me tab, the family list | |
+
+### 2. Real-life core
+
+| Switch | What it does | Try | Needs |
+|---|---|---|---|
+| `kid` | Kid board, picture sign-in, grown-up PIN | Sign in as her with the pictures; grown-up screens ask for the PIN | |
+| `questedit` | Edit a quest, set its Stars in the Quest Creator | Edit a step on a live chain; her progress stays | |
+| `dailyoff` | Built-in dailies off per hero (Admin) | Untick Dishes for her | |
+| `nextquest` | "Good next quest" on the board | It picks an orange step in her lowest skill | |
+| `templates` | "Make one like it" on finished quests | Copy a finished chain; steps start at her skill | |
+| `activedays` | Days played, best week (never a broken streak for a kid) | | |
+| `weeksum` | The family week on the Family tab | | |
+| `tour` | First-run tour and a How it works tab | First load of each hero on a device | |
+
+### 3. Rewards
+
+| Switch | What it does | Try | Needs |
+|---|---|---|---|
+| `grownrewards` | A shelf for each grown-up, claimed by themselves | | |
+| `wishes` | She asks for a reward that isn't in the shop | Price her wish from the inbox | |
+| `kidgoals` | She proposes a goal; a grown-up turns it into a quest | | |
+| `levelgifts` | Treasure Shop rewards that unlock at a level; old level rewards move over | Set a gift at her next level; she levels up and asks for it | |
+
+### 4. Reading and cooking
+
+| Switch | What it does | Try | Needs |
+|---|---|---|---|
+| `library` | Library card, stamps, shelf, reviews | Finish a book | |
+| `recipes` | The family recipe book | Cook a dish | |
+| `cookmode` | One step per screen, timers, read-aloud | | `recipes` |
+| `shoplist` | A shopping list from picked dishes | | `recipes` |
+| `kitchenhelp` | The helper's hero earns its own reward | Cook with her as helper | `recipes` |
+
+### 5. The game world
+
+| Switch | What it does | Try | Needs |
+|---|---|---|---|
+| `routes` | Plan a route to a far-off place | | |
+| `places` | Things to do at landmarks and camps | | |
+| `gather` | Gathering spots and the pack limit | | |
+| `pets` | Starter quest, hatching, hearts, the Stable | A real-life quest gives a heart; a landmark win doesn't | |
+| `gearstats` | Rarity, item level, the Armoury | | |
+| `craft` | Workshops, recipes, the market | | `gather` |
+| `story` | A tale for every region | | |
+| `sets` | Armour sets for every region | | `craft`, `gearstats`, `story` |
+| `bestiary` | A book of beaten monsters | | |
+| `wordlists` | Family words and riddles in the mini-games (Admin) | Paste a spelling list | |
+
+### 6. Family
+
+| Switch | What it does | Try | Needs |
+|---|---|---|---|
+| `reactions` | Cheer, strong, heart on the feed | React from another hero's device | |
+
+Not here yet: `classes` (the combat rework, PR 89, not merged).
+
+## Real devices
+
+Check on each device the family will use (her tablet, each grown-up's phone):
+
+- [ ] Sign in, pick a hero, and the right board shows (kid board for her).
+- [ ] Finish a real quest: XP, Stars and the toast; the feed line shows on another device within a few seconds.
+- [ ] Two devices, same hero: play on one, then the other. The second loads the newer save and says so.
+- [ ] With `offline`: airplane mode, finish a quest, close the app, reconnect, reopen. The progress is there.
+- [ ] With `installable`: install to the home screen (Android: the Install button on the Me tab; iPhone/iPad: Share, then Add to Home Screen). It opens full screen and opens in airplane mode.
+- [ ] Text is readable and every button is easy to hit on her screen size; nothing runs off the side.
+- [ ] Sound and read-aloud (cook mode) work, and stay off when the device is muted.
+- [ ] Mini-games are playable by touch on her tablet (Rhythm, Path, Pairs).
+- [ ] The map pans and zooms smoothly; the battery doesn't drain fast while it is open.
+- [ ] Kid PIN: grown-up screens are locked while she plays.
+- [ ] After a deploy, the app picks up the new version on the next open.
+
+## The smoke test with every switch on
+
+`smoke-harness/s27-allflags.mjs` (in the project files) turns on every switch, opens every screen as a grown-up and as a kid, finishes a quest, and checks that the "Something broke" banner never shows and the console stays clean. Run it after any build that adds a switch: `node run.mjs <repo> s27-allflags.mjs` from a copy of the harness folder.

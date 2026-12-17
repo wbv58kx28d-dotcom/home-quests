@@ -322,7 +322,8 @@ export function choosePalette(pet, id, gold, cost = PET_SETTINGS.petRecolour) {
 
 // A real-life quest: anything that pays Stars or belongs to a profession (Iron Path, dailies, quests,
 // reading). Battles, arrivals, the weekly cache and step logs come with no profession and no Stars.
-export const isRealLife = ctx => !!ctx && (!!ctx.prof || (+ctx.stars || 0) > 0);
+// A quiet award is game play that names a skill (a landmark activity, a story ending): not real life.
+export const isRealLife = ctx => !!ctx && !ctx.quiet && (!!ctx.prof || (+ctx.stars || 0) > 0);
 
 // days since the hero last earned anything, for the welcome-back bonus
 export const awayLong = (last, now, days = PET_SETTINGS.petAwayDays) => !!last && now - last >= days * 864e5;
