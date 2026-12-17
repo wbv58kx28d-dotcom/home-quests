@@ -33,7 +33,7 @@ Asked for by Josh on 2026-12-17: "the ability to buy a house and add furniture, 
 
 ## The real-life half
 
-Recommended, and the question put to Josh first (see "Open questions"): **gold builds it, real life fills it.**
+**Decided by Josh, 2026-12-17: gold builds it, real life fills it.**
 
 - Gold already comes mostly from real-life quests, so the home grows at the pace she does real things.
 - **Keepsakes** are decorations that can't be bought or crafted. They appear because of something real: a finished book puts a book on her shelf (library card, plan 8d), a recipe cooked for the family puts the dish on her table (recipe book, plan 8e, the `cook` event), a goal she proposed and finished (plan 8c) gives a framed ribbon, a reward she saved up for and claimed in the Treasure Shop can leave a picture of it on the wall, active days (plan 8f) grow a plant on the windowsill.
@@ -81,10 +81,9 @@ H1 can be built and smoke-tested with stand-ins (existing icons on a plain room)
 
 ## Open questions for Josh
 
-Asked one at a time, the first now, the rest in H0.
+Asked one at a time, in H0. (How the home ties to real life is decided: see "The real-life half".)
 
-1. How the home ties to real life: gold builds it and real life fills it (recommended, written above); or each expansion also needs a real-life goal a grown-up sets; or in-game only.
-2. One home per hero, or one home for the whole family that everyone furnishes together? (Sketch assumes one per hero, with visits.)
-3. Spots in a room picture (sketch), or a free grid she can arrange?
-4. Where "My home" sits for a kid: inside the Me tab (sketch), or reached only by walking to Hearthstead.
-5. When it is built: after the playtest (sketch), or before.
+1. One home per hero, or one home for the whole family that everyone furnishes together? (Sketch assumes one per hero, with visits.)
+2. Spots in a room picture (sketch), or a free grid she can arrange?
+3. Where "My home" sits for a kid: inside the Me tab (sketch), or reached only by walking to Hearthstead.
+4. When it is built: after the playtest (sketch), or before.

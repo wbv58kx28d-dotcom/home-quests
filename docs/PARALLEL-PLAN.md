@@ -393,12 +393,11 @@ Nothing here blocks a coding thread today, but each item holds something up.
 
 ### Open
 
-- **The home and real life** (asked 2026-12-17, stream J): gold builds it and real life fills it with keepsakes (recommended, and what `docs/plans/23-home.md` is written to); or each expansion also needs a real-life goal a grown-up sets; or in-game only. The sketch lists four more questions for its planning pass.
-
-Ask new ones one at a time; record the answer here.
+None right now. Ask new ones one at a time; record the answer here. (Stream J's sketch lists four questions for its planning pass.)
 
 ### Decided
 
+- **The home and real life** (2026-12-17, stream J): gold builds it, real life fills it. The cottage, rooms and furniture cost gold and crafting; keepsakes (a finished book, a cooked dish, a finished goal, a story trophy) come only from real-life quests. No real-life goal is required for an expansion. Sketch: `docs/plans/23-home.md`.
 - **Wave 3's real-life content** (2026-12-16): the library card and the recipe book are built at the same time, as two threads in stream H. They don't share files (`reading.js`; `recipes.js`, `recipes.css`), so each claims its own line in H's Status row.
 - **Kid sign-in** (2026-12-16): a grown-up signs in once on a device and it remembers the family. The sign-in screen then shows the "Who's playing" tiles; a kid taps her tile and her 3 secret pictures and plays her hero on the grown-up's sign-in. Grown-up screens still ask for the parent PIN while a kid's hero is being played. No new Firestore rules. The picture PIN is a speed bump, not security. Her own account on her own device (the earlier decision below) can be added later; it is no longer step 6's first job.
 - **Kids' Treasure tab** (2026-12-16): a fifth tab on the kid tab bar (Quests, Map, Pets, Treasure, Me). Stream A, in the kid path gaps PR.
