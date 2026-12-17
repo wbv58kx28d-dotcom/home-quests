@@ -72,13 +72,16 @@ const mgImg = (ic, sz = 40) => `<img class="pix" src="art/icons/${ic}.png" alt="
 // Help from outside a game (a pet's battle abilities, pets P5). mul: every timer runs this much longer. add:
 // milliseconds handed to the timer that's running (or the next one). timed: a timer is running. hint: set by a
 // game that can give one (it removes wrong answers), cleared when the game ends. Left alone, nothing changes.
-const mgBoost = { mul: 1, add: 0, timed: false, hint: null };
+// left: how much of the last timer was left when its game ended (1 = all of it), and flawless: set by a game
+// with no countdown that was played without a slip. Class battles read both to grade a critical (class-rules.js).
+const mgBoost = { mul: 1, add: 0, timed: false, hint: null, left: 0, flawless: false };
 function mgTimer(el, secs, onOut) {
   const bar = el.querySelector('.mgtime i');
   const t0 = performance.now();
   secs *= mgBoost.mul > 0 ? mgBoost.mul : 1;
   let extra = 0;
   mgBoost.timed = true;
+  mgBoost.left = 1;
   let id = 0,
     stop = false;
   const tick = now => {
@@ -93,6 +96,7 @@ function mgTimer(el, secs, onOut) {
       mgBoost.add = 0;
     }
     const f = 1 - (now - t0) / (secs * 1000 + extra);
+    mgBoost.left = Math.max(0, f);
     if (bar) bar.style.width = Math.max(0, f * 100) + '%';
     if (f <= 0) {
       stop = true;
@@ -780,6 +784,7 @@ function mgRhythm(el, lv, done) {
     over = true;
     cancelAnimationFrame(raf);
     const win = hits - Math.floor(offs / 2) >= need;
+    mgBoost.flawless = hits === cfg.n && !offs;
     btn.disabled = true;
     flash(`${hits} of ${cfg.n}`, win ? 'good' : 'off');
     if (win) burst('perfect');
