@@ -465,3 +465,74 @@ export function goalProgress(stars, cost) {
     ready: st >= cost,
   };
 }
+
+// ---- Active days (wave 3, roadmap 2.5) ----
+// `days` is state.days: a count of things done per game day ('2026-12-17'). All of this only reads it.
+// The kid rule (roadmap 5.6): show days played and the best week, never a streak that can break.
+export const DAY_MEDALS = [5, 10, 25, 50, 100, 200, 365];
+// day keys are plain calendar dates, so the maths is done in UTC to stay clear of clock changes
+export function dayAdd(key, n) {
+  const [y, m, d] = String(key).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+// the Monday of the week a day is in
+export function weekOf(key) {
+  const [y, m, d] = String(key).split('-').map(Number);
+  return dayAdd(key, -((new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7));
+}
+const isDay = k => /^\d{4}-\d{2}-\d{2}$/.test(k);
+export function activeDays(days, today) {
+  const on = Object.keys(days || {})
+    .filter(k => isDay(k) && days[k] > 0 && k <= today)
+    .sort();
+  const has = new Set(on);
+  const ws = weekOf(today);
+  // this week, Monday to Sunday: 'on' played, 'today' not yet today, 'off' a day off, 'later' still to come
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = dayAdd(ws, i);
+    return { d, st: has.has(d) ? 'on' : d === today ? 'today' : d < today ? 'off' : 'later' };
+  });
+  const perWeek = {};
+  on.forEach(d => (perWeek[weekOf(d)] = (perWeek[weekOf(d)] || 0) + 1));
+  // the best week so far; the earliest one wins a tie, so "a new best" means really beating it
+  let best = { n: 0, ws: '' };
+  Object.keys(perWeek)
+    .sort()
+    .forEach(w => {
+      if (perWeek[w] > best.n) best = { n: perWeek[w], ws: w };
+    });
+  const thisWeek = perWeek[ws] || 0;
+  // days in a row: the longest ever, and the one still going (today, or up to yesterday while today is open)
+  let longest = 0,
+    cur = 0,
+    prev = '';
+  on.forEach(d => {
+    cur = prev && dayAdd(prev, 1) === d ? cur + 1 : 1;
+    longest = Math.max(longest, cur);
+    prev = d;
+  });
+  const run = prev === today || (prev && dayAdd(prev, 1) === today) ? cur : 0;
+  const total = on.length;
+  return {
+    total,
+    week,
+    thisWeek,
+    lastWeek: perWeek[dayAdd(ws, -7)] || 0,
+    best,
+    bestNow: thisWeek > 0 && best.ws === ws, // this week is the best one yet
+    medal: DAY_MEDALS.filter(m => m <= total).pop() || 0,
+    next: DAY_MEDALS.find(m => m > total) || 0,
+    run,
+    longest,
+  };
+}
+// the last `weeks` weeks as rows of seven, oldest first, for the grown-up's grid
+export function dayGrid(days, today, weeks = 12) {
+  const ws = weekOf(today);
+  return Array.from({ length: weeks }, (_, w) =>
+    Array.from({ length: 7 }, (_, i) => {
+      const d = dayAdd(ws, (w - weeks + 1) * 7 + i);
+      return { d, n: d > today ? -1 : +(days || {})[d] || 0 };
+    }),
+  );
+}
