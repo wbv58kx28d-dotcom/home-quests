@@ -67,5 +67,5 @@ Gear now adds to the six stats, and the Hero screen and every gear tile show lin
 | `art/icons/stat_cre.png` | Craft | `#f4c34f` | A paintbrush crossed with a small hammer |
 | `art/icons/stat_cha.png` | Bond | `#ff6b7a` | Two small hearts linked |
 
-Wiring when they land: one helper in `core.js` beside `statInfo`, used by `hero.js` (the stat list and the web chart's corners) and `gear.js` (tile lines and the compare sheet).
+**Wired 2026-12-17:** `statIco` in `core.js`, used by `hero.js` (the stat list and the web chart's corners), the header strip and `gear.js` (tile lines, the compare sheet, shop and crafting lines).
 

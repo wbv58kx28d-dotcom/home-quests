@@ -421,7 +421,17 @@ function mapLayer(art, cstyle) {
       hit = Math.max(w, 30 * inv);
     s += `<g class="qmk${selQM === q.id ? ' sel' : ''}" data-qm="${q.id}"><title>${esc(q.n)}</title><rect x="${q.x - hit / 2}" y="${q.y - w - hit / 2 + w / 2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(q.x, q.y, w)}<path d="M${q.x},${q.y} l${-w * 0.42},${-w * 0.72} a${w * 0.48},${w * 0.48} 0 1,1 ${w * 0.84},0 z" fill="${selQM === q.id ? '#ffe08a' : '#f4c34f'}" stroke="#2a1a08" stroke-width="${w * 0.07}"/><text x="${q.x}" y="${q.y - w * 0.8}" text-anchor="middle" class="qbang" style="font-size:${w * 0.66}px">!</text></g>`;
   });
+  // a planned route (2.8): a waystone on each stop, the flag where it ends, the tent where it waits for her
+  const rt = routeLeft();
+  const rmk = (P, pic) => {
+    const [x0, y0, x1] = placeBox(P),
+      w = 20 * hk;
+    return `<image class="rmk" href="art/icons/route_${pic}.png" x="${(x0 + x1) / 2 - w / 2}" y="${y0 - w * 0.8}" width="${w}" height="${w}"/>`;
+  };
+  rt.forEach((id, i) => PLACE[id] && (s += rmk(PLACE[id], i === rt.length - 1 ? 'flag' : 'stop')));
+  if (rt.length && !to) s += rmk(here, 'wait');
   // family members
+  let famPets = '';
   const spots = {};
   Object.entries(chars).forEach(([id, c]) => {
     if (id === active) return;
@@ -431,8 +441,13 @@ function mapLayer(art, cstyle) {
     const [x0, , x1, y1] = placeBox(PLACE[at]),
       hw = 12 * hk,
       cx = (x0 + x1) / 2 - k * hw * 0.6;
+    // their companion sits at their feet, smaller than yours and drawn after every hero so none hides it
+    const fw = hw * 0.7,
+      fp = mapActors(fw, id);
+    if (fp) famPets += pxg(fp, cx - hw * 0.35 - fw / 2, y1 + hw * 0.18 - fw * 0.97);
     s += shd(cx, y1, hw) + pxg(heroSvg(c.look, hw, false), cx - hw / 2, y1 - (hw * 76) / 48);
   });
+  s += famPets;
   // you
   let yx = here.x,
     yy = here.y;

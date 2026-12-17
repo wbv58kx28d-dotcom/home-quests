@@ -17,6 +17,7 @@ import {
   render,
   save,
   settings,
+  statIco,
   statInfo,
   statSource,
   sceneActors,
@@ -78,6 +79,15 @@ export function statLine(p) {
     .map(([k, v]) => `+${v} ${N[k] || k}`)
     .join(', ');
 }
+// the same line with each stat's picture, for places that take HTML ('' when the piece has none)
+export function statLineHtml(p) {
+  const pts = piecePoints(p, statDiv()),
+    N = STAT_N();
+  return Object.entries(pts)
+    .map(([k, v]) => `<span class="stpt">${statIco(k)}+${v} ${esc(N[k] || k)}</span>`)
+    .join(', ');
+}
+export const itemStatHtml = id => statLineHtml(piece(id, ITEMS));
 // the stat line of a catalogue item, for shops and crafting
 export const itemStatLine = id => statLine(piece(id, ITEMS));
 // gear points she wears but can't use yet: [{k, n: 'Strength', unused}]
@@ -142,7 +152,9 @@ function statRows(p, cur, row, num) {
     b = cur ? piecePoints(cur, statDiv()) : {},
     N = STAT_N();
   return [...new Set([...Object.keys(a), ...Object.keys(b)])]
-    .map(k => row(esc(N[k] || k), a[k] ? `+${a[k]}` : '–', b[k] ? `+${b[k]}` : '–', num(a[k] || 0, b[k] || 0)))
+    .map(k =>
+      row(statIco(k) + esc(N[k] || k), a[k] ? `+${a[k]}` : '–', b[k] ? `+${b[k]}` : '–', num(a[k] || 0, b[k] || 0)),
+    )
     .join('');
 }
 function compareCard(p, w, kid) {
@@ -176,7 +188,7 @@ function compareCard(p, w, kid) {
   }
   return `<div class="card acard" id="aCompare" style="--rc:${rar(p).c}"><header><h2>New for your ${esc(SLOT_NAME[p.slot]).toLowerCase()}</h2><button class="ghost mini" data-aclose aria-label="Close compare">✕</button></header><div class="body">
   <div class="acols">${col(p, 'This')}<div class="avs">${arrow(c.dir, true)}</div>${col(cur, 'Worn now')}</div>${rows}
-  ${statLine(p) ? `<p class="astat">${esc(statLine(p))}</p>` : ''}${!kid && p.fx && Object.keys(p.fx).length ? `<p class="sub">${esc(fxText(p.fx))}</p>` : ''}
+  ${statLine(p) ? `<p class="astat">${statLineHtml(p)}</p>` : ''}${!kid && p.fx && Object.keys(p.fx).length ? `<p class="sub">${esc(fxText(p.fx))}</p>` : ''}
   <div class="row">${
     tooHigh
       ? `<button disabled>Needs level ${showLv(p.need)}</button><span class="sub">You are level ${lvlFrom(state.xp).l}.</span>`
@@ -215,7 +227,7 @@ function renderArmoury() {
   const rows = stored
     .map(x => {
       const d = compare(x, w[x.slot]).dir;
-      return `<button class="arow${sel === x.key ? ' on' : ''}${x.need > L ? ' locked' : ''}" data-apiece="${esc(x.key)}">${frame(x, kid ? 56 : 40)}<span class="ai"><b>${esc(x.n)}</b><span class="sub">${esc(SLOT_NAME[x.slot] || x.slot)} · ${kid ? rarTag(x) : facts(x)}${x.need > L ? ` · needs level ${showLv(x.need)}` : ''}</span>${statLine(x) ? `<span class="astat">${esc(statLine(x))}</span>` : ''}${kid ? '' : `<span class="sub">${esc(fxText(x.fx))}</span>`}</span>${arrow(d, kid)}</button>`;
+      return `<button class="arow${sel === x.key ? ' on' : ''}${x.need > L ? ' locked' : ''}" data-apiece="${esc(x.key)}">${frame(x, kid ? 56 : 40)}<span class="ai"><b>${esc(x.n)}</b><span class="sub">${esc(SLOT_NAME[x.slot] || x.slot)} · ${kid ? rarTag(x) : facts(x)}${x.need > L ? ` · needs level ${showLv(x.need)}` : ''}</span>${statLine(x) ? `<span class="astat">${statLineHtml(x)}</span>` : ''}${kid ? '' : `<span class="sub">${esc(fxText(x.fx))}</span>`}</span>${arrow(d, kid)}</button>`;
     })
     .join('');
   const sorter = kid

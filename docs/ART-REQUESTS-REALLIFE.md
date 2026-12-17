@@ -4,7 +4,7 @@ For the Pixel Lab session. Wave 3 is the half of the game that happens away from
 
 None of this blocks a build: each row says what the game shows until the art lands.
 
-**Delivered 2026-12-17 (third Pixel Lab pass, `art-src/requests/pick3.py`; every take in `art-src/requests/cand/`).** Every file in sections 1 to 6 is at its path. The star jars are edits of one jar (`anim3.py`), and `jar_2` is cut from a full edit at two thirds. `art/town/kitchen.png` also covers the great kitchen workshop scene. None is wired yet: see "Wiring needed" at the end.
+**Delivered 2026-12-17 (third Pixel Lab pass, `art-src/requests/pick3.py`; every take in `art-src/requests/cand/`).** Every file in sections 1 to 6 is at its path. The star jars are edits of one jar (`anim3.py`), and `jar_2` is cut from a full edit at two thirds. `art/town/kitchen.png` also covers the great kitchen workshop scene. All wired as of 2026-12-17: see "Wiring" at the end.
 
 ## Style
 
@@ -86,7 +86,7 @@ Goal pictures for the picture-led "My goal" form. She taps one instead of typing
 
 **Today:** reading is a text form (`reading.js`): book name, pages, done.
 
-**Wired (plan 8d, behind `library`):** `libcard.png`, `stamp-book.png`, `stamp-empty.png` and `shelf.png`. `art/town/library.png` is not used yet.
+**Wired (plan 8d, behind `library`):** `libcard.png`, `stamp-book.png`, `stamp-empty.png` and `shelf.png`. `art/town/library.png` is the card's banner.
 
 | File | Size | What |
 |---|---|---|
@@ -98,7 +98,7 @@ Goal pictures for the picture-led "My goal" form. She taps one instead of typing
 
 ## 5. The family recipe book (12)
 
-**Today:** built behind `recipes` (plan 8e). **Wired:** `recipebook.png`, `helper.png`, `grownup.png` and the eight `r-*.png`. `art/town/kitchen.png` is not used yet. Recipes will show a photo the family takes when there is one; these are for when there isn't.
+**Today:** built behind `recipes` (plan 8e). **Wired:** `recipebook.png`, `helper.png`, `grownup.png` and the eight `r-*.png`. `art/town/kitchen.png` is the book's banner. Recipes will show a photo the family takes when there is one; these are for when there isn't.
 
 | File | Size | What |
 |---|---|---|
@@ -142,9 +142,10 @@ The roadmap's rule (2.5): for a kid, show days she was active and her best week,
 
 **Wired (plan 8f, behind `activedays`):** all five.
 
-## Wiring needed when these land (for a coding thread)
+## Wiring (done 2026-12-17, `docs/plans/12-wire-delivered-art.md`)
 
-- Rewards: a picture grid in the reward editor that saves `pic` beside `icon`; `treasure.js` and the kid Treasure tab show `art/reward/<pic>.png` when it is set.
-- Savings goal: swap the jar by the goal's percent (0, 33, 66, 100).
-- Everything under `art/kid/` needs its name in `KID_ART` in `kid.js`.
-- Add every new path to `tests/art.test.js` once code names it.
+- Rewards: a picture grid in the reward editor saves `pic` beside `icon`; `treasure.js` and the kid board show `art/reward/<pic>.png` when it is set, the emoji when not. The names are `REWARD_PICS` in `rules.js`.
+- Savings goal: the jar swaps by the goal's percent (`jarFor` in `rules.js`). The ticket marks a bought reward that is waiting; the hand-over picture heads the grown-ups' inbox.
+- Wishes: twelve of the reward pictures to pick from (`WISH_PICS`); the wish keeps its picture on the shelf.
+- Goals: the twelve `g-*` pictures lead the "My goal" form (`GOAL_PICS`: picture, words, kind); `mygoal` is "something else".
+- A new picture needs its name in the matching list; `tests/art.test.js` checks every name has a file.

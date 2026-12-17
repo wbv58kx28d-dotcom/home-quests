@@ -58,6 +58,8 @@ export const lvlYear = xp => {
   if (l >= LEVEL_CAP) return { l: LEVEL_CAP, c: contentOf(LEVEL_CAP), into: 1, need: 1, cap: true };
   return { l, c: contentOf(l), into: v - LEVEL_XP[l - 1], need: LEVEL_XP[l] - LEVEL_XP[l - 1] };
 };
+// The badge a level wears (art/icons/rank_<n>.png): 1 to 9, then one for each ten levels, 50 and up the last
+export const rankOf = l => Math.max(1, Math.min(6, Math.floor((+l || 1) / 10) + 1));
 // which curve is live: core.js sets it from flag('levels') before every draw
 let yearCurve = false;
 export const setLevelCurve = on => {
@@ -306,22 +308,53 @@ export function mergeState(s, { PLACE, PLACES, roadLen, GOLD_XP }) {
 
 // ---------- Treasure Shop (kid reward loop) ----------
 // Rewards a parent offers for Stars. limit: '' (any time) | 'day' | 'week' (per child, counted by game day/week).
+// Reward pictures (art/reward/<name>.png, docs/ART-REQUESTS-REALLIFE.md section 1). A reward's `pic` is one of
+// these or nothing; its emoji `icon` is what shows when it has none.
+export const REWARD_PICS = [
+  'screen',
+  'movie',
+  'icecream',
+  'sweets',
+  'pizza',
+  'toy',
+  'blocks',
+  'plush',
+  'book',
+  'craft',
+  'stickers',
+  'park',
+  'bike',
+  'swim',
+  'zoo',
+  'sleepover',
+  'uplate',
+  'playdate',
+  'gamenight',
+  'bake',
+  'music',
+  'choice',
+  'coins',
+  'mystery',
+];
+export const rewardPicOk = pic => REWARD_PICS.includes(pic);
+// The star jar beside a savings goal (art/reward/jar_<n>.png): empty, a third, two thirds, full
+export const jarFor = pct => (pct >= 100 ? 3 : pct >= 50 ? 2 : pct >= 17 ? 1 : 0);
 export const SHOP_STARTER = [
-  { icon: '📺', name: '30 minutes of screen time', cost: 5, limit: 'day' },
-  { icon: '📖', name: 'An extra bedtime story', cost: 3, limit: 'day' },
-  { icon: '🍽️', name: "Pick what's for dinner", cost: 8, limit: 'week' },
-  { icon: '🌙', name: 'Stay up 30 minutes late', cost: 10, limit: 'week' },
-  { icon: '🎬', name: 'Pick the family movie', cost: 12, limit: 'week' },
-  { icon: '🍦', name: 'Ice cream trip', cost: 15, limit: '' },
-  { icon: '🧸', name: 'A small toy', cost: 30, limit: '' },
-  { icon: '🏞️', name: 'A special outing with a grown-up', cost: 40, limit: '' },
+  { icon: '📺', name: '30 minutes of screen time', pic: 'screen', cost: 5, limit: 'day' },
+  { icon: '📖', name: 'An extra bedtime story', pic: 'book', cost: 3, limit: 'day' },
+  { icon: '🍽️', name: "Pick what's for dinner", pic: 'pizza', cost: 8, limit: 'week' },
+  { icon: '🌙', name: 'Stay up 30 minutes late', pic: 'uplate', cost: 10, limit: 'week' },
+  { icon: '🎬', name: 'Pick the family movie', pic: 'movie', cost: 12, limit: 'week' },
+  { icon: '🍦', name: 'Ice cream trip', pic: 'icecream', cost: 15, limit: '' },
+  { icon: '🧸', name: 'A small toy', pic: 'toy', cost: 30, limit: '' },
+  { icon: '🏞️', name: 'A special outing with a grown-up', pic: 'park', cost: 40, limit: '' },
 ];
 // Grown-up rewards (wave 3, docs/plans/08a-grown-up-rewards.md): a starter shelf for each grown-up hero, to edit.
 export const GROWN_STARTER = [
   { icon: '🤫', name: 'An hour of quiet time', cost: 20, limit: 'week' },
-  { icon: '🍕', name: 'A night off cooking', cost: 30, limit: 'week' },
+  { icon: '🍕', name: 'A night off cooking', pic: 'pizza', cost: 30, limit: 'week' },
   { icon: '💆', name: 'A massage', cost: 40, limit: '' },
-  { icon: '💵', name: 'Extra spending money', cost: 50, limit: '' },
+  { icon: '💵', name: 'Extra spending money', pic: 'coins', cost: 50, limit: '' },
 ];
 // Which grown-up heroes still need their starter shelf? chars = {cid: {kid}}; seeded = {cid: true}.
 export const grownToSeed = (chars, seeded) =>
@@ -374,8 +407,24 @@ export function bookReview(book, rate, note) {
 // She asks for a reward that isn't in the shop (asks kind 'wish', no Stars); a grown-up prices it onto her shelf
 // or says not this one. Pictures to pick from, and how many wishes can wait at once.
 export const WISH_ICONS = ['🎁', '🧸', '📚', '🎨', '⚽', '🎮', '🍦', '🎬', '🏞️', '🛼', '🐠', '🎪'];
+// the pictures she picks from when she wishes: twelve of the reward pictures
+export const WISH_PICS = [
+  'toy',
+  'plush',
+  'book',
+  'craft',
+  'blocks',
+  'bike',
+  'swim',
+  'icecream',
+  'movie',
+  'park',
+  'zoo',
+  'mystery',
+];
 export const WISH_MAX = 3;
-// Tidy what she typed and say if she may wish now. Returns {ok, name, icon} or {ok: false, why}.
+// Tidy what she typed and say if she may wish now. Returns {ok, name, icon} or {ok: false, why}. `icon` is what
+// she picked: one of WISH_PICS (then the answer carries `pic` too, and the gift emoji) or an emoji from WISH_ICONS.
 export function wishCheck(text, icon, asks, cid) {
   const name = String(text || '')
     .replace(/\s+/g, ' ')
@@ -387,6 +436,7 @@ export function wishCheck(text, icon, asks, cid) {
     return { ok: false, why: `You have ${WISH_MAX} wishes waiting. A grown-up will look soon.` };
   if (open.some(a => String(a.name || '').toLowerCase() === name.toLowerCase()))
     return { ok: false, why: 'You already wished for that' };
+  if (WISH_PICS.includes(icon)) return { ok: true, name, icon: WISH_ICONS[0], pic: icon };
   return { ok: true, name, icon: WISH_ICONS.includes(icon) ? icon : WISH_ICONS[0] };
 }
 // The shop item a grown-up makes from a wish, or null when the price isn't a whole number of Stars from 1 to 999.
@@ -402,6 +452,7 @@ export function wishItem(ask, cost, at) {
     active: true,
     at,
     wish: ask.id,
+    ...(rewardPicOk(ask.pic) ? { pic: ask.pic } : {}),
   };
 }
 // ---------- goals she proposes (wave 3, docs/plans/08c-kid-goals.md) ----------
@@ -409,7 +460,26 @@ export function wishItem(ask, cost, at) {
 // grown-up turns it into a quest in the Quest Creator, or says not now.
 export const GOAL_MAX = 2;
 export const GOAL_SIZES = { small: 'Small: one go', big: 'Big: lots of steps' };
-export function goalCheck(text, prof, size, asks, cid, profs) {
+// The pictures of the "My goal" form (art/kid/g-<id>.png): [id, the words it sends, its kind]. She taps one in
+// place of typing; 'mygoal' is "something else", where she says it herself.
+export const GOAL_PICS = [
+  ['bike', 'Ride my bike', 'fellow'],
+  ['swim', 'Learn to swim', 'fellow'],
+  ['read', 'Read a big book', 'lore'],
+  ['write', 'Write my own story', 'lore'],
+  ['shoes', 'Tie my shoes', 'hearth'],
+  ['music', 'Play a song', 'bard'],
+  ['draw', 'Paint a picture', 'bard'],
+  ['ball', 'Get better at a sport', 'fellow'],
+  ['build', 'Build something', 'tink'],
+  ['plant', 'Grow a plant', 'hearth'],
+  ['kind', 'Do something kind', 'fellow'],
+  ['brave', 'Try something scary', 'fellow'],
+];
+export const goalPicOk = pic => GOAL_PICS.some(g => g[0] === pic);
+// the file name of a goal's picture: its own, or the flag on the hill
+export const goalPicFile = pic => (goalPicOk(pic) ? `g-${pic}` : 'mygoal');
+export function goalCheck(text, prof, size, asks, cid, profs, pic) {
   const name = String(text || '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -421,7 +491,7 @@ export function goalCheck(text, prof, size, asks, cid, profs) {
     return { ok: false, why: `You have ${GOAL_MAX} goals waiting. A grown-up will look soon.` };
   if (open.some(a => String(a.name || '').toLowerCase() === name.toLowerCase()))
     return { ok: false, why: 'You already sent that goal' };
-  return { ok: true, name, prof, size: size === 'big' ? 'big' : 'small' };
+  return { ok: true, name, prof, size: size === 'big' ? 'big' : 'small', ...(goalPicOk(pic) ? { pic } : {}) };
 }
 // What the Quest Creator starts from for a proposed goal: a chain for a big one, a one-off for a small one,
 // offered to the family so it can be put on her board (she is its first taker).

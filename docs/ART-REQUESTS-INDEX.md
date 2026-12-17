@@ -2,7 +2,7 @@
 
 One list of every piece of art the game is waiting for, so a Pixel Lab session can find it all in one place. Each row points to the doc that holds the full request (sizes, file names, prompts, style). Pixel Lab makes the art; Claude threads only post-process it (masks, palettes, atlases) and wire it into the code.
 
-**Checked against `main` on 2026-12-17, after the second Pixel Lab pass and the builds up to pet battle abilities.** When you deliver something, tick it in its own doc and change its row here.
+**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`).** When you deliver something, tick it in its own doc and change its row here.
 
 ## Style for everything
 
@@ -19,6 +19,7 @@ Nothing. The section 1 and 1b lists of 2026-12-17 were delivered the same day (t
 | Workshop scenes: sawmill, great kitchen, market, glassworks, herbalist, tailor, tannery | 7 at 256×144 | `docs/ART-REQUESTS-CRAFT.md` section 2 | Crafting polish (the sheet uses `smithy.png`) |
 | Tool icons: axe, pick, rod, sickle | 4 at 48×48 | `docs/ART-REQUESTS-CRAFT.md` section 3 | Economy G5 (tools) |
 | Gathering-spot map sprites: grove, fishing pier, field, obsidian field, crystal outcrop | 5 landmarks | `docs/ART-REQUESTS-GATHER.md` section 3 | When the spots move to the new places |
+| Pet trick animations: hop, spin, bow, roll over, dance, backflip for the Grown dragon, wolf and cat (optional) | 18 strips of 6 frames at 80×80 | `art-src/pets/README.md` Step 10 | Replaces the CSS moves; nothing waits on it |
 | Armour on the hero: metal chest and helm, standing and the 8 battle frames | 1 trial | `docs/ART-REQUESTS-GEAR.md` section 4 | Before gear G3c |
 | Cook mode and shopping list button icons: timer, read-aloud, basket | 3 at 32×32 | `docs/ART-REQUESTS-REALLIFE.md` section 5 | Polish for plan L2 (the buttons are words today) |
 
@@ -28,19 +29,23 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 | What | Where it is | What the code still does |
 |---|---|---|
-| Landmark and camp activity pictures (9 with `explore`) | `art/place/<id>.png` | `places.js` shows the compass or flame |
-| Stat icons (6) | `art/icons/stat_*.png` | Three-letter codes |
-| Level badges (6) and the level-up burst | `art/icons/rank_1..6.png`, `levelup.png` | A number in a ring |
-| Route markers (3) | `art-src/sprites/route_*_1.png` | Nothing on the map |
-| Wave 3 real-life art: 24 rewards, jars, ticket, hand-over; wish, goal pictures; library card, stamps, shelf; recipe book, step marks, dishes; active days | `art/reward/`, `art/kid/`, `art/town/library.png`, `kitchen.png` | Not built, or emoji and text; names go in `KID_ART` (`docs/ART-REQUESTS-REALLIFE.md` "Wiring needed") |
 | Armour base icons with colour masks (cloth, leather, metal × head, chest, hands, feet) | `art/icons/armour/` | Not used until gear G3c (regional sets) |
-| Bridges: stone (straight and both diagonals), timber (straight and both diagonals), footbridge, two fords, ash and ice | `art-src/sprites/{stone,wood,foot,ash,ice}bridge_*_1.png`, `ford_1.png`, `ford_2.png` | `build.py` still draws `bridgeh_31` / `bridgev_31`; pick by river width, angle and region (`docs/ART-REQUESTS.md` "Bridges") |
-| Landmarks for the ten new map places | `art-src/sprites/<place>_1.png` (gearlock, stair, cinderford, glasswalk, ashfall, frostgate, stargazer, gullwing, cove, wayfarer) | Not in `ART` in `editor.js`, so not in the Map editor's art picker yet |
-| Paw print and empty-slot paw icons | `art/icons/paw.png`, `paw_empty.png` | `pets.js` still draws `PAW` |
-| Kid sign-in secret pictures | `art/kid/pin-*.png` (9) | Not in `KID_ART` in `kid.js`, so the sign-in still shows the 48 px icons |
+| Diagonal bridges: stone and timber, both diagonals | `art-src/sprites/stonebridge_d1_1.png`, `stonebridge_d2_1.png`, `woodbridge_d1_1.png`, `woodbridge_d2_1.png` | Not used: `build.py` only lets a trail cross water straight (east-west or north-south). They wait for a router that can cross at an angle (`docs/plans/12-wire-delivered-art.md` section 12) |
 
 ## 4. Done and in use
 
+- Wired 2026-12-17 (`docs/plans/12-wire-delivered-art.md`):
+  - Kid sign-in secret pictures (`art/kid/pin-*.png`, in `KID_ART`).
+  - Paw prints on the Pets screen (`art/icons/paw.png`, `paw_empty.png`).
+  - Landmark and camp activity pictures (`art/place/`), on the place card and the game screen.
+  - Stat icons (`art/icons/stat_*.png`): Hero bars, the stat web, the header strip, gear lines.
+  - Level badges and the level-up burst (`art/icons/rank_*.png`, `levelup.png`): the Hero screen's ring and a level-up moment.
+  - Route markers, copied to `art/icons/route_flag.png`, `route_stop.png`, `route_wait.png`, drawn over a planned route on the map.
+  - Reward pictures (`art/reward/`): a picture grid in the reward editor saves `pic`; the shelf, goal card, requests and inbox show it. Star jar on the savings cards, ticket on a bought reward, hand-over picture on the inbox.
+  - Wish and goal pictures (`art/kid/wish.png`, `wish-yes.png`, `mygoal.png`, `g-*.png`): the wish card, and a picture-led "My goal" form.
+  - `art/town/library.png` and `kitchen.png`: banners on the library card and the recipe book.
+  - Bridges (straight pieces and fords): `build.py` picks by ground and span. They show on the map at the next Map editor publish.
+  - Landmarks for the ten new places: in the Map editor's art picker, and picked by name when the list in `docs/MAP-PLACES.md` is pasted.
 - Refined goods and meal icons (plank, ingot, leather, ration, stew, feast), overwriting the stand-ins: `docs/ART-REQUESTS-CRAFT.md` section 1 (2026-12-17).
 - Map painting pass, ground textures, coast tile sets, Moonwell and Ember Rift: `docs/ART-REQUESTS.md` (PR 43 and the 2026-12-16 pass).
 - Gear head and hands icons: `docs/ART-REQUESTS-GEAR.md` section 1.

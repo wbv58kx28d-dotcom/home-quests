@@ -249,3 +249,21 @@
 #placeMsg {
   margin-top: 12px;
 }
+/* the activity's picture: left of the words on the card, beside the title on the game screen */
+.pbody {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.pbody > div {
+  flex: 1;
+  min-width: 0;
+}
+.ppic {
+  flex: none;
+}
+/* route markers over the places of a planned route */
+.rmk {
+  pointer-events: none;
+  image-rendering: pixelated;
+}

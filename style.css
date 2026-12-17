@@ -1873,3 +1873,103 @@ body[data-view='character'] #pgTitle {
 .kdays .kidh {
   margin-top: 0;
 }
+/* a stat's picture beside its name or number (core.js statIco) */
+.stico {
+  vertical-align: -3px;
+  margin-right: 4px;
+}
+.stpt {
+  white-space: nowrap;
+}
+/* a town-style scene across the top of a card: the library card, the recipe book (plan 12) */
+.scenebanner {
+  height: 110px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.scenebanner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* level badges (plan 12): the rank's picture with the level written in its clear middle */
+.rankb {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.rankb img {
+  position: absolute;
+  inset: 0;
+}
+.rankb b {
+  position: relative;
+  font-family: 'HQ Digits', 'Pixelify Sans', monospace;
+  font-weight: 400;
+  line-height: 1;
+  color: #2a1c10;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.55),
+    0 -1px 0 rgba(255, 255, 255, 0.35);
+}
+.lvring.ranked {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+}
+/* a level gained: the badge and a burst of stars, for a moment, over everything */
+#lvlUp {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: rgba(14, 13, 18, 0.55);
+  pointer-events: none; /* it never eats a tap meant for the screen under it */
+}
+.lvlup {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.lvlup p {
+  margin: 0;
+  font:
+    700 30px 'Pixelify Sans',
+    monospace;
+  color: #ffd95a;
+  text-shadow: 0 2px 0 #1b1a1e;
+  position: relative;
+}
+.lvburst {
+  position: absolute;
+  left: 50%;
+  top: 64px;
+  width: 192px;
+  height: 192px;
+  margin: -96px 0 0 -96px;
+  background: url(art/icons/levelup.png) 0 0 / 1152px 192px no-repeat;
+  image-rendering: pixelated;
+  animation: lvburst 0.8s steps(6) forwards;
+}
+@keyframes lvburst {
+  to {
+    background-position-x: -1152px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lvburst {
+    display: none;
+  }
+}
+.statbar.pics {
+  grid-template-columns: 118px minmax(0, 1fr) minmax(32px, auto);
+}
+.statbar.pics .sn {
+  white-space: nowrap;
+}

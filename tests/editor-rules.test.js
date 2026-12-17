@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseImport, worldText } from '../editor-rules.js';
+import { DEF_ART, parseImport, worldText } from '../editor-rules.js';
 
 const REGIONS = [
   { id: 'vale', n: 'Emberhollow Vale' },
@@ -56,7 +56,7 @@ old mill > Quiet Pond`,
     x: 655,
     y: 265,
     d: 'A windy saddle, cold all year.',
-    art: 'bramble_2',
+    art: 'gearlock_1',
     lv: 12,
   });
   assert.equal(r.places[1].lv, undefined);
@@ -82,4 +82,21 @@ Hearthstead > Atlantis`,
   assert.equal(r.places.length, 1);
   assert.equal(r.roads.length, 0);
   assert.equal(r.errors.length, 5);
+});
+
+test('parseImport: a pasted place with a sprite of its own gets it by name', () => {
+  const r = parseImport(
+    [
+      'Gearlock Pass, camp, crag, 12, 655, 268',
+      'The Sleeping Caldera, landmark, crag',
+      'Nowhere Much, camp, vale',
+    ].join('\n'),
+    world(),
+    REGIONS,
+  );
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(
+    r.places.map(p => p.art),
+    ['gearlock_1', 'volcano_1', DEF_ART.camp],
+  );
 });

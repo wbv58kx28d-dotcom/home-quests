@@ -9,7 +9,7 @@ listed.
 | `art/icons/paw.png`          | 32x32 | A single paw print, light blue (#8fc8ff) with a darker outline. The pets screen's "adventure" symbol. |
 | `art/icons/paw_empty.png`    | 32x32 | The same paw print as an empty slot: dark grey (#3b3741) fill, no shine.                              |
 
-**Status 2026-12-17:** the two paw icons are delivered (`art/icons/paw.png`, `paw_empty.png`; takes in `art-src/requests/cand/paw/`). `pets.js` still draws its own paw shape (`PAW`) until a coding thread switches it to the images. The hearts are done: the Pets screen uses `art/icons/heart_full.png` and `heart_empty.png` (the 48×48 pet icons), so the 32 px empty heart asked for here is no longer needed.
+**Status 2026-12-17:** the two paw icons are delivered (`art/icons/paw.png`, `paw_empty.png`; takes in `art-src/requests/cand/paw/`). `pets.js` uses them for the adventure row (wired 2026-12-17). The hearts are done: the Pets screen uses `art/icons/heart_full.png` and `heart_empty.png` (the 48×48 pet icons), so the 32 px empty heart asked for here is no longer needed.
 
 ## Levels (the one-year curve to level 60, built behind the `levels` switch)
 
@@ -29,5 +29,5 @@ A level is a number in a ring. With sixty levels across a year, the late ones co
 
 Keep the middle of each badge clear (a 28 px circle): the game writes the level number there. Same badge shape and size across all six so they swap cleanly.
 
-Wiring when they land: the level ring in `hero.js` and the header sits inside `rank_<n>.png`; the level-up card plays `levelup.png` once (not at all when "reduce motion" is on).
+**Wired 2026-12-17:** the Hero screen's level ring holds `rank_<n>.png` with the number in its middle (`rankBadge` in `core.js` nudges each badge so its middle is centred), and a level-up shows the new badge with `levelup.png` played once (not when the device asks for less motion).
 

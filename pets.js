@@ -59,6 +59,22 @@ import {
   forgeBack,
   gatherExtra,
   startSwap,
+  canFind,
+  canGive,
+  clearGiven,
+  cookTreat,
+  giftsFor,
+  giveFind,
+  newTricks,
+  nextTrick,
+  owedPlaydate,
+  playdate,
+  pubPet,
+  showTrick,
+  takeBack,
+  takeGift,
+  tricksOf,
+  TRICKS,
 } from './pets-rules.js';
 import { lootToPack } from './gather.js';
 import {
@@ -77,6 +93,9 @@ import {
   lab,
   listen,
   mapActor,
+  feed,
+  chars,
+  memberExtra,
   me,
   profile,
   withUndo,
@@ -305,12 +324,12 @@ function petSprite(pet, size = 80, o = {}) {
 
 // The same sprite as SVG, for the world map: a w x w box at 0,0 (travel.js puts it beside the hero's figure).
 // The loop is one wide <image> slid along inside a clipped box; '' until the art has loaded.
-function petMapSprite(pet, w) {
+function petMapSprite(pet, w, still) {
   if (!petArt.ready) return '';
   const A = petArt.meta,
     palId = pet.pal ?? 'base';
   const box = `<svg class="petmap" width="${w}" height="${w}" viewBox="0 0 ${A.w} ${A.h}" overflow="hidden">`;
-  const loop = petLoopUrl(pet.kind, pet.stage, palId);
+  const loop = still ? '' : petLoopUrl(pet.kind, pet.stage, palId);
   if (loop)
     return `${box}<title>${esc(pet.name || stageName(pet))}</title><image class="petwalk" href="${loop}" width="${A.idle.frames * A.w}" height="${A.h}" style="${loopDelay()}"/></svg>`;
   const url = petUrl(pet.kind, pet.stage, palId);
@@ -321,13 +340,12 @@ function petMapSprite(pet, w) {
 
 // ---------- hearts and paw prints ----------
 // Real life is hearts, adventure is paw prints (docs/UI-STYLE.md "Pets"), so a child can tell them apart.
-const PAW =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.6" ry="4.6"/><ellipse cx="5.2" cy="10.4" rx="2.3" ry="2.9"/><ellipse cx="9.4" cy="5.9" rx="2.3" ry="3"/><ellipse cx="14.6" cy="5.9" rx="2.3" ry="3"/><ellipse cx="18.8" cy="10.4" rx="2.3" ry="2.9"/></svg>';
-// real-life hearts are the Pixel Lab bond hearts; paw prints stay drawn until their art lands (docs/ART-REQUESTS-UI.md)
+// both are Pixel Lab pictures: the bond hearts and the paw prints (docs/ART-REQUESTS-UI.md)
+const PAW = full => `<img class="pix" src="art/icons/${full ? 'paw' : 'paw_empty'}.png" alt="">`;
 const HEART = full => `<img class="pix" src="art/icons/heart_${full ? 'full' : 'empty'}.png" alt="">`;
 const halfIco = half => `<img class="pix" src="art/icons/half_${half}.png" alt="" width="20" height="20">`;
 const heartRow = (n, max, cls) =>
-  `<span class="phearts ${cls}" role="img" aria-label="${n} of ${max} ${cls === 'play' ? 'paw prints' : 'hearts'}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'full' : ''}">${cls === 'play' ? PAW : HEART(i < n)}</i>`).join('')}</span>`;
+  `<span class="phearts ${cls}" role="img" aria-label="${n} of ${max} ${cls === 'play' ? 'paw prints' : 'hearts'}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'full' : ''}">${cls === 'play' ? PAW(i < n) : HEART(i < n)}</i>`).join('')}</span>`;
 function todayHalves() {
   const p = P();
   rollDay(p, gameDay());
@@ -401,6 +419,17 @@ function renderPets() {
     pet = companion(p),
     kid = isKid();
   view.classList.toggle('kidpets', kid);
+  // a trick learned since she last looked: say so once
+  const learned = pet ? newTricks(pet) : [];
+  if (learned.length) {
+    save();
+    const t = learned[learned.length - 1];
+    setTimeout(() => {
+      toast(`${pet.name} learned a new trick: ${t.n}!`);
+      doTrick(view.querySelector('.ppet .petspr'), t.id);
+    }, 500);
+    feed(`taught ${pet.name} a new trick: ${t.n}`, 0);
+  }
   let h = '';
   if (!pet) h += starterCard(p);
   else {
@@ -428,7 +457,7 @@ function renderPets() {
         <div class="phalf"><span class="phl">${halfIco('adventure')}Adventure</span>${heartRow(Math.min(d.play, max), max, 'play')}</div>
         <p class="sub">${halfHint(pet, d, max)}</p>
       </div>
-      ${pet.stage === 0 ? warmBlock(pet, hatchable) : growBlock(pet, g, kid) + abilBlock(pet)}
+      ${pet.stage === 0 ? warmBlock(pet, hatchable) : growBlock(pet, g, kid) + abilBlock(pet) + trickBlock(pet)}
       ${pet.stage ? `<div class="row pacts"><button class="big" data-petplay>${esc('Play with ' + pet.name)}</button>${pet.pick && petPals(pet).length > 1 ? `<button class="ghost" data-petcolours="${esc(pet.id)}">Pick new colours</button>` : ''}</div>` : ''}
       ${treatRow(p, pet)}
     </div></div>`;
@@ -451,7 +480,8 @@ function stableCard(p, pet) {
   const kid = isKid();
   return `<div class="card pstablecard"><header><h2>Stable</h2><span class="sub">${p.list.length} / ${slots}</span></header><div class="body">
     ${rest.length ? `<div class="pstable">${rest.map(x => `<div class="pslot">${petSprite(x, 64)}<b>${esc(petName(x))}</b>${x.stage ? `<span class="sub">${esc(kindStage(x))}</span>` : ''}</div>`).join('')}</div>` : ''}
-    ${p.wait ? `<p class="pwait">${findIco(p.wait.kind)}<span>${esc(waitText(p.wait))}</span></p>` : ''}
+    ${p.wait ? `<p class="pwait">${findIco(p.wait.kind)}<span>${esc(waitText(p.wait))}</span>${giveBtn('wait')}</p>` : ''}
+    ${giftRows(p)}
     <p class="sub">${rest.length ? (kid ? 'Visit a Stable in any town to swap who comes with you.' : 'Swap your companion, change colours or let a pet go at the Stable in any town.') : 'More friends are out there. Explore, open the weekly cache and finish big quests to find them.'}</p>
   </div></div>`;
 }
@@ -761,6 +791,7 @@ function openGrow() {
   if (!r) return;
   save();
   const into = `${STAGES[r.to].n.toLowerCase()} ${KINDS[pet.kind].n.toLowerCase()}`;
+  feed(`watched ${pet.name} grow into ${/^[aeiou]/.test(into) ? 'an' : 'a'} ${into}`, 0);
   overlay(`<div class="phatch pgrowing">
       <div class="pmoment">${petSprite({ ...pet, stage: r.from }, 160, { cls: 'wobble' })}</div>
       <div class="pflash"></div>
@@ -893,6 +924,7 @@ function tryFind(source, place = state.map?.at || '') {
   save();
   render();
   if (!got) return '';
+  feed(`found ${findName(kind)}`, 0);
   if (got.wait) return `You found ${findName(kind)}! Your stable is full, so it will wait until there's room.`;
   return got.pet.id === p.out
     ? `You found ${findName(kind)}! Do quests and adventure together so it comes out.`
@@ -924,6 +956,131 @@ function battleBonus(e) {
   if (bits.length) later_(() => toast(`${petName(pet)} helped: ${bits.join(', ')}`));
 }
 
+// ---------- family (P6) ----------
+// Other heroes' pets come from their saves (chars), read only. A playdate and a gift are written in the doer's
+// own save; the other hero's game picks them up in famSync() the next time it draws.
+const others = () =>
+  Object.entries(chars || {})
+    .filter(([id]) => id !== active)
+    .map(([id, c]) => ({ id, name: c.name || '', pets: c.state?.pets, at: c.state?.map?.at }));
+const theirPet = id => (id && chars?.[id] ? pubPet(chars[id].state?.pets) : null);
+const mateName = pet => pet.name || 'their ' + KINDS[pet.kind].n.toLowerCase();
+// One playdate heart: with a hero who did a real-life quest with you, or who is at the same place on the map.
+function tryPlaydate(o, how) {
+  if (!on_() || !o) return '';
+  const mate = pubPet(o.pets);
+  if (!mate || mate.stage < 1) return '';
+  const pet = playdate(P(), gameDay(), { id: o.id, name: mate.name }, num('petPlaydate'));
+  if (!pet) return '';
+  // after a quest the award saves (and Undo takes the whole thing back), so only the other ways save here
+  if (how !== 'quest') save();
+  if (how !== 'back') feed(`set up a playdate: ${petName(pet)} and ${mateName(mate)}`, 0);
+  return `${petName(pet)} had a playdate with ${mateName(mate)}! +1 ♥`;
+}
+const mateHere = () => {
+  const at = state.map?.at;
+  return (!state.map?.to && at && others().find(o => o.at === at && (pubPet(o.pets)?.stage || 0) > 0)) || null;
+};
+// Before every draw: the other half of a playdate someone had with me, gifts for me, and my gifts that were taken.
+function famSync() {
+  if (!on_() || !active || !chars?.[active]) return;
+  const p = P(),
+    os = others();
+  let dirty = clearGiven(p, active, os) > 0;
+  const notes = [];
+  const owed = companion(p) ? owedPlaydate(p, active, os, gameDay()) : null;
+  if (owed) {
+    const t = tryPlaydate(
+      os.find(o => o.id === owed.id),
+      'back',
+    );
+    if (t) notes.push(t);
+  }
+  for (const gift of giftsFor(p, active, os)) {
+    const r = takeGift(p, gift, Math.max(1, num('petSlots')));
+    if (!r) continue;
+    dirty = true;
+    notes.push(
+      `${gift.name || 'Someone'} gave you ${findName(gift.g.kind)}!${r.wait ? " It will wait until there's room in your stable." : ''}`,
+    );
+  }
+  if (dirty) save();
+  if (notes.length) setTimeout(() => toast(notes.join(' · ')), 600);
+}
+// Who a find can go to: family heroes who have met their first pet (the introduction comes first for everyone)
+const giveTargets = () => others().filter(o => o.pets && canFind({ ...o.pets, wait: null, list: o.pets.list || [] }));
+function openGive(src) {
+  const p = P();
+  if (!canGive(p, src)) return;
+  const kind = src === 'wait' ? p.wait.kind : p.list.find(x => x.id === src).kind;
+  const to = giveTargets();
+  overlay(`<div class="ptop">${findIco(kind)}<h2>Give ${esc(findName(kind))} to…</h2><button class="ghost" data-petclose>Not now</button></div>
+    ${
+      to.length
+        ? `<div class="pgive">${to.map(o => `<button class="pkind" data-petgiveto="${esc(o.id)}" data-src="${esc(src)}">${heroSvg(chars[o.id].look, 56, false)}<b>${esc(o.name)}</b><span class="sub">${(o.pets.list || []).length} in their stable</span></button>`).join('')}</div>
+    <p class="sub">It moves to their stable the next time they play. Until then you can take it back.</p>`
+        : '<p class="sub">Nobody else in the family has met their first pet yet. They need to finish the hedgerow quest first.</p>'
+    }`);
+}
+function doGive(src, to) {
+  const p = P(),
+    o = others().find(x => x.id === to);
+  const g = o && giveFind(p, src, to, now(), Math.max(1, num('petSlots')));
+  if (!g) return closeOverlay();
+  save();
+  feed(`gave ${o.name} ${findName(g.kind)}`, 0);
+  closeOverlay();
+  toast(`${findName(g.kind)[0].toUpperCase() + findName(g.kind).slice(1)} is on its way to ${o.name}!`);
+}
+function doTakeBack(id) {
+  const r = takeBack(P(), id, Math.max(1, num('petSlots')));
+  if (!r) return toast('No room to take it back yet. Let a pet go first.');
+  save();
+  render();
+  toast('You took it back.');
+}
+// gifts on their way, with a way to change your mind
+function giftRows(p) {
+  return (p.gifts || [])
+    .map(
+      g =>
+        `<p class="pwait pgift">${findIco(g.kind)}<span>${esc(findName(g.kind)[0].toUpperCase() + findName(g.kind).slice(1))} for ${esc(chars?.[g.to]?.name || 'a family member')}, waiting to be picked up.</span><button class="ghost mini" data-petback="${esc(g.id)}">Take it back</button></p>`,
+    )
+    .join('');
+}
+const giveBtn = src => `<button class="ghost mini" data-petgive="${esc(src)}">Give to family</button>`;
+
+// Tricks: little moves of the sprite (pets.css .trick-<id>). Tapping one plays it and makes it the pet's
+// show-off trick, the one the family sees on the party list.
+function doTrick(el, id) {
+  if (!el || !TRICKS.some(t => t.id === id)) return;
+  TRICKS.forEach(t => el.classList.remove('trick-' + t.id));
+  void el.offsetWidth;
+  el.classList.add('trick-' + id);
+  setTimeout(() => el.classList.remove('trick-' + id), 1300);
+}
+function trickBlock(pet) {
+  if (!pet.stage) return '';
+  const k = tricksOf(pet),
+    nx = nextTrick(pet),
+    fav = showTrick(pet);
+  return `<div class="sect">Tricks</div>
+    ${k.length ? `<div class="ptricks">${k.map(t => `<button class="ptrick${fav && fav.id === t.id ? ' on' : ''}" data-pettrick="${t.id}" aria-pressed="${!!fav && fav.id === t.id}">${esc(t.n)}</button>`).join('')}</div>` : ''}
+    <p class="sub">${k.length ? `Tap a trick to see it. The last one you tap is the one ${esc(pet.name)} shows the family.` : ''} ${nx ? `Next trick, ${esc(nx.n)}, at ${nx.bond} hearts (${pet.bond || 0} so far).` : `${esc(pet.name)} knows every trick!`}</p>`;
+}
+// a hero's pet on the Family party list: tap it to see its trick
+function memberPet(id) {
+  if (!on_()) return '';
+  const mine = id === active,
+    pet = mine ? companion(P()) : theirPet(id);
+  if (!pet) return '';
+  const t = showTrick(pet),
+    n = tricksOf(pet).length;
+  const nm =
+    pet.name || (pet.stage === 0 ? (pet.kind === 'dragon' ? 'A dragon egg' : 'A shy ' + KINDS[pet.kind].baby) : '');
+  return `<button class="fpet" data-petshow="${t ? t.id : ''}" ${t ? '' : 'disabled'}>${petSprite(pet, 40)}<span><b>${esc(nm)}</b><span class="sub">${pet.stage ? esc(kindStage(pet)) + ' · ' : ''}${pet.bond || 0} hearts${n ? ` · ${n} trick${n > 1 ? 's' : ''}` : ''}${t ? ` · tap for ${esc(t.n)}` : ''}</span></span></button>`;
+}
+
 // ---------- the Stable: a building in every town (shop.js SHOPS.stable, drawn here) ----------
 function stableSheet() {
   if (!on_()) return '<p class="sub">Pets aren\'t switched on yet.</p>';
@@ -942,6 +1099,7 @@ function stableSheet() {
       if (x.stage && petPals(x).length > 1)
         btns += `<button class="ghost" data-petcolours="${esc(x.id)}">Colours</button>`;
       if (liveAbilities(x).length) btns += `<button class="ghost" data-petswap="${esc(x.id)}">Swap an ability</button>`;
+      if (canGive(p, x.id)) btns += giveBtn(x.id);
       if (x.rel) btns += '<span class="sub">Waiting for a grown-up</span>';
       else if (canLetGo(p, x.id))
         btns += armBtn(
@@ -953,7 +1111,8 @@ function stableSheet() {
     })
     .join('');
   return `<div class="sect">Your pets (${p.list.length} / ${slots})</div>${rows}
-    ${p.wait ? `<p class="pwait">${findIco(p.wait.kind)}<span>${esc(waitText(p.wait))} Let a pet go to make room.</span></p>` : ''}
+    ${p.wait ? `<p class="pwait">${findIco(p.wait.kind)}<span>${esc(waitText(p.wait))} Let a pet go to make room, or give this one to someone in the family.</span>${giveBtn('wait')}</p>` : ''}
+    ${giftRows(p)}
     <p class="sub">The pet that's with you bonds, grows and helps on adventures. Changing colours costs ${cost} gold; swapping an ability costs ${num('petAbilSwap')}. ${kid ? 'Letting a pet go needs a grown-up to say yes.' : `Letting a pet go gives ${num('petLetGo')} treats.`}</p>`;
 }
 function takeOut(id) {
@@ -1070,6 +1229,8 @@ const ADMIN_FIELDS = [
   ['petTreatDay', 'Treats a pet can eat a day', 0, 10],
   ['petStarCap', 'Bonus Stars from pets a day (all pets together)', 0, 3],
   ['petAbilSwap', 'Gold to swap an ability at the Stable', 0, 2000],
+  ['petPlaydate', 'Playdate hearts a day (0 turns playdates off)', 0, 3],
+  ['petCookTreat', 'Treats a day from cooking a real recipe', 0, 5],
 ];
 function renderAdmin(body) {
   if (body.dataset.drawn) {
@@ -1215,14 +1376,23 @@ export function init() {
   loadPetArt();
   view = addView('pets', 'Pets');
   // the pet stands beside the hero in the scene strip and talks on the kid board's banner (core.js plug-ins)
-  sceneActor(size => {
-    const pet = on_() && companion(P());
+  sceneActor((size, id) => {
+    if (!on_()) return '';
+    if (id && id !== active) {
+      // another family hero's companion, read from their save (the party scene)
+      const theirs = theirPet(id);
+      return theirs ? petSprite(theirs, size) : '';
+    }
+    const pet = companion(P());
     return pet ? petSprite(pet, size, { idle: true }) : '';
   });
+  memberExtra(id => memberPet(id));
+  onRender(famSync, 'before');
   // and beside the hero's figure on the world map, a little smaller, once it has hatched
-  mapActor(w => {
-    const pet = on_() && companion(P());
-    return pet && pet.stage > 0 ? petMapSprite(pet, w) : '';
+  mapActor((w, id) => {
+    if (!on_()) return '';
+    const pet = id && id !== active ? theirPet(id) : companion(P());
+    return pet && pet.stage > 0 ? petMapSprite(pet, w, !!id && id !== active) : '';
   });
   sceneBubble(() => petNudge());
   // the companion's plain bonuses (Crowd-pleaser, the profession abilities) go into fxSum()
@@ -1285,6 +1455,14 @@ export function init() {
         if (r.ready) ctx.notes.push(readyNote(r.pet));
       }
     }
+    // a real-life quest done with a family hero is a playdate for the two pets (one a day)
+    if (isRealLife(ctx) && ctx.party && p.list.length) {
+      const t = tryPlaydate(
+        others().find(o => o.name === ctx.party),
+        'quest',
+      );
+      if (t) ctx.notes.push(t);
+    }
     // a heart or a level-up can make the companion ready to grow
     if (!wasReady && growReady()) ctx.notes.push(`${petName(companion(p))} is ready to grow up! Open Pets`);
   });
@@ -1306,8 +1484,21 @@ export function init() {
       return;
     }
     const r = playHeart('arrive');
-    if (r && r.got)
-      toast(`${toastTxt ? toastTxt + ' · ' : ''}${petName(r.pet)} +1 ♥${r.ready ? ' · ' + readyNote(r.pet) : ''}`);
+    // meeting a family hero's pet at the place you reach is a playdate (one a day)
+    const pd = on_() ? tryPlaydate(mateHere(), 'map') : '';
+    const bits = [r && r.got ? `${petName(r.pet)} +1 ♥${r.ready ? ' · ' + readyNote(r.pet) : ''}` : '', pd].filter(
+      Boolean,
+    );
+    if (bits.length) toast(`${toastTxt ? toastTxt + ' · ' : ''}${bits.join(' · ')}`);
+  });
+  // cooking a real recipe bakes a treat (a day's limit in Admin)
+  on('cook', () => {
+    if (!on_()) return;
+    const p = P();
+    if (!cookTreat(p, gameDay(), num('petCookTreat'))) return;
+    save();
+    const pet = companion(p);
+    later_(() => toast(`You saved a bite for ${pet ? petName(pet) : 'your pet'}: +1 treat`));
   });
   on('discover', e => {
     const f = tryFind('discover', e?.place);
@@ -1377,11 +1568,28 @@ export function init() {
 
   document.addEventListener('click', e => {
     const b = e.target.closest(
-      '[data-petlook],[data-petpick],[data-pethatch],[data-petplay],[data-petclose],[data-petgrow],[data-petcolours],[data-petpal],[data-petout],[data-pettreat],[data-petabil],[data-petlearn],[data-petcoax],[data-petswap],[data-petforget]',
+      '[data-petgive],[data-petgiveto],[data-petback],[data-pettrick],[data-petshow],[data-petlook],[data-petpick],[data-pethatch],[data-petplay],[data-petclose],[data-petgrow],[data-petcolours],[data-petpal],[data-petout],[data-pettreat],[data-petabil],[data-petlearn],[data-petcoax],[data-petswap],[data-petforget]',
     );
     if (!b || !on_()) return;
     const D = b.dataset;
     if (D.petout) return takeOut(D.petout);
+    if (D.petgive) return openGive(D.petgive);
+    if (D.petgiveto) return doGive(D.src, D.petgiveto);
+    if (D.petback) return doTakeBack(D.petback);
+    if (D.petshow) return doTrick(b.querySelector('.petspr'), D.petshow);
+    if (D.pettrick) {
+      const pet = companion(P());
+      if (!pet) return;
+      if (pet.trick !== D.pettrick) {
+        pet.trick = D.pettrick;
+        save();
+        document.querySelectorAll('[data-pettrick]').forEach(x => {
+          x.classList.toggle('on', x === b);
+          x.setAttribute('aria-pressed', String(x === b));
+        });
+      }
+      return doTrick(view.querySelector('.ppet .petspr'), D.pettrick);
+    }
     if ('pettreat' in D) return giveTreat();
     if ('petabil' in D) return openAbilities();
     if ('petcoax' in D) return openCoax();
@@ -1423,6 +1631,7 @@ export function init() {
     const pet = hatch(P(), e.target.dataset.pet, name, opts().warm);
     if (!pet) return closeOverlay();
     save();
+    feed(`welcomed ${pet.name}, a baby ${KINDS[pet.kind].n.toLowerCase()}`, 0);
     closeOverlay();
     toast(`Welcome home, ${pet.name}!`);
   });

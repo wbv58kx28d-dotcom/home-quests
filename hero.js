@@ -13,9 +13,11 @@ import {
   myQuests,
   onRender,
   profile,
+  rankBadge,
   starTag,
   stars,
   state,
+  statIco,
   statInfo,
 } from './core.js';
 import { coin, ico } from './town.js';
@@ -116,6 +118,16 @@ function meTop() {
     r = 27,
     c = 2 * Math.PI * r;
   const TL = TITLES.filter(t => L.c >= t[0]).pop();
+  const label = `Level ${L.l}${L.cap ? ', the top level for now' : `, ${Math.round(100 * f)}% of the way to level ${L.l + 1}`}`;
+  // with the year-long levels on, the ring holds the badge of her rank (a new one every ten levels)
+  const R = 35,
+    C = 2 * Math.PI * R;
+  const ring = flag('levels')
+    ? `<div class="lvring ranked" role="img" aria-label="${label}"><svg viewBox="0 0 76 76" width="76" height="76" aria-hidden="true"><circle cx="38" cy="38" r="${R}" fill="none" stroke="#3b3741" stroke-width="5"/><circle cx="38" cy="38" r="${R}" fill="none" stroke="#62c96d" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 38 38)"/></svg>${rankBadge(L.l)}</div>`
+    : '';
+  if (ring)
+    return `${ring}
+ <div><div class="mename">${esc(profile.name)}</div><div class="metitle">${esc(TL ? TL[1] : '')}</div><div class="sub">${lvlLine(L)} · ${state.xp.toLocaleString()} XP in all</div></div>`;
   return `<div class="lvring" role="img" aria-label="Level ${L.l}${L.cap ? ', the top level for now' : `, ${Math.round(100 * f)}% of the way to level ${L.l + 1}`}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="#3b3741" stroke-width="6"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="#62c96d" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><span><b>${L.l}</b><small>LEVEL</small></span></div>
  <div><div class="mename">${esc(profile.name)}</div><div class="metitle">${esc(TL ? TL[1] : '')}</div><div class="sub">${lvlLine(L)} · ${state.xp.toLocaleString()} XP in all</div></div>`;
 }
@@ -165,7 +177,7 @@ function renderChar() {
   $('statBars').innerHTML =
     STATS.map(
       ([k, n], i) =>
-        `<div class="statbar" style="--sc:${STAT_C[k]}"><span class="sn">${n}</span><div class="bar"><i style="width:${(100 * info[i].real) / top}%"></i>${info[i].used ? `<i class="sgear" style="width:${(100 * info[i].used) / top}%"></i>` : ''}</div><b aria-label="${n} ${info[i].real}${info[i].used ? ` plus ${info[i].used} from gear` : ''}">${info[i].real}${info[i].used ? `<span class="sg"> + ${info[i].used}</span>` : ''}</b></div>`,
+        `<div class="statbar${statIco(k) ? ' pics' : ''}" style="--sc:${STAT_C[k]}"><span class="sn">${statIco(k, 18)}${n}</span><div class="bar"><i style="width:${(100 * info[i].real) / top}%"></i>${info[i].used ? `<i class="sgear" style="width:${(100 * info[i].used) / top}%"></i>` : ''}</div><b aria-label="${n} ${info[i].real}${info[i].used ? ` plus ${info[i].used} from gear` : ''}">${info[i].real}${info[i].used ? `<span class="sg"> + ${info[i].used}</span>` : ''}</b></div>`,
     ).join('') +
     `<p class="note">${STATS.map(([k, n]) => `${n} grows from ${STAT_FROM[k]}`).join('. ')}.${info.some(x => x.gear) ? ' The blue part comes from gear, and counts up to half of your own.' : ''}</p>`;
   const mx = Math.max(5, ...vals);
@@ -185,7 +197,11 @@ function renderChar() {
     const [x, y] = pt(i, R);
     s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#3b3741"/>`;
     const [lx, ly] = pt(i, R + 22);
-    s += `<text x="${lx}" y="${ly + 5}" text-anchor="middle" fill="${STAT_C[st[0]]}" font-family="HQ Digits,Pixelify Sans,monospace" font-size="15">${st[0]} ${vals[i]}</text>`;
+    // with the stat pictures on, the corner is the picture and the number; else the three-letter code
+    const pics = !!statIco(st[0]);
+    if (pics)
+      s += `<image href="art/icons/stat_${st[0].toLowerCase()}.png" x="${lx - 24}" y="${ly - 10}" width="20" height="20" style="image-rendering:pixelated"/>`;
+    s += `<text x="${pics ? lx + 10 : lx}" y="${ly + 5}" text-anchor="middle" fill="${STAT_C[st[0]]}" font-family="HQ Digits,Pixelify Sans,monospace" font-size="15">${pics ? '' : st[0] + ' '}${vals[i]}</text>`;
   });
   s += `<polygon points="${vals.map((v, i) => pt(i, (R * v) / mx).join(',')).join(' ')}" fill="rgba(255,138,42,.35)" stroke="#ff8a2a" stroke-width="2"/>`;
   // the real-life shape inside the total, when gear adds anything

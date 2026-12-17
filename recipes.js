@@ -8,6 +8,7 @@ import {
   CNAME,
   addView,
   award,
+  emit,
   feature,
   flag,
   fs,
@@ -95,7 +96,7 @@ function renderBook() {
     r = find(openId);
   setHTML(
     'recipeBox',
-    `<div class="card"><header><img class="pix" src="art/kid/recipebook.png" alt="" width="32" height="32"><h2>Family recipe book</h2>${isKid() || adding ? '' : '<button class="ghost mini" data-recipeadd="1">Add a recipe</button>'}</header><div class="body"><p class="sub">Real dishes from your kitchen. Cooking one is a Cooking quest: the dot shows if it will teach you something new.</p><div class="rgrid">${list.map(cardHtml).join('')}</div></div></div>${adding ? formHtml() : ''}${r ? detailHtml(r) : ''}`,
+    `<div class="card"><header><img class="pix" src="art/kid/recipebook.png" alt="" width="32" height="32"><h2>Family recipe book</h2>${isKid() || adding ? '' : '<button class="ghost mini" data-recipeadd="1">Add a recipe</button>'}</header><div class="body"><div class="scenebanner"><img class="pix" src="art/town/kitchen.png" alt=""></div><p class="sub">Real dishes from your kitchen. Cooking one is a Cooking quest: the dot shows if it will teach you something new.</p><div class="rgrid">${list.map(cardHtml).join('')}</div></div></div>${adding ? formHtml() : ''}${r ? detailHtml(r) : ''}`,
   );
 }
 // The Cooking quest for a recipe. allTicked: cook mode has walked through every step, so the boxes start ticked.
@@ -123,6 +124,7 @@ export function cook(id, allTicked) {
         stars: stars('recipe'),
       });
       sendHelp(r, q.p);
+      emit('cook', { id: r.id, n: c.count });
       if (c.signature) toast(`${r.n} is now a Signature dish: cooked ${SIGNATURE_AT} times!`);
     },
   });
