@@ -113,10 +113,10 @@ export function init() {
       }
     },
   );
-  onRender(renderLog);
+  onRender(renderLog, { view: ['family', 'log'] });
   $('famTabs').addEventListener('click', e => {
     const b = e.target.closest('[data-famtab]');
     if (b) setFamTab(b.dataset.famtab);
   });
-  onRender(renderFamily);
+  onRender(renderFamily, { view: 'family' });
 }

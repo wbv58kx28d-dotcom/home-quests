@@ -8,9 +8,9 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 1 | Hook up the art that's already delivered | [01-delivered-art.md](01-delivered-art.md) | Built, reviewed |
 | 2 | Quest Creator: edit a quest, set its Stars | [02-edit-quest-stars.md](02-edit-quest-stars.md) | Built, reviewed |
 | 3 | Gear stats (G3b) and the platform stat totals | [03-gear-stats.md](03-gear-stats.md) | Built, reviewed |
-| 4 | Route planning (2.8) | | |
-| 5 | Landmark and camp activities (2.6) | | |
-| 6 | Platform 1.7: draw only what's on screen, daily reset on a tick | | |
+| 4 | Route planning (2.8) | [04-route-planning.md](04-route-planning.md) | Built, reviewed |
+| 5 | Landmark and camp activities (2.6) | [05-landmark-activities.md](05-landmark-activities.md) | Built, reviewed |
+| 6 | Platform 1.7: draw only what's on screen, daily reset on a tick | [06-render-per-view.md](06-render-per-view.md) | Built, reviewed |
 | 7 | Pet battle abilities (P5), logic with still sprites | | |
 | 8 | Wave 3, the real-life half: grown-up rewards, wish list, kid-proposed goals, library card, recipe book, streaks | | |
 

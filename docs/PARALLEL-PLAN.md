@@ -23,7 +23,8 @@ Where this file and a feature plan disagree on *who* or *when*, this file wins. 
 |---|---|
 | Phase 0 quick fixes; 1.1 to 1.6, 1.8, 1.9, 1.11, 1.14 | Done |
 | 1.12 quest and book management | First part done; editing your own quests is open (C) |
-| 1.7, 1.10, 1.13, 2.11 | Open (B). The Firebase SDK is still 10.12.2 |
+| 1.7 | Built behind `fastdraw` (plan `docs/plans/06-render-per-view.md`) |
+| 1.10, 1.13, 2.11 | Open (B). The Firebase SDK is still 10.12.2 |
 | Kid rewards steps 1 to 4 (Stars, Treasure Shop, savings goal, chore checks) | Done |
 | Stage 0 (S1, S2, S3) | Done (PRs 29, 30, 36) |
 | Kid mode (A step 5) | Merged (PR 37), flag `kid`, **off** |
@@ -100,6 +101,15 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `statReal(k)`, `statTotal(k)`, `statInfo(k)`, `statSource(fn)` | Exports of `core.js` | B (plan 3) | A stat's real-life part, its total with the gear part (capped at half of real), both with what's unused, and how a feature adds gear points. Never work a stat out from `statXP` yourself |
 | `SLOT_STAT`, `piecePoints()`, `gearPoints()`, `st` (on an item) | `gear-rules.js`, `shop.js` field | E (plan 3) | Stat points on gear (G3b): each slot's home stat, or the item's own `st: ['STR', 'END']` |
 | `gearStatDiv` | Key in `meta/settings` | E (plan 3) | Item levels per gear stat point (default 5; 0 switches stat points off) |
+| `state.map.route` | State key (inside `map`, no version bump) | B (plan 4) | Places still ahead on a planned route, after `map.to` (`docs/plans/04-route-planning.md`) |
+| `routes` | Flag | B (plan 4) | Plan a route to a far-off place on the Map |
+| `planRoute`, `routeNext` | Functions in `travel-rules.js` | B (plan 4) | Cheapest way by AP between two places; what a route does on arriving at a stop |
+| `state.map.act` | State key (inside `map`, no version bump) | D (plan 5) | Today's landmark and camp activities: `{day, open, done, rest}` (`docs/plans/05-landmark-activities.md`) |
+| `places` | Flag | D (plan 5) | Things to do at landmarks and camps |
+| `placeAP`, `placeXp`, `campRest` | Keys in `meta/settings` | D (plan 5) | AP to start an activity, base XP for a landmark win, AP a camp rest takes off the next trip |
+| `placeAct` | Event | D (plan 5) | `{place, rest}` after an activity is won |
+| `fastdraw` | Flag | B (plan 6) | Draw only the screen showing; once-a-day work on a tick (1.7) |
+| `onRender(fn, {view})`, `onTick(fn)` | Plug-in points in `core.js` | B (plan 6) | A renderer names its screen; once-a-day work runs on hero load and day change (`docs/plans/06-render-per-view.md`) |
 
 ## Ground rules
 
