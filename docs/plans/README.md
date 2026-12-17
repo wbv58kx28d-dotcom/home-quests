@@ -14,6 +14,14 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 7 | Pet battle abilities (P5), logic with still sprites | [07-pet-battle-abilities.md](07-pet-battle-abilities.md) | Built, reviewed |
 | 8 | Wave 3, the real-life half: grown-up rewards, wish list, kid-proposed goals, library card, recipe book, streaks | [08a-grown-up-rewards.md](08a-grown-up-rewards.md), [08b-wish-list.md](08b-wish-list.md), [08c-kid-goals.md](08c-kid-goals.md), [08d-library-card.md](08d-library-card.md), [08e-recipe-book.md](08e-recipe-book.md), [08f-active-days.md](08f-active-days.md) | Built, reviewed |
 | 9 | Pets P5: the pet beside the hero, moving, on the map and in battle | [09-pet-side-by-side.md](09-pet-side-by-side.md) | Built, reviewed |
+| 10 | Map pacing: the map lasts the year | [10-map-pacing.md](10-map-pacing.md) | Built, reviewed |
+
+## The parked leftovers
+
+Three pieces the work list left for later, each with its own plan and switch.
+
+| # | Item | Plan | State |
+|---|---|---|---|
 | L1 | The family week: the weekly family summary | [L1-weekly-summary.md](L1-weekly-summary.md) | Built, reviewed |
 | L2 | Recipe book: cook mode and the shopping list | L2-cook-mode.md | Next |
 | L3 | Recipe book: the helper's own reward | L3-recipe-helper.md | After L2 |
@@ -25,7 +33,7 @@ This applies to every plan that touches XP, gold, AP or the level cap. The numbe
 - The first map should take **about a year of regular play** to finish.
 - After that, **yearly updates** make the map bigger and raise the level cap.
 - The XP curve follows the classic-WoW shape: **half of all the XP to the cap is earned by three quarters of the way up** (level 45 of 60). Early levels come quickly, late ones slowly.
-- Decided 2026-12-17: regular play is 30 minutes of real-life quests a day, 5 days a week (about 33,000 XP a year), and the first cap is **level 60**. Game content keeps its 1 to 30 "content level" scale; shown levels are doubled. Details: [00-leveling.md](00-leveling.md).
+- Decided 2026-12-17: regular play is 30 minutes of real-life quests a day, 5 days a week (about 33,000 XP a year), and the first cap is **level 60**. Game content keeps its 1 to 30 "content level" scale; shown levels come from the pacing table in [10-map-pacing.md](10-map-pacing.md). Details: [00-leveling.md](00-leveling.md).
 - Real-life quests are the main source of XP, gold and AP, so the year is counted in real-life quests done, not in time spent in the game.
 
 ## Rules every build follows

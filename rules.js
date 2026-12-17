@@ -37,10 +37,19 @@ export const LEVEL_XP = [
 ];
 export const LEVEL_CAP = LEVEL_XP.length;
 // The game's content (regions, places, gear, pet stages, looks, titles) is written on a scale of content
-// levels, 1 to 30. On the one-year curve a hero gains two levels per content level, so level 8 opens what
-// is written as 4. `c` below is the hero's content level; everything that gates or scales on level reads
-// `c`, and every level number shown to a player goes through showLv().
-const contentOf = l => Math.max(1, Math.floor(l / 2));
+// levels, 1 to 30. On the one-year curve CONTENT_AT says which hero level opens each content level, so the
+// map lasts the year (docs/plans/10-map-pacing.md): the four starter regions fill the first three months,
+// then Ironcrag (written 12) opens at level 34, the Ashen Wastes (18) at 44 and Starfall (25) at 54.
+// `c` below is the hero's content level; everything that gates or scales on level reads `c`, and every
+// level number shown to a player goes through showLv(). A yearly update appends to this list too.
+export const CONTENT_AT = [
+  1, 4, 7, 10, 14, 18, 21, 24, 27, 30, 32, 34, 36, 38, 39, 41, 43, 44, 46, 48, 49, 51, 52, 53, 54, 55, 56, 57, 58, 60,
+];
+const contentOf = l => {
+  let c = 1;
+  while (c < CONTENT_AT.length && l >= CONTENT_AT[c]) c++;
+  return c;
+};
 // At the top level the bar is full: {l, c, into: 1, need: 1, cap: true}.
 export const lvlYear = xp => {
   const v = Math.max(0, +xp || 0);
@@ -63,8 +72,10 @@ export const lvlFrom = xp => {
 export const contentLv = l => (yearCurve ? contentOf(+l || 1) : +l || 1);
 // A content level as the hero level a player sees: the level that opens it (showLv) and the last level
 // it covers (showLvTop, for a range like "8–17").
-export const showLv = c => (yearCurve ? (c <= 1 ? 1 : Math.min(LEVEL_CAP, 2 * c)) : c);
-export const showLvTop = c => (yearCurve ? Math.min(LEVEL_CAP, 2 * c + 1) : c);
+const openAt = c => CONTENT_AT[Math.max(1, Math.min(CONTENT_AT.length, Math.round(+c) || 1)) - 1];
+export const showLv = c => (yearCurve ? openAt(c) : c);
+export const showLvTop = c =>
+  yearCurve ? (c >= CONTENT_AT.length ? LEVEL_CAP : CONTENT_AT[Math.max(1, Math.round(+c) || 1)] - 1) : c;
 // XP in all to reach a hero level on the live curve (the Test lab's "jump to level")
 export const xpForLevel = l =>
   yearCurve ? LEVEL_XP[Math.max(1, Math.min(LEVEL_CAP, Math.round(+l) || 1)) - 1] : 50 * l * (l - 1);
