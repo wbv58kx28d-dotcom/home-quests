@@ -284,3 +284,55 @@ export function shopList(recipes) {
 // the list as plain text, to copy or share; `got` is the set of keys already ticked off (left out)
 export const shopText = (items, got = []) =>
   ['Shopping list', ...(items || []).filter(i => !got.includes(i.key)).map(i => `- ${i.text}`)].join('\n');
+
+// ---- The kitchen helper's own reward (docs/plans/L3-recipe-helper.md) ----
+export const HELP_DAYS = 30; // a helper note is good for this long
+// The helper's part of a recipe: the chef's-hat steps for a kid's hero; the oven-glove steps for a grown-up
+// helping a kid who leads; the hat steps when one grown-up helps another. Her minutes are the recipe's minutes
+// times her share of the steps: at least 5, and at least one step's worth, since she did join.
+export function helperShare(r, { cookKid, helperKid } = {}) {
+  const steps = Array.isArray(r?.steps) ? r.steps : [];
+  if (!steps.length) return { n: 0, min: 0 };
+  const hat = !!helperKid || !cookKid;
+  const n = steps.filter(s => !!s?.kid === hat).length;
+  const all = recipeMin(r);
+  return { n, min: Math.min(all, Math.max(5, Math.round((all * Math.max(1, n)) / steps.length))) };
+}
+// the note the cook's game writes for the helper's hero (the caller adds uid)
+export function helpNote(r, { from, by, to, cookKid, helperKid, ts }) {
+  return {
+    from,
+    by: line(by, 40),
+    to,
+    rid: String(r.id || ''),
+    n: line(r.n, 80),
+    min: helperShare(r, { cookKid, helperKid }).min,
+    diff: Math.max(1, Math.round((+r.diff || 1) / 3)), // a third of the recipe's difficulty (roadmap 5.4)
+    ts,
+  };
+}
+// what a note pays, with its numbers clamped (a note is another device's word)
+export function helpReward(h) {
+  const min = clamp(h?.min, 5, 240, 5);
+  return { min, xp: min * 2, diff: clamp(h?.diff, 1, 100, 1) };
+}
+// Stars need a grown-up in the kitchen, as the cook or as the helper
+export const helpStars = (base, { cookKid, helperKid }) => (cookKid && helperKid ? 0 : Math.max(0, +base || 0));
+// The notes a hero is still owed: for her, not from herself, not paid yet, not too old. Oldest first, five at most.
+export function helpsDue(notes, { to, done, now }) {
+  const paid = new Set(done || []);
+  return (notes || [])
+    .filter(
+      h =>
+        h &&
+        h.id &&
+        h.to === to &&
+        h.from !== to &&
+        !paid.has(h.id) &&
+        Number.isFinite(+h.ts) &&
+        now - h.ts < HELP_DAYS * 864e5 &&
+        h.ts < now + 864e5,
+    )
+    .sort((a, b) => a.ts - b.ts)
+    .slice(0, 5);
+}

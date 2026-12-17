@@ -113,6 +113,7 @@ export const STAR_DEFAULTS = {
   book: 1,
   'book-done': 5,
   recipe: 2,
+  'recipe-help': 1,
   trial: 3,
 };
 export const STAR_MAX = 50;
@@ -208,7 +209,8 @@ export function applyEdit(stored, rows) {
 // 4: state.craft (crafting G2): known = earned crafting recipes.
 // 5: state.fin (quest editing): chains and one-offs a hero has finished.
 // 6: state.cooked (recipe book): how many times this hero has cooked each recipe.
-export const STATE_V = 6;
+// 7: state.helped (kitchen helper): the helper notes this hero has been paid for.
+export const STATE_V = 7;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};

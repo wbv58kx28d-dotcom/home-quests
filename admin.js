@@ -53,6 +53,7 @@ const STAR_BUILTIN = [
   ['book', 'Reading session'],
   ['book-done', 'Finishing a book (extra)'],
   ['recipe', 'Cooking a recipe from the book'],
+  ['recipe-help', 'Helping cook a recipe (the kitchen helper)'],
   ['trial', 'Rank trial'],
 ];
 const starInput = (k, label, bare) =>

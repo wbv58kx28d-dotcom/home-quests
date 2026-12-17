@@ -4,11 +4,17 @@ import { existsSync } from 'node:fs';
 import {
   DISH_PICS,
   EXAMPLES,
+  HELP_DAYS,
   SIGNATURE_AT,
   amount,
   bookOf,
   clock,
   cookDone,
+  helpNote,
+  helpReward,
+  helpStars,
+  helperShare,
+  helpsDue,
   kidCanHelp,
   parseIng,
   parseIngs,
@@ -176,4 +182,90 @@ test('the examples make a whole list, and the text leaves out what is ticked', (
   assert.ok(txt.startsWith('Shopping list\n- '));
   assert.equal(txt.split('\n').length, list.length);
   assert.ok(!txt.includes(`- ${list[0].text}\n`));
+});
+
+// ---- the kitchen helper's own reward (plan L3) ----
+test("the helper's share of a recipe, for each pairing", () => {
+  const soup = EXAMPLES[1]; // 35 min, 6 steps, 2 of them chef's-hat steps
+  assert.deepEqual([recipeMin(soup), soup.steps.length, soup.steps.filter(s => s.kid).length], [35, 6, 2]);
+  // a kid helps a grown-up: the hat steps
+  assert.deepEqual(helperShare(soup, { cookKid: false, helperKid: true }), { n: 2, min: 12 });
+  // a grown-up helps a kid who leads: the glove steps
+  assert.deepEqual(helperShare(soup, { cookKid: true, helperKid: false }), { n: 4, min: 23 });
+  // a grown-up helps a grown-up, and a kid helps a kid: the hat steps
+  assert.deepEqual(helperShare(soup, { cookKid: false, helperKid: false }), { n: 2, min: 12 });
+  assert.deepEqual(helperShare(soup, { cookKid: true, helperKid: true }), { n: 2, min: 12 });
+  // no hat steps at all: she still joined, so one step's worth and never under 5 minutes
+  const grown = { prep: 10, cook: 50, steps: [{ t: 'a' }, { t: 'b' }, { t: 'c' }] };
+  assert.deepEqual(helperShare(grown, { helperKid: true }), { n: 0, min: 20 });
+  assert.deepEqual(helperShare({ prep: 5, cook: 0, steps: [{ t: 'a' }, { t: 'b', kid: true }] }, { helperKid: true }), {
+    n: 1,
+    min: 5,
+  });
+  // never more than the whole recipe
+  assert.equal(helperShare({ prep: 3, cook: 0, steps: [{ t: 'a', kid: true }] }, { helperKid: true }).min, 5);
+  assert.deepEqual(helperShare({ steps: [] }), { n: 0, min: 0 });
+  assert.deepEqual(helperShare(null), { n: 0, min: 0 });
+});
+test('the helper note and what it pays', () => {
+  const note = helpNote(EXAMPLES[1], { from: 'dad', by: 'Dad', to: 'mia', cookKid: false, helperKid: true, ts: 1000 });
+  assert.deepEqual(note, {
+    from: 'dad',
+    by: 'Dad',
+    to: 'mia',
+    rid: 'x-soup',
+    n: 'Tomato soup',
+    min: 12,
+    diff: 4,
+    ts: 1000,
+  });
+  assert.deepEqual(helpReward(note), { min: 12, xp: 24, diff: 4 });
+  // a note is another device's word: its numbers are clamped
+  assert.deepEqual(helpReward({ min: 99999, diff: 5000 }), { min: 240, xp: 480, diff: 100 });
+  assert.deepEqual(helpReward({ min: -3, diff: 'x' }), { min: 5, xp: 10, diff: 1 });
+  assert.deepEqual(helpReward(null), { min: 5, xp: 10, diff: 1 });
+});
+test('helper Stars need a grown-up in the kitchen', () => {
+  assert.equal(STAR_DEFAULTS['recipe-help'], 1);
+  assert.equal(helpStars(1, { cookKid: false, helperKid: true }), 1);
+  assert.equal(helpStars(1, { cookKid: true, helperKid: false }), 1);
+  assert.equal(helpStars(2, { cookKid: false, helperKid: false }), 2);
+  assert.equal(helpStars(1, { cookKid: true, helperKid: true }), 0);
+});
+test('which helper notes a hero is owed', () => {
+  const now = 100 * 864e5,
+    ago = d => now - d * 864e5;
+  const notes = [
+    { id: 'a', to: 'mia', from: 'dad', ts: ago(2) },
+    { id: 'b', to: 'mia', from: 'mum', ts: ago(5) },
+    { id: 'paid', to: 'mia', from: 'dad', ts: ago(1) },
+    { id: 'old', to: 'mia', from: 'dad', ts: ago(HELP_DAYS + 1) },
+    { id: 'self', to: 'mia', from: 'mia', ts: ago(1) },
+    { id: 'other', to: 'sam', from: 'dad', ts: ago(1) },
+    { id: 'future', to: 'mia', from: 'dad', ts: now + 3 * 864e5 },
+    { id: 'nots', to: 'mia', from: 'dad' },
+    { to: 'mia', from: 'dad', ts: ago(1) },
+    null,
+  ];
+  assert.deepEqual(
+    helpsDue(notes, { to: 'mia', done: ['paid'], now }).map(h => h.id),
+    ['b', 'a'],
+  ); // oldest first
+  assert.deepEqual(
+    helpsDue(notes, { to: 'sam', done: [], now }).map(h => h.id),
+    ['other'],
+  );
+  assert.deepEqual(helpsDue(notes, { to: 'mia', done: ['paid', 'a', 'b'], now }), []);
+  assert.deepEqual(helpsDue(null, { to: 'mia', now }), []);
+  // five at a time, so a pile of notes can't flood one load
+  const many = Array.from({ length: 9 }, (_, i) => ({ id: 'n' + i, to: 'mia', from: 'dad', ts: ago(i) }));
+  assert.equal(helpsDue(many, { to: 'mia', done: [], now }).length, 5);
+});
+test('state.helped is a registered save key (STATE_V 7)', () => {
+  assert.ok(STATE_V >= 7);
+  stateDefaults({ helped: [] });
+  assert.deepEqual(fresh().helped, []);
+  const W = { PLACE: { hearth: {} }, roadLen: () => 0 };
+  assert.deepEqual(mergeState({ helped: ['a'] }, W).helped, ['a']);
+  assert.deepEqual(mergeState({}, W).helped, []);
 });
