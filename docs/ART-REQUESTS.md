@@ -120,6 +120,20 @@ Each landmark and camp has one thing to do, once a day (`docs/plans/05-landmark-
 
 **Wired 2026-12-17:** `places.js` shows `art/place/<id>.png` on the card and at the top of the game screen; a camp with no picture of its own gets the campfire, any other place `explore.png`.
 
+## Story pictures (3.2, built behind the `story` switch)
+
+Open, later. One picture per region's story, shown on the Story card and over its ending. Until they land the ending shows the landmark's activity picture (`art/place/<place>.png`) and the card shows the book icon. 96×96, the same style and view as the place activity pictures above, each a single moment from the story.
+
+| File | Story | What |
+|---|---|---|
+| `art/story/vale.png` | The Mill That Stopped | A big wooden waterwheel turning again, water splashing, a tiny cheering figure |
+| `art/story/wood.png` | The Light in the Well | A stone well in dark woods glowing silver, stars falling into it |
+| `art/story/coast.png` | The Lamp That Went Dark | A lighthouse beam sweeping over small boats at dusk |
+| `art/story/plains.png` | The Song of the Stones | A ring of standing stones in wheat, rings of bowed wheat around them |
+| `art/story/crag.png` | The Tooth of the Mountain | A very small old dragon asleep under a sharp peak, a bandage round its jaw |
+| `art/story/ash.png` | The Ember Below | A great glowing ember like a sleepy eye deep in a dark rift |
+| `art/story/peaks.png` | The Road to the Sky | Tall gates open above the clouds, a crowd of small friendly figures waving |
+
 ## Route markers (2.8, built behind the `routes` switch)
 
 **Delivered 2026-12-17 (third Pixel Lab pass, `art-src/requests/pick3.py`; every take in `art-src/requests/cand/`).** All three are in `art-src/sprites/`.

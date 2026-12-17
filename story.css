@@ -1,0 +1,106 @@
+/* Story quests (story.js): the card on the Map screen and the full-screen ending */
+.scard .sintro {
+  font-style: italic;
+  margin: 0 0 10px;
+}
+.sdots {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.sdots i {
+  width: 22px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.sdots i.on {
+  background: var(--gold, #e6b54a);
+}
+.sdots i.now {
+  background: var(--gold, #e6b54a);
+  opacity: 0.55;
+}
+.sstep {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.sstep > div {
+  flex: 1;
+  min-width: 0;
+}
+.sstep b {
+  display: block;
+  line-height: 1.35;
+}
+.sbar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  margin: 8px 0 4px;
+  overflow: hidden;
+}
+.sbar i {
+  display: block;
+  height: 100%;
+  background: var(--gold, #e6b54a);
+}
+.scard.kid .sstep b {
+  font-size: 1.15rem;
+}
+.sothers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.sdone {
+  margin: 12px 0 0;
+  font-size: 0.85rem;
+  opacity: 0.8;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+#storyOv {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  background: rgba(8, 8, 10, 0.9);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#storyOv[hidden] {
+  display: none;
+}
+#storyOv .sw {
+  max-width: 640px;
+  margin: 0 auto;
+  min-height: 100%;
+  padding: 32px 20px;
+  background: var(--bg);
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  text-align: center;
+}
+#storyOv .send {
+  width: 128px;
+  height: 128px;
+  margin: 8px auto;
+  display: block;
+  image-rendering: pixelated;
+}
+#storyOv .sendtxt {
+  font-size: 1.15rem;
+  line-height: 1.5;
+  margin: 14px 0;
+}
+#storyOv .spay {
+  opacity: 0.85;
+  margin: 6px 0;
+}
+#storyOv .row {
+  justify-content: center;
+  margin-top: 18px;
+}
