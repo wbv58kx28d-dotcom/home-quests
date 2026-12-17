@@ -38,7 +38,7 @@ export const LEVEL_XP = [
 export const LEVEL_CAP = LEVEL_XP.length;
 // The game's content (regions, places, gear, pet stages, looks, titles) is written on a scale of content
 // levels, 1 to 30. On the one-year curve CONTENT_AT says which hero level opens each content level, so the
-// map lasts the year (docs/plans/09-map-pacing.md): the four starter regions fill the first three months,
+// map lasts the year (docs/plans/10-map-pacing.md): the four starter regions fill the first three months,
 // then Ironcrag (written 12) opens at level 34, the Ashen Wastes (18) at 44 and Starfall (25) at 54.
 // `c` below is the hero's content level; everything that gates or scales on level reads `c`, and every
 // level number shown to a player goes through showLv(). A yearly update appends to this list too.

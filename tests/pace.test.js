@@ -1,4 +1,4 @@
-// Map pacing (docs/plans/09-map-pacing.md): on the year curve the map lasts the year. A regular week is
+// Map pacing (docs/plans/10-map-pacing.md): on the year curve the map lasts the year. A regular week is
 // 5 play days at about 127 XP (docs/plans/00-leveling.md), so a week is 635 XP.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-# Plan 9: pace the map to the year
+# Plan 10: pace the map to the year
 
 **Goal:** the first map lasts the year of regular play. Something new opens about every week at the start and every three to five weeks at the end, and the Sky Citadel is the last thing to open.
 

@@ -65,7 +65,7 @@ A level takes a session or two at the start, about three days in the middle and 
 
 Everything the game gates or scales by level (regions, places, gear, pet stages, looks, titles, monsters) is written on a scale of 1 to 30, and the place levels live in `world.js`, which only the Map editor may write. So the data stays as it is and is now called the **content level**:
 
-- **`CONTENT_AT` says which hero level opens each content level**, so the map lasts the year. The table and the reasons are in [09-map-pacing.md](09-map-pacing.md). (The first build gave two hero levels per content level, which put four of the seven regions in the first six weeks.)
+- **`CONTENT_AT` says which hero level opens each content level**, so the map lasts the year. The table and the reasons are in [10-map-pacing.md](10-map-pacing.md). (The first build gave two hero levels per content level, which put four of the seven regions in the first six weeks.)
 - Every level number a player sees is the hero level that opens it: content level 4 reads "level 10", a region written 4 to 8 reads "10 to 26", item level 12 reads "item level 34".
 - In code: `lvlFrom(xp)` returns `l` (the hero's level, shown) and `c` (content level, used for every gate and every level-scaled number). Shown numbers go through `showLv()` / `showLvTop()`. New content is still authored in content levels.
 - Level rewards a grown-up sets on the Character tab ("at level 12, a trip to the pool") are the hero's own levels and are not converted.

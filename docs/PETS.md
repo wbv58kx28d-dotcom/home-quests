@@ -181,6 +181,8 @@ Each kind also has one trait from Baby onward, outside the slots:
 
 - Built in P5 (logic only, `docs/plans/07-pet-battle-abilities.md`): the five battle abilities, so all 27 are live. Ember is a free hit, Distract adds 8 seconds to the running timer, Sharp eyes crosses out half the wrong answers in the number duel and the Lore riddle, Guard blocks the first hit, Quick paws makes every timed game in the fight 10% longer. She taps a button in the pet's row to use Ember, Distract and Sharp eyes. The pet is still a still sprite in battle; the idle loops are open art.
 
+- Built in P5 (side by side, `docs/plans/09-pet-side-by-side.md`): the companion plays its idle loop wherever it stands beside the hero (the scene strip on every screen, the party scene, battle) and on the Pets screen, and it follows the hero's figure on the world map once it has hatched. In battle it is drawn at about half the hero's height scale (88 px on a phone, 120 px on a wide screen), hops when it uses an ability, and Ember, Distract and Guard play their effect strips over the scene. The ability row shows the Pixel Lab pictures. Eggs and foundlings have no loop and stay still. The loops are a second sheet, `art/pets_idle.png`, fetched only when a pet with a loop is first drawn. With reduced motion everything stands still. New plug-in: `mapActor(fn)` in `core.js`.
+
 ### Rules
 
 - Only the companion's abilities and trait are active.

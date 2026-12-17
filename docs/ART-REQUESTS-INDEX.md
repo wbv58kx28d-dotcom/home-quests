@@ -27,8 +27,6 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 | What | Where it is | What the code still does |
 |---|---|---|
-| Pet battle ability icons (5) and the "used" puff | `art/icons/pabil_*.png` | The ability buttons show words |
-| Pet battle assist effects: Ember, Guard, Distract | `art-src/pets/fx_*.png` | A text toast and a flash |
 | Landmark and camp activity pictures (9 with `explore`) | `art/place/<id>.png` | `places.js` shows the compass or flame |
 | Stat icons (6) | `art/icons/stat_*.png` | Three-letter codes |
 | Level badges (6) and the level-up burst | `art/icons/rank_1..6.png`, `levelup.png` | A number in a ring |
@@ -36,7 +34,6 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 | Wave 3 real-life art: 24 rewards, jars, ticket, hand-over; wish, goal pictures; library card, stamps, shelf; recipe book, step marks, dishes; active days | `art/reward/`, `art/kid/`, `art/town/library.png`, `kitchen.png` | Not built, or emoji and text; names go in `KID_ART` (`docs/ART-REQUESTS-REALLIFE.md` "Wiring needed") |
 | Armour base icons with colour masks (cloth, leather, metal × head, chest, hands, feet) | `art/icons/armour/` | Not used until gear G3c (regional sets) |
 | Bridges: stone (straight and both diagonals), timber (straight and both diagonals), footbridge, two fords, ash and ice | `art-src/sprites/{stone,wood,foot,ash,ice}bridge_*_1.png`, `ford_1.png`, `ford_2.png` | `build.py` still draws `bridgeh_31` / `bridgev_31`; pick by river width, angle and region (`docs/ART-REQUESTS.md` "Bridges") |
-| Pet idle loops, 12 strips of 8 frames at 80×80 | `art-src/pets/<kind>_<stage>_idle.png` | Not masked or atlased yet (`atlas.py`); the Pets screen, the map and the battle row all show the still sprite |
 | Landmarks for the ten new map places | `art-src/sprites/<place>_1.png` (gearlock, stair, cinderford, glasswalk, ashfall, frostgate, stargazer, gullwing, cove, wayfarer) | Not in `ART` in `editor.js`, so not in the Map editor's art picker yet |
 | Paw print and empty-slot paw icons | `art/icons/paw.png`, `paw_empty.png` | `pets.js` still draws `PAW` |
 | Kid sign-in secret pictures | `art/kid/pin-*.png` (9) | Not in `KID_ART` in `kid.js`, so the sign-in still shows the 48 px icons |
