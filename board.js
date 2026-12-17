@@ -1,6 +1,6 @@
 // Home Quests: The quest board and the other per-hero views, the quest modal, and quest actions.
 import { chainDone, color, firstStep, liveSteps, nextPick } from './rules.js';
-import { signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   doc,
   addDoc,
@@ -8,7 +8,7 @@ import {
   arrayUnion,
   arrayRemove,
   updateDoc,
-} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, esc } from './util.js';
 import {
   CNAME,

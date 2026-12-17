@@ -23,7 +23,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 16 | Armour sets: a set for every region (economy G3c) | [16-armour-sets.md](16-armour-sets.md) | Built, reviewed |
 | 17 | Bestiary, family word lists, feed reactions (2.7) | [17-bestiary-words-reactions.md](17-bestiary-words-reactions.md) | Built, reviewed |
 | 18 | Parent tools: level gifts in the Treasure Shop, dailies per hero, make another like it, good next quest, tour (2.9, 2.10) | [18-parent-tools.md](18-parent-tools.md) | Built, reviewed |
-| 19 | Offline-tolerant saves and the Firebase SDK update (1.10) | [19-offline-saves.md](19-offline-saves.md) | Planned |
+| 19 | Offline-tolerant saves and the Firebase SDK update (1.10) | [19-offline-saves.md](19-offline-saves.md) | Built, reviewed |
 
 ## The parked leftovers
 

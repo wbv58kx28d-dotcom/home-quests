@@ -2,7 +2,7 @@
 // Behind flag('places'). Once a day per place, 1 AP to start (Josh, 2026-12-17); a lost game can be tried
 // again that day for nothing more. A landmark win pays a little XP into its region's profession; a camp's
 // rest takes AP off the next trip from there. Today's record lives in state.map.act (rules in places-rules.js).
-import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, esc } from './util.js';
 import {
   adminCard,

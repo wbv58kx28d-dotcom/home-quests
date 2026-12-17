@@ -19,7 +19,7 @@ import {
   rankOf,
 } from './rules.js';
 import { initEditor, editorShown } from './editor.js';
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {
   getAuth,
   onAuthStateChanged,
@@ -31,9 +31,12 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   signOut,
-} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   doc,
   getDoc,
   setDoc,
@@ -43,8 +46,9 @@ import {
   onSnapshot,
   runTransaction,
   serverTimestamp,
-} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, dkey, esc, makeBus } from './util.js';
+import { offlineError, outboxEntry, outboxKey, outboxPick, sameState } from './offline-rules.js';
 import { labResume, labStart, labStore } from './lab.js';
 
 let settings = {
@@ -322,6 +326,24 @@ function noteNewerSave(s) {
   saveCid = null;
   $('stale').hidden = false;
 }
+// ---------- the outbox (1.10, docs/plans/19-offline-saves.md) ----------
+// With the `offline` switch on, each save is kept on the device until the server has it, so a save made with no
+// signal (even in a tab that is then closed) is sent later, through the same rev check as any save.
+const obGet = cid => {
+  try {
+    return JSON.parse(localStorage.getItem(outboxKey(cid)) || 'null');
+  } catch (e) {
+    return null;
+  }
+};
+const obSet = (cid, box) => {
+  try {
+    if (box) localStorage.setItem(outboxKey(cid), JSON.stringify(box));
+    else localStorage.removeItem(outboxKey(cid));
+  } catch (e) {}
+};
+let offlineWait = false,
+  boxPending = false;
 function save() {
   if (!loaded || !active || staleCode) return;
   clearTimeout(saveT);
@@ -351,6 +373,8 @@ function writeSave() {
   };
   const base = revLoaded,
     ref = doc(fs, 'chars', cid);
+  const ob = flag('offline');
+  if (ob) obSet(cid, outboxEntry(base, data.state, Date.now()));
   saveBusy++;
   saving = saving
     .then(() =>
@@ -367,6 +391,8 @@ function writeSave() {
       }),
     )
     .then(r => {
+      if (ob) obSet(cid, null); // saved, or a newer save was found: either way this one is settled
+      offlineWait = false;
       if (r.conflict) {
         if (active === cid && !lab) {
           chars[cid] = { ...chars[cid], ...r.conflict };
@@ -383,6 +409,11 @@ function writeSave() {
       }
     })
     .catch(e => {
+      if (ob && offlineError(e, navigator.onLine)) {
+        offlineWait = true;
+        $('sync').textContent = "Offline: will save when you're back";
+        return;
+      }
       $('sync').textContent = 'Not saved: ' + (e.code || 'error');
     })
     .finally(() => saveBusy--);
@@ -676,6 +707,10 @@ async function start(u) {
   } catch (e) {}
   loadChar(playable(chars[want]) ? want : ownCid);
   loaded = true;
+  if (boxPending) {
+    boxPending = false;
+    save();
+  }
   gate.hidden = true;
   $('app').hidden = false;
   $('navAdmin').hidden = !isOwner;
@@ -760,6 +795,9 @@ async function start(u) {
       s => {
         if (s.exists()) {
           settings = { ...settings, ...s.data() };
+          try {
+            localStorage.setItem('hq-offline-cache', settings.flags?.offline ? '1' : '0');
+          } catch (e) {}
           render();
         }
       },
@@ -808,6 +846,15 @@ function loadChar(cid, drop) {
   revLoaded = c.rev || 0;
   noteNewerSave(c.state);
   state = merge(c.state);
+  let fromBox = '';
+  if (flag('offline') && !lab) {
+    const box = obGet(cid);
+    fromBox = outboxPick(box, c.rev || 0, tooNew(c.state));
+    // the same as what is stored: it reached the server after all, nothing to keep or to warn about
+    if (fromBox && sameState(box.state, c.state)) fromBox = '';
+    if (fromBox === 'use') state = merge(box.state);
+    else obSet(cid, null);
+  }
   profile = { name: c.name || 'Adventurer', look: normLook(c.look), iron: !!c.iron };
   try {
     localStorage.setItem('hq-active', cid);
@@ -815,6 +862,12 @@ function loadChar(cid, drop) {
   applyGrants(c);
   loadHooks.forEach(f => f(cid));
   tickSeen = ''; // a hero just loaded: the once-a-day work runs on the next draw
+  if (fromBox === 'use') {
+    if (loaded) save();
+    else boxPending = true; // first load: sent once the game is up
+    toast('Progress from when you were offline was kept.');
+  } else if (fromBox === 'drop')
+    toast('This hero was played on another device since, so a change made offline here was not kept.');
 }
 
 // ---------- XP & completion ----------
@@ -1050,10 +1103,22 @@ const setAllow = x => (allow = x);
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  feature(
+    'offline',
+    'Offline saves: keep playing with no signal; saves wait on the device (docs/plans/19-offline-saves.md)',
+  );
   if (configured) {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
-    fs = getFirestore(app);
+    // Firestore's own device cache (1.10): the `offline` switch is remembered on the device, since Firestore
+    // starts before the settings are read; it takes effect from the next load
+    let cache = false;
+    try {
+      cache = localStorage.getItem('hq-offline-cache') === '1';
+    } catch (e) {}
+    fs = cache
+      ? initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
+      : getFirestore(app);
   }
   $('gateSpr').innerHTML = spr('hero', 40);
   if (!configured)
@@ -1084,6 +1149,10 @@ export function init() {
     } else dayCheck();
   });
   addEventListener('focus', dayCheck);
+  // back online: send a save that waited (1.10)
+  addEventListener('online', () => {
+    if (offlineWait && loaded && active && !lab) save();
+  });
   setInterval(dayCheck, 60000);
 }
 

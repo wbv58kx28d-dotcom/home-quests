@@ -8,7 +8,7 @@ import {
   limit,
   orderBy,
   query,
-} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { stateDefaults } from './rules.js';
 import {
   active,

@@ -20,8 +20,8 @@ import {
   whoTiles,
 } from './kid-rules.js';
 import { chainDone, needsCheck } from './rules.js';
-import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import { $, esc } from './util.js';
 import {
   active,
