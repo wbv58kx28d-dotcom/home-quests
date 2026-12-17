@@ -2,22 +2,15 @@
 
 One list of every piece of art the game is waiting for, so a Pixel Lab session can find it all in one place. Each row points to the doc that holds the full request (sizes, file names, prompts, style). Pixel Lab makes the art; Claude threads only post-process it (masks, palettes, atlases) and wire it into the code.
 
-**Checked against `main` on 2026-12-17 (after the delivered-art build, plan `docs/plans/01-delivered-art.md`).** When you deliver something, tick it in its own doc and change its row here.
+**Checked against `main` on 2026-12-17 (after the delivered-art build, plan `docs/plans/01-delivered-art.md`). Section 1 was delivered in the second Pixel Lab pass the same day (`art-src/requests/pick2.py`).** When you deliver something, tick it in its own doc and change its row here.
 
 ## Style for everything
 
 Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparent background, light from the upper left, the same outline weight as `art/icons/*.png`. Each doc below adds its own sizes and view.
 
-## 1. Open: needed now (the code runs on stand-ins today)
+## 1. Open: needed now
 
-| Priority | What | Count | Full request | Today the game shows |
-|---|---|---|---|---|
-| 1 | Refined goods and meal icons: plank, ingot, leather, ration, stew, feast | 6 at 48×48 | `docs/ART-REQUESTS-CRAFT.md` section 1 | Copies of `wood`, `ore`, `hide`, `pouch`, `pot`, `potion` under the new names. Overwrite those files. |
-| 2 | Bridges: stone, timber, footbridge, ford, ash and ice, straight and diagonal | 16 files | `docs/ART-REQUESTS.md` "Bridges" | The old `bridgeh_31` / `bridgev_31`, and nothing on diagonals |
-| 3 | Pet idle loops for P5 (pet beside the hero on the map and in battle) | 12 strips of 8 frames at 80×80 | `art-src/pets/README.md` Step 7 | Static stage sprites (P5 not built yet) |
-| 4 | Landmarks for the new map places (from `docs/MAP-PLACES.md`) | 10 at 96×96 | `docs/ART-REQUESTS.md` "New places" | Default camp and tower sprites |
-| 5 | Paw print and empty-slot paw icons for the Pets screen | 2 at 32×32 | `docs/ART-REQUESTS-UI.md` | A drawn paw shape (the hearts are done) |
-| 6 | Kid sign-in secret pictures (optional polish) | 9 at 64×64 | `docs/KID-MODE-ART.md` section D | The normal icons, which work fine |
+Nothing. Everything that was here was delivered on 2026-12-17 and is listed in section 3 (or 4 for the craft icons).
 
 ## 2. Open: later (no code uses them yet)
 
@@ -37,9 +30,15 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 | What | Where it is | What the code still does |
 |---|---|---|
 | Armour base icons with colour masks (cloth, leather, metal × head, chest, hands, feet) | `art/icons/armour/` | Not used until gear G3c (regional sets) |
+| Bridges: stone (straight and both diagonals), timber (straight and both diagonals), footbridge, two fords, ash and ice | `art-src/sprites/{stone,wood,foot,ash,ice}bridge_*_1.png`, `ford_1.png`, `ford_2.png` | `build.py` still draws `bridgeh_31` / `bridgev_31`; pick by river width, angle and region (`docs/ART-REQUESTS.md` "Bridges") |
+| Pet idle loops, 12 strips of 8 frames at 80×80 | `art-src/pets/<kind>_<stage>_idle.png` | Not masked or atlased yet; P5 not built |
+| Landmarks for the ten new map places | `art-src/sprites/<place>_1.png` (gearlock, stair, cinderford, glasswalk, ashfall, frostgate, stargazer, gullwing, cove, wayfarer) | Not in `ART` in `editor.js`, so not in the Map editor's art picker yet |
+| Paw print and empty-slot paw icons | `art/icons/paw.png`, `paw_empty.png` | `pets.js` still draws `PAW` |
+| Kid sign-in secret pictures | `art/kid/pin-*.png` (9) | Not in `KID_ART` in `kid.js`, so the sign-in still shows the 48 px icons |
 
 ## 4. Done and in use
 
+- Refined goods and meal icons (plank, ingot, leather, ration, stew, feast), overwriting the stand-ins: `docs/ART-REQUESTS-CRAFT.md` section 1 (2026-12-17).
 - Map painting pass, ground textures, coast tile sets, Moonwell and Ember Rift: `docs/ART-REQUESTS.md` (PR 43 and the 2026-12-16 pass).
 - Gear head and hands icons: `docs/ART-REQUESTS-GEAR.md` section 1.
 - Gathering material and pack icons: `docs/ART-REQUESTS-GATHER.md` sections 1 and 2.

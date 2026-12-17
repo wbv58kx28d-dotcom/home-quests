@@ -6,7 +6,7 @@ Style: the same as `art/icons/*.png` today ("Storybook detail", anchor `art-src/
 
 ## 1. Refined goods and meals (needed now, behind the crafting switch)
 
-**Status 2026-12-16: open.** The six files in `art/icons/` today are copies of the icon in brackets; overwrite them.
+**Status 2026-12-17: delivered.** The six files in `art/icons/` are the Pixel Lab icons now (takes in `art-src/requests/cand/craft/`).
 
 Today each is a copy of another icon (in brackets).
 

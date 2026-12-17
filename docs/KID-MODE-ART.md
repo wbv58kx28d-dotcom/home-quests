@@ -2,7 +2,7 @@
 
 Kid mode (stream A) shows each quest as a big picture tile, 64 px on screen. Until this art lands it uses the 48 px icons in `art/icons/` and the board's little drawn sprites, which read poorly at that size (every chore is the same broom). This list is for the Pixel Lab session.
 
-**Status 2026-12-16:** A and B are delivered and in use. D (secret pictures) is open and optional; C is later.
+**Status 2026-12-16:** A and B are delivered and in use. D (secret pictures) is delivered 2026-12-17 in `art/kid/pin-*.png` (takes in `art-src/requests/cand/pin/`) but not listed in `KID_ART` in `kid.js` yet, so the sign-in still shows the icons; C is later.
 
 ## Style
 

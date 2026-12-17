@@ -6,7 +6,8 @@ sys.path.insert(0, '..')
 from pl import call
 from PIL import Image
 J = 'jobs.json'; jobs = json.load(open(J)) if os.path.exists(J) else {}
-def b64(im):
+def b64(im, fit=None):
+    if fit: im = im.copy(); im.thumbnail(fit, Image.NEAREST)
     b = io.BytesIO(); im.save(b, 'PNG'); return base64.b64encode(b.getvalue()).decode()
 def img(p): return Image.open(p).convert('RGBA')
 def full_tile(name, upper):
@@ -234,3 +235,84 @@ if __name__ == '__main__':
         go('pet/hedgerow_s1', dict(description='Pixel art scene: a green hedgerow beside a country lane at dusk, warm sunset sky, something small rustling in the leaves of the hedge, cosy storybook style, soft shading',
            width=256, height=144, no_background=False, seed=1,
            style_image=dict(base64=b64(img('../../art/town/smithy.png')), usage_description='Match this town scene: palette, pixel scale, shading and detail.')))
+    # Pass 2 (2026-12-17): section 1 of docs/ART-REQUESTS-INDEX.md.
+    CRAFT = {'plank': 'three sawn pale wooden planks stacked, square ends', 'ingot': 'one grey-blue iron ingot bar, bevelled top, a soft highlight',
+             'leather': 'a rolled tan leather sheet tied with a cord', 'ration': 'a small cloth bundle with a bread loaf and a dried fish poking out',
+             'stew': 'a wooden bowl of brown stew with a spoon and a curl of steam', 'feast': 'a platter with a whole roast fish, bread and green herbs'}
+    if 'craft' in what:
+        for k, d in CRAFT.items():
+            for seed in (1, 2):
+                go(f'craft/{k}_s{seed}', dict(description=ICON + d + ', reads clearly even when tiny', width=48, height=48, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(img('../../art/icons/pouch.png')), usage_description=STYLE)))
+    BR = ' Three-quarter top-down view so the near side shows its arches or posts and it reads as raised; no water and no ground painted in; pale stone-coloured path surface along the deck; both ends finish in a short ramp. Transparent background.'
+    H = ', running straight left to right across the picture'; V = ', running straight from the top of the picture to the bottom'
+    D1 = ', running diagonally across the picture from the lower left corner to the upper right corner'
+    D2 = ', running diagonally across the picture from the upper left corner to the lower right corner'
+    BRIDGES = {
+     'stonebridge_h_1': (96, 48, 'An old grey stone bridge with two low arches, low parapet walls, worn paving on top, moss at the feet' + H),
+     'stonebridge_v_1': (48, 96, 'An old grey stone bridge with low parapet walls, worn paving on top, moss at the feet' + V),
+     'stonebridge_d1_1': (96, 96, 'An old grey stone arch bridge with low parapet walls, worn paving on top, moss at the feet' + D1),
+     'stonebridge_d2_1': (96, 96, 'An old grey stone arch bridge with low parapet walls, worn paving on top, moss at the feet' + D2),
+     'woodbridge_h_1': (64, 32, 'A sturdy timber bridge on thick posts, plank deck, rope-and-post handrails, slightly humped' + H),
+     'woodbridge_v_1': (32, 64, 'A sturdy timber bridge on thick posts, plank deck, rope-and-post handrails' + V),
+     'woodbridge_d1_1': (64, 64, 'A sturdy timber bridge on thick posts, plank deck, rope-and-post handrails' + D1),
+     'woodbridge_d2_1': (64, 64, 'A sturdy timber bridge on thick posts, plank deck, rope-and-post handrails' + D2),
+     'footbridge_h_1': (32, 24, 'A tiny humped wooden footbridge, three planks wide, one handrail' + H),
+     'footbridge_v_1': (24, 32, 'A tiny wooden footbridge, three planks wide, one handrail' + V),
+     'ashbridge_h_1': (64, 32, 'A black basalt slab bridge with iron chains for rails, faint orange glow underneath' + H),
+     'ashbridge_v_1': (32, 64, 'A black basalt slab bridge with iron chains for rails, faint orange glow underneath' + V),
+     'icebridge_h_1': (64, 32, 'A stone arch bridge covered in snow with icicles hanging from the arch, blue-violet shadows' + H),
+     'icebridge_v_1': (32, 64, 'A stone bridge covered in snow with icicles hanging from it, blue-violet shadows' + V),
+    }
+    if 'bridge' in what:
+        for k, (w, h, p) in BRIDGES.items():
+            st = 'bridgev_31' if h > w else 'bridgeh_31'
+            for seed in (1, 2):
+                go(f'bridge/{k}_s{seed}', dict(description=MAP + p + '.' + BR, width=w, height=h, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(img(f'../sprites/{st}.png'), (w, h)), usage_description=STYLE)))
+        for k in ('ford_1', 'ford_2'):
+            for seed in (1, 2):
+                go(f'bridge/{k}_s{seed}', dict(description='Fantasy RPG overworld map sprite seen from above, storybook pixel art with soft shading, light from the upper left: a line of five flat grey stepping stones crossing diagonally, small white ripples round each stone, a little shallow blue water just around the stones, transparent background elsewhere',
+                   width=48, height=48, no_background=True, seed=seed + (10 if k.endswith('2') else 0),
+                   style_image=dict(base64=b64(img('../sprites/rock_1.png')), usage_description=STYLE)))
+    PLACES = {
+     'gearlock': 'A narrow rocky mountain saddle with a wooden gate, a windsock and a small stone hut.',
+     'stair': 'Huge stone steps cut into a grey mountainside, each step taller than a person, a tiny tent at the bottom.',
+     'cinderford': 'A small stone bridge over a dark stream, green grass on one bank and grey ash on the other, a campfire.',
+     'glasswalk': 'A flat field of shiny black volcanic glass with sharp cracks and red reflections.',
+     'ashfall': 'Three canvas tents under falling grey ash, a lantern on a pole.',
+     'frostgate': 'A tall arch of glowing blue ice at the foot of a snowy slope.',
+     'stargazer': 'A snowy rock ledge with a brass telescope on a tripod and a little bench.',
+     'gullwing': 'A sandy beach with a driftwood fire and white gulls standing around it.',
+     'cove': 'A small hidden cove between dark rocks, a cave mouth and a few wooden crates.',
+     'wayfarer': 'A stone well with a wooden bench and a carved signpost beside it.'}
+    if 'place' in what:
+        for k, p in PLACES.items():
+            for seed in (1, 2):
+                go(f'place/{k}_1_s{seed}', dict(description=MAP + 'a landmark with a strong silhouette that reads at thumbnail size, filling most of the canvas: ' + p,
+                   width=96, height=96, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(img('../sprites/moon_3.png')), usage_description=STYLE)))
+    if 'paw' in what:
+        for k, d in (('paw', 'a single animal paw print, light blue (#8fc8ff) pads with a darker blue outline and a small shine'),
+                     ('paw_empty', 'a single animal paw print as an empty slot, flat dark grey (#3b3741) pads with a slightly lighter outline, no shine')):
+            for seed in (1, 2):
+                go(f'paw/{k}_s{seed}', dict(description='Simple pixel art UI icon, transparent background, centred, bold readable shape, filling most of the canvas: ' + d,
+                   width=32, height=32, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(img('../../art/icons/heart_full.png'), (32, 32)), usage_description=STYLE)))
+    PINS = {'heart': 'a big shiny red heart, no hands', 'boots': 'a pair of brown adventure boots', 'potion': 'a round red potion bottle with a cork',
+            'star': 'a fat golden five-pointed star with a sparkle, not a gem', 'sun': 'a round yellow sun with short rays, no landscape',
+            'fish': 'a blue-and-silver fish, side view', 'feather': 'a white feather with a pale blue tip', 'crystal': 'a blue crystal cluster',
+            'compass': 'a round brass compass with a red needle'}
+    if 'pin' in what:
+        for k, d in PINS.items():
+            for seed in (1, 2):
+                go(f'pin/{k}_s{seed}', dict(description=KIDP + d, width=64, height=64, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(img('../../art/icons/pot.png')), usage_description=STYLE)))
+    if 'foot2' in what:
+        for k, (w, h, p) in BRIDGES.items():
+            if not k.startswith('footbridge'): continue
+            st = 'bridgev_31' if h > w else 'bridgeh_31'
+            for seed in (21, 22):
+                go(f'bridge/{k}_s{seed}', dict(description=MAP + p + '. Large: the bridge fills the entire canvas from edge to edge along its length, nothing else in the picture. Plank deck seen from above, a little side showing. Transparent background.',
+                   width=w, height=h, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(img(f'../sprites/{st}.png'), (w, h)), usage_description=STYLE)))
