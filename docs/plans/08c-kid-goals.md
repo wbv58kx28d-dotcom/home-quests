@@ -24,7 +24,7 @@ When her game next sees the answer, the quest is put on her board and she's told
 
 ### 4. What it pays
 
-**Stars, like any quest** *(asked of Josh on a card; this is the recommended answer and what's built)*. A named prize is what the wish list is for: she wishes for the bike park, a grown-up prices it, and the goal's Stars pay for it.
+**Stars, like any quest** *(Josh's call, 2026-12-17)*. A named prize is what the wish list is for: she wishes for the bike park, a grown-up prices it, and the goal's Stars pay for it.
 
 ### 5. Rules
 

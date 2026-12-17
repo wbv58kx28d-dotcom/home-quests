@@ -132,6 +132,8 @@ The roadmap's rule (2.5): for a kid, show days she was active and her best week,
 | `art/kid/bestweek.png` | 64×64 | A blue rosette ribbon with a sun in the middle: her best week |
 | `art/kid/days-100.png` | 64×64 | A golden sun medal on a striped ribbon: a big count of active days (the game writes the number beside it) |
 
+**Wired (plan 8f, behind `activedays`):** all five.
+
 ## Wiring needed when these land (for a coding thread)
 
 - Rewards: a picture grid in the reward editor that saves `pic` beside `icon`; `treasure.js` and the kid Treasure tab show `art/reward/<pic>.png` when it is set.

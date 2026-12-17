@@ -19,7 +19,7 @@ Each hero that isn't a kid gets four rewards of their own, once, added by the ow
 
 ### 2. Who hands it over
 
-**They claim it themselves** *(asked of Josh on a card; this is the recommended answer and what's built)*. A grown-up's button reads "Get it": the Stars are spent, the reward shows under their requests as "Yours ✓", and the family feed says "cashed in 💆 A massage (40 ★)". Nothing lands in the inbox.
+**They claim it themselves** *(Josh's call, 2026-12-17)*. A grown-up's button reads "Get it": the Stars are spent, the reward shows under their requests as "Yours ✓", and the family feed says "cashed in 💆 A massage (40 ★)". Nothing lands in the inbox.
 
 How: the request is filed as today with `self: true`, and `askStatus()` in `rules.js` reads such a request as given. Once-a-day and once-a-week limits still count it. The Firestore rules are unchanged (a request is still created as `asked`; nobody needs to update it).
 

@@ -60,6 +60,7 @@ import { kidGoalInfo } from './treasure.js';
 import { colourOf } from './family.js';
 // a namespace import: petBoardLine() is the pets stream's, and the line stays away until it exists
 import * as pets from './pets.js';
+import { daysKid } from './days.js';
 
 // ---------- lock state ----------
 const KEY = 'hq-kid-unlock';
@@ -500,6 +501,7 @@ function renderKid() {
  <div class="khead"><h2 class="kidh">Today</h2><span class="kcount">${doneN + waitN} of ${tiles.length}</span></div>
  ${tiles.length ? `<div class="segbar" aria-hidden="true">${st.map(x => `<i class="${x}"></i>`).join('')}</div>` : ''}
  <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}</div>
+ ${daysKid()}
  <h2 class="kidh">Play</h2>
  <div class="kplay">
   <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>

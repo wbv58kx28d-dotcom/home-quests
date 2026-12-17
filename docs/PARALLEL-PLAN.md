@@ -122,6 +122,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `recipes` | Flag | H (plan 8e) | The family recipe book screen |
 | `state.cooked` | State key (v6) | H (plan 8e) | `{recipeId: times}` this hero has cooked each recipe |
 | `recipe` | Built-in Stars key | H (plan 8e) | Stars for cooking a recipe from the book (default 2) |
+| `activedays` | Flag | A (plan 8f) | "My days": this week's stamps, total active days, best week; a grown-up's hero also sees days in a row and a twelve-week grid |
 | `onRender(fn, {view})`, `onTick(fn)` | Plug-in points in `core.js` | B (plan 6) | A renderer names its screen; once-a-day work runs on hero load and day change (`docs/plans/06-render-per-view.md`) |
 
 ## Ground rules
@@ -271,7 +272,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 
 - **Owns:** `family.js`, `family.css`, `house.js`, `house.css`, `family-rules.js`, `feed/*`, `house/*` and raid documents in the rules.
 - **Queue:**
-  1. 2.5 streaks: current and best streak from `state.days`, in `family-rules.js` with tests. For a kid character show only "days this week" and the best streak; never show a streak as lost.
+  1. 2.5 active days: **built** behind `activedays` (plan 8f; `activeDays` in `rules.js`, `days.js`). A kid's hero sees this week, total active days and the best week, never days in a row. Still open: the weekly family summary.
   2. 2.7 feed reactions: three fixed reactions stored as a map on the feed line. Rules change: today `feed` allows create only, so add an update that may touch the reactions field and nothing else.
   3. Weekly family summary on Mondays.
   4. 2.2 shared household board (after B's 1.13): `house/{questId}` with who did it and when. A chore can be claimed again the same day by anyone (decided), so the Complete button stays and the row adds "Last done today by ... (2 times today)". A grown-up may set a daily limit on a single chore, off by default. A kid's Stars for a repeat still go through the chore check from step 4.

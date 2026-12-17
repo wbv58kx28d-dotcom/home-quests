@@ -1798,3 +1798,78 @@ body[data-view='character'] #pgTitle {
   flex: 1;
   min-width: 0;
 }
+/* Active days (days.js): this week's stamps, the medal count, the best week, and the grown-up's grid */
+.dayweek {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  max-width: 420px;
+}
+.daycell {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.daycell.today b {
+  color: #ffd95a;
+}
+.dayblank {
+  display: block;
+  box-sizing: border-box;
+  border: 2px dashed var(--line);
+  border-radius: 50%;
+  opacity: 0.6;
+}
+.daysum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 12px;
+}
+.daybest {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.daybest .dim {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.dayrun {
+  margin-top: 12px;
+  color: var(--dim);
+}
+.daygrid {
+  display: flex;
+  gap: 3px;
+  margin-top: 10px;
+}
+.daycol {
+  display: grid;
+  gap: 3px;
+}
+.daycol i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.daycol i.on {
+  background: #c9a23a;
+}
+.daycol i.hi {
+  background: #ffd95a;
+}
+.daycol i.later {
+  background: none;
+  border: 1px dashed var(--line);
+  box-sizing: border-box;
+}
+.kdays .dayweek {
+  max-width: none;
+}
+.kdays .kidh {
+  margin-top: 0;
+}
