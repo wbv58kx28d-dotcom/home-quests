@@ -1,4 +1,4 @@
-# Plan 9: wire in the rest of the delivered art
+# Plan 11: wire in the rest of the delivered art
 
 **Goal:** every picture in `docs/ART-REQUESTS-INDEX.md` section 3 ("Delivered, but not wired") shows in the game, apart from the three rows named under "Not in this build". No new art. No new save keys, no `STATE_V` change, no Firestore rules change, no hand edits to `world.js` or `roads.js`.
 

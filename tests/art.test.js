@@ -38,7 +38,7 @@ test('every shop sign and shop scene has a picture', () => {
   for (const m of shops.matchAll(/\bscene: '([a-z_]+)'/g)) assert.ok(has(`art/town/${m[1]}.png`), `no scene ${m[1]}`);
 });
 
-// plan 9: pictures the code names through a list, not as a written-out path
+// plan 11: pictures the code names through a list, not as a written-out path
 const list = (file, name) => {
   const m = read(file).match(new RegExp(`const ${name} = (?:new Set\\()?\\[([^\\]]+)\\]`));
   assert.ok(m, `${name} not found in ${file}`);
@@ -70,4 +70,46 @@ test('every stat, rank and route marker has its picture', () => {
   for (const k of ['flag', 'stop', 'wait']) assert.ok(has(`art/icons/route_${k}.png`), k);
   assert.ok(has('art/icons/levelup.png'));
   for (const k of ['paw', 'paw_empty']) assert.ok(has(`art/icons/${k}.png`), k);
+});
+
+// pets P5: the idle loops and the battle pictures
+const pngSize = f => {
+  const b = readFileSync(join(ROOT, f));
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+};
+test('the pet idle sheet matches what pets.json says about it', () => {
+  const A = JSON.parse(read('art/pets.json')),
+    I = A.idle;
+  assert.ok(I, 'pets.json has no idle block');
+  assert.ok(has(I.src), `no ${I.src}`);
+  assert.deepEqual(pngSize(I.src), [2 * I.frames * A.w, A.kinds.length * I.stages.length * A.h]);
+  assert.deepEqual(pngSize('art/pets.png'), [2 * A.stages * A.w, A.kinds.length * A.h]);
+  for (const k of A.kinds) {
+    assert.equal(I.ref[k].length, A.stages, `${k}: one idle entry per stage`);
+    for (const st of I.stages)
+      for (const z of ['body', 'second']) assert.ok(I.ref[k][st]?.[z], `${k} stage ${st} loop has no ${z} colour`);
+  }
+  // the CSS steps through the same number of frames, at the same frame size
+  const css = read('pets.css');
+  assert.match(css, new RegExp(`petidle [\\d.]+s steps\\(${I.frames}\\)`));
+  assert.match(css, new RegExp(`translateX\\(-${I.frames * A.w}px\\)`));
+});
+
+test('every pet battle ability has its picture and its effect strip', () => {
+  const src = read('combat.js');
+  const block = src.match(/const ASSIST = \{([\s\S]+?)\n\};/);
+  assert.ok(block, 'ASSIST not found in combat.js');
+  const ids = [...block[1].matchAll(/, '([a-z]+)'\]/g)].map(m => m[1]);
+  assert.equal(ids.length, 3);
+  for (const id of [...ids, 'guard', 'paws', 'used']) assert.ok(has(`art/icons/pabil_${id}.png`), `no pabil_${id}`);
+  const fx = src.match(/const FX = \{([^}]+)\}/);
+  assert.ok(fx, 'FX not found in combat.js');
+  const css = read('combat.css');
+  for (const m of fx[1].matchAll(/'([a-z]+)'/g)) {
+    assert.ok(has(`art/pets/fx_${m[1]}.png`), `no fx_${m[1]}`);
+    const [w] = pngSize(`art/pets/fx_${m[1]}.png`);
+    const n = css.match(new RegExp(`\\.bfx\\.${m[1]} \\{[^}]*steps\\((\\d)\\)`));
+    assert.ok(n, `no .bfx.${m[1]} rule`);
+    assert.equal(w, 80 * +n[1], `fx_${m[1]}: frames in the strip and in the CSS differ`);
+  }
 });

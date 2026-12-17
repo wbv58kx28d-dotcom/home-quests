@@ -18,6 +18,7 @@ import {
   lab,
   loadChar,
   loaded,
+  mapActors,
   myQuests,
   offers,
   onReady,
@@ -455,6 +456,12 @@ function mapLayer(art, cstyle) {
     yx = (x0 + x1) / 2 + hw * 0.6;
     yy = y1 + 2;
   } else yy += 6;
+  // the companion (pets) at the hero's side, feet on the same ground line. Family members stand to the left
+  // of a place and the hero to the right, so the pet goes on the far right, clear of them.
+  const pw = hw * 1.15,
+    px = yx + hw * 0.95,
+    pal = mapActors(pw);
+  if (pal) s += shd(px, yy, pw * 0.8) + pxg(pal, px - pw / 2, yy - pw * 0.97);
   s += shd(yx, yy, hw) + pxg(heroSvg(profile.look, hw, false), yx - hw / 2, yy - (hw * 76) / 48);
   $('worldMap').innerHTML = s;
 }

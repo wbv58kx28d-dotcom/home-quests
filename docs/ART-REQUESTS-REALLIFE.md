@@ -134,7 +134,7 @@ The roadmap's rule (2.5): for a kid, show days she was active and her best week,
 
 **Wired (plan 8f, behind `activedays`):** all five.
 
-## Wiring (done 2026-12-17, `docs/plans/09-wire-delivered-art.md`)
+## Wiring (done 2026-12-17, `docs/plans/11-wire-delivered-art.md`)
 
 - Rewards: a picture grid in the reward editor saves `pic` beside `icon`; `treasure.js` and the kid board show `art/reward/<pic>.png` when it is set, the emoji when not. The names are `REWARD_PICS` in `rules.js`.
 - Savings goal: the jar swaps by the goal's percent (`jarFor` in `rules.js`). The ticket marks a bought reward that is waiting; the hand-over picture heads the grown-ups' inbox.

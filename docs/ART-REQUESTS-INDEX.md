@@ -2,7 +2,7 @@
 
 One list of every piece of art the game is waiting for, so a Pixel Lab session can find it all in one place. Each row points to the doc that holds the full request (sizes, file names, prompts, style). Pixel Lab makes the art; Claude threads only post-process it (masks, palettes, atlases) and wire it into the code.
 
-**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/09-wire-delivered-art.md`).** When you deliver something, tick it in its own doc and change its row here.
+**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/11-wire-delivered-art.md`).** When you deliver something, tick it in its own doc and change its row here.
 
 ## Style for everything
 
@@ -27,15 +27,12 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 | What | Where it is | What the code still does |
 |---|---|---|
-| Pet battle ability icons (5) and the "used" puff | `art/icons/pabil_*.png` | The ability buttons show words |
-| Pet battle assist effects: Ember, Guard, Distract | `art-src/pets/fx_*.png` | A text toast and a flash |
 | Armour base icons with colour masks (cloth, leather, metal × head, chest, hands, feet) | `art/icons/armour/` | Not used until gear G3c (regional sets) |
-| Diagonal bridges: stone and timber, both diagonals | `art-src/sprites/stonebridge_d1_1.png`, `stonebridge_d2_1.png`, `woodbridge_d1_1.png`, `woodbridge_d2_1.png` | Not used: `build.py` only lets a trail cross water straight (east-west or north-south). They wait for a router that can cross at an angle (`docs/plans/09-wire-delivered-art.md` section 12) |
-| Pet idle loops, 12 strips of 8 frames at 80×80 | `art-src/pets/<kind>_<stage>_idle.png` | Not masked or atlased yet (`atlas.py`); the Pets screen, the map and the battle row all show the still sprite |
+| Diagonal bridges: stone and timber, both diagonals | `art-src/sprites/stonebridge_d1_1.png`, `stonebridge_d2_1.png`, `woodbridge_d1_1.png`, `woodbridge_d2_1.png` | Not used: `build.py` only lets a trail cross water straight (east-west or north-south). They wait for a router that can cross at an angle (`docs/plans/11-wire-delivered-art.md` section 12) |
 
 ## 4. Done and in use
 
-- Wired 2026-12-17 (`docs/plans/09-wire-delivered-art.md`):
+- Wired 2026-12-17 (`docs/plans/11-wire-delivered-art.md`):
   - Kid sign-in secret pictures (`art/kid/pin-*.png`, in `KID_ART`).
   - Paw prints on the Pets screen (`art/icons/paw.png`, `paw_empty.png`).
   - Landmark and camp activity pictures (`art/place/`), on the place card and the game screen.

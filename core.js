@@ -89,6 +89,8 @@ let settings = {
 //                                Add a new event the same way, and list it here.
 //   sceneActor(fn)               fn(size) returns HTML for a sprite that stands beside the hero in the scene
 //                                strip and the kid board's banner (the pet), or ''
+//   mapActor(fn)                 fn(w) returns SVG for a w-by-w figure at 0,0 that stands beside the hero's
+//                                figure on the world map (the pet), or ''
 //   sceneBubble(fn)              fn() returns one short line for the speech bubble on the kid board's banner,
 //                                or ''; the first non-empty answer wins
 //   fxSource(fn)                 fn(state) returns extra fx ({all: 5, ap: 10, ...}) that fxSum() adds to
@@ -118,8 +120,18 @@ function dayCheck() {
   if (loaded && flag('fastdraw') && tickKey(active, gameDay(), !!lab) !== tickSeen) render();
 }
 const actors = [],
+  mapActs = [],
   bubbles = [];
 export const sceneActor = fn => actors.push(fn);
+export const mapActor = fn => mapActs.push(fn);
+// the first figure any module offers (there is room for one beside the hero on the map)
+export const mapActors = w => {
+  for (const f of mapActs) {
+    const s = f(w);
+    if (s) return s;
+  }
+  return '';
+};
 export const sceneBubble = fn => bubbles.push(fn);
 // the region of the map the hero is in: the scene strip, banners and battles use its art/battle/<region>.png
 export const sceneRegion = () => PLACE[state?.map?.at]?.r || 'vale';

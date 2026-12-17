@@ -25,6 +25,7 @@ import {
   lvlYear,
   setLevelCurve,
   showLv,
+  CONTENT_AT,
   showLvTop,
   contentLv,
   xpForLevel,
@@ -392,7 +393,7 @@ test('lvlYear: every level edge, the content level, and the top', () => {
   for (let n = 2; n < LEVEL_CAP; n++) {
     assert.equal(lvlYear(LEVEL_XP[n - 1]).l, n);
     assert.equal(lvlYear(LEVEL_XP[n - 1] - 1).l, n - 1);
-    assert.equal(lvlYear(LEVEL_XP[n - 1]).c, Math.max(1, Math.floor(n / 2)));
+    assert.equal(lvlYear(LEVEL_XP[n - 1]).c, CONTENT_AT.filter(h => h <= n).length);
   }
   const top = lvlYear(YEAR_XP);
   assert.deepEqual(top, { l: 60, c: 30, into: 1, need: 1, cap: true });
@@ -401,7 +402,7 @@ test('lvlYear: every level edge, the content level, and the top', () => {
   assert.equal(lvlYear(undefined).l, 1);
 });
 
-test('the live curve: off is the first curve unchanged, on is the year curve with doubled level numbers', () => {
+test('the live curve: off is the first curve unchanged, on is the year curve with paced level numbers', () => {
   setLevelCurve(false);
   for (const n of [2, 5, 8, 12, 18, 25, 40]) {
     assert.equal(lvlFrom(50 * n * (n - 1)).l, n);
@@ -416,11 +417,14 @@ test('the live curve: off is the first curve unchanged, on is the year curve wit
   try {
     assert.equal(lvlFrom(YEAR_XP).l, 60);
     assert.equal(showLv(1), 1);
-    assert.equal(showLv(4), 8);
-    assert.equal(showLv(25), 50);
+    assert.equal(showLv(4), 10);
+    assert.equal(showLv(25), 54);
     assert.equal(showLv(99), 60);
-    assert.equal(showLvTop(8), 17);
-    assert.equal(contentLv(8), 4);
+    assert.equal(showLvTop(8), 26);
+    assert.equal(showLvTop(30), 60);
+    assert.equal(showLvTop(99), 60);
+    assert.equal(contentLv(8), 3);
+    assert.equal(contentLv(34), 12);
     assert.equal(contentLv(1), 1);
     // a hero at the level a thing shows has the content level it needs
     for (let c = 1; c <= 30; c++) assert.ok(lvlFrom(xpForLevel(showLv(c))).c >= c, `content level ${c}`);
@@ -649,7 +653,7 @@ test('library card: her review of a finished book', () => {
   assert.equal(b.note.length, 100);
 });
 
-// ---- pictures (docs/plans/09-wire-delivered-art.md) ----
+// ---- pictures (docs/plans/11-wire-delivered-art.md) ----
 test('level badges: a new rank every ten levels, six in all', () => {
   assert.deepEqual([1, 9, 10, 19, 20, 29, 30, 39, 40, 49, 50, 60].map(R.rankOf), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
   for (const odd of [0, -4, undefined, 'x', 99]) assert.ok(R.rankOf(odd) >= 1 && R.rankOf(odd) <= 6, String(odd));

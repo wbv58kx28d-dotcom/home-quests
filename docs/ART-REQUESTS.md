@@ -79,7 +79,7 @@ Style as above. Every bridge: three-quarter top-down view like the buildings (so
 | [x] || `ashbridge_h_1.png`, `ashbridge_v_1.png` | 64×32, 32×64 | Bridge for the Ashlands, where timber looks wrong. | A black basalt slab bridge with iron chains for rails, faint orange glow underneath. |
 | [x] || `icebridge_h_1.png`, `icebridge_v_1.png` | 64×32, 32×64 | Bridge for Starfall. | A stone bridge covered in snow with icicles hanging from the arch, blue-violet shadows. |
 
-**Wired 2026-12-17 (`docs/plans/09-wire-delivered-art.md`):** `build.py` picks ice or basalt by the ground at the ends, then footbridge, timber or stone by the span, and stepping stones for a brook far from any place. The map changes at the next Map editor publish. The four diagonal pieces are not used: trails only cross water straight, so there is no diagonal crossing to give them to until the router changes.
+**Wired 2026-12-17 (`docs/plans/11-wire-delivered-art.md`):** `build.py` picks ice or basalt by the ground at the ends, then footbridge, timber or stone by the span, and stepping stones for a brook far from any place. The map changes at the next Map editor publish. The four diagonal pieces are not used: trails only cross water straight, so there is no diagonal crossing to give them to until the router changes.
 
 ## New places (delivered 2026-12-17, in the art picker)
 
