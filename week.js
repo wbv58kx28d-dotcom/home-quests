@@ -1,4 +1,4 @@
-// Home Quests: the family week (docs/plans/09-weekly-summary.md). Behind flag('weeksum').
+// Home Quests: the family week (docs/plans/L1-weekly-summary.md). Behind flag('weeksum').
 // "Our week" on the Family tab: the family added up as one team, then each hero's own week. It only reads the
 // saves everyone already shares; nothing is stored. Heroes keep a fixed order and are never ranked.
 import { dayAdd, weekOf } from './rules.js';

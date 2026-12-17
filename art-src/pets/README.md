@@ -106,6 +106,8 @@ Short strips, each frame 80×80, saved as one PNG per strip with the frames side
 
 **Delivered 2026-12-17:** the 12 `<kind>_<stage>_idle.png` strips are in this folder (`idle.py` queues PixMiniMax with the last frame pinned to the still, `../requests/pick2.py` builds the strips; raw frames in `idle_raw/`). Frame 8 returns to the still, so the loop plays 1 to 8 and repeats. Not cut into masks or the atlas yet; check that `atlas.py` finds the reference colours in every frame (Pixel Lab can drift a shade).
 
+**Wired in (2026-12-17, pets P5):** `atlas.py` cuts every frame into masks and writes `../../art/pets_idle.png` (a row per kind and stage; 8 frames, then their 8 masks) with one set of reference colours per strip in `pets.json` (`idle`). The colours held: no strip drifted more than a degree of hue from its still. Four frames of `cat_2_idle` have no teal at all (the eyes are shut and the collar is hidden), which is fine; a frame with no body or second zone would stop the script. The game plays the loops beside the hero (scene strip, battle, world map) and on the Pets screen.
+
 An 8-frame idle loop at 80×80 for stages 1 to 4 of each kind: 12 strips, frames side by side, one PNG per strip. Make them the way the hero idles were (`art-src/battle/s4_anim.py`, Pixel Lab animation from the still): breathing, a tail or wing flick, one blink. Start every strip from the stage sprite in this folder, in the same reference palette (orange / cream / teal) so the masks still cut. Frame 1 and frame 8 should match so the loop is seamless. Same facing as the stage sprites; the map shows the same frames scaled down, so no separate map art is needed.
 
 | Files | What |
@@ -120,6 +122,8 @@ Masks for every frame are made by script (`atlas.py`), not by Pixel Lab.
 
 **Delivered 2026-12-17 (third Pixel Lab pass, `art-src/requests/pick3.py`; every take in `art-src/requests/cand/`).** `fx_ember.png` (6), `fx_guard.png` (4) and `fx_distract.png` (6) are in this folder. Pixel Lab animated them in place, so `pick3.py` adds the travel across the frame and drops the dark leftovers of the fade.
 
+**Wired in (2026-12-17, pets P5):** copied to `../../art/pets/fx_*.png` and played over the battle scene by `combat.js` (`petFx`). If a strip is redrawn, copy it across again and keep the frame count in `combat.css` (`.bfx.<name>`, `steps(n)`) in step; `tests/art.test.js` checks it.
+
 Short strips at 80×80, normal colours, transparent background. P5 should fall back to a text toast and a flash until they exist.
 
 | File | Frames | What |
@@ -131,6 +135,8 @@ Short strips at 80×80, normal colours, transparent background. P5 should fall b
 ## Step 9: battle ability icons (P5, in the game now as words)
 
 **Delivered 2026-12-17 (third Pixel Lab pass, `art-src/requests/pick3.py`; every take in `art-src/requests/cand/`).** All six `pabil_*.png` are in `art/icons/`; the buttons still show words until the code uses them.
+
+**Wired in (2026-12-17, pets P5):** the row's buttons and notes show the pictures, and a used ability gets the grey puff.
 
 The five battle abilities are built (`docs/plans/07-pet-battle-abilities.md`). In a fight a row under the health bars has one button per ability, and today each button is words only ("Ember: free hit"). 48×48, matching `art/icons/`, put in `art/icons/` as `pabil_<id>.png`. They must read at 24 px on a button and be easy to tell apart from each other.
 

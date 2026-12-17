@@ -55,6 +55,36 @@
   image-rendering: pixelated;
   -webkit-user-drag: none;
 }
+/* the idle loop: 8 frames side by side, stepped through (pets.js puts the strip in a .plN rule) */
+.petspr.idle .petloop {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-size: 800% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  animation: petidle 1.2s steps(8) infinite;
+}
+@keyframes petidle {
+  to {
+    background-position: calc(800% / 7) 0;
+  }
+}
+/* on the world map the same strip is an SVG image slid along inside a clipped box */
+.petmap .petwalk {
+  animation: petwalk 1.2s steps(8) infinite;
+}
+@keyframes petwalk {
+  to {
+    transform: translateX(-640px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .petspr.idle .petloop,
+  .petmap .petwalk {
+    animation: none;
+  }
+}
 .petspr.sil img {
   filter: brightness(0);
   opacity: 0.85;

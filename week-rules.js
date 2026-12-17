@@ -1,4 +1,4 @@
-// Home Quests: the family week (docs/plans/09-weekly-summary.md). Pure rules: no DOM, no Firebase.
+// Home Quests: the family week (docs/plans/L1-weekly-summary.md). Pure rules: no DOM, no Firebase.
 // A week is added up from what every save already holds: state.days (things done per game day) and state.log
 // (the last 300 rewards). Nothing is stored. Heroes are never ranked (roadmap 5.6).
 import { dayAdd, weekOf } from './rules.js';

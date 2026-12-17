@@ -39,4 +39,4 @@ A fight is 3 to 6 rounds. Ember is worth about one won round, Guard about one lo
 
 ## Art
 
-Nothing new. Still open from before: the 12 idle loops (P5) and optional small icons for the three buttons; until then the buttons are words.
+Nothing new. Still open from before: the 12 idle loops (P5) and optional small icons for the three buttons; until then the buttons are words. (Both wired in by plan 9.)

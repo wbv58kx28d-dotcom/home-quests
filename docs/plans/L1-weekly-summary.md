@@ -1,4 +1,4 @@
-# Plan 9: the family week (the weekly family summary)
+# Plan L1: the family week (the weekly family summary)
 
 **Goal:** once a week the family can look back together: who showed up, what got done, and whether it was the family's best week yet. It is something to be proud of at the table on Monday, never a scoreboard.
 

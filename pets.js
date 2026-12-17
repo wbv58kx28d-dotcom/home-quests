@@ -76,6 +76,7 @@ import {
   active,
   lab,
   listen,
+  mapActor,
   me,
   profile,
   withUndo,
@@ -132,34 +133,83 @@ const on_ = () => flag('pets');
 // zone the way heroes are recoloured (shift() in look.js keeps the shading). Until the atlas has loaded
 // (or if it fails) a placeholder is drawn: the kind's first letter in a coloured circle, sized by stage.
 // Keep every drawing going through petSprite() so there is one place to change.
-const petArt = { ready: false, meta: null, px: null, cache: new Map() };
+const petArt = { ready: false, meta: null, px: null, ipx: null, cache: new Map() };
+const sheetPixels = src =>
+  new Promise((ok, bad) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, 0);
+      ok(x.getImageData(0, 0, c.width, c.height));
+    };
+    img.onerror = () => bad(new Error(src));
+    img.src = src;
+  });
 function loadPetArt() {
   if (typeof document === 'undefined' || petArt.meta) return;
   fetch('art/pets.json')
     .then(r => (r.ok ? r.json() : Promise.reject(new Error('pets.json ' + r.status))))
-    .then(
-      meta =>
-        new Promise((ok, bad) => {
-          const img = new Image();
-          img.onload = () => {
-            const c = document.createElement('canvas');
-            c.width = img.width;
-            c.height = img.height;
-            const x = c.getContext('2d', { willReadFrequently: true });
-            x.drawImage(img, 0, 0);
-            petArt.meta = meta;
-            petArt.px = x.getImageData(0, 0, c.width, c.height);
-            petArt.ready = true;
-            ok();
-          };
-          img.onerror = () => bad(new Error('pets.png'));
-          img.src = 'art/pets.png';
-        }),
+    .then(meta =>
+      sheetPixels('art/pets.png').then(px => {
+        petArt.meta = meta;
+        petArt.px = px;
+        petArt.ready = true;
+      }),
     )
     .then(() => render())
     .catch(e => console.warn('pet art not loaded, using placeholders', e));
 }
+// The idle loops (art/pets_idle.png, 228 KB) are fetched the first time a pet that has one is drawn moving,
+// so a family that never switches pets on never downloads them. Until they arrive the still is shown.
+let idleAsked = false;
+function loadIdleArt() {
+  if (idleAsked || !petArt.ready || !petArt.meta.idle) return;
+  idleAsked = true;
+  sheetPixels(petArt.meta.idle.src)
+    .then(px => {
+      petArt.ipx = px;
+      render();
+    })
+    .catch(e => console.warn('pet idle loops not loaded, pets stand still', e));
+}
 const ZONE_I = { body: 0, second: 1, accent: 2 };
+// A w x h block of a sheet at (sx, sy), recoloured through its mask block at (mx, my), as a data URL.
+// ref = the block's reference colours per zone; pal = the palette to paint it in.
+function paint(P, sx, sy, mx, my, w, h, ref, pal) {
+  const d = P.data,
+    zones = petArt.meta.zones;
+  const tgt = pal.c && typeof shift === 'function' ? pal.c.map(c => hexHsl(c)) : null;
+  const out = new ImageData(w, h),
+    o = out.data;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = ((sy + y) * P.width + sx + x) * 4;
+      if (!d[i + 3]) continue;
+      const m = ((my + y) * P.width + mx + x) * 4;
+      let c = [d[i], d[i + 1], d[i + 2]];
+      if (tgt)
+        for (const z of zones) {
+          const zi = ZONE_I[z];
+          if (d[m + zi] > 127) {
+            if (ref[z]) c = shift(c[0], c[1], c[2], ref[z], tgt[zi]);
+            break;
+          }
+        }
+      const j = (y * w + x) * 4;
+      o[j] = c[0];
+      o[j + 1] = c[1];
+      o[j + 2] = c[2];
+      o[j + 3] = d[i + 3];
+    }
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  cv.getContext('2d').putImageData(out, 0, 0);
+  return cv.toDataURL();
+}
 // one stage sprite in one palette, as a data URL (cached)
 function petUrl(kind, stage, palId) {
   const A = petArt.meta,
@@ -168,44 +218,70 @@ function petUrl(kind, stage, palId) {
   const pal = palette(kind, palId),
     key = kind + stage + '|' + pal.id;
   let url = petArt.cache.get(key);
-  if (url) return url;
-  const W = A.w,
-    H = A.h,
-    P = petArt.px,
-    d = P.data,
-    ref = A.ref[kind][stage];
-  const tgt = pal.c && typeof shift === 'function' ? pal.c.map(c => hexHsl(c)) : null;
-  const out = new ImageData(W, H),
-    o = out.data;
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const i = ((row * H + y) * P.width + stage * W + x) * 4;
-      if (!d[i + 3]) continue;
-      const m = ((row * H + y) * P.width + (A.stages + stage) * W + x) * 4;
-      let c = [d[i], d[i + 1], d[i + 2]];
-      if (tgt)
-        for (const z of A.zones) {
-          const zi = ZONE_I[z];
-          if (d[m + zi] > 127) {
-            if (ref[z]) c = shift(c[0], c[1], c[2], ref[z], tgt[zi]);
-            break;
-          }
-        }
-      const j = (y * W + x) * 4;
-      o[j] = c[0];
-      o[j + 1] = c[1];
-      o[j + 2] = c[2];
-      o[j + 3] = d[i + 3];
-    }
-  const cv = document.createElement('canvas');
-  cv.width = W;
-  cv.height = H;
-  cv.getContext('2d').putImageData(out, 0, 0);
-  url = cv.toDataURL();
-  petArt.cache.set(key, url);
+  if (!url) {
+    url = paint(
+      petArt.px,
+      stage * A.w,
+      row * A.h,
+      (A.stages + stage) * A.w,
+      row * A.h,
+      A.w,
+      A.h,
+      A.ref[kind][stage],
+      pal,
+    );
+    petArt.cache.set(key, url);
+  }
   return url;
 }
-// o: {cls: extra classes, pal: draw in this palette instead of the pet's own, sil: black silhouette}
+// one idle loop (all its frames side by side) in one palette, as a data URL (cached); '' when that kind and
+// stage has no loop (the egg and the foundlings) or the sheet hasn't arrived yet
+function petLoopUrl(kind, stage, palId) {
+  const A = petArt.ready && petArt.meta,
+    I = A && A.idle;
+  if (!I) return '';
+  const k = A.kinds.indexOf(kind),
+    si = I.stages.indexOf(stage);
+  if (k < 0 || si < 0) return '';
+  if (!petArt.ipx) {
+    loadIdleArt();
+    return '';
+  }
+  const pal = palette(kind, palId),
+    key = 'idle|' + kind + stage + '|' + pal.id;
+  let url = petArt.cache.get(key);
+  if (!url) {
+    const y = (k * I.stages.length + si) * A.h,
+      w = I.frames * A.w;
+    url = paint(petArt.ipx, 0, y, w, y, w, A.h, I.ref[kind][stage] || A.ref[kind][stage], pal);
+    petArt.cache.set(key, url);
+  }
+  return url;
+}
+// Loops are drawn as a background strip stepped through by CSS (the way the battle hero is). The strip is a
+// long data URL, so it goes into one stylesheet rule per kind, stage and palette and the sprite only names it.
+const LOOP_MS = 1200;
+let loopSheet = null;
+const loopRules = new Map();
+function loopClass(kind, stage, palId, url) {
+  const key = kind + stage + '|' + palId;
+  let c = loopRules.get(key);
+  if (c) return c;
+  if (!loopSheet) {
+    loopSheet = document.createElement('style');
+    loopSheet.id = 'petLoops';
+    document.head.append(loopSheet);
+  }
+  c = 'pl' + loopRules.size;
+  loopSheet.sheet.insertRule(`.petloop.${c}{background-image:url(${url})}`, loopSheet.sheet.cssRules.length);
+  loopRules.set(key, c);
+  return c;
+}
+// every loop on screen keeps time with the clock, so a redraw doesn't start it again from the first frame
+const loopDelay = () =>
+  `animation-delay:-${typeof performance === 'undefined' ? 0 : Math.round(performance.now() % LOOP_MS)}ms`;
+// o: {cls: extra classes, pal: draw in this palette instead of the pet's own, sil: black silhouette,
+//     idle: play the idle loop where there is one (the companion beside the hero, the Pets screen)}
 const STAGE_SCALE = [0.6, 0.55, 0.68, 0.84, 1];
 function petSprite(pet, size = 80, o = {}) {
   if (!pet) return '';
@@ -213,13 +289,34 @@ function petSprite(pet, size = 80, o = {}) {
   const label = esc(pet.name || stageName(pet));
   const cls = `petspr${o.cls ? ' ' + o.cls : ''}${o.sil ? ' sil' : ''}`;
   if (petArt.ready) {
-    const url = petUrl(pet.kind, pet.stage ?? 1, o.pal ?? pet.pal ?? 'base');
+    const st = pet.stage ?? 1,
+      palId = o.pal ?? pet.pal ?? 'base';
+    const loop = o.idle && !o.sil ? petLoopUrl(pet.kind, st, palId) : '';
+    if (loop)
+      return `<span class="${cls} art idle" style="width:${size}px;height:${size}px" role="img" aria-label="${label}"><b class="petloop ${loopClass(pet.kind, st, palette(pet.kind, palId).id, loop)}" style="${loopDelay()}"></b></span>`;
+    const url = petUrl(pet.kind, st, palId);
     if (url)
       return `<span class="${cls} art" style="width:${size}px;height:${size}px" role="img" aria-label="${label}"><img class="pix" src="${url}" alt="" width="${size}" height="${size}" draggable="false"></span>`;
   }
   const s = Math.round(size * (STAGE_SCALE[pet.stage] ?? 1));
   const shape = pet.stage === 0 ? (pet.kind === 'dragon' ? 'egg' : 'peek') : 'body';
   return `<span class="${cls} ${shape}" style="--pc:${K.c};--ps:${s}px;width:${size}px;height:${size}px" role="img" aria-label="${label}"><i>${pet.stage === 0 && pet.kind === 'dragon' ? '' : K.n[0]}</i></span>`;
+}
+
+// The same sprite as SVG, for the world map: a w x w box at 0,0 (travel.js puts it beside the hero's figure).
+// The loop is one wide <image> slid along inside a clipped box; '' until the art has loaded.
+function petMapSprite(pet, w) {
+  if (!petArt.ready) return '';
+  const A = petArt.meta,
+    palId = pet.pal ?? 'base';
+  const box = `<svg class="petmap" width="${w}" height="${w}" viewBox="0 0 ${A.w} ${A.h}" overflow="hidden">`;
+  const loop = petLoopUrl(pet.kind, pet.stage, palId);
+  if (loop)
+    return `${box}<title>${esc(pet.name || stageName(pet))}</title><image class="petwalk" href="${loop}" width="${A.idle.frames * A.w}" height="${A.h}" style="${loopDelay()}"/></svg>`;
+  const url = petUrl(pet.kind, pet.stage, palId);
+  return url
+    ? `${box}<title>${esc(pet.name || stageName(pet))}</title><image href="${url}" width="${A.w}" height="${A.h}"/></svg>`
+    : '';
 }
 
 // ---------- hearts and paw prints ----------
@@ -320,7 +417,7 @@ function renderPets() {
           : 100;
     h += `<div class="pbanner scene" style="background-image:url(art/battle/${sceneRegion()}.png)">
       <div class="ppills"><span class="pill">${esc(petName(pet))}</span>${pl ? `<span class="pill ptag">Near ${esc(pl.n)}</span>` : ''}</div>
-      <div class="ppet">${petSprite(pet, kid ? 168 : 150, { cls: hatchable ? 'wobble' : '' })}</div>
+      <div class="ppet">${petSprite(pet, kid ? 168 : 150, { cls: hatchable ? 'wobble' : '', idle: true })}</div>
       <div class="bubble left pbubble">${esc(petNudge())}</div>
       <div class="xpstrip"><i style="width:${strip.toFixed(1)}%"></i></div>
     </div>
@@ -1120,7 +1217,12 @@ export function init() {
   // the pet stands beside the hero in the scene strip and talks on the kid board's banner (core.js plug-ins)
   sceneActor(size => {
     const pet = on_() && companion(P());
-    return pet ? petSprite(pet, size) : '';
+    return pet ? petSprite(pet, size, { idle: true }) : '';
+  });
+  // and beside the hero's figure on the world map, a little smaller, once it has hatched
+  mapActor(w => {
+    const pet = on_() && companion(P());
+    return pet && pet.stage > 0 ? petMapSprite(pet, w) : '';
   });
   sceneBubble(() => petNudge());
   // the companion's plain bonuses (Crowd-pleaser, the profession abilities) go into fxSum()

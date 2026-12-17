@@ -81,13 +81,57 @@ for r, k in enumerate(KINDS):
         refs[k].append({z: ref(m, hl) for z, m in zip(ZONES, zones)})
         prev.append(np.concatenate([np.asarray(im)[..., :3], mask[..., :3]], 1))
 
+# The idle loops (README Step 7): one 8-frame strip per kind for stages 1 to 4, cut the same way frame by frame.
+# ../../art/pets_idle.png has a row per strip (kind by kind, stages 1 to 4): columns 0-7 = the frames,
+# 8-15 = their masks. One set of reference colours per strip (all frames together), so a loop can't flicker
+# between frames when it is recoloured. A body or second zone the still has but a frame lost (Pixel Lab drifting a
+# shade) fails here; a lost accent zone is only noted, since a blink hides the eyes.
+FRAMES = 8
+IDLE_STAGES = [1, 2, 3, 4]
+idle = Image.new('RGBA', (2 * FRAMES * W, len(KINDS) * len(IDLE_STAGES) * H), (0, 0, 0, 0))
+idle_refs = {}
+iprev = []
+for r, k in enumerate(KINDS):
+    idle_refs[k] = [None]
+    for si, st in enumerate(IDLE_STAGES):
+        im = Image.open(f'{k}_{st}_idle.png').convert('RGBA')
+        assert im.size == (FRAMES * W, H), (k, st, im.size)
+        row = (r * len(IDLE_STAGES) + si) * H
+        a = np.asarray(im).astype(float) / 255
+        allz = [np.zeros((H, FRAMES * W), bool) for _ in ZONES]
+        for f in range(FRAMES):
+            fa = a[:, f * W:(f + 1) * W]
+            zones, _ = cut(fa, st, k)
+            mask = np.zeros((H, W, 4), np.uint8)
+            for i, m in enumerate(zones):
+                mask[..., i] = m * 255
+                allz[i][:, f * W:(f + 1) * W] = m
+                still = refs[k][st][ZONES[i]]
+                if still and m.sum() < 2:
+                    # a blink can hide a small accent zone (the eyes); a missing body or second zone is a bad frame
+                    assert ZONES[i] == 'accent', f'{k}_{st}_idle frame {f + 1}: no {ZONES[i]} zone found'
+                    print(f'note: {k}_{st}_idle frame {f + 1} has no {ZONES[i]} zone (a blink?)')
+            mask[..., 3] = (fa[..., 3] > 0) * 255
+            idle.paste(im.crop((f * W, 0, (f + 1) * W, H)), (f * W, row))
+            idle.paste(Image.fromarray(mask), ((FRAMES + f) * W, row))
+            if f in (0, 3):
+                iprev.append(np.concatenate([(fa[..., :3] * 255).astype(np.uint8), mask[..., :3]], 1))
+        hl = hls(a)
+        idle_refs[k].append({z: ref(m, hl) for z, m in zip(ZONES, allz)})
+
 os.makedirs('../../art', exist_ok=True)
 sheet.save('../../art/pets.png')
+idle.save('../../art/pets_idle.png')
 meta = {'w': W, 'h': H, 'kinds': KINDS, 'stages': STAGES, 'zones': ZONES,
         'layout': 'row per kind; columns 0-4 = stage sprites, 5-9 = their masks (red body, green second, blue accent)',
-        'ref': refs}
+        'ref': refs,
+        'idle': {'src': 'art/pets_idle.png', 'frames': FRAMES, 'stages': IDLE_STAGES,
+                 'layout': 'row per kind and stage (kind by kind, stages 1-4); columns 0-7 = frames, 8-15 = their masks',
+                 'ref': idle_refs}}
 open('../../art/pets.json', 'w').write(json.dumps(meta, separators=(',', ':')) + '\n')
 if os.environ.get('PREVIEW'):
     rows = [np.concatenate(prev[i * STAGES:(i + 1) * STAGES], 1) for i in range(len(KINDS))]
     Image.fromarray(np.concatenate(rows, 0)).resize((STAGES * 160 * 2, len(KINDS) * 160), Image.NEAREST).save('/tmp/pet-masks.png')
-print('art/pets.png', sheet.size)
+    rows = [np.concatenate(iprev[i * 2:(i + 1) * 2], 1) for i in range(len(KINDS) * len(IDLE_STAGES))]
+    Image.fromarray(np.concatenate(rows, 0)).resize((640 * 2, len(rows) * 160), Image.NEAREST).save('/tmp/pet-idle-masks.png')
+print('art/pets.png', sheet.size, 'art/pets_idle.png', idle.size)
