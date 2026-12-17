@@ -1,5 +1,5 @@
 // Home Quests: The quest board and the other per-hero views, the quest modal, and quest actions.
-import { chainDone, color, firstStep, liveSteps } from './rules.js';
+import { chainDone, color, firstStep, liveSteps, nextPick } from './rules.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   doc,
@@ -17,6 +17,7 @@ import {
   active,
   auth,
   award,
+  chars,
   findQuest,
   flag,
   fs,
@@ -80,9 +81,11 @@ function dailyList() {
         },
       ]
     : [];
+  // a grown-up can switch built-in dailies off for one hero (plan 18), kept on the hero's chars document
+  const off = flag('dailyoff') ? [].concat(chars[active]?.dailyOff || []) : [];
   return [
-    ...road,
-    ...(profile.iron ? DAILY : DAILY.filter(d => !d.walk)),
+    ...road.filter(d => !off.includes(d.id)),
+    ...(profile.iron ? DAILY : DAILY.filter(d => !d.walk)).filter(d => !off.includes(d.id)),
     ...[...myQuests(), ...houseQuests()]
       .filter(q => q.type === 'daily')
       .map(q => ({
@@ -171,7 +174,7 @@ function renderBoard() {
   const reps = mq.filter(q => q.type === 'repeat');
   setHTML(
     'profq',
-    `${chains.map(chainBlock).join('') || '<p class="empty">No open quest chains. Accept an offer below or make one in the Quest Creator.</p>'}
+    `${nextLine(chains, reps)}${chains.map(chainBlock).join('') || '<p class="empty">No open quest chains. Accept an offer below or make one in the Quest Creator.</p>'}
   ${reps.length ? `<div class="sect">Repeatable</div>${reps.map(repRow).join('')}` : ''}
   <div class="sect">Lore: reading</div>${bookBlock()}${doneBlock(mq)}`,
   );
@@ -194,6 +197,47 @@ function renderBoard() {
         )
         .join('')
     : '<p class="empty">No new offers.</p>';
+}
+// "Good next quest" (plan 18): one open step picked by nextPick, with the same button its own row has
+function nextLine(chains, reps) {
+  if (!flag('nextquest')) return '';
+  const cands = [
+    ...chains.flatMap(q => {
+      const a = chainAvail(q),
+        list = a.nonBoss.length ? a.next : a.boss ? [a.boss] : [];
+      return list.map(x => ({
+        key: `step:${q.id}:${x.i}`,
+        prof: q.prof,
+        diff: x.s.diff,
+        min: x.s.min,
+        n: x.s.n,
+        boss: !!x.s.boss,
+        q,
+      }));
+    }),
+    ...reps.map(q => ({
+      key: `rep:${q.id}`,
+      prof: q.prof,
+      diff: firstStep(q)?.diff,
+      min: firstStep(q)?.min,
+      n: q.n,
+      q,
+    })),
+  ].filter(c => PROF[c.prof]);
+  const c = nextPick(cands, state.skill, REGION[PLACE[state.map.at]?.r]?.bonus);
+  if (!c) return '';
+  const [col] = color(+c.diff || 1, state.skill[c.prof]),
+    [kind, id, i] = c.key.split(':');
+  return `<div class="nextq">${qRow({
+    icon: c.prof,
+    col: PROF[c.prof].c,
+    nm: `<span class="dot c-${col}" title="${CNAME[col]} skill-up" role="img" aria-label="${CNAME[col]} skill-up"></span>Good next quest: ${esc(c.n)}`,
+    meta: `${PROF[c.prof].n}${c.q.n !== c.n ? ' · ' + esc(c.q.n) : ''} · ${+c.min || 0} min`,
+    btn:
+      kind === 'rep'
+        ? `<button class="qb" data-rep="${esc(id)}">Done</button>`
+        : `<button class="qb" data-step="${esc(id)}:${i}">${c.boss ? 'Fight' : 'Start'}</button>`,
+  })}</div>`;
 }
 function repRow(q) {
   const st = firstStep(q);
@@ -250,7 +294,7 @@ function chainBlock(q) {
 function doneBlock(mq) {
   const done = mq.filter(q => (q.type === 'chain' || q.type === 'once') && chainDone(q, state.prog[q.id], state.fin));
   if (!done.length) return '';
-  return `<details class="shelf"><summary>Completed quests: ${done.length}</summary>${done.map(q => qRow({ icon: q.prof, col: PROF[q.prof].c, nm: esc(q.n), meta: `${PROF[q.prof].n} · ${liveSteps(q).length} step${liveSteps(q).length > 1 ? 's' : ''} done`, btn: q.type === 'chain' ? `<button class="mini" data-rerun="${esc(q.id)}">Run it again</button>` : '' })).join('')}</details>`;
+  return `<details class="shelf"><summary>Completed quests: ${done.length}</summary>${done.map(q => qRow({ icon: q.prof, col: PROF[q.prof].c, nm: esc(q.n), meta: `${PROF[q.prof].n} · ${liveSteps(q).length} step${liveSteps(q).length > 1 ? 's' : ''} done`, btn: `<span class="qbtns">${q.type === 'chain' ? `<button class="mini" data-rerun="${esc(q.id)}">Run it again</button>` : ''}${flag('templates') && !isKid() ? `<button class="ghost mini" data-tmpl="${esc(q.id)}">Make one like it</button>` : ''}</span>` })).join('')}</details>`;
 }
 // ---------- quest modal ----------
 const ov = $('ov'),

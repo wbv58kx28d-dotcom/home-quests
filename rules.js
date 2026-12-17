@@ -511,9 +511,17 @@ export function goalAccept(state, ask) {
 }
 export const LIMIT_TEXT = { '': '', day: 'Once a day', week: 'Once a week' };
 // Can this child buy this item now? asks = every request we know of; since = {day, week} start times in ms.
-export function canBuy(item, { stars, asks, cid, since }) {
+// level: the hero's shown level, passed only with the `levelgifts` switch on (docs/plans/18-parent-tools.md):
+// a reward with `lvl` then unlocks at that level and is once per hero.
+export function canBuy(item, { stars, asks, cid, since, level }) {
   if (!item || item.active === false) return { ok: false, why: 'Not on sale' };
   const cost = Math.max(0, Math.round(+item.cost || 0));
+  const gift = level != null ? giftLevel(item) : 0;
+  if (gift) {
+    if ((+level || 1) < gift) return { ok: false, why: `Unlocks at level ${gift}`, locked: gift };
+    const mine = asks.find(a => a && a.cid === cid && a.ref === item.id && a.status !== 'declined');
+    if (mine) return { ok: false, why: mine.status === 'given' ? 'Already got it' : 'Asked for it', got: true };
+  }
   if (item.limit === 'day' || item.limit === 'week') {
     const from = since[item.limit];
     if (asks.some(a => a && a.cid === cid && a.ref === item.id && a.status !== 'declined' && (+a.at || 0) >= from))
@@ -522,6 +530,44 @@ export function canBuy(item, { stars, asks, cid, since }) {
   if ((+stars || 0) < cost) return { ok: false, why: `Need ${cost - (+stars || 0)} more ★`, short: true };
   return { ok: true };
 }
+// the level a Treasure Shop reward unlocks at (0: an ordinary reward)
+export const giftLevel = item => Math.max(0, Math.min(99, Math.round(+(item && item.lvl) || 0)));
+// gifts that unlock past `from` up to `to` (a level-up), for one hero
+export const giftsUnlocked = (items, from, to) =>
+  (items || []).filter(i => i && i.active !== false && giftLevel(i) > from && giftLevel(i) <= to);
+
+// "Make one like it" (plan 18): a finished quest copied as a new one. The steps' difficulties go up together so
+// the easiest one sits at the hero's skill (an orange skill-up), keeping the gaps, at most 100. Stars aren't copied.
+export function templateFrom(q, skill) {
+  const steps = liveSteps(q).map(x => ({ n: x.s.n, min: +x.s.min || 20, diff: +x.s.diff || 1, boss: !!x.s.boss }));
+  const low = Math.min(...steps.map(s => s.diff)),
+    up = steps.length ? Math.max(0, Math.round(+skill || 1) - low) : 0;
+  return {
+    n: (String(q.n || 'Quest') + ' (next)').slice(0, 60),
+    prof: q.prof,
+    type: q.type,
+    scope: q.scope,
+    party: q.party || 0,
+    steps: steps.map(s => ({ ...s, diff: Math.min(100, s.diff + up) })),
+  };
+}
+
+// "Good next quest" (plan 18): cands [{key, prof, diff, min}], skills {prof: n}, regionProf the skill of the region
+// she stands in. Best skill-up colour first, then her lowest skill among them, a nudge for the region; ties go
+// to the shorter step. Returns the candidate or null.
+export function nextPick(cands, skills, regionProf) {
+  const list = (cands || []).filter(c => c && c.prof);
+  if (!list.length) return null;
+  const sk = p => +(skills || {})[p] || 1,
+    low = Math.min(...list.map(c => sk(c.prof)));
+  const score = c =>
+    color(+c.diff || 1, sk(c.prof))[1] * 4 + (sk(c.prof) === low ? 3 : 0) + (c.prof === regionProf ? 1 : 0);
+  return list.reduce((best, c) => {
+    const d = score(c) - score(best);
+    return d > 0 || (d === 0 && (+c.min || 0) < (+best.min || 0)) ? c : best;
+  });
+}
+
 // Apply requests a parent has answered, once each: "not now" gives the held Stars back. Returns what changed.
 export function settleAsks(state, asks, cid) {
   const done = new Set(state.asksDone || []),

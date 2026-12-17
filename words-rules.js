@@ -63,13 +63,19 @@ export function parseRiddles(text) {
   return { list, skipped, over };
 }
 // what is saved, made safe to use: anything not shaped right is dropped (settings can be edited by hand)
+// Firestore can't hold an array inside an array, so meta/settings keeps each one as its line of text
+// ("word, clue", "question | answer | wrong"); a [word, clue] pair is still read the same way.
+const wordPair = w => (typeof w === 'string' ? parseWords(w).list[0] || [] : w);
+const riddleRow = r => (typeof r === 'string' ? r.split('|') : r);
 export const famWords = saved =>
   (Array.isArray(saved) ? saved : [])
-    .filter(w => Array.isArray(w) && /^[a-z]{3,10}$/.test(w[0]))
+    .map(wordPair)
+    .filter(w => Array.isArray(w) && typeof w[0] === 'string' && /^[a-z]{3,10}$/.test(w[0]))
     .slice(0, WORDS_MAX)
     .map(w => [w[0], clean(w[1], 60) || NO_CLUE]);
 export const famRiddles = saved =>
   (Array.isArray(saved) ? saved : [])
+    .map(riddleRow)
     .map(r => (Array.isArray(r) ? r.map((p, i) => clean(p, i ? 40 : 140)).filter(Boolean) : []))
     .filter(r => r.length >= 3 && r.length <= 5)
     .slice(0, RIDDLES_MAX);
@@ -82,3 +88,6 @@ export const riddlesText = list =>
   famRiddles(list)
     .map(r => r.join(' | '))
     .join('\n');
+// what goes into meta/settings: one string a word or riddle (no nested arrays)
+export const wordsSaved = list => wordsText(list).split('\n').filter(Boolean);
+export const riddlesSaved = list => riddlesText(list).split('\n').filter(Boolean);

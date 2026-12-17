@@ -20,6 +20,7 @@ import {
   settleAsks,
   goalProgress,
   needsCheck,
+  lvlFrom,
 } from './rules.js';
 import {
   doc,
@@ -85,6 +86,8 @@ const dayStartMs = k => {
   return new Date(y, m - 1, d).getTime() + shift();
 };
 const sinceNow = () => ({ day: dayStartMs(gameDay()), week: dayStartMs(weekStart()) });
+// level gifts (plan 18): with the switch on, canBuy hears the hero's level
+const lvNow = () => (flag('levelgifts') ? lvlFrom(state.xp).l : undefined);
 const allAsks = () => Object.values(lab ? { ...asks, ...labAsks } : asks);
 const shopFor = cid =>
   Object.values(shop)
@@ -182,7 +185,7 @@ function processAsks() {
 }
 function buyReward(id) {
   const it = shop[id];
-  const c = canBuy(it, { stars: state.stars, asks: allAsks(), cid: active, since: sinceNow() });
+  const c = canBuy(it, { stars: state.stars, asks: allAsks(), cid: active, since: sinceNow(), level: lvNow() });
   if (!c.ok) {
     toast(c.why);
     return;
@@ -552,7 +555,7 @@ function renderTreasure() {
     items.length
       ? items
           .map(it => {
-            const c = canBuy(it, { stars: st, asks: allAsks(), cid: active, since });
+            const c = canBuy(it, { stars: st, asks: allAsks(), cid: active, since, level: lvNow() });
             const cost = +it.cost || 0,
               pct = cost ? Math.min(100, (100 * st) / cost) : 100;
             return `<div class="shopit${c.ok ? '' : ' no'}">${rewardPic(it)}<div><div class="nm">${esc(it.name)} <b class="cost">★ ${cost}</b></div><div class="spbar${st >= cost ? ' ok' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div><div class="mt">${LIMIT_TEXT[it.limit || ''] ? LIMIT_TEXT[it.limit] + ' · ' : ''}${state.goal === it.id ? '<button class="linkish on" data-goal="">Your goal ✓</button>' : `<button class="linkish" data-goal="${esc(it.id)}">Save for this</button>`}</div></div>${c.ok ? (grownOn() && !isKid() ? armBtn('buy:' + it.id, 'Get it', 'Tap again to spend') : armBtn('buy:' + it.id, 'Ask', 'Tap again to ask')) : `<span class="smore">${esc(c.short ? `${cost - st} more` : c.why)}</span>`}</div>`;
@@ -618,6 +621,7 @@ function renderShopAdmin() {
     .map(([v, l]) => `<option value="${v}" ${(it.limit || '') === v ? 'selected' : ''}>${l}</option>`)
     .join('')}</select>
   <select data-shop="${esc(it.id)}:for" aria-label="For">${opts.map(([v, l]) => `<option value="${esc(v)}" ${(it.for || 'all') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+  ${flag('levelgifts') ? `<label class="lvin">Level<input type="number" min="0" max="60" data-shop="${esc(it.id)}:lvl" value="${+it.lvl || 0}" aria-label="Unlocks at level (0: any time)" title="Unlocks at this level (0: any time)"></label>` : ''}
   <label class="check"><input type="checkbox" data-shop="${esc(it.id)}:active" ${it.active === false ? '' : 'checked'}> On sale</label>
   ${rewardPicOk(it.pic) ? '' : `<button type="button" class="ghost mini" data-shoppic="${esc(it.id)}" aria-expanded="${picOpen === it.id}">Picture</button>`}
   ${armed === 'shopdel:' + it.id ? `<button class="mini danger" data-shopdel="${esc(it.id)}">Confirm</button>` : `<button class="ghost mini" data-shopdel="${esc(it.id)}">Delete</button>`}</div>${
@@ -794,7 +798,9 @@ export function init() {
         ? t.checked
         : f === 'cost'
           ? Math.max(0, Math.min(999, Math.round(+t.value) || 0))
-          : String(t.value).slice(0, f === 'icon' ? 8 : 80);
+          : f === 'lvl'
+            ? Math.max(0, Math.min(60, Math.round(+t.value) || 0))
+            : String(t.value).slice(0, f === 'icon' ? 8 : 80);
     if (f === 'name' && !v.trim()) {
       toast('A reward needs a name');
       renderShopAdmin();
@@ -847,4 +853,4 @@ export function init() {
   });
 }
 
-export { buyReward, jar, kidGoalInfo, rewardPic, setLabAsks };
+export { buyReward, jar, kidGoalInfo, rewardPic, setLabAsks, shopFor };

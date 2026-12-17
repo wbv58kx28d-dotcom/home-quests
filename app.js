@@ -31,6 +31,7 @@ import { init as wordlists } from './wordlists.js';
 import { init as reactions } from './reactions.js';
 import { init as gear } from './gear.js';
 import { init as pets } from './pets.js';
+import { init as parent } from './parent.js';
 import { init as kid } from './kid.js';
 
 core();
@@ -63,4 +64,5 @@ wordlists();
 reactions();
 gear();
 pets();
+parent();
 kid();
