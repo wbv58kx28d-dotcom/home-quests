@@ -19,7 +19,7 @@ import {
   whoNeeded,
   whoTiles,
 } from './kid-rules.js';
-import { needsCheck } from './rules.js';
+import { chainDone, needsCheck } from './rules.js';
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { $, esc } from './util.js';
@@ -466,7 +466,7 @@ function renderKid() {
   }
   const all = [...myQuests(), ...houseQuests()];
   const chains = all
-    .filter(q => (q.type === 'chain' || q.type === 'once') && (state.prog[q.id] || []).length < q.steps.length)
+    .filter(q => (q.type === 'chain' || q.type === 'once') && !chainDone(q, state.prog[q.id], state.fin))
     .map(q => {
       const { next, boss, nonBoss } = chainAvail(q);
       return next.length ? { q, step: next[0] } : boss && !nonBoss.length ? { q, step: boss, boss: true } : null;

@@ -1,5 +1,5 @@
 // Home Quests: the hero's own views: Professions, Character and My quests.
-import { lvlFrom, color } from './rules.js';
+import { lvlFrom, color, liveSteps, stepsLeft } from './rules.js';
 import { $, esc } from './util.js';
 import {
   CNAME,
@@ -13,11 +13,13 @@ import {
   onRender,
   profile,
   starTag,
+  stars,
   state,
 } from './core.js';
 import { coin, ico } from './town.js';
 import { gearSummary } from './gear.js';
 import { eatBtn } from './craft.js';
+import { canEditQuest } from './board.js';
 
 // Professions (docs/UI-STYLE.md "Professions"): a 2x3 grid of rings, and a detail card for the chosen one
 let profPick = '';
@@ -64,10 +66,12 @@ function renderProfs() {
    <div class="sect">Quests</div>${
      qs
        .map(q => {
-         const d = (state.prog[q.id] || []).length;
-         const diff = q.steps[Math.min(d, q.steps.length - 1)]?.diff || 1;
+         const live = liveSteps(q),
+           left = stepsLeft(q, state.prog[q.id]),
+           d = live.length - left.length;
+         const diff = (left[0] || live[live.length - 1])?.s.diff || 1;
          const [c] = color(diff, sk);
-         return `<div class="pq"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span><span class="nm">${esc(q.n)}</span><span class="sub">${q.type === 'repeat' ? `done ${state.reps[q.id] || 0}×` : q.type === 'daily' ? 'daily' : `${d}/${q.steps.length}`}</span></div>`;
+         return `<div class="pq"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span><span class="nm">${esc(q.n)}</span><span class="sub">${q.type === 'repeat' ? `done ${state.reps[q.id] || 0}×` : q.type === 'daily' ? 'daily' : `${d}/${live.length}`}</span></div>`;
        })
        .join('') ||
      (k === 'lore' ? '<p class="sub">Add books on the Quest board.</p>' : '<p class="sub">No quests yet.</p>')
@@ -208,12 +212,13 @@ function renderChar() {
   $('importCard').hidden = state.xp > 0 && !isOwner;
 }
 function renderMine() {
-  const m = liveQuests().filter(q => q.uid === me.uid);
+  // your own quests; with quest editing on, a grown-up sees (and can edit) everyone's
+  const m = liveQuests().filter(q => q.uid === me.uid || canEditQuest(q));
   $('mine').innerHTML = m.length
     ? m
         .map(
           q =>
-            `<div class="q">${spr(q.prof, 28, PROF[q.prof].c)}<div><div class="nm">${esc(q.n)}</div><div class="mt">${PROF[q.prof].n} · ${esc(q.type)} · ${{ me: 'just you', offer: 'offered to family', house: 'household board' }[q.scope] || ''}</div></div><button class="ghost mini" data-retire="${esc(q.id)}">Retire</button></div>`,
+            `<div class="q">${spr(q.prof, 28, PROF[q.prof].c)}<div><div class="nm">${esc(q.n)}</div><div class="mt">${PROF[q.prof].n} · ${esc(q.type)} · ${{ me: q.uid === me.uid ? 'just you' : 'just them', offer: 'offered to family', house: 'household board' }[q.scope] || ''}${q.uid !== me.uid && q.by ? ' · by ' + esc(q.by) : ''}${flag('questedit') && stars(q.id) ? ` · ★ ${stars(q.id)}` : ''}</div></div><span class="qbtns">${canEditQuest(q) ? `<button class="ghost mini" data-editq="${esc(q.id)}">Edit</button>` : ''}<button class="ghost mini" data-retire="${esc(q.id)}">Retire</button></span></div>`,
         )
         .join('')
     : '<p class="empty">Quests you create show up here and on the Quest board.</p>';

@@ -1,5 +1,5 @@
 // Home Quests: The quest board and the other per-hero views, the quest modal, and quest actions.
-import { color } from './rules.js';
+import { chainDone, color, firstStep, liveSteps } from './rules.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   doc,
@@ -18,10 +18,13 @@ import {
   auth,
   award,
   findQuest,
+  flag,
   fs,
   gameDay,
   headerChip,
   houseQuests,
+  isKid,
+  isOwner,
   ironAvail,
   ironObj,
   ironSeq,
@@ -85,14 +88,33 @@ function dailyList() {
         id: q.id,
         prof: q.prof,
         n: q.n,
-        min: q.steps[0]?.min || 15,
-        diff: q.steps[0]?.diff || 1,
+        min: firstStep(q)?.min || 15,
+        diff: firstStep(q)?.diff || 1,
         party: q.party,
         q,
       })),
   ];
 }
+// A quest made in the Quest Creator can be edited by its maker or a grown-up (docs/plans/02-edit-quest-stars.md)
+export const canEditQuest = q =>
+  flag('questedit') && !isKid() && !!q && !!q.uid && !q.gone && (q.uid === me.uid || isOwner);
+// Remember chains this hero has finished, so a step added to one later doesn't reopen it (state.fin).
+function noteFinished() {
+  let added = false;
+  for (const q of [...myQuests(), ...houseQuests()])
+    if (
+      (q.type === 'chain' || q.type === 'once') &&
+      (state.prog[q.id] || []).length &&
+      !state.fin.includes(q.id) &&
+      chainDone(q, state.prog[q.id])
+    ) {
+      state.fin.push(q.id);
+      added = true;
+    }
+  if (added) save(); // a chain finished before state.fin existed, or finished by an edit that removed its last steps
+}
 function renderBoard() {
+  noteFinished();
   const dl = dailyList();
   const doneN = dl.filter(d => state.daily.done.includes(d.id)).length;
   $('resetBadge').textContent = `${doneN} of ${dl.length} done · resets ${hourName(+settings.resetHour || 0)}`;
@@ -145,7 +167,7 @@ function renderBoard() {
   const mq = myQuests().filter(q => q.type !== 'daily');
   const chains = mq
     .filter(q => q.type === 'chain' || q.type === 'once')
-    .filter(q => (state.prog[q.id] || []).length < q.steps.length);
+    .filter(q => !chainDone(q, state.prog[q.id], state.fin));
   const reps = mq.filter(q => q.type === 'repeat');
   setHTML(
     'profq',
@@ -166,7 +188,7 @@ function renderBoard() {
             icon: q.prof,
             col: PROF[q.prof].c,
             nm: esc(q.n),
-            meta: `${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length > 1 ? 's' : ''}${q.by ? ' · from ' + esc(q.by) : ''}`,
+            meta: `${PROF[q.prof].n} · ${liveSteps(q).length} step${liveSteps(q).length > 1 ? 's' : ''}${q.by ? ' · from ' + esc(q.by) : ''}`,
             btn: `<button class="qb ghost" data-accept="${esc(q.id)}">Accept</button>`,
           }),
         )
@@ -174,7 +196,7 @@ function renderBoard() {
     : '<p class="empty">No new offers.</p>';
 }
 function repRow(q) {
-  const st = q.steps[0];
+  const st = firstStep(q);
   const [c] = color(st.diff, state.skill[q.prof]);
   return qRow({
     icon: q.prof,
@@ -186,7 +208,7 @@ function repRow(q) {
 }
 function chainAvail(q) {
   const d = new Set(state.prog[q.id] || []);
-  const open = q.steps.map((s, i) => ({ s, i })).filter(x => !d.has(x.i));
+  const open = liveSteps(q).filter(x => !d.has(x.i));
   const nonBoss = open.filter(x => !x.s.boss);
   return { nonBoss, next: nonBoss.slice(0, 3), boss: open.find(x => x.s.boss), d };
 }
@@ -205,8 +227,10 @@ function chainBlock(q) {
   const { next, boss, nonBoss, d } = chainAvail(q);
   const P = PROF[q.prof];
   const dropable = state.accepted.includes(q.id);
-  return `<div class="card chaincard" style="--pc:${P.c}"><header>${spr(q.prof, 22, P.c)}<h3>${esc(q.n)}</h3><span class="ptag">${P.n}</span>${dropable ? armBtn('drop:' + q.id, 'Drop', 'Tap again to drop') : ''}</header><div class="body">
- <div class="steps">${q.steps.map((s, i) => `<i class="${s.boss ? 'b ' : ''}${d.has(i) ? 'f' : ''}" title="${esc(s.n)}"></i>`).join('')}</div>
+  return `<div class="card chaincard" style="--pc:${P.c}"><header>${spr(q.prof, 22, P.c)}<h3>${esc(q.n)}</h3><span class="ptag">${P.n}</span>${dropable ? armBtn('drop:' + q.id, 'Drop', 'Tap again to drop') : ''}${canEditQuest(q) ? `<button class="ghost mini" data-editq="${esc(q.id)}">Edit</button>` : ''}</header><div class="body">
+ <div class="steps">${liveSteps(q)
+   .map(({ s, i }) => `<i class="${s.boss ? 'b ' : ''}${d.has(i) ? 'f' : ''}" title="${esc(s.n)}"></i>`)
+   .join('')}</div>
  ${next
    .map(x => {
      const [c] = color(x.s.diff, state.skill[q.prof]);
@@ -224,11 +248,9 @@ function chainBlock(q) {
 }
 // finished chains stay findable, and a chain (not a one-time quest) can be run again from the start
 function doneBlock(mq) {
-  const done = mq.filter(
-    q => (q.type === 'chain' || q.type === 'once') && (state.prog[q.id] || []).length >= q.steps.length,
-  );
+  const done = mq.filter(q => (q.type === 'chain' || q.type === 'once') && chainDone(q, state.prog[q.id], state.fin));
   if (!done.length) return '';
-  return `<details class="shelf"><summary>Completed quests: ${done.length}</summary>${done.map(q => qRow({ icon: q.prof, col: PROF[q.prof].c, nm: esc(q.n), meta: `${PROF[q.prof].n} · ${q.steps.length} step${q.steps.length > 1 ? 's' : ''} done`, btn: q.type === 'chain' ? `<button class="mini" data-rerun="${esc(q.id)}">Run it again</button>` : '' })).join('')}</details>`;
+  return `<details class="shelf"><summary>Completed quests: ${done.length}</summary>${done.map(q => qRow({ icon: q.prof, col: PROF[q.prof].c, nm: esc(q.n), meta: `${PROF[q.prof].n} · ${liveSteps(q).length} step${liveSteps(q).length > 1 ? 's' : ''} done`, btn: q.type === 'chain' ? `<button class="mini" data-rerun="${esc(q.id)}">Run it again</button>` : '' })).join('')}</details>`;
 }
 // ---------- quest modal ----------
 const ov = $('ov'),
@@ -380,7 +402,7 @@ export function init() {
     } else if (D.daily) {
       const base = DAILY.find(x => x.id === D.daily);
       const q = base ? null : findQuest(D.daily);
-      const d = base || { id: q.id, prof: q.prof, n: q.n, min: q.steps[0].min, diff: q.steps[0].diff };
+      const d = base || { id: q.id, prof: q.prof, n: q.n, min: firstStep(q).min, diff: firstStep(q).diff };
       openQuest({
         title: d.n,
         icon: d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
@@ -400,7 +422,7 @@ export function init() {
       award({ xp: 100, prof: null, txt: 'Weekly cache opened' });
     } else if (D.rep) {
       const q = findQuest(D.rep);
-      const st = q.steps[0];
+      const st = firstStep(q);
       openQuest({
         title: q.n,
         icon: q.prof,
@@ -426,8 +448,10 @@ export function init() {
         boss: st.boss,
         party: q.party,
         onDone: r => {
-          (state.prog[id] = state.prog[id] || []).push(+ix);
-          const fin = state.prog[id].length >= q.steps.length;
+          const pr = (state.prog[id] = state.prog[id] || []);
+          if (!pr.includes(+ix)) pr.push(+ix);
+          const fin = chainDone(q, pr);
+          if (fin && !state.fin.includes(id)) state.fin.push(id);
           award({
             xp: r.xp,
             prof: q.prof,
@@ -482,12 +506,14 @@ export function init() {
       } else if (kind === 'drop') {
         state.accepted = state.accepted.filter(x => x !== id);
         delete state.prog[id];
+        state.fin = state.fin.filter(x => x !== id);
         toast('Quest dropped. It is back on the offers list.');
       }
       save();
       render();
     } else if (D.rerun) {
       delete state.prog[D.rerun];
+      state.fin = state.fin.filter(x => x !== D.rerun);
       const q = findQuest(D.rerun);
       toast(`${q ? q.n : 'Quest'} is ready to run again`);
       save();

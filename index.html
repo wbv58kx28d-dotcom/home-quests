@@ -283,6 +283,7 @@
   <div class="grid">
    <div>
     <div class="cprev"><div class="cprevlbl">PREVIEW · how it shows on your board</div><div id="cfPrev"></div></div>
+    <div class="cfedit" id="cfEditBar" hidden><b id="cfEditName"></b><button type="button" class="ghost mini" id="cfCancel">Cancel</button></div>
     <form id="cf" class="cform">
      <details class="card cfold" open><summary><h2>Basics</h2><span class="cfsum" id="cfSumBasics"></span></summary><div class="body cfbody">
       <label>Goal<input id="cfName" placeholder="Build an ESP32 plant-watering sensor"></label>
@@ -305,9 +306,11 @@
       <div class="row">
        <label>Who it's for<select id="cfScope"><option value="me">Just me</option><option value="offer">Offer to the family (each accepts their own)</option><option value="house">Household board (shared chores and activities)</option></select></label>
        <label>Party quest?<select id="cfParty"><option value="">No</option><option value="1">Yes, done together</option></select></label>
+       <label id="cfStarsLbl" hidden>Stars it pays<input id="cfStars" type="number" min="0" max="50" step="1" value="1"></label>
       </div>
+      <p class="sub" id="cfStarsNote" hidden>Stars are the real-reward currency. Each time the quest (or one step of a chain) is done it pays this many. 0 means XP only.</p>
      </div></details>
-     <button class="big">Create quest</button>
+     <button class="big" id="cfGo">Create quest</button>
     </form>
    </div>
    <div class="card"><header><h2>Quests you made</h2></header><div class="body" id="mine"></div></div>

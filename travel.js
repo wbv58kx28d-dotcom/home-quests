@@ -589,7 +589,12 @@ function pickPlace(id) {
 const qmCap = () => ({ xp: +(settings.qmXp ?? QM_CAP.xp) || 0, gold: +(settings.qmGold ?? QM_CAP.gold) || 0 });
 // the real-life quest a marker points at, where the big reward is
 function qmLinkHtml(QM) {
-  const { st, quest: q } = qmLink(QM, { mine: myQuests(), house: houseQuests(), offers: offers() }, state.prog);
+  const { st, quest: q } = qmLink(
+    QM,
+    { mine: myQuests(), house: houseQuests(), offers: offers() },
+    state.prog,
+    state.fin,
+  );
   if (!st) return '';
   const nm = `<b>${esc(q.n)}</b>`;
   if (st === 'done') return `<p>Real quest: ${nm} · done ✓</p>`;
@@ -611,7 +616,7 @@ function completeQM(id) {
       state.gold += rw.gold;
       state.log[0].gold = (state.log[0].gold || 0) + rw.gold;
     }
-    const link = qmLink(q, { mine: myQuests(), house: houseQuests(), offers: offers() }, state.prog);
+    const link = qmLink(q, { mine: myQuests(), house: houseQuests(), offers: offers() }, state.prog, state.fin);
     const next = link.st === 'board' || link.st === 'offer' ? ` · Now do “${link.quest.n}” for real!` : '';
     if (rw.gold || next) toast(msg + (rw.gold ? ` · +${rw.gold} gold` : '') + next);
     save();

@@ -13,6 +13,13 @@ import {
   STATE_V,
   tooNew,
   stateDefaults,
+  liveSteps,
+  firstStep,
+  stepsLeft,
+  chainDone,
+  applyEdit,
+  STEP_LIVE_MAX,
+  STEP_STORE_MAX,
 } from '../rules.js';
 import * as R from '../rules.js';
 
@@ -224,4 +231,127 @@ test('stateDefaults adds a feature key to fresh saves and to older saves on load
   assert.notEqual(fresh().zzTest, fresh().zzTest); // each save gets its own copy
   assert.deepEqual(mergeState({ xp: 3 }, WORLD).zzTest, { n: 1 });
   assert.deepEqual(mergeState({ zzTest: { n: 5 } }, WORLD).zzTest, { n: 5 });
+});
+
+// ---------- editing a quest: steps keep their stored position ----------
+const Q5 = () => ({
+  id: 'q',
+  type: 'chain',
+  steps: ['a', 'b', 'c', 'd', 'boss'].map((n, i) => ({ n, min: 20, diff: 5, boss: i === 4 })),
+});
+const rowsOf = q => liveSteps(q).map(({ s, i }) => ({ ...s, i }));
+const names = q => liveSteps(q).map(x => x.s.n);
+
+test('liveSteps: an old quest (no x, no o) reads as it always did', () => {
+  const q = Q5();
+  assert.deepEqual(
+    liveSteps(q).map(x => x.i),
+    [0, 1, 2, 3, 4],
+  );
+  assert.equal(firstStep(q).n, 'a');
+  assert.equal(chainDone(q, [0, 1, 2, 3]), false);
+  assert.equal(chainDone(q, [0, 1, 2, 3, 4]), true);
+  assert.deepEqual(liveSteps({}), []);
+  assert.equal(firstStep(null), null);
+});
+
+test('applyEdit: removing a step keeps every other step at its stored position', () => {
+  const q = Q5();
+  const rows = rowsOf(q).filter(r => r.n !== 'b');
+  q.steps = applyEdit(q.steps, rows).steps;
+  assert.equal(q.steps.length, 5);
+  assert.equal(q.steps[1].x, true);
+  assert.deepEqual(names(q), ['a', 'c', 'd', 'boss']);
+  // a hero who had done a and c (positions 0 and 2) still has exactly those done
+  assert.deepEqual(
+    stepsLeft(q, [0, 2]).map(x => x.s.n),
+    ['d', 'boss'],
+  );
+});
+
+test('applyEdit: removing a step she already did, or the last one she had left', () => {
+  const q = Q5();
+  q.steps = applyEdit(
+    q.steps,
+    rowsOf(q).filter(r => r.n !== 'a'),
+  ).steps;
+  assert.deepEqual(
+    stepsLeft(q, [0, 2]).map(x => x.s.n),
+    ['b', 'd', 'boss'],
+  );
+  const q2 = Q5();
+  q2.steps = applyEdit(
+    q2.steps,
+    rowsOf(q2).filter(r => r.n !== 'boss'),
+  ).steps;
+  assert.equal(chainDone(q2, [0, 1, 2, 3]), true); // the boss went: the chain is finished on its last normal step
+});
+
+test('applyEdit: a new step in the middle is stored at the end and shown in its place', () => {
+  const q = Q5();
+  const rows = rowsOf(q);
+  rows.splice(2, 0, { n: 'new', min: 30, diff: 9, boss: false });
+  q.steps = applyEdit(q.steps, rows).steps;
+  assert.equal(q.steps[5].n, 'new');
+  assert.deepEqual(names(q), ['a', 'b', 'new', 'c', 'd', 'boss']);
+  assert.deepEqual(
+    stepsLeft(q, [0, 2]).map(x => x.s.n),
+    ['b', 'new', 'd', 'boss'],
+  );
+});
+
+test('applyEdit: moving and renaming steps changes nothing about what is done', () => {
+  const q = Q5();
+  const rows = rowsOf(q).reverse();
+  rows[0].n = 'boss!';
+  rows[0].min = 999;
+  q.steps = applyEdit(q.steps, rows).steps;
+  assert.deepEqual(names(q), ['boss!', 'd', 'c', 'b', 'a']);
+  assert.equal(q.steps[4].min, 240);
+  assert.deepEqual(
+    stepsLeft(q, [0, 2]).map(x => x.i),
+    [4, 3, 1],
+  );
+});
+
+test('applyEdit: limits, and a quest is never left with no steps', () => {
+  const q = Q5();
+  assert.ok(applyEdit(q.steps, []).error);
+  assert.ok(applyEdit(q.steps, [{ i: 0, n: '   ' }]).error);
+  const many = Array.from({ length: STEP_LIVE_MAX + 1 }, (_, k) => ({ n: 's' + k }));
+  assert.ok(applyEdit([], many).error);
+  // a position used twice, or one that isn't there, makes a new step and never overwrites another
+  const r = applyEdit(q.steps, [
+    { i: 0, n: 'a' },
+    { i: 0, n: 'again' },
+    { i: 77, n: 'far' },
+  ]).steps;
+  assert.equal(r.length, 7);
+  assert.equal(r[0].n, 'a');
+  // edits pile up stored steps; past the limit the edit is refused
+  let steps = q.steps;
+  let err = '';
+  for (let k = 0; k < 60 && !err; k++) {
+    const out = applyEdit(steps, [{ n: 'fresh ' + k }]);
+    err = out.error || '';
+    if (!err) steps = out.steps;
+  }
+  assert.ok(err);
+  assert.ok(steps.length <= STEP_STORE_MAX);
+});
+
+test('chainDone: a finished chain stays finished when a step is added later', () => {
+  const q = Q5();
+  const prog = [0, 1, 2, 3, 4];
+  const rows = [...rowsOf(q), { n: 'extra' }];
+  q.steps = applyEdit(q.steps, rows).steps;
+  assert.equal(chainDone(q, prog), false);
+  assert.equal(chainDone(q, prog, ['q']), true);
+  assert.equal(chainDone(q, [0], []), false);
+});
+
+test('state.fin: fresh saves have it and old saves gain it', () => {
+  assert.deepEqual(fresh().fin, []);
+  assert.deepEqual(mergeState({ v: 4, xp: 10 }, WORLD).fin, []);
+  assert.deepEqual(mergeState({ v: 5, fin: ['q'] }, WORLD).fin, ['q']);
 });

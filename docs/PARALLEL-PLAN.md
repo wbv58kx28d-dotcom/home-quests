@@ -91,6 +91,9 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `art/kid/` | Art folder | A | Kid board pictures (`docs/KID-MODE-ART.md`) |
 | `.scene`, `.pill`, `.xpstrip`, `.bubble`, `button.big`, `.segbar`, `.pghead`, `.krow`, `.qb`, `.segtabs`, `.ptag` | CSS classes | UI pass | The `docs/UI-STYLE.md` look: region scene, dark pills, XP strip, the pet's speech bubble, the orange action button, segmented bar, page title, kid quest row, small rectangle row button, segmented tabs, outlined profession tag. Reuse them; `style.css` lists them |
 | `body[data-view]` | Attribute | UI pass | The view being shown (`board`, `pets`, ...), set by `nav.js` on every route change |
+| `state.fin` | State key (v5) | C | Ids of chains and one-offs this hero has finished, so a step added by a later edit doesn't reopen them (`docs/plans/02-edit-quest-stars.md`) |
+| `x`, `o` (on a quest step), `edited` (on a quest) | `quests/` fields | C | A removed step (kept in place, hidden), a step's order on screen, when the quest was last edited. Read steps through `liveSteps()` / `firstStep()` / `chainDone()` in `rules.js`, never `q.steps` directly |
+| `questedit` | Flag | C | Edit a quest you made and set its Stars in the Quest Creator |
 
 ## Ground rules
 
@@ -378,7 +381,7 @@ None right now. Ask new ones one at a time; record the answer here.
 |---|---|---|
 | A. Kid rewards | Steps 1 to 5 done (kid mode: PR 37, flag `kid`). Kid path gaps and step 6 picture sign-in built together. Next: 2.10 parent-set rewards | |
 | B. Platform | S1 to S3 done (PRs 29, 30, 36). Deploy retry (PR 50). Next: 1.7 | |
-| C. Quests and board | Not started. Next: edit a quest, Stars in the Creator (wave 2b) | |
+| C. Quests and board | Edit a quest and Stars in the Creator built behind `questedit` (plan `docs/plans/02-edit-quest-stars.md`). Next: "Run it again" templates | |
 | D. World, travel, gathering | G0 (D's part, M1) and G1 done (PR 40, flag `gather`). `MAP-PLACES.md` written. Quest markers capped and linked to real quests. Next: G2's town part with E; M2 to M6 follow-up after Josh's paste | |
 | E. Combat, items, gear, crafting | G3a done (PR 38, flag `gearstats`). Next: 1 AP fight cost and balance pass, then G2 crafting (wave 2) | |
 | F. Family and social | Not started (wave 3) | |
