@@ -100,6 +100,8 @@ For the 14 places in `docs/MAP-PLACES.md`. Four already have a good sprite to pi
 
 ## Things to do at places (2.6, built behind the `places` switch)
 
+**Delivered 2026-12-17 (third Pixel Lab pass, `art-src/requests/pick3.py`; every take in `art-src/requests/cand/`).** All nine are in `art/place/`.
+
 Each landmark and camp has one thing to do, once a day (`docs/plans/05-landmark-activities.md`). The card on the Map tab shows the compass icon for every landmark and the flame for the camp. One picture per activity makes each place feel different and tells a 7-year-old what she'll be doing.
 
 64×64, the kid board brief (`docs/KID-MODE-ART.md` "Style"). Files: `art/place/<id>.png`, the id being the place's id in `places-rules.js`.
@@ -119,6 +121,8 @@ Each landmark and camp has one thing to do, once a day (`docs/plans/05-landmark-
 Wiring when they land: `places.js` shows `art/place/<id>.png` on the card and at the top of the game screen, falling back to `explore.png`, then to today's icon.
 
 ## Route markers (2.8, built behind the `routes` switch)
+
+**Delivered 2026-12-17 (third Pixel Lab pass, `art-src/requests/pick3.py`; every take in `art-src/requests/cand/`).** All three are in `art-src/sprites/`.
 
 A route to a far-off place is planned in words on the place card (`docs/plans/04-route-planning.md`); the map shows nothing. Three small markers let her see the trip on the map. 32×32, top-down like the map sprites, readable over any ground, with a 1 px dark outline.
 

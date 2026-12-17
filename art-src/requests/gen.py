@@ -316,3 +316,112 @@ if __name__ == '__main__':
                 go(f'bridge/{k}_s{seed}', dict(description=MAP + p + '. Large: the bridge fills the entire canvas from edge to edge along its length, nothing else in the picture. Plank deck seen from above, a little side showing. Transparent background.',
                    width=w, height=h, no_background=True, seed=seed,
                    style_image=dict(base64=b64(img(f'../sprites/{st}.png'), (w, h)), usage_description=STYLE)))
+    # Pass 3 (2026-12-17): the new section 1 and 1b of docs/ART-REQUESTS-INDEX.md.
+    def kidjob(group, k, d, w=64, h=64, prompt=None):
+        for seed in (1, 2):
+            go(f'{group}/{k}_s{seed}', dict(description=(prompt or KIDP) + d, width=w, height=h, no_background=True, seed=seed,
+               style_image=dict(base64=b64(img('../../art/icons/pot.png'), (w, h)), usage_description=STYLE)))
+    SMALL = ('Small pixel art game icon that must read at 16 px, one bold simple shape filling most of the canvas, centred, dark outline, '
+             'storybook pixel art with soft shading, light from the upper left, transparent background, no text: ')
+    P3 = {
+     'pabil': {k: (48, 48, ICON + d + ', bold and simple so it reads at 24 px') for k, d in {
+        'pabil_ember': 'a small orange flame puff with a tiny orange dragon snout behind it',
+        'pabil_distract': 'a ball of pink yarn with a small clock face and a plus-shaped spark',
+        'pabil_eyes': 'two bright green cat-like eyes with a sparkle above a small card with a tick mark',
+        'pabil_guard': "a round blue shield with a grey wolf's head on it",
+        'pabil_paws': 'two running paw prints with speed lines and a small hourglass',
+        'pabil_used': 'a soft grey sleeping cloud puff with three small z shapes'}.items()},
+     'place': {k: (64, 64, KIDP + d) for k, d in {
+        'mill': 'a wooden waterwheel with one paddle missing and a mallet beside it',
+        'moon': 'a round stone well glowing pale blue with three runes floating above it',
+        'tide': 'a wicker basket of fish, a red crab and a shell on wet sand',
+        'stones': 'a hand drum in front of two standing stones, music notes rising',
+        'tooth': "a big brass padlock shaped like a dragon's head with a round rune dial",
+        'rift': 'a handful of glowing orange embers floating up from a dark crack in the ground',
+        'sky': 'a parchment scroll with a feather quill resting on a white cloud, a small star at the end of the line',
+        'bramble': 'a small campfire with a rolled bedroll and a steaming mug',
+        'explore': 'a brass spyglass and a folded map with a dotted trail'}.items()},
+     'stat': {k: (32, 32, SMALL + d) for k, d in {
+        'stat_str': 'a flexed arm, coral red (#ff8a6b)', 'stat_end': 'a running shoe with a small heart, green (#62c96d)',
+        'stat_flx': 'a ribbon in a twirling loop, light blue (#8fc8ff)', 'stat_int': 'a lit lantern with a small star inside, lavender purple (#c49bff)',
+        'stat_cre': 'a paintbrush crossed with a small hammer, golden yellow (#f4c34f)', 'stat_cha': 'two small linked hearts, pink red (#ff6b7a)'}.items()},
+     'rank': {k: (64, 64, 'Pixel art round rank badge for a game, front view, centred, filling most of the canvas, the centre of the badge a plain flat empty circle about 28 px wide for a number, same round badge shape every time, storybook pixel art with soft shading, transparent background, no text, no numbers: ' + d) for k, d in {
+        'rank_1': 'a plain wooden round badge with a small green leaf at the top', 'rank_2': 'a copper round badge with one small star at the top',
+        'rank_3': 'a silver round badge with two small stars at the top and a small ribbon below', 'rank_4': 'a gold round badge with three small stars at the top and a ribbon below',
+        'rank_5': 'a gold round badge with a blue gem at the top and small wings on the sides', 'rank_6': 'a gold round badge with a glowing gem, wings on the sides and a small crown on top'}.items()},
+     'route': {k: (32, 32, MAP + d + ', 1 px dark outline, reads over any ground, fills most of the canvas') for k, d in {
+        'route_flag_1': 'a red pennant flag on a short pole planted in the ground', 'route_stop_1': 'a small white waystone with a gold dot on it',
+        'route_wait_1': 'a tiny tent with a small yellow flag showing an exclamation mark shape'}.items()},
+     'reward': {k: (64, 64, KIDP + d) for k, d in {
+        'screen': 'a plain tablet with a play triangle on the screen and a little sparkle', 'movie': 'a striped popcorn tub with a film clapper behind it',
+        'icecream': 'a two-scoop ice cream cone, pink and cream', 'sweets': 'a small paper bag of wrapped sweets with one lollipop poking out',
+        'pizza': 'a slice of pizza with a string of cheese', 'toy': 'a teddy bear sitting next to a red toy car',
+        'blocks': 'a little tower of plain building bricks in three colours', 'plush': 'a round soft plush bunny with a bow',
+        'book': 'a new storybook with a ribbon bow round it', 'craft': 'a craft box with scissors, a glue stick and a pom-pom',
+        'stickers': 'a sheet of star and heart stickers, one peeling up', 'park': 'a slide and a swing on a patch of grass',
+        'bike': "a child's bike with a small flag on the back", 'swim': 'swimming goggles on a striped towel with a splash',
+        'zoo': 'a giraffe peeking over a small ticket booth', 'sleepover': 'two sleeping bags and a torch under a blanket tent',
+        'uplate': 'a crescent moon wearing a nightcap beside a small clock', 'playdate': 'two paper-chain children holding hands',
+        'gamenight': 'a game board with dice and two cards', 'bake': 'a tray of cookies with an oven glove',
+        'music': 'a small speaker with three music notes', 'choice': 'a golden crown on a red cushion',
+        'coins': 'a glass jar of coins with a paper label', 'mystery': 'a wrapped gift box with a big tag shaped like a question mark',
+        'ticket': 'a golden paper ticket with a star punched in it and a torn stub edge',
+        'handover': 'a big hand passing a small gift to a small hand'}.items()},
+     'goal': {k: (64, 64, KIDP + d) for k, d in {
+        'mygoal': 'a little flag planted on top of a green hill with a star above it', 'wish': 'a shooting star over a small closed gift box',
+        'wish-yes': 'the same gift box open with a star rising out of it', 'g-bike': "a child's bike with the training wheels lying beside it",
+        'g-swim': "a small swimmer's arm band and a float on blue water", 'g-read': 'a tall stack of storybooks with a pair of small glasses on top',
+        'g-write': 'a pencil writing a wavy line on lined paper', 'g-shoes': 'a sneaker with a neat bow in its laces',
+        'g-music': 'a small keyboard with a music book open on it', 'g-draw': 'an easel with a bright painting of a sun',
+        'g-ball': 'a football and a small goal net', 'g-build': 'a little wooden birdhouse with a hammer',
+        'g-plant': 'a seedling in a pot with a small watering can', 'g-kind': 'two hands holding a heart',
+        'g-brave': 'a small shield with a smiling sun on it'}.items()},
+     'book': {'libcard': (64, 64, KIDP + 'a cream library card with a small owl crest and three empty stamp boxes, no writing'),
+              'stamp-book': (32, 32, SMALL + 'a round deep red ink stamp of an open book, one colour, a little uneven like a real rubber stamp'),
+              'stamp-empty': (32, 32, SMALL + 'a faint grey dotted circle outline, empty inside, a stamp still to earn')},
+     'cook': {k: (64, 64, KIDP + d) for k, d in {
+        'recipebook': 'a fat, well-used recipe book with a wooden spoon as a bookmark', 'r-breakfast': 'a stack of pancakes with a pat of butter and berries',
+        'r-soup': 'a bowl of orange soup with a swirl of cream and a bread roll', 'r-pasta': 'a bowl of spaghetti with red sauce and a basil leaf',
+        'r-dinner': 'a dinner plate with a roast drumstick, peas and potatoes', 'r-sandwich': 'a tall sandwich cut in two with a cocktail stick flag',
+        'r-salad': 'a wooden bowl of bright salad with tomato halves', 'r-bake': 'a loaf of bread and two cookies on a cooling rack',
+        'r-dessert': 'a slice of layer cake with a strawberry on top'}.items()},
+     'days': {'day-on': (32, 32, SMALL + 'a bright yellow smiling sun stamp'), 'day-off': (32, 32, SMALL + 'a soft friendly sleeping crescent moon in grey-blue'),
+              'day-today': (32, 32, SMALL + 'a yellow sun just peeking over a green hill'),
+              'bestweek': (64, 64, KIDP + 'a blue rosette ribbon with a sun in the middle'), 'days-100': (64, 64, KIDP + 'a golden sun medal on a striped ribbon')},
+    }
+    P3['cook'].update({'helper': (32, 32, SMALL + "a small white chef's hat"), 'grownup': (32, 32, SMALL + 'a red quilted oven glove')})
+    for g, items in P3.items():
+        if g not in what: continue
+        for k, (w, h, p) in items.items():
+            for seed in (1, 2):
+                st = img(f'../sprites/rock_1.png') if g == 'route' else img('../../art/icons/pot.png')
+                go(f'{g}/{k}_s{seed}', dict(description=p, width=w, height=h, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(st, (w, h)), usage_description=STYLE)))
+    # jars: one jar first; fills are edits of the chosen jar (see jar step)
+    if 'jar' in what:
+        for seed in (1, 2):
+            go(f'jar/jar_0_s{seed}', dict(description=KIDP + 'an empty clear glass jar with a cork lid and a small gold star label, the jar upright in the middle of the canvas', width=64, height=64, no_background=True, seed=seed,
+               style_image=dict(base64=b64(img('../../art/icons/pot.png')), usage_description=STYLE)))
+            go(f'jar/jar_3_s{seed}', dict(description=KIDP + 'a clear glass jar full to the top with glowing golden stars, the cork lid popping off with a sparkle, the jar upright in the middle of the canvas', width=64, height=64, no_background=True, seed=seed,
+               style_image=dict(base64=b64(img('../../art/icons/pot.png')), usage_description=STYLE)))
+    SCENE = 'Match this town scene: palette, pixel scale, shading and detail.'
+    if 'scene' in what:
+        for k, d in (('library', 'Pixel art scene: a cosy library corner, tall wooden bookshelves full of books, a soft reading armchair, a warm lamp, an owl sitting on a shelf, storybook style, soft shading'),
+                     ('kitchen', 'Pixel art scene: a warm family kitchen, a wooden table with a mixing bowl, a stove, copper pans hanging on the wall, storybook style, soft shading')):
+            for seed in (1, 2):
+                go(f'scene/{k}_s{seed}', dict(description=d, width=256, height=144, no_background=False, seed=seed,
+                   style_image=dict(base64=b64(img('../../art/town/hearth.png')), usage_description=SCENE)))
+        for seed in (1, 2):
+            go(f'scene/shelf_s{seed}', dict(description='Pixel art: one empty wooden bookshelf plank seen from the front, running off both the left and right edges so it tiles horizontally, warm brown wood grain, a small shadow under it, nothing on it, transparent above',
+               width=256, height=64, no_background=True, seed=seed, style_image=dict(base64=b64(img('../../art/town/hearth.png'), (256, 64)), usage_description=SCENE)))
+    # First frames for the animated strips (animated in anim.py)
+    if 'fxstill' in what:
+        FX = {'fx_ember': 'a small burst of orange dragon fire flying to the right, a fireball with a short flame tail, on the left side of the canvas',
+              'fx_guard': 'a pale blue glowing round shield shaped like a paw print, just appearing, small',
+              'fx_distract': 'a ball of pink yarn with a loose thread, on the left side of the canvas, two little yellow stars beside it',
+              'levelup': 'a small bright burst of gold stars in the centre, just starting to open outward'}
+        for k, d in FX.items():
+            w = 64 if k == 'levelup' else 80
+            for seed in (1, 2):
+                go(f'fx/{k}_s{seed}', dict(description='Pixel art game effect, normal colours, transparent background, storybook pixel art: ' + d, width=w, height=w, no_background=True, seed=seed,
+                   style_image=dict(base64=b64(img('../../art/icons/flame.png')), usage_description=STYLE)))

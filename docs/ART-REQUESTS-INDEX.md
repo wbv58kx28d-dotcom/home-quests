@@ -8,31 +8,9 @@ One list of every piece of art the game is waiting for, so a Pixel Lab session c
 
 Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparent background, light from the upper left, the same outline weight as `art/icons/*.png`. Each doc below adds its own sizes and view.
 
-## 1. Open: needed now (the code runs on stand-ins today)
+## 1. Open: needed now
 
-The earlier list was all delivered on 2026-12-17 (sections 3 and 4). These are new, from the features built on 2026-12-17 (quest edit, levels to 60, gear stats, routes, landmark and camp activities, pet battle abilities).
-
-| Priority | What | Count | Full request | Today the game shows |
-|---|---|---|---|---|
-| 1 | Pet battle ability icons: Ember, Distract, Sharp eyes, Guard, Quick paws | 5 at 48×48 | `art-src/pets/README.md` Step 9 | Buttons with words only |
-| 2 | Pet battle assist effects: Ember, Guard, Distract (moved up from "later": the abilities are built) | 3 short strips | `art-src/pets/README.md` Step 8 | A text toast and a flash |
-| 3 | Landmark and camp activity pictures | 8 at 64×64 | `docs/ART-REQUESTS.md` "Things to do at places" | The compass or flame icon on every card |
-| 4 | Stat icons: STR, END, FLX, INT, CRE, CHA | 6 at 32×32 | `docs/ART-REQUESTS-GEAR.md` section 5 | Three-letter codes in a colour |
-| 5 | Level milestone badges, one per ten levels to 60 | 6 at 64×64 | `docs/ART-REQUESTS-UI.md` "Levels" | A number in a ring |
-| 6 | Route markers for the map: destination flag, stop dot, "waiting here" tent | 3 at 32×32 | `docs/ART-REQUESTS.md` "Route markers" | The route in words on the place card; nothing on the map |
-
-## 1b. Open: needed for wave 3, the real-life half (not built yet; art first helps the build)
-
-All in `docs/ART-REQUESTS-REALLIFE.md`. In the order the builds are planned.
-
-| Priority | What | Count | Section | Today the game shows |
-|---|---|---|---|---|
-| 1 | Reward pictures for the Treasure Shop | 24 at 64×64 | 1 | An emoji a grown-up types |
-| 2 | Star jar in four fills, reward ticket, hand-over picture | 6 at 64×64 | 2 | A progress bar and text |
-| 3 | "My own goal" picture, wish tile, wish granted, and 12 goal pictures for "My goal" | 15 at 64×64 | 3 | Not built |
-| 4 | Library card, book stamps, library scene, shelf plank | 5, mixed sizes | 4 | A text form |
-| 5 | Recipe book, helper and grown-up step marks, kitchen scene, 8 dish pictures | 12, mixed sizes | 5 | Not built |
-| 6 | Active-day stamps, best-week rosette, days medal | 5 | 6 | Not built |
+Nothing. The section 1 and 1b lists of 2026-12-17 were delivered the same day (third Pixel Lab pass, `art-src/requests/pick3.py`) and are listed in section 3.
 
 ## 2. Open: later (no code uses them yet)
 
@@ -49,6 +27,13 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 | What | Where it is | What the code still does |
 |---|---|---|
+| Pet battle ability icons (5) and the "used" puff | `art/icons/pabil_*.png` | The ability buttons show words |
+| Pet battle assist effects: Ember, Guard, Distract | `art-src/pets/fx_*.png` | A text toast and a flash |
+| Landmark and camp activity pictures (9 with `explore`) | `art/place/<id>.png` | `places.js` shows the compass or flame |
+| Stat icons (6) | `art/icons/stat_*.png` | Three-letter codes |
+| Level badges (6) and the level-up burst | `art/icons/rank_1..6.png`, `levelup.png` | A number in a ring |
+| Route markers (3) | `art-src/sprites/route_*_1.png` | Nothing on the map |
+| Wave 3 real-life art: 24 rewards, jars, ticket, hand-over; wish, goal pictures; library card, stamps, shelf; recipe book, step marks, dishes; active days | `art/reward/`, `art/kid/`, `art/town/library.png`, `kitchen.png` | Not built, or emoji and text; names go in `KID_ART` (`docs/ART-REQUESTS-REALLIFE.md` "Wiring needed") |
 | Armour base icons with colour masks (cloth, leather, metal × head, chest, hands, feet) | `art/icons/armour/` | Not used until gear G3c (regional sets) |
 | Bridges: stone (straight and both diagonals), timber (straight and both diagonals), footbridge, two fords, ash and ice | `art-src/sprites/{stone,wood,foot,ash,ice}bridge_*_1.png`, `ford_1.png`, `ford_2.png` | `build.py` still draws `bridgeh_31` / `bridgev_31`; pick by river width, angle and region (`docs/ART-REQUESTS.md` "Bridges") |
 | Pet idle loops, 12 strips of 8 frames at 80×80 | `art-src/pets/<kind>_<stage>_idle.png` | Not masked or atlased yet (`atlas.py`); the Pets screen, the map and the battle row all show the still sprite |
