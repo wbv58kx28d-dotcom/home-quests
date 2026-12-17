@@ -4,6 +4,7 @@ import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {
   adminCard,
   afterAward,
+  onTick,
   award,
   beforeAward,
   castToday,
@@ -427,16 +428,14 @@ export function init() {
       () => `Pack: ${state.inv.length} pieces`,
     ),
   );
-  // a new day's monsters wander in before anything is drawn
-  onRender(() => {
-    if (spawnEncounters()) save();
-  }, 'before');
+  // a new day's monsters wander in: once-a-day work, out of the drawing path (1.7)
+  onTick(spawnEncounters);
   // finished quests also wear down the monster you're targeting
   afterAward(ctx => {
     const hit = !ctx.nohit && ctx.xp > 0 ? encHit(Math.round(ctx.xp / 2), 'quests') : '';
     if (hit) ctx.notes.push(hit);
   });
-  onRender(renderMonsters);
+  onRender(renderMonsters, { view: 'board' });
   document.addEventListener('hq-battleheroes', () => {
     const h = $('bHero');
     if (h && bt) h.innerHTML = battleHero();

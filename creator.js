@@ -216,7 +216,7 @@ export function init() {
     setDraft(null);
     if (editId) stopEdit();
   });
-  onRender(renderLooks);
+  onRender(renderLooks, { view: 'character' });
   feature('questedit', 'Quest Creator: edit a quest you made, and set its Stars');
   onRender(renderCreator);
   $('cfCancel').onclick = stopEdit;

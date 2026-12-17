@@ -252,7 +252,7 @@ export function init() {
     },
     { owner: true },
   );
-  onRender(renderAdmin);
+  onRender(renderAdmin, { view: 'admin' });
   document.addEventListener('click', async e => {
     const b = e.target.closest('button');
     if (!b || !isOwner) return;

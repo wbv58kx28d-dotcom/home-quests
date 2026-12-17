@@ -398,7 +398,7 @@ export function init() {
         chars[active]?.kid ? 'This hero is a kid in this tab: chores now wait for a check' : 'Kid flag off in this tab',
     ),
   );
-  onRender(renderShopAdmin);
+  onRender(renderShopAdmin, { view: 'admin' });
   labAct('stars10', labDo =>
     labDo(() => {
       state.stars = (state.stars || 0) + 10;

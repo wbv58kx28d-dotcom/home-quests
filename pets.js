@@ -1125,7 +1125,7 @@ export function init() {
   // the companion's plain bonuses (Crowd-pleaser, the profession abilities) go into fxSum()
   fxSource(() => (on_() ? petFx(P()) : {}));
   onRender(renderPets);
-  onRender(renderBoardLine);
+  onRender(renderBoardLine, { view: 'board' });
   headerChip(
     () => {
       const pet = on_() && companion(P());
