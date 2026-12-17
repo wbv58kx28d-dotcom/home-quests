@@ -52,9 +52,9 @@ A piece with two stats splits its points, the first stat getting the odd one. Si
 | Battle health, steps hit on monsters | Total | Same |
 | Pet ability offers | Real life | A pet reflects how its hero lives (ECONOMY.md) |
 | Profession skill, XP, Stars | Neither | Untouched by stats |
-| Requirements on places, spots and story quests | *Open question for Josh* | See below |
+| Requirements on places, spots and story quests | Real life | Josh, 2026-12-17: every gate stays about effort |
 
-**The open question:** when a place says "Needs Endurance 6", does gear count? The plan recommends **real life only**: the lock card already says "walks and workouts raise it", and it keeps every gate about effort. The other way makes gear a key as well as a boost, which is more game-like but lets a bought or crafted piece open a door a workout was meant to open. (No requirement uses a stat yet, so nothing existing changes either way.)
+**Requirements check the real-life stat only** (Josh, 2026-12-17). When a place says "Needs Endurance 6", gear doesn't count: the lock card already says "walks and workouts raise it". Gear boosts what a stat does (AP pool, pack room, battle health); it never opens a door.
 
 ### 4. What she sees
 
