@@ -1208,6 +1208,32 @@ body.kid:not(.kidfull) #waitCard {
   width: 18px;
   height: 18px;
 }
+.planlist .pmv {
+  display: flex;
+  gap: 4px;
+}
+.cform:not(.qedit) .pmvb {
+  display: none;
+}
+/* editing a quest (Quest Creator): the bar that names it, and no "Plan with Claude" while editing */
+.cfedit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 2px solid var(--acc);
+  border-radius: var(--rad);
+}
+.cfedit[hidden],
+.planbox.editing {
+  display: none;
+}
+.qbtns {
+  display: flex;
+  gap: 6px;
+}
 .mini {
   min-height: 36px;
   padding: 4px 10px;

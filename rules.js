@@ -68,6 +68,59 @@ export function questOk(q, profs) {
   );
 }
 
+// ---------- editing a quest (docs/plans/02-edit-quest-stars.md) ----------
+// A hero's progress is the list of step POSITIONS done (state.prog[id]), so an edit never moves or deletes a
+// stored step: a removed step is marked x in place, a new one is appended, and the order on screen is `o`.
+export const STEP_LIVE_MAX = 12; // steps a quest shows
+export const STEP_STORE_MAX = 40; // steps a quest document holds, removed ones included
+const stepOrd = (s, i) => (num(s.o) ? s.o : i);
+// The steps that still count, in screen order: [{s, i}] with i the stored position.
+export function liveSteps(q) {
+  return ((q && q.steps) || [])
+    .map((s, i) => ({ s, i }))
+    .filter(x => x.s && !x.s.x)
+    .sort((a, b) => stepOrd(a.s, a.i) - stepOrd(b.s, b.i) || a.i - b.i);
+}
+// the first live step (what a one-off, repeat or daily quest pays)
+export const firstStep = q => (liveSteps(q)[0] || {}).s || null;
+// live steps this hero hasn't done
+export function stepsLeft(q, prog) {
+  const d = new Set(prog || []);
+  return liveSteps(q).filter(x => !d.has(x.i));
+}
+// Finished: every live step done, or finished before an edit added steps (fin: state.fin).
+export const chainDone = (q, prog, fin) => !!q && ((fin || []).includes(q.id) || !stepsLeft(q, prog).length);
+const cleanStep = (r, o) => ({
+  n: String(r.n || '')
+    .trim()
+    .slice(0, 120),
+  min: Math.max(5, Math.min(240, Math.round(+r.min) || 20)),
+  diff: Math.max(1, Math.min(100, Math.round(+r.diff) || 5)),
+  boss: !!r.boss,
+  o,
+});
+// The stored steps after an edit. rows: the form's steps in screen order, [{i, n, min, diff, boss}], where i is
+// the stored position of a step that was already there (missing for a new one). Returns {steps} or {error}.
+export function applyEdit(stored, rows) {
+  const old = Array.isArray(stored) ? stored : [];
+  const keep = (rows || []).filter(r => r && String(r.n || '').trim());
+  if (!keep.length) return { error: 'A quest needs at least one step.' };
+  if (keep.length > STEP_LIVE_MAX) return { error: `A quest can have ${STEP_LIVE_MAX} steps at most.` };
+  const out = old.map(s => ({ ...s, x: true }));
+  const used = new Set();
+  let o = 0;
+  for (const r of keep) {
+    const at = Number.isInteger(r.i) && r.i >= 0 && r.i < old.length && !used.has(r.i) ? r.i : -1;
+    if (at >= 0) {
+      used.add(at);
+      out[at] = cleanStep(r, o++);
+    } else out.push(cleanStep(r, o++));
+  }
+  if (out.length > STEP_STORE_MAX)
+    return { error: 'This quest has been changed too many times. Make a new quest for more steps.' };
+  return { steps: out };
+}
+
 // ---------- saved state ----------
 // STATE_V: the save format this code writes. Raise it by one in the PR that adds a state key, so a tab
 // still running older code sees a newer save (tooNew) and stops saving instead of writing it back
@@ -75,7 +128,8 @@ export function questOk(q, profs) {
 // 2: gear model (G3a): equip has nine slots and 'armor' became 'chest'.
 // 3: state.pets (pets P1).
 // 4: state.craft (crafting G2): known = earned crafting recipes.
-export const STATE_V = 4;
+// 5: state.fin (quest editing): chains and one-offs a hero has finished.
+export const STATE_V = 5;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};
@@ -118,6 +172,7 @@ const freshBase = () => ({
   stars: 0,
   asksDone: [],
   goal: '',
+  fin: [], // chains and one-offs finished, so a step added later doesn't reopen them (v5)
 });
 // Bring any saved state (older versions included) up to the current shape.
 // world: {PLACE, PLACES, roadLen, GOLD_XP}

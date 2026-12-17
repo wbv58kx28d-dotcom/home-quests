@@ -1,11 +1,22 @@
 // Home Quests: Quest Creator and character creator.
-import { lvlFrom } from './rules.js';
-import { addDoc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { STAR_MAX, applyEdit, liveSteps, lvlFrom } from './rules.js';
+import {
+  addDoc,
+  collection,
+  doc,
+  setDoc,
+  updateDoc,
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { $, esc } from './util.js';
 import {
   active,
+  feature,
+  flag,
   fs,
+  isKid,
+  isOwner,
   lab,
+  liveQuests,
   loadChar,
   loaded,
   me,
@@ -14,17 +25,20 @@ import {
   profile,
   render,
   save,
+  setSettings,
   settings,
+  stars,
   state,
   toast,
 } from './core.js';
 import { aDraft, setADraft } from './admin.js';
-import { qRow } from './board.js';
+import { canEditQuest, qRow } from './board.js';
 
 // ---------- Quest Creator ----------
 
+// data-i: the step's stored position when editing a quest (progress is saved by position; see applyEdit)
 const stepLi = (s = { n: '', min: 20, diff: 5, boss: false }) =>
-  `<li><input aria-label="Step" placeholder="Step" value="${esc(s.n)}"><input aria-label="Minutes" type="number" min="5" value="${Number(s.min) || 20}" title="Minutes"><input aria-label="Difficulty" type="number" min="1" max="100" value="${Number(s.diff) || 5}" title="Difficulty"><label class="bx"><input type="checkbox" ${s.boss ? 'checked' : ''}>Boss</label><button type="button" class="ghost mini" data-rm aria-label="Remove step">✕</button></li>`;
+  `<li${Number.isInteger(s.i) ? ` data-i="${s.i}"` : ''}><input aria-label="Step" placeholder="Step" value="${esc(s.n)}"><input aria-label="Minutes" type="number" min="5" value="${Number(s.min) || 20}" title="Minutes"><input aria-label="Difficulty" type="number" min="1" max="100" value="${Number(s.diff) || 5}" title="Difficulty"><label class="bx"><input type="checkbox" ${s.boss ? 'checked' : ''}>Boss</label><span class="pmv"><button type="button" class="ghost mini pmvb" data-up aria-label="Move step up">▲</button><button type="button" class="ghost mini pmvb" data-dn aria-label="Move step down">▼</button><button type="button" class="ghost mini" data-rm aria-label="Remove step">✕</button></span></li>`;
 const setSteps = a => {
   $('cfSteps').innerHTML = a.map(stepLi).join('');
   preview();
@@ -35,6 +49,7 @@ function formSteps() {
   return [...$('cfSteps').children].map(li => {
     const [n, min, diff] = li.querySelectorAll('input');
     return {
+      ...(li.dataset.i !== undefined ? { i: +li.dataset.i } : {}),
       n: n.value.trim(),
       min: +min.value || 0,
       diff: +diff.value || 0,
@@ -53,13 +68,96 @@ function preview() {
   $('cfPrev').innerHTML =
     `<div class="card chaincard" style="--pc:${P.c}"><header>${spr(k, 22, P.c)}<h3>${esc(name)}</h3><span class="ptag">${esc(P.n)}</span></header><div class="body">
   <div class="steps">${steps.map(x => `<i class="${x.boss ? 'b' : ''}"></i>`).join('') || '<i></i>'}</div>
-  ${first ? qRow({ icon: k, col: P.c, nm: esc(first.n), meta: `${first.min} min · difficulty ${first.diff}`, btn: '<span class="qb" aria-hidden="true">Start</span>' }) : '<p class="sub">Add a step to see it here.</p>'}</div></div>`;
+  ${first ? qRow({ icon: k, col: P.c, nm: esc(first.n), meta: `${first.min} min · difficulty ${first.diff}${starsShown() && starsIn() > 0 ? ` · ★ ${starsIn()}` : ''}`, btn: '<span class="qb" aria-hidden="true">Start</span>' }) : '<p class="sub">Add a step to see it here.</p>'}</div></div>`;
   const nm = $('cfName').value.trim();
   $('cfSumBasics').innerHTML = nm ? `${esc(P.n)} · ${TYPE_N[$('cfType').value]} <b class="ok">✓</b>` : '';
   $('cfSumSteps').innerHTML = steps.length
     ? `${steps.length} step${steps.length > 1 ? 's' : ''} <b class="ok">✓</b>`
     : '';
-  $('cfSumShare').textContent = SCOPE_N[$('cfScope').value] + ($('cfParty').value ? ' · party' : '');
+  $('cfSumShare').textContent =
+    SCOPE_N[$('cfScope').value] + ($('cfParty').value ? ' · party' : '') + (starsShown() ? ` · ★ ${starsIn()}` : '');
+}
+
+// ---------- editing a quest, and its Stars (docs/plans/02-edit-quest-stars.md) ----------
+let editId = ''; // the quest being edited, '' when making a new one
+const grownUp = () => isOwner && !isKid();
+const starsShown = () => flag('questedit') && grownUp();
+const starsIn = () => Math.max(0, Math.min(STAR_MAX, Math.round(+$('cfStars').value) || 0));
+const BLANK = [{ n: '', min: 20, diff: 5 }];
+// Stars live in meta/settings.stars (the same place Admin writes), so there is one source
+function saveStars(id, n) {
+  if (stars(id) === n) return Promise.resolve();
+  setSettings({ ...settings, stars: { ...(settings.stars || {}), [id]: n } });
+  return setDoc(doc(fs, 'meta', 'settings'), settings);
+}
+function formMode() {
+  const q = editId && liveQuests().find(x => x.id === editId);
+  if (editId && !q) editId = '';
+  $('cfEditBar').hidden = !editId;
+  $('cfEditName').textContent = q ? 'Editing: ' + q.n : '';
+  $('cfGo').textContent = editId ? 'Save changes' : 'Create quest';
+  // the type can't change: each type keeps its progress in a different place
+  $('cfType').disabled = !!editId;
+  $('cfType').title = editId ? 'Make a new quest to change the type' : '';
+  $('planBox').classList.toggle('editing', !!editId);
+  $('cfStarsLbl').hidden = $('cfStarsNote').hidden = !starsShown();
+  $('cf').classList.toggle('qedit', flag('questedit')); // the move buttons on each step
+}
+function startEdit(id) {
+  const q = liveQuests().find(x => x.id === id);
+  if (!q || !canEditQuest(q)) return;
+  editId = id;
+  $('cfName').value = q.n;
+  $('cfProf').value = q.prof;
+  $('cfType').value = q.type;
+  $('cfScope').value = q.scope || 'me';
+  $('cfParty').value = q.party ? '1' : '';
+  $('cfStars').value = stars(id);
+  formMode();
+  setSteps(liveSteps(q).map(({ s, i }) => ({ ...s, i })));
+  document.querySelectorAll('#cf .cfold').forEach((d, n) => (d.open = n === 1));
+  location.hash = 'creator';
+  $('cfEditBar').scrollIntoView({ block: 'nearest' });
+}
+function stopEdit() {
+  editId = '';
+  $('cf').reset();
+  $('cfStars').value = 1;
+  formMode();
+  setSteps(BLANK);
+}
+function renderCreator() {
+  formMode();
+}
+async function saveEdit(n) {
+  const q = liveQuests().find(x => x.id === editId);
+  if (!q || !canEditQuest(q)) {
+    stopEdit();
+    return toast('That quest is gone.');
+  }
+  let rows = formSteps().filter(s => s.n);
+  if (!rows.length) rows = [{ n, min: 20, diff: 5, boss: false }];
+  // a one-off, repeat or daily quest has one step, and it keeps its place
+  if (q.type !== 'chain') rows = [{ ...rows[0], i: liveSteps(q)[0]?.i }];
+  const r = applyEdit(q.steps, rows);
+  if (r.error) return toast(r.error);
+  try {
+    await updateDoc(doc(fs, 'quests', q.id), {
+      n,
+      prof: $('cfProf').value,
+      scope: $('cfScope').value,
+      party: $('cfParty').value ? 1 : 0,
+      steps: r.steps,
+      edited: Date.now(),
+    });
+  } catch (err) {
+    return toast('Could not save: ' + (err.code || 'error'));
+  }
+  if (starsShown())
+    await saveStars(q.id, starsIn()).catch(() => toast('Quest saved, but not its Stars. Set them in Admin.'));
+  stopEdit();
+  toast('Quest saved: ' + n);
+  location.hash = 'board';
 }
 
 // Plan with Claude (owner): copy a prompt, paste Claude's JSON answer back
@@ -114,8 +212,18 @@ const setDraft = x => (draft = x);
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
   // the admin renamed or re-dressed this hero: start the look editor again from theirs
-  onProfile(() => setDraft(null));
+  onProfile(() => {
+    setDraft(null);
+    if (editId) stopEdit();
+  });
   onRender(renderLooks);
+  feature('questedit', 'Quest Creator: edit a quest you made, and set its Stars');
+  onRender(renderCreator);
+  $('cfCancel').onclick = stopEdit;
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-editq]');
+    if (b) startEdit(b.dataset.editq);
+  });
   $('cfProf').innerHTML = Object.entries(PROF)
     .filter(([k]) => k !== 'iron')
     .map(([k, P]) => `<option value="${k}">${P.n}</option>`)
@@ -134,10 +242,13 @@ export function init() {
     }),
   );
   $('cfSteps').addEventListener('click', e => {
-    if (e.target.closest('[data-rm]') && $('cfSteps').children.length > 1) {
-      e.target.closest('li').remove();
-      preview();
-    }
+    const li = e.target.closest('li');
+    if (!li) return;
+    if (e.target.closest('[data-rm]') && $('cfSteps').children.length > 1) li.remove();
+    else if (e.target.closest('[data-up]') && li.previousElementSibling) li.previousElementSibling.before(li);
+    else if (e.target.closest('[data-dn]') && li.nextElementSibling) li.nextElementSibling.after(li);
+    else return;
+    preview();
   });
   $('cf').addEventListener('submit', async e => {
     e.preventDefault();
@@ -167,6 +278,7 @@ export function init() {
       toast('Give the quest a goal first.');
       return;
     }
+    if (editId) return saveEdit(n);
     if (!steps.length) steps.push({ n, min: 20, diff: 5, boss: false });
     const scope = $('cfScope').value;
     const q = {
@@ -190,8 +302,11 @@ export function init() {
           save();
         }
       }
+      if (starsShown())
+        await saveStars(ref.id, starsIn()).catch(() => toast('Quest made, but not its Stars. Set them in Admin.'));
       $('cf').reset();
-      setSteps([{ n: '', min: 20, diff: 5 }]);
+      $('cfStars').value = 1;
+      setSteps(BLANK);
       toast('Quest created: ' + n);
       location.hash = 'board';
     } catch (err) {

@@ -1,5 +1,6 @@
 // Travel maths (stream D). Pure: no DOM, no Firebase, no globals.
 import { meets } from './req-rules.js';
+import { chainDone } from './rules.js';
 
 // The level a place needs: its own (map review M1, set in the Map editor) or its region's, whichever is higher.
 export const placeLv = (place, regionLv) => Math.max(+regionLv || 1, +(place && place.lv) || 0);
@@ -19,15 +20,15 @@ export const qmReward = (mark, cap = QM_CAP) => ({
 
 // Where a marker's linked real quest stands for this hero: '' (no link, or not one this hero can see),
 // 'offer' (can be accepted), 'board' (on the hero's or the house board) or 'done' (a finished chain).
-// lists: { mine, house, offers } arrays of quests; prog: state.prog.
-export function qmLink(mark, lists, prog = {}) {
+// lists: { mine, house, offers } arrays of quests; prog: state.prog; fin: state.fin.
+export function qmLink(mark, lists, prog = {}, fin = []) {
   const id = mark && mark.q;
   if (!id) return { st: '', quest: null };
   const has = a => (a || []).find(q => q.id === id);
   const q = has(lists.mine) || has(lists.house);
   if (q) {
     const chain = q.type === 'chain' || q.type === 'once';
-    const done = chain && (prog[q.id] || []).length >= (q.steps || []).length;
+    const done = chain && chainDone(q, prog[q.id], fin);
     return { st: done ? 'done' : 'board', quest: q };
   }
   const o = has(lists.offers);

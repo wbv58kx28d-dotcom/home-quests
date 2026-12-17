@@ -55,15 +55,15 @@ Callers to move: `board.js` (the open and finished lists, the chain card, the st
 - **Removing steps finishes the chain for someone** (they'd done all the others): the chain shows as finished for them the next time their board draws. No finish bonus is paid by the edit; a chain's bonus is its boss step, and that pays when they do it.
 - **The boss step is removed:** allowed. The chain then finishes on its last normal step.
 - **Every step removed:** not allowed; the form keeps at least one live step.
-- **A step is added to a chain someone already finished:** *open question for Josh* (reopen it for them, or leave it finished). The plan assumes **leave it finished**: `state.done[questId]`-style memory isn't needed if "finished" is read as "all live steps done", so this choice decides whether we store a finished marker. See "Save changes" below.
+- **A step is added to a chain someone already finished:** it stays finished for them (Josh, 2026-12-17). Each hero's save remembers the chains it has finished (`state.fin`), so the new step only shows for heroes still working on the chain. "Run it again" and "Drop" clear that memory.
 - **A repeat or daily quest is edited mid-day:** counts and today's tick stay; the new minutes and difficulty apply from the next time it's done.
 - **Two grown-ups edit the same quest at once:** last save wins (same as Admin today). The form reloads the quest when it opens.
 
 ### 5. Where editing starts
 
-- **Board:** a chain card and a single quest row made by you (or any quest, for a grown-up) get an **Edit** action next to Retire.
-- **Quest Creator:** a new folded section at the top, "Quests you made", listing them with Edit. Grown-ups see everyone's.
-- Edit opens the same Creator form, filled in, titled "Edit: <name>", with **Save changes** and **Cancel**. The live preview already there shows the result. Steps get up and down buttons.
+- **Board:** a chain card made by you (or any made quest, for a grown-up) gets an **Edit** button in its header. Single rows (repeats, dailies) are edited from the Creator's list.
+- **Quest Creator:** the "Quests you made" list that is already under the form gets an **Edit** button next to Retire. Grown-ups see everyone's quests there, with who made each and its Stars.
+- Edit opens the same Creator form, filled in, titled "Edit: <name>", with **Save changes** and **Cancel**. The live preview already there shows the result. Steps get up and down buttons. A one-off, repeat or daily quest has one step, which keeps its place when edited.
 - "Plan with Claude" stays create-only.
 - In test mode the form is paused, as create is today.
 - Kid mode: no Edit (kids don't use the full Creator today; kid-proposed quests come in item 8).
@@ -79,7 +79,7 @@ Callers to move: `board.js` (the open and finished lists, the chain card, the st
 ## Save changes
 
 - **Quest documents:** two optional step fields, `x` and `o`. No rules change needed (`quests/{id}` already lets the maker or a grown-up update).
-- **Hero saves:** none if "leave it finished" is not needed as a stored fact. If Josh picks "leave it finished", a new save key `state.fin` (quest ids a hero has finished) is registered and `STATE_V` goes from 4 to 5; finished is then "in `fin`, or all live steps done", and adding a step doesn't reopen it.
+- **Hero saves:** one new key, `state.fin` (ids of chains and one-offs this hero has finished), registered in `rules.js`; `STATE_V` goes from 4 to 5. A chain finished before this key existed is added to it the next time the board draws.
 - **Firestore rules:** unchanged.
 - **Flags:** editing is behind a new `questedit` flag (off). Stars in the Creator rides the same flag.
 
