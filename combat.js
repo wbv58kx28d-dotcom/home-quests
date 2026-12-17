@@ -231,7 +231,7 @@ function renderBattle() {
   const e = state.enc.find(x => x.id === bt.id),
     M = MONSTERS[e.m],
     R = REGION[M.r];
-  const pet = sceneActors(46);
+  const pet = sceneActors(matchMedia('(min-width: 700px)').matches ? 120 : 88); // 80 px art: the hero's is twice that
   const diff = state.prefs.math || 'medium';
   $('battle').innerHTML = `<div class="bw"><div class="bscene" style="background-image:url(art/battle/${M.r}.png)">
   <div class="tbar"><button class="tback" data-bflee>‹ Run away</button><div class="bdiff segtabs" role="radiogroup" aria-label="Challenge">${['easy', 'medium', 'hard'].map(k => `<button type="button" role="radio" data-bdiff="${k}" class="${diff === k ? 'on' : ''}" aria-checked="${diff === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
@@ -258,10 +258,13 @@ function battleHero() {
 // timer running and Sharp eyes a game that can give a hint, so those two light up only then. Guard and Quick
 // paws need no tap: they show as a note.
 const ASSIST = {
-  hit: ['Ember', 'free hit'],
-  time: ['Distract', 'more time'],
-  hint: ['Sharp eyes', 'hint'],
+  hit: ['Ember', 'free hit', 'ember'],
+  time: ['Distract', 'more time', 'distract'],
+  hint: ['Sharp eyes', 'hint', 'eyes'],
 };
+// the Pixel Lab ability pictures (art-src/pets/README.md Step 9); a used one sleeps under a grey "zzz" puff
+const abilPic = (id, used) =>
+  `<span class="bapic${used ? ' used' : ''}"><img class="pix" src="art/icons/pabil_${id}.png" alt="" width="28" height="28">${used ? '<img class="pix zz" src="art/icons/pabil_used.png" alt="" width="28" height="28">' : ''}</span>`;
 const assistNow = () => ({ timed: mgBoost.timed, hint: !!mgBoost.hint });
 function assistBar() {
   const box = $('bAssist');
@@ -272,14 +275,32 @@ function assistBar() {
     .filter(k => h[k])
     .map(k =>
       bt.used[k]
-        ? `<span class="bused">${ASSIST[k][0]}: used</span>`
-        : `<button class="qb" data-bassist="${k}" ${canAssist(h, bt.used, k, now) && !bt.over ? '' : 'disabled'}>${ASSIST[k][0]}: ${ASSIST[k][1]}</button>`,
+        ? `<span class="bused">${abilPic(ASSIST[k][2], true)}${ASSIST[k][0]}: used</span>`
+        : `<button class="qb" data-bassist="${k}" ${canAssist(h, bt.used, k, now) && !bt.over ? '' : 'disabled'}>${abilPic(ASSIST[k][2])}${ASSIST[k][0]}: ${ASSIST[k][1]}</button>`,
     );
   const notes = [
-    h.guard ? (bt.used.guard ? 'Guard: used' : 'Guard: blocks the first hit') : '',
-    h.quick ? 'Quick paws: more time' : '',
+    h.guard ? abilPic('guard', bt.used.guard) + (bt.used.guard ? 'Guard: used' : 'Guard: blocks the first hit') : '',
+    h.quick ? abilPic('paws') + 'Quick paws: more time' : '',
   ].filter(Boolean);
   box.innerHTML = `<b>${esc(h.name)}</b>${btns.join('')}${notes.map(n => `<span class="bused">${n}</span>`).join('')}`;
+}
+// The pet's move, drawn over the scene (art/pets/fx_*.png, strips of 80x80 frames): Ember's fire flies from the
+// pet to the monster, Distract's ball of yarn bounces across, Guard's shield pops up over the hero. The pet
+// hops as it acts. Each plays once and is gone; with reduced motion only the pet's words show.
+const FX = { hit: 'ember', time: 'distract', guard: 'guard' };
+function petFx(kind) {
+  const sc = document.querySelector('#battle .bscene'),
+    pet = sc && sc.querySelector('.bpet');
+  if (!pet || !FX[kind]) return;
+  pet.classList.remove('act');
+  void pet.offsetWidth;
+  pet.classList.add('act');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const f = document.createElement('i');
+  f.className = 'bfx ' + FX[kind];
+  f.addEventListener('animationend', e => e.animationName.startsWith('bfxplay') && f.remove());
+  setTimeout(() => f.remove(), 1500);
+  sc.append(f);
 }
 function useAssist(kind) {
   if (!bt || bt.over || !canAssist(bt.help, bt.used, kind, assistNow())) return;
@@ -288,6 +309,7 @@ function useAssist(kind) {
   bt.used[kind] = true;
   if (kind === 'time') {
     mgBoost.add += DISTRACT_MS;
+    petFx('time');
     pop('foe', 'Distracted!', 'crit');
   } else if (kind === 'hint') {
     mgBoost.hint();
@@ -295,6 +317,7 @@ function useAssist(kind) {
   } else if (kind === 'hit') {
     const d = freeHit(e.max, myLevel(), e.hp);
     e.hp -= d;
+    petFx('hit');
     pop('foe', `−${d}`, 'crit');
     bars();
     if (e.hp <= 0) {
@@ -441,6 +464,7 @@ function roundEnd(win, info) {
     // Guard (a wolf's ability): the first hit of the fight is blocked. The streak still ends.
     bt.used.guard = true;
     bt.streak = 0;
+    petFx('guard');
     pop('hero', `${bt.help.name} blocked it!`, 'heal');
     bars();
     assistBar();
