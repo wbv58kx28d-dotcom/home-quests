@@ -545,6 +545,19 @@ nav a.on {
   color: var(--ink);
   border-color: var(--acc);
 }
+/* tablets and computers: the grown-up tab row can be wider than the screen, so wrap it instead of hiding tabs off the edge */
+@media (min-width: 601px) {
+  nav .wrap {
+    flex-wrap: wrap;
+    gap: 0 2px;
+  }
+}
+@media (min-width: 601px) and (max-width: 1279px) {
+  nav a {
+    padding: 11px 10px 9px;
+    font-size: 16px;
+  }
+}
 /* the tab bar (phones): Quests, Map, Pets (or Family), Me, More; kids get Quests, Map, Pets, Treasure, Me */
 #tabbar,
 #moreSheet {
@@ -599,6 +612,10 @@ nav a.on {
   }
   #moreSheet:not([hidden]) {
     display: grid;
+    max-height: calc(100vh - 110px - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 110px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     position: fixed;
     left: 8px;
     right: 8px;
@@ -680,6 +697,14 @@ main .view.on {
 }
 .q:first-child {
   border-top: 0;
+}
+/* phones: a row with two or more buttons on the right squeezed its words to one per line,
+   so the buttons drop under the words instead */
+@media (max-width: 480px) {
+  .q > .row:last-child:has(> :nth-child(2)) {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
 }
 .q .nm {
   font-weight: 700;
@@ -1437,7 +1462,8 @@ textarea {
 
 .mapwrap {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  /* the side panel keeps room for its cards on landscape tablets (1024px) */
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
   gap: 20px;
   align-items: start;
 }

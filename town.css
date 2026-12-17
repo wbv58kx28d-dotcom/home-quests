@@ -24,6 +24,9 @@ body.townopen {
 .tscene {
   position: relative;
   aspect-ratio: 16/9;
+  /* landscape tablets and laptops: keep the shops in view under the picture */
+  max-height: max(220px, 48vh);
+  width: 100%;
   overflow: hidden;
 }
 .tscene > img {

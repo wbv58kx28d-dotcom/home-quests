@@ -142,7 +142,9 @@
 .linkish {
   background: none;
   border: 0;
-  padding: 0;
+  /* a bigger tap area without moving the words: padding out, margin back in */
+  padding: 10px 4px;
+  margin: -10px -4px;
   color: #7cc4ff;
   text-decoration: underline;
   font: inherit;
