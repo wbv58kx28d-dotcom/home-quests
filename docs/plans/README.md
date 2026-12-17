@@ -44,6 +44,14 @@ Three pieces the work list left for later, each with its own plan and switch.
 | L2 | Recipe book: cook mode and the shopping list | [L2-cook-mode.md](L2-cook-mode.md) | Built, reviewed |
 | L3 | Recipe book: the helper's own reward | [L3-recipe-helper.md](L3-recipe-helper.md) | Built, reviewed |
 
+## On the roadmap, not planned in detail yet
+
+Sketches that give an idea a place and a name. Each needs a planning pass before any build.
+
+| # | Item | Sketch | State |
+|---|---|---|---|
+| 23 | A home of her own: buy a house, furnish it, make it bigger (switch `home`) | [23-home.md](23-home.md) | Sketch; not started |
+
 ## Leveling pace (Josh, 2026-12-17)
 
 This applies to every plan that touches XP, gold, AP or the level cap. The numbers are in [00-leveling.md](00-leveling.md).

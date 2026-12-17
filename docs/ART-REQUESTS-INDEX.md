@@ -27,6 +27,8 @@ Nothing. The section 1 and 1b lists of 2026-12-17 were delivered the same day (t
 | Class battles: 7 element hit effects, 3 class moves, a block flash | 11 strips of 6 frames at 80×80 | `docs/ART-REQUESTS-COMBAT.md` section 4 | Plan C1: a hit is a number today |
 | Class battles: the hero's battle loop holding a bow and a staff (3 tiers each, 6 body types) | 6 weapon layers | `docs/ART-REQUESTS-COMBAT.md` section 5 | Plan C1: Rangers and Mages show the sword strip today |
 
+**Coming, not ready to make:** the home (plan `docs/plans/23-home.md`) will need a large set: about 6 room backdrops, 40 to 60 furniture and decoration sprites, a Land office building. Don't generate from this line. The full request, with sizes and prompts, will be `docs/ART-REQUESTS-HOME.md`, written in the plan's planning pass.
+
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 
 The art is in the repo; a coding thread needs to copy or atlas it into `art/` and switch the code from the stand-in.
