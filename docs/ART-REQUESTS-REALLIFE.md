@@ -4,6 +4,8 @@ For the Pixel Lab session. Wave 3 is the half of the game that happens away from
 
 None of this blocks a build: each row says what the game shows until the art lands.
 
+**Delivered 2026-12-17 (third Pixel Lab pass, `art-src/requests/pick3.py`; every take in `art-src/requests/cand/`).** Every file in sections 1 to 6 is at its path. The star jars are edits of one jar (`anim3.py`), and `jar_2` is cut from a full edit at two thirds. `art/town/kitchen.png` also covers the great kitchen workshop scene. None is wired yet: see "Wiring needed" at the end.
+
 ## Style
 
 - Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparent background, light from the upper left, the same outline weight as `art/icons/*.png`.

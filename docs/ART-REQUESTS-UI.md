@@ -13,6 +13,8 @@ listed.
 
 ## Levels (the one-year curve to level 60, built behind the `levels` switch)
 
+**Delivered 2026-12-17 (third Pixel Lab pass, `art-src/requests/pick3.py`; every take in `art-src/requests/cand/`).** `rank_1` to `rank_6` and the `levelup.png` strip are in `art/icons/`. The badges are the same round shape but not pixel-identical in size; check the 28 px middle once the number is drawn in.
+
 A level is a number in a ring. With sixty levels across a year, the late ones come slowly (`docs/plans/00-leveling.md`), so each ten levels should feel like a new rank she can see.
 
 | Path | Size | What |

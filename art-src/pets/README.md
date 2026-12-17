@@ -118,6 +118,8 @@ Masks for every frame are made by script (`atlas.py`), not by Pixel Lab.
 
 ## Step 8: battle assist effects (P5; the abilities are built, so these are wanted now)
 
+**Delivered 2026-12-17 (third Pixel Lab pass, `art-src/requests/pick3.py`; every take in `art-src/requests/cand/`).** `fx_ember.png` (6), `fx_guard.png` (4) and `fx_distract.png` (6) are in this folder. Pixel Lab animated them in place, so `pick3.py` adds the travel across the frame and drops the dark leftovers of the fade.
+
 Short strips at 80×80, normal colours, transparent background. P5 should fall back to a text toast and a flash until they exist.
 
 | File | Frames | What |
@@ -127,6 +129,8 @@ Short strips at 80×80, normal colours, transparent background. P5 should fall b
 | `fx_distract.png` | 6 | A ball of yarn bouncing across with two little stars |
 
 ## Step 9: battle ability icons (P5, in the game now as words)
+
+**Delivered 2026-12-17 (third Pixel Lab pass, `art-src/requests/pick3.py`; every take in `art-src/requests/cand/`).** All six `pabil_*.png` are in `art/icons/`; the buttons still show words until the code uses them.
 
 The five battle abilities are built (`docs/plans/07-pet-battle-abilities.md`). In a fight a row under the health bars has one button per ability, and today each button is words only ("Ember: free hit"). 48×48, matching `art/icons/`, put in `art/icons/` as `pabil_<id>.png`. They must read at 24 px on a button and be easy to tell apart from each other.
 

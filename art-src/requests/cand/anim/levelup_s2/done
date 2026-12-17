@@ -1,0 +1,11 @@
+status: completed
+id: 6d270b3e-d827-4d1a-9bea-6bd34061dc7a
+job_id: 6d270b3e-d827-4d1a-9bea-6bd34061dc7a
+frames: 7
+transparent: yes
+asset_id: 3588256f-59e1-5437-b0cf-a000037d8498
+asset_type: image
+asset_status: saved
+gallery: saved to your PixelLab gallery (pixellab.ai/create)
+charged: 1 generation
+download: https://api.pixellab.ai/mcp/images/6d270b3e-d827-4d1a-9bea-6bd34061dc7a/download?index=0 ... ?index=6

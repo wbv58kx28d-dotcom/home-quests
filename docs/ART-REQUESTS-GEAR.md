@@ -54,6 +54,8 @@ From `ECONOMY.md`: a metal chest and helm on one body, standing and in the 8-fra
 
 ## 5. Stat icons (G3b, built behind the `gearstats` switch)
 
+**Delivered 2026-12-17 (third Pixel Lab pass, `art-src/requests/pick3.py`; every take in `art-src/requests/cand/`).** All six `stat_*.png` are in `art/icons/`.
+
 Gear now adds to the six stats, and the Hero screen and every gear tile show lines like "+3 STR". A 7-year-old doesn't read three-letter codes. One small icon per stat, shown beside the number everywhere. 32×32, matching the outline of `art/icons/`, each mostly in its stat's colour so the colour still carries the meaning. They must read at 16 px.
 
 | File | Stat | Colour | What |
