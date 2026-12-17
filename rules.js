@@ -117,6 +117,18 @@ export function questOk(q, profs) {
   );
 }
 
+// ---------- stats (docs/plans/03-gear-stats.md) ----------
+// A stat is what real life earned (1 + stat XP / 150) plus what gear adds, and the gear part counts only up
+// to half the real-life part (at least 1): gear rewards effort and can't stand in for it.
+export const STAT_XP = 150; // stat XP per real-life stat point
+export const statFromXP = xp => 1 + Math.floor((+xp || 0) / STAT_XP);
+export function statParts(real, gear) {
+  const r = Math.max(1, Math.floor(+real || 1)),
+    g = Math.max(0, Math.floor(+gear || 0));
+  const used = Math.min(g, Math.max(1, Math.floor(r / 2)));
+  return { real: r, gear: g, used, unused: g - used, total: r + used };
+}
+
 // ---------- editing a quest (docs/plans/02-edit-quest-stars.md) ----------
 // A hero's progress is the list of step POSITIONS done (state.prog[id]), so an edit never moves or deletes a
 // stored step: a removed step is marked x in place, a new one is appended, and the order on screen is `o`.

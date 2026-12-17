@@ -2,6 +2,7 @@
 // recipes earned from real-life boss steps, meals, the market at Crossroads Keep. Behind flag('craft').
 // Data: CRAFT, WORKSHOPS, WORKSHOP_AT, MEALS, MARKET_AT in shop.js; maths in craft-rules.js.
 import { r1, showLv, stateDefaults } from './rules.js';
+import { itemStatLine } from './gear.js';
 import { esc } from './util.js';
 import {
   afterAward,
@@ -104,7 +105,7 @@ function recipeRow(r, tierHere) {
     )
     .join('');
   const what = x
-    ? `${esc(fxText(x.fx) || (x.pack ? `Holds ${x.pack} units` : ''))}${x.lv > 1 ? ` · level ${showLv(x.lv)}` : ''}`
+    ? `${itemStatLine(x.id) ? esc(itemStatLine(x.id)) + ' · ' : ''}${esc(fxText(x.fx) || (x.pack ? `Holds ${x.pack} units` : ''))}${x.lv > 1 ? ` · level ${showLv(x.lv)}` : ''}`
     : MEALS[r.out]
       ? MEALS[r.out].ap
         ? `Eat for +${MEALS[r.out].ap} AP`

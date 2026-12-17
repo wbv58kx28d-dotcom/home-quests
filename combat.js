@@ -23,6 +23,7 @@ import {
   settingDefaults,
   settings,
   state,
+  statTotal,
   toast,
 } from './core.js';
 import { apAtLeast, r1, showLv } from './rules.js';
@@ -44,7 +45,7 @@ import { lootToPack } from './gather.js';
 // ---------- monsters and battles ----------
 // Monsters wander in near you each day. Finished quests and steps wear down your target;
 // a battle finishes one now, one mini-game per round. Wounds stay on the monster if you flee or fall.
-const statPts = k => 1 + Math.floor((state.statXP[k] || 0) / 150);
+const statPts = k => statTotal(k); // real life plus the gear part (core.js); AP pool, Road AP, pack, battle health
 const encAge = e => Math.round((new Date(gameDay()) - new Date(e.day)) / 864e5);
 function spawnEncounters() {
   const day = gameDay();
@@ -507,6 +508,7 @@ const ADMIN_FIELDS = [
   ['battleMedium', 'Battle reward on Medium (×)', 0, 3, 0.05],
   ['battleHard', 'Battle reward on Hard (×)', 0, 3, 0.05],
   ['dropPct', 'Chance a win finds gear (%)', 0, 100, 1],
+  ['gearStatDiv', 'Item levels per gear stat point (0 = no stat points)', 0, 30, 1],
   ['battleXpPct', 'Battle XP on the one-year level curve (%)', 0, 200, 5],
   ['bossXP', 'Boss XP at least', 0, 1000, 10],
   ['bossXPMin', 'Boss XP per minute', 0, 10, 0.5],

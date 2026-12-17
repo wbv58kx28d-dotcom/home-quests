@@ -4,7 +4,7 @@
 //   hero = the same shape, holding what the hero has (heroFrom() builds it from a save)
 // Never used for real-life quests: award() never calls meets(), and no chore, reading, practice, workout
 // or family quest ever has a req.
-import { lvlFrom } from './rules.js';
+import { lvlFrom, statFromXP } from './rules.js';
 
 export const STAT_KEYS = ['STR', 'END', 'FLX', 'INT', 'CRE', 'CHA'];
 const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
@@ -15,7 +15,8 @@ const KNOWN = new Set(['lv', 'st', 'ilvl', 'prof', 'tool']);
 export function heroFrom(state, { ilvl = 0, tool = 0 } = {}) {
   const sx = (state && state.statXP) || {};
   const st = {};
-  for (const k of STAT_KEYS) st[k] = 1 + Math.floor((+sx[k] || 0) / 150);
+  // the real-life stat only: gear never opens a requirement (docs/plans/03-gear-stats.md)
+  for (const k of STAT_KEYS) st[k] = statFromXP(sx[k]);
   return {
     lv: lvlFrom(+(state && state.xp) || 0).c, // content level (rules.js): requirements are written on that scale
     st,

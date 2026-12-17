@@ -262,3 +262,18 @@ a.abtn:hover {
     gap: 8px;
   }
 }
+
+/* stat points on a piece (G3b), and the note when some aren't counting yet */
+.astat {
+  display: block;
+  color: #8fc8ff;
+  font-weight: 800;
+  font-size: 14px;
+  margin: 2px 0;
+}
+.aunused {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}

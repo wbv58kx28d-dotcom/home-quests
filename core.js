@@ -3,6 +3,8 @@ import { firebaseConfig } from './config.js';
 import {
   lvlFrom,
   setLevelCurve,
+  statFromXP,
+  statParts,
   titleFor as titleOf,
   color,
   quoteXP,
@@ -162,6 +164,23 @@ const setLabFlags = x => (labFlags = x);
 const bus = makeBus();
 export const on = bus.on;
 export const emit = bus.emit;
+// Stats: statReal(k) is what real life earned, statTotal(k) adds the gear part (capped at half of the real
+// part, rules.js statParts). statSource(fn): fn(state) returns gear points {STR: 2, ...}; gear.js adds one.
+const statSources = [];
+export const statSource = fn => statSources.push(fn);
+export const statReal = k => statFromXP(state.statXP?.[k]);
+export function statInfo(k) {
+  let g = 0;
+  for (const f of statSources) {
+    try {
+      g += +(f(state) || {})[k] || 0;
+    } catch (e) {
+      console.error('statSource failed', e);
+    }
+  }
+  return statParts(statReal(k), g);
+}
+export const statTotal = k => statInfo(k).total;
 const fxSources = [];
 export const fxSource = fn => fxSources.push(fn);
 const shift = () => (+settings.resetHour || 0) * 3600e3;
@@ -370,7 +389,7 @@ function renderAll() {
   $('chips').innerHTML = chips.map(c => c.chip()).join('');
   $('rest').innerHTML = rested() ? '<span class="badge rest">Rested: next quest 2× XP</span>' : '';
   $('stats').innerHTML = STATS.map(
-    ([k, n]) => `<div class="stat"><b>${1 + Math.floor(state.statXP[k] / 150)}</b><span>${k} · ${n}</span></div>`,
+    ([k, n]) => `<div class="stat"><b>${statTotal(k)}</b><span>${k} · ${n}</span></div>`,
   ).join('');
   renderers.forEach(f => f());
   if (isOwner) adminCards.forEach(c => c.fn(c.body));
