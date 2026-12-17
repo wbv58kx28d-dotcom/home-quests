@@ -9,9 +9,11 @@ import {
   famRiddles,
   famWords,
   parseRiddles,
+  riddlesSaved,
   parseWords,
   riddlesText,
   wordLevel,
+  wordsSaved,
   wordsText,
 } from './words-rules.js';
 
@@ -29,8 +31,11 @@ function lists() {
 }
 
 function renderAdmin(body) {
-  if (body.dataset.drawn) return;
-  body.dataset.drawn = '1';
+  // drawn again only when the saved lists change (settings can arrive after the first draw), and never while
+  // a grown-up is typing in it
+  const key = JSON.stringify([settings.famWords || [], settings.famRiddles || []]);
+  if (body.dataset.drawn === key || body.contains(document.activeElement)) return;
+  body.dataset.drawn = key;
   body.innerHTML = `<p class="sub">Words for Word forge and riddles for Lore riddle, mixed in with the game's own. Turn on "Family word lists" under Features to use them.</p>
     <label class="sub" for="famWordsBox">Words: one a line, as “word, clue”. The clue is optional. Letters only, 3 to 10 long. Up to ${WORDS_MAX}.</label>
     <textarea id="famWordsBox" rows="6" spellcheck="false" placeholder="because, The reason why\nfriend\nschool, Where you learn">${wordsText(settings.famWords).replace(/</g, '&lt;')}</textarea>
@@ -42,7 +47,7 @@ function saveLists() {
   if (!isOwner) return;
   const w = parseWords(document.getElementById('famWordsBox').value),
     r = parseRiddles(document.getElementById('famRiddlesBox').value);
-  setSettings({ ...settings, famWords: w.list, famRiddles: r.list });
+  setSettings({ ...settings, famWords: wordsSaved(w.list), famRiddles: riddlesSaved(r.list) });
   setDoc(doc(fs, 'meta', 'settings'), settings).catch(err => toast('Could not save: ' + err.message));
   const skip = w.skipped + r.skipped,
     over = w.over + r.over;

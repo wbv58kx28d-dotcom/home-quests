@@ -8,6 +8,8 @@ import {
   WORDS_MAX,
   famRiddles,
   famWords,
+  riddlesSaved,
+  wordsSaved,
   parseRiddles,
   parseWords,
   riddlesText,
@@ -97,8 +99,12 @@ test('words: the list is capped, and the text round-trips', () => {
     ['school', 'Where you learn'],
   ]);
   // settings edited by hand can't break the game
-  assert.deepEqual(famWords([['ok!', 'x'], 'nope', ['fine', '<i>hi</i>']]), [['fine', 'ihi/i']]);
+  assert.deepEqual(famWords([['ok!', 'x'], 'no!', ['fine', '<i>hi</i>']]), [['fine', 'ihi/i']]);
   assert.deepEqual(famWords(null), []);
+  // saved as plain strings (Firestore holds no array inside an array) and read back the same
+  const saved = wordsSaved(parseWords(t).list);
+  assert.ok(saved.every(x => typeof x === 'string'));
+  assert.deepEqual(famWords(saved), parseWords(t).list);
 });
 
 test('riddles: a question, the answer and one to three wrong answers', () => {
@@ -113,6 +119,9 @@ test('riddles: a question, the answer and one to three wrong answers', () => {
   assert.equal(skipped, 3);
   assert.equal(riddlesText(list).split('\n')[0], 'What is our dog called? | Biscuit | Rex | Waffle');
   assert.deepEqual(famRiddles([['q', 'a'], ['q', 'a', 'b'], 5]), [['q', 'a', 'b']]);
+  const rs = riddlesSaved(list);
+  assert.ok(rs.every(x => typeof x === 'string'));
+  assert.deepEqual(famRiddles(rs), list);
 });
 
 test('the mini-games run with family words and riddles loaded, and use them', () => {
