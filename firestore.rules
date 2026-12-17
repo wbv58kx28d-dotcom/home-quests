@@ -58,6 +58,13 @@ service cloud.firestore {
       allow create: if allowed() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if allowed() && (resource.data.uid == request.auth.uid || isOwner());
     }
+    // kitchen helper notes: the cook's game leaves one for the hero who helped, and that hero's game pays it
+    // once. A player adds their own; nobody edits one; a grown-up can remove one
+    match /helps/{id} {
+      allow read: if allowed();
+      allow create: if allowed() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isOwner();
+    }
     // Treasure Shop rewards: everyone in the family reads them, grown-ups set them
     match /shop/{id} {
       allow read: if allowed();

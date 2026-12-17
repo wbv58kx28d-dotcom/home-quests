@@ -26,6 +26,7 @@ import {
   toast,
 } from './core.js';
 import { mo, openQuest } from './board.js';
+import { helpLine, sendHelp } from './kitchenhelp.js';
 import {
   DISH_PICS,
   FIRST_COOK_XP,
@@ -64,6 +65,7 @@ function detailHtml(r) {
   ${r.ings?.length ? `<h3>You need</h3><ul class="rings">${r.ings.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
   <h3>Steps</h3><ol class="rsteps">${r.steps.map(s => `<li>${mark(!!s.kid)}<span>${esc(s.t)}</span></li>`).join('')}</ol>
   <p class="sub">${mark(true, 16)} a helper can do this · ${mark(false, 16)} a grown-up does this (hot or sharp)</p>
+  ${helpLine()}
   <div class="row">${flag('cookmode') ? `<button class="big" data-cookstart="${esc(r.id)}">Start cooking</button><button class="ghost" data-cook="${esc(r.id)}">I already cooked it</button>` : `<button class="big" data-cook="${esc(r.id)}">Cook this</button>`}${canEdit(r) ? `<button class="ghost" data-recipegone="${esc(r.id)}">Remove</button>` : ''}</div></div></div>`;
 }
 const formHtml =
@@ -121,6 +123,7 @@ export function cook(id, allTicked) {
         party: q.p,
         stars: stars('recipe'),
       });
+      sendHelp(r, q.p);
       emit('cook', { id: r.id, n: c.count });
       if (c.signature) toast(`${r.n} is now a Signature dish: cooked ${SIGNATURE_AT} times!`);
     },
