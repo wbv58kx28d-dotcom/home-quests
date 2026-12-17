@@ -115,7 +115,13 @@ function recipeRow(r, tierHere) {
     )
     .join('');
   const what = x
-    ? `${itemStatHtml(x.id) ? itemStatHtml(x.id) + ' · ' : ''}${esc(fxText(x.fx) || (x.pack ? `Holds ${x.pack} units` : ''))}${x.lv > 1 ? ` · level ${showLv(x.lv)}` : ''}`
+    ? [
+        itemStatHtml(x.id),
+        esc(fxText(x.fx) || (x.pack ? `Holds ${x.pack} units` : '')),
+        x.lv > 1 ? `level ${showLv(x.lv)}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
     : MEALS[r.out]
       ? MEALS[r.out].ap
         ? `Eat for +${MEALS[r.out].ap} AP`
@@ -137,7 +143,10 @@ function sheet({ town }) {
   if (!ids.length) h += `<p class="empty">No workshops in this town. Hearthstead has a small one of each.</p>`;
   for (const ws of ids) {
     const W = WORKSHOPS[ws];
-    const list = recipes().filter(r => r.ws === ws && (!r.item || itemOk(r.item)));
+    // a story's recipes (armour sets) show once they are known; they are never sold
+    const list = recipes().filter(
+      r => r.ws === ws && (!r.item || itemOk(r.item)) && (r.how !== 'story' || knows(r, C().known)),
+    );
     h +=
       `<div class="sect">${esc(W.n)} · ${esc(PROF[W.prof]?.n || '')}${here[ws] < 3 ? ' · basics only' : ''}</div>` +
       list.map(r => recipeRow(r, here[ws])).join('');
@@ -172,7 +181,7 @@ function market() {
 const learnPrice = r => (r.tier >= 3 ? +settings.recipeGold3 || 750 : +settings.recipeGold2 || 250);
 function learn(id) {
   const r = CRAFT[id];
-  if (!r || !on_() || knows(r, C().known)) return;
+  if (!r || !on_() || r.how === 'story' || knows(r, C().known)) return;
   const p = learnPrice(r);
   if (state.gold < p) return toast('Not enough gold yet');
   withUndo(() => {

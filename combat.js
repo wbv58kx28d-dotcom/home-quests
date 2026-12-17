@@ -1,6 +1,6 @@
 // Home Quests: Monsters and battles.
 import { $, esc } from './util.js';
-import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import {
   adminCard,
   afterAward,
@@ -1048,7 +1048,7 @@ function huntWin(mul) {
 export function init() {
   settingDefaults({ ...BATTLE_DEFAULTS, ...CLASS_DEFAULTS });
   feature('classes', 'Battles: classes, elements and abilities (docs/plans/C1-battle-classes.md)');
-  // class XP by class, and the day's bounty (STATE_V 8)
+  // class XP by class, and the day's bounty (STATE_V 9)
   stateDefaults({ cls: freshClasses(), hunt: { day: '', m: '', done: false } });
   onRender(renderClasses, { view: 'character' });
   // Second Wind (balance pass): 2× XP on the next few real-life quests on the day it is cast

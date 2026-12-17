@@ -327,6 +327,8 @@ function mgPick(list, key) {
   return x;
 }
 
+// Family word lists (plan 17): wordlists.js fills these in. Left alone, the games use only their own lists.
+const MG_FAM = { words: () => [], riddles: () => [] };
 // Word forge: put the letters back in order, or pick the right spelling.
 const WORDS = {
   easy: [
@@ -452,7 +454,9 @@ function mgWord(el, lv, done) {
     el.querySelectorAll('.mgopts button').forEach(b => (b.onclick = () => finish(b.dataset.v === ans, b)));
     return;
   }
-  const [word, clue] = mgPick(WORDS[lv], 'word' + lv),
+  // half the rounds use one of the family's words, when they have any at this level
+  const fam = MG_FAM.words(lv);
+  const [word, clue] = fam.length && mgRand(2) === 0 ? mgPick(fam, 'fam' + lv) : mgPick(WORDS[lv], 'word' + lv),
     W = word.toUpperCase();
   let tiles;
   do tiles = mgShuffle([...W]);
@@ -1022,7 +1026,10 @@ const RIDDLES = {
   ],
 };
 function mgRiddle(el, lv, done) {
-  const [q, ans, ...wrong] = mgPick(RIDDLES[lv], 'riddle' + lv);
+  // half the rounds use one of the family's riddles, when they have any
+  const famR = MG_FAM.riddles();
+  const [q, ans, ...wrong] =
+    famR.length && mgRand(2) === 0 ? mgPick(famR, 'famriddle') : mgPick(RIDDLES[lv], 'riddle' + lv);
   el.innerHTML = `${mgHead('owl', 'Lore riddle', 'Choose the answer')}<div class="mgtime"><i></i></div><p class="mgriddle">${q}</p><div class="mgopts txt">${mgShuffle(
     [ans, ...wrong],
   )

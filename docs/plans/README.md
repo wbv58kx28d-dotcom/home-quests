@@ -20,6 +20,11 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 13 | Map build catch-up: diagonal bridges and the unused map pieces | [13-map-build-catchup.md](13-map-build-catchup.md) | Built, reviewed |
 | 14 | The pet hatch and peek strips, and the kitchen on its own workshop | [14-pet-hatch-strips.md](14-pet-hatch-strips.md) | Built, reviewed |
 | 15 | Story quests: a tale for every region (3.2) | [15-story-quests.md](15-story-quests.md) | Built, reviewed |
+| 16 | Armour sets: a set for every region (economy G3c) | [16-armour-sets.md](16-armour-sets.md) | Built, reviewed |
+| 17 | Bestiary, family word lists, feed reactions (2.7) | [17-bestiary-words-reactions.md](17-bestiary-words-reactions.md) | Built, reviewed |
+| 18 | Parent tools: level gifts in the Treasure Shop, dailies per hero, make another like it, good next quest, tour (2.9, 2.10) | [18-parent-tools.md](18-parent-tools.md) | Built, reviewed |
+| 19 | Offline-tolerant saves and the Firebase SDK update (1.10) | [19-offline-saves.md](19-offline-saves.md) | Built, reviewed |
+| 20 | Installable app: a service worker for the shell and the art (2.11) | [20-installable-app.md](20-installable-app.md) | Built, reviewed |
 
 ## Battles
 

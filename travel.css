@@ -158,8 +158,14 @@
   gap: 10px;
   margin-bottom: 6px;
 }
+.hererow {
+  flex-wrap: wrap;
+}
 .hererow > div {
-  flex: 1;
+  /* sized to the place name, so a long name moves "Enter town" to the next line instead of running under it */
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .hname {
   font:

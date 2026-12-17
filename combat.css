@@ -90,6 +90,7 @@
   aspect-ratio: 16/9;
   min-height: 250px;
   max-height: 52vh;
+  max-height: min(52vh, calc(100vh - 470px));
   width: 100%;
   background-size: cover;
   background-position: center bottom;
@@ -986,6 +987,8 @@
   border-radius: 12px;
 }
 .bdiff.segtabs button {
+  /* sized to the word: equal thirds clipped "Medium" */
+  flex: none;
   min-height: 38px;
   padding: 4px 8px;
   font-size: 13px;

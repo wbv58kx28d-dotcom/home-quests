@@ -1,0 +1,71 @@
+// Home Quests: the Bestiary (docs/plans/17-bestiary-words-reactions.md). Behind flag('bestiary').
+// Wins per monster in state.bestiary, a book in the Titles pane of the Character tab, a title for all of them.
+import { stateDefaults } from './rules.js';
+import { $, esc } from './util.js';
+import { feature, flag, labAct, labCard, loaded, on, onRender, save, state } from './core.js';
+import { bestiaryDone, bestiaryFound, bestiaryRows, countWin } from './bestiary-rules.js';
+
+const on_ = () => flag('bestiary');
+const B = () => (state.bestiary && typeof state.bestiary === 'object' ? state.bestiary : (state.bestiary = {}));
+
+function renderBook() {
+  const box = $('bestiaryBox');
+  if (!box || !loaded) return;
+  if (!on_()) {
+    box.innerHTML = '';
+    return;
+  }
+  const b = B(),
+    total = Object.keys(MONSTERS).length,
+    found = bestiaryFound(b, MONSTERS);
+  box.innerHTML = `<h3 class="besth">Bestiary <span class="badge">${found} of ${total} found</span></h3>
+  ${found ? '' : '<p class="sub">Every monster you beat goes in this book. The dark shapes are still out there.</p>'}
+  ${bestiaryRows(b, MONSTERS, REGIONS)
+    .map(
+      g =>
+        `<div class="bestr"><div class="sub">${esc(g.n)}</div><div class="bestg">${g.mons
+          .map(
+            m =>
+              `<div class="bestm${m.seen ? '' : ' unseen'}"><img class="pix" src="art/mon/${esc(m.id)}.png" alt="" width="48" height="48"><b>${esc(m.n)}</b><span class="sub">${m.seen ? `Beaten ${m.wins}× · weak to ${esc(WEAK_TXT[m.weak] || m.weak)}` : 'Not found yet'}</span></div>`,
+          )
+          .join('')}</div></div>`,
+    )
+    .join('')}`;
+  // the title for the whole book sits with the other titles (hero.js redraws that list on every render)
+  const t = $('titles');
+  if (t && !t.querySelector('[data-besttitle]')) {
+    const s = document.createElement('span');
+    s.dataset.besttitle = '1';
+    s.title = 'Beat every monster in the Bestiary';
+    s.textContent = 'Monster Scholar';
+    if (bestiaryDone(b, MONSTERS)) s.className = 'got';
+    t.append(s);
+  }
+}
+
+export function init() {
+  stateDefaults({ bestiary: {} });
+  feature('bestiary', 'Bestiary: a book of the monsters you have beaten');
+  on('battleWin', ev => {
+    if (!on_() || !MONSTERS[ev?.monster]) return;
+    state.bestiary = countWin(B(), ev.monster);
+    save();
+  });
+  onRender(renderBook, { view: 'character' });
+  labCard(
+    'Bestiary',
+    `<p class="sub">Turn on "Bestiary" under Features first. The book is on the Me tab, under Titles.</p>
+    <div class="row"><button class="ghost" data-labact="bestHalf">Beat half the monsters</button><button class="ghost" data-labact="bestAll">Beat them all</button><button class="ghost" data-labact="bestNone">Empty the book</button></div>`,
+  );
+  const fill = (labDo, pick, msg) =>
+    labDo(() => {
+      state.bestiary = Object.fromEntries(
+        Object.keys(MONSTERS)
+          .filter(pick)
+          .map((id, i) => [id, 1 + (i % 4)]),
+      );
+    }, msg);
+  labAct('bestHalf', labDo => fill(labDo, (_, i) => i % 2 === 0, 'Half the Bestiary is filled in'));
+  labAct('bestAll', labDo => fill(labDo, () => true, 'Every monster is in the Bestiary'));
+  labAct('bestNone', labDo => fill(labDo, () => false, 'The Bestiary is empty'));
+}

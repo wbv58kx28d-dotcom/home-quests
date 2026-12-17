@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="story.css">
 <link rel="stylesheet" href="gear.css">
 <link rel="stylesheet" href="pets.css">
+<link rel="stylesheet" href="parent.css">
 <link rel="stylesheet" href="kid.css">
 <link rel="icon" type="image/png" sizes="32x32" href="art/app/favicon-32.png">
 <link rel="apple-touch-icon" href="art/app/apple-touch-icon.png">
@@ -248,7 +249,7 @@
      <div class="row" style="margin-top:10px"><button class="go" id="lkSave">Save look</button><button class="ghost" id="lkUndo">Undo</button><button class="ghost" id="lkRandom">Surprise me</button></div>
     </div></div>
     <div class="card" data-mepane="gear" hidden><header><h2>Gear and gold</h2></header><div class="body" id="gearBox"></div></div>
-    <div class="card" data-mepane="titles" hidden><header><h2>Titles</h2></header><div class="body"><div class="titles" id="titles"></div></div></div>
+    <div class="card" data-mepane="titles" hidden><header><h2>Titles</h2></header><div class="body"><div class="titles" id="titles"></div><div id="bestiaryBox"></div></div></div>
    </div>
    <div style="display:grid;gap:20px;align-content:start">
     <div class="card"><header><h2>Level rewards</h2></header><div class="body">
@@ -260,6 +261,7 @@
       <label>Character name<input id="pfName" maxlength="30" required></label>
       <label class="check"><input type="checkbox" id="pfIron"> Show the Iron Path workout plan</label>
       <div class="row"><button class="go">Save profile</button><button type="button" class="ghost" id="signOut">Sign out</button></div>
+      <div id="pwaBox" hidden></div>
      </form>
     </div></div>
     <div class="card" id="importCard" hidden><header><h2>Bring over a save</h2></header><div class="body">
