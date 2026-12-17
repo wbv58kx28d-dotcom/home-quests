@@ -1,0 +1,31 @@
+# Build plans: the no-art work list
+
+One plan per item, written before the build. Each item goes plan (a docs PR), build (a code PR behind its flag), then a review of the build before it merges. `docs/PARALLEL-PLAN.md` is still the map of streams, traps and names; these plans are the detail for one item each.
+
+| # | Item | Plan | State |
+|---|---|---|---|
+| 1 | Hook up the art that's already delivered | [01-delivered-art.md](01-delivered-art.md) | Built, reviewed |
+| 2 | Quest Creator: edit a quest, set its Stars | | |
+| 3 | Gear stats (G3b) and the platform stat totals | | |
+| 4 | Route planning (2.8) | | |
+| 5 | Landmark and camp activities (2.6) | | |
+| 6 | Platform 1.7: draw only what's on screen, daily reset on a tick | | |
+| 7 | Pet battle abilities (P5), logic with still sprites | | |
+| 8 | Wave 3, the real-life half: grown-up rewards, wish list, kid-proposed goals, library card, recipe book, streaks | | |
+
+## Leveling pace (Josh, 2026-12-17)
+
+This applies to every plan that touches XP, gold, AP or the level cap. The numbers get worked out in their own plan before item 3's balance work.
+
+- The first map should take **about a year of regular play** to finish.
+- After that, **yearly updates** make the map bigger and raise the level cap.
+- The XP curve follows the classic-WoW shape: **half of all the XP to the cap is earned by about three quarters of the way up** (level 45 of 60 there; scaled to this game's cap). Early levels come quickly, late ones slowly.
+- Real-life quests are the main source of XP, gold and AP, so the year is counted in real-life quests done, not in time spent in the game.
+
+## Rules every build follows
+
+- New features stay behind a flag, off by default. No live play yet.
+- `world.js` and `roads.js` change only through a Map editor publish.
+- A new save key is registered and `STATE_V` goes up by one.
+- Firestore rules: add, never tighten.
+- Any art a build needs goes in the art request docs (`docs/ART-REQUESTS-INDEX.md`). Pixel Lab makes the art; code threads only post-process and wire it.

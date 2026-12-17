@@ -2,7 +2,7 @@
 
 One list of every piece of art the game is waiting for, so a Pixel Lab session can find it all in one place. Each row points to the doc that holds the full request (sizes, file names, prompts, style). Pixel Lab makes the art; Claude threads only post-process it (masks, palettes, atlases) and wire it into the code.
 
-**Checked against `main` on 2026-12-16 (after PR 61).** When you deliver something, tick it in its own doc and change its row here.
+**Checked against `main` on 2026-12-17 (after the delivered-art build, plan `docs/plans/01-delivered-art.md`).** When you deliver something, tick it in its own doc and change its row here.
 
 ## Style for everything
 
@@ -16,7 +16,7 @@ Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparen
 | 2 | Bridges: stone, timber, footbridge, ford, ash and ice, straight and diagonal | 16 files | `docs/ART-REQUESTS.md` "Bridges" | The old `bridgeh_31` / `bridgev_31`, and nothing on diagonals |
 | 3 | Pet idle loops for P5 (pet beside the hero on the map and in battle) | 12 strips of 8 frames at 80×80 | `art-src/pets/README.md` Step 7 | Static stage sprites (P5 not built yet) |
 | 4 | Landmarks for the new map places (from `docs/MAP-PLACES.md`) | 10 at 96×96 | `docs/ART-REQUESTS.md` "New places" | Default camp and tower sprites |
-| 5 | Paw print and empty-slot icons for the Pets screen | 3 at 32×32 | `docs/ART-REQUESTS-UI.md` | A text paw and a ♥ |
+| 5 | Paw print and empty-slot paw icons for the Pets screen | 2 at 32×32 | `docs/ART-REQUESTS-UI.md` | A drawn paw shape (the hearts are done) |
 | 6 | Kid sign-in secret pictures (optional polish) | 9 at 64×64 | `docs/KID-MODE-ART.md` section D | The normal icons, which work fine |
 
 ## 2. Open: later (no code uses them yet)
@@ -36,9 +36,6 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 | What | Where it is | What the code still does |
 |---|---|---|
-| Pet icons: six ability icons, treat, stable sign, bond hearts, the three finds, the two halves | `art-src/pets/icons/` (48×48) | `ABIL_ICON` in `pets.js` borrows `compass`, `book`, `gear`, `pouch`, `sword`, `star`; the treat image is missing so it's hidden; `SHOPS.stable` in `shop.js` uses `heart` for its sign |
-| Stable scene and hedgerow scene | `art-src/pets/stable.png`, `art-src/pets/hedgerow.png` (256×144) | The Stable banner falls back to `art/town/trainer.png`; the hedgerow isn't shown |
-| Rarity frames | `art/icons/frame_*.png` | `gear.js` draws a CSS border in the rarity colour |
 | Armour base icons with colour masks (cloth, leather, metal × head, chest, hands, feet) | `art/icons/armour/` | Not used until gear G3c (regional sets) |
 
 ## 4. Done and in use
@@ -48,6 +45,9 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 - Gathering material and pack icons: `docs/ART-REQUESTS-GATHER.md` sections 1 and 2.
 - Kid board pictures by kind and for the built-in quests: `docs/KID-MODE-ART.md` sections A and B.
 - Pet stage sprites, masks, atlas, hatch and peek strips: `art-src/pets/README.md` Steps 1 to 3.
+- Pet icons (six ability icons, treat, Stable sign, bond hearts, the two halves, the three finds), copied from `art-src/pets/icons/` to `art/icons/`: `art-src/pets/README.md` Steps 4 to 6.
+- Stable scene and hedgerow scene, copied to `art/town/stable.png` and `art/town/hedgerow.png`.
+- Rarity frames `art/icons/frame_*.png`, laid over gear icons in the Armoury.
 - Heroes and battle poses: `art-src/heroes/README.md`, `art-src/battle/README.md`.
 
 ## Adding a new request

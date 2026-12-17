@@ -225,8 +225,11 @@ function petSprite(pet, size = 80, o = {}) {
 // Real life is hearts, adventure is paw prints (docs/UI-STYLE.md "Pets"), so a child can tell them apart.
 const PAW =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.6" ry="4.6"/><ellipse cx="5.2" cy="10.4" rx="2.3" ry="2.9"/><ellipse cx="9.4" cy="5.9" rx="2.3" ry="3"/><ellipse cx="14.6" cy="5.9" rx="2.3" ry="3"/><ellipse cx="18.8" cy="10.4" rx="2.3" ry="2.9"/></svg>';
+// real-life hearts are the Pixel Lab bond hearts; paw prints stay drawn until their art lands (docs/ART-REQUESTS-UI.md)
+const HEART = full => `<img class="pix" src="art/icons/heart_${full ? 'full' : 'empty'}.png" alt="">`;
+const halfIco = half => `<img class="pix" src="art/icons/half_${half}.png" alt="" width="20" height="20">`;
 const heartRow = (n, max, cls) =>
-  `<span class="phearts ${cls}" role="img" aria-label="${n} of ${max} ${cls === 'play' ? 'paw prints' : 'hearts'}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'full' : ''}">${cls === 'play' ? PAW : '♥'}</i>`).join('')}</span>`;
+  `<span class="phearts ${cls}" role="img" aria-label="${n} of ${max} ${cls === 'play' ? 'paw prints' : 'hearts'}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'full' : ''}">${cls === 'play' ? PAW : HEART(i < n)}</i>`).join('')}</span>`;
 function todayHalves() {
   const p = P();
   rollDay(p, gameDay());
@@ -323,8 +326,8 @@ function renderPets() {
     <div class="card petmain"><div class="body">
       <div class="ptitle"><h2>${esc(petName(pet))}</h2><span class="pstagepill">${esc(kindStage(pet))}</span></div>
       <div class="pstatus">
-        <div class="phalf"><span class="phl">Real life</span>${heartRow(Math.min(d.real, max), max, 'real')}</div>
-        <div class="phalf"><span class="phl">Adventure</span>${heartRow(Math.min(d.play, max), max, 'play')}</div>
+        <div class="phalf"><span class="phl">${halfIco('real')}Real life</span>${heartRow(Math.min(d.real, max), max, 'real')}</div>
+        <div class="phalf"><span class="phl">${halfIco('adventure')}Adventure</span>${heartRow(Math.min(d.play, max), max, 'play')}</div>
         <p class="sub">${halfHint(pet, d, max)}</p>
       </div>
       ${pet.stage === 0 ? warmBlock(pet, hatchable) : growBlock(pet, g, kid) + abilBlock(pet)}
@@ -350,11 +353,14 @@ function stableCard(p, pet) {
   const kid = isKid();
   return `<div class="card pstablecard"><header><h2>Stable</h2><span class="sub">${p.list.length} / ${slots}</span></header><div class="body">
     ${rest.length ? `<div class="pstable">${rest.map(x => `<div class="pslot">${petSprite(x, 64)}<b>${esc(petName(x))}</b>${x.stage ? `<span class="sub">${esc(kindStage(x))}</span>` : ''}</div>`).join('')}</div>` : ''}
-    ${p.wait ? `<p class="pwait">${petSprite({ kind: p.wait.kind, stage: 0 }, 40)}<span>${esc(waitText(p.wait))}</span></p>` : ''}
+    ${p.wait ? `<p class="pwait">${findIco(p.wait.kind)}<span>${esc(waitText(p.wait))}</span></p>` : ''}
     <p class="sub">${rest.length ? (kid ? 'Visit a Stable in any town to swap who comes with you.' : 'Swap your companion, change colours or let a pet go at the Stable in any town.') : 'More friends are out there. Explore, open the weekly cache and finish big quests to find them.'}</p>
   </div></div>`;
 }
 const findName = kind => (kind === 'dragon' ? 'a dragon egg' : 'a shy ' + KINDS[kind].baby);
+const FIND_ICON = { dragon: 'egg_dragon', wolf: 'find_wolf', cat: 'find_cat' };
+const findIco = kind =>
+  FIND_ICON[kind] ? `<img class="pix" src="art/icons/${FIND_ICON[kind]}.png" alt="" width="40" height="40">` : '';
 const waitText = w =>
   `${findName(w.kind)[0].toUpperCase() + findName(w.kind).slice(1)} is waiting for room in your stable.`;
 function halfHint(pet, d, max) {
@@ -402,8 +408,16 @@ function growBlock(pet, g, kid) {
   return `<div class="pgrow"><h3>Growing up</h3><div class="ptiles">${tiles}</div><p class="pgline">${line}</p>${act}</div>`;
 }
 // Abilities: the kind's trait, what the pet has learned, and the pick when a slot is open.
-const ABIL_ICON = { travel: 'compass', prof: 'book', craft: 'gear', loot: 'pouch', battle: 'sword', star: 'star' };
-const abilIcon = a => `<img class="pix" src="art/icons/${ABIL_ICON[a.t] || 'star'}.png" alt="" width="28" height="28">`;
+const ABIL_ICON = {
+  travel: 'abil_travel',
+  prof: 'abil_prof',
+  craft: 'abil_craft',
+  loot: 'abil_loot',
+  battle: 'abil_battle',
+  star: 'abil_star',
+};
+const abilIcon = a =>
+  `<img class="pix" src="art/icons/${ABIL_ICON[a.t] || 'abil_star'}.png" alt="" width="28" height="28">`;
 function abilBlock(pet) {
   const tr = TRAITS[pet.kind];
   const learned = liveAbilities(pet);
@@ -502,6 +516,9 @@ const INTRO_TIP = {
   map: 'Open the Map and set out for a place next door. Roads cost AP; your first trip is on us. Steps and quests earn more AP later.',
   play: 'Something is peeking out of the hedge! Play a quick game to coax it out. The same games are how you fight monsters.',
 };
+// the starter quest's own picture (art/town/hedgerow.png); it goes away quietly if the file is missing
+const HEDGEROW =
+  '<div class="phedge"><img class="pix" src="art/town/hedgerow.png" alt="" onerror="this.parentNode.remove()"></div>';
 function starterCard(p) {
   const need = starterNeed(),
     n = Math.min(+p.sq || 0, need);
@@ -515,7 +532,7 @@ function starterCard(p) {
   if (ready) act = '<div class="row"><button class="big" data-petlook>Look in the hedgerow</button></div>';
   else if (st?.id === 'play') act = '<div class="row"><button class="big" data-petcoax>Coax it out</button></div>';
   else if (st?.id === 'map') act = '<div class="row"><a class="btnlink" href="#map">Open the Map</a></div>';
-  return `<div class="card pstart"><header><img class="pix" src="art/icons/herb.png" alt="" width="24" height="24"><h2>A sound in the hedgerow</h2></header><div class="body">
+  return `<div class="card pstart">${HEDGEROW}<header><img class="pix" src="art/icons/herb.png" alt="" width="24" height="24"><h2>A sound in the hedgerow</h2></header><div class="body">
     <p>${ready ? 'It came out! Go and see who it is.' : 'Something is rustling in the hedgerow by your home. Three things will help it feel brave enough to meet you.'}</p>
     <ol class="pintro">${steps}</ol>
     ${st ? `<p class="ptip">${esc(INTRO_TIP[st.id])}</p>` : ''}
@@ -613,7 +630,7 @@ function closeOverlay() {
 function openStarter() {
   const p = P();
   if (!starterReady(p, starterNeed())) return;
-  overlay(`<h2>A sound in the hedgerow</h2><p>You part the leaves. Three little faces look back at you. Who will come home with you?</p>
+  overlay(`${HEDGEROW}<h2>A sound in the hedgerow</h2><p>You part the leaves. Three little faces look back at you. Who will come home with you?</p>
     <div class="pchoose">${KIND_IDS.map(k => {
       const K = KINDS[k];
       return `<button class="pkind" data-petpick="${k}">${petSprite({ kind: k, stage: 0 }, 96)}<b>${esc(K.n)}</b><span class="sub">${k === 'dragon' ? 'A warm, speckled egg' : 'A shy ' + esc(K.baby)}</span></button>`;
@@ -838,7 +855,7 @@ function stableSheet() {
     })
     .join('');
   return `<div class="sect">Your pets (${p.list.length} / ${slots})</div>${rows}
-    ${p.wait ? `<p class="pwait">${petSprite({ kind: p.wait.kind, stage: 0 }, 40)}<span>${esc(waitText(p.wait))} Let a pet go to make room.</span></p>` : ''}
+    ${p.wait ? `<p class="pwait">${findIco(p.wait.kind)}<span>${esc(waitText(p.wait))} Let a pet go to make room.</span></p>` : ''}
     <p class="sub">The pet that's with you bonds, grows and helps on adventures. Changing colours costs ${cost} gold; swapping an ability costs ${num('petAbilSwap')}. ${kid ? 'Letting a pet go needs a grown-up to say yes.' : `Letting a pet go gives ${num('petLetGo')} treats.`}</p>`;
 }
 function takeOut(id) {

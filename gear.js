@@ -54,10 +54,10 @@ const DIR = {
 };
 const level = () => lvlFrom(state.xp).l;
 const rar = p => RARITY[p.r];
-// an item icon inside a frame in its rarity's colour (placeholder until the Pixel Lab frames exist)
+// an item icon inside its rarity's Pixel Lab frame (art/icons/frame_<rarity>.png, laid over the icon)
 const frame = (p, sz = 40) =>
   p
-    ? `<span class="gfr" style="--rc:${rar(p).c}">${ico(p.ic, sz)}</span>`
+    ? `<span class="gfr" style="--rc:${rar(p).c};--sz:${sz}px">${ico(p.ic, sz)}<img class="pix gfrm" src="art/icons/frame_${rar(p).id}.png" alt=""></span>`
     : `<span class="gfr empty" style="--sz:${sz}px"></span>`;
 // rarity is always named next to its colour (colour-blind players, and a child who hasn't learned the code)
 const rarTag = p => `<b class="rtag" style="--rc:${rar(p).c}">${rar(p).n}</b>`;
