@@ -1,5 +1,5 @@
 // Home Quests: Towns and their shops.
-import { lvlFrom } from './rules.js';
+import { lvlFrom, showLv } from './rules.js';
 import { $, esc } from './util.js';
 import {
   active,
@@ -59,7 +59,7 @@ function renderTown() {
   const len = roadLen(m.at, townId);
   let h = `<div class="tw"><div class="tscene"><img class="pix" src="art/town/${T.scene || townId}.png" alt="${esc(P.n)}">
   <div class="tbar"><button class="tback" data-town-close>‹ Map</button>${coin(state.gold)}</div>
-  <div class="tname"><h2>${esc(P.n)}</h2><div>Town · ${esc(R.n)} · level ${R.lv}+</div></div></div>
+  <div class="tname"><h2>${esc(P.n)}</h2><div>Town · ${esc(R.n)} · level ${showLv(R.lv)}+</div></div></div>
   <div class="tbody"><div class="chips"><span>${esc(PROF[R.bonus].n)} +10% XP here</span>${here ? '<span>You are here</span>' : ''}${fam.length ? `<span>${esc(fam.join(', '))} ${fam.length > 1 ? 'are' : 'is'} here</span>` : ''}</div>
   <p class="sub">${esc(P.d)}</p>`;
   if (!here)
@@ -87,10 +87,10 @@ function shopSheet() {
     lv = myLevel(),
     g = state.gold;
   const row = (x, state2, btn) =>
-    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${esc(x.pack ? `Holds ${x.pack} units of materials` : fxText(x.fx))}${x.lv > lv ? ` · needs level ${x.lv}` : ''}${x.slot ? ` · ${SLOTS[x.slot] || MORE_SLOTS[x.slot] || GATHER_SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
+    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${esc(x.pack ? `Holds ${x.pack} units of materials` : fxText(x.fx))}${x.lv > lv ? ` · needs level ${showLv(x.lv)}` : ''}${x.slot ? ` · ${SLOTS[x.slot] || MORE_SLOTS[x.slot] || GATHER_SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
   const buyBtn = (x, act) =>
     x.lv > lv
-      ? `<button disabled>Lv ${x.lv}</button>`
+      ? `<button disabled>Lv ${showLv(x.lv)}</button>`
       : `<button class="buy" data-buy="${act}:${x.id}" ${g < priceOf(x.price) ? 'disabled' : ''}>${coin(priceOf(x.price))}</button>`;
   let body = '';
   if (S.kind === 'items') {
@@ -116,7 +116,7 @@ function shopSheet() {
           .join('');
     });
     if (S.looks) {
-      const L = lvlFrom(state.xp).l;
+      const L = lvlFrom(state.xp).c;
       const opts = LOOK_SLOTS.flatMap(([slot, label]) =>
         LOOK[slot]
           .filter(o => o[2] > L && !settings.unlockAll && !state.looks.includes(slot + ':' + o[0]))
@@ -128,7 +128,7 @@ function shopSheet() {
           ? opts
               .map(
                 o =>
-                  `<div class="srow">${ico('dye')}<div class="si"><b>${esc(o.n)}</b><span>${esc(o.label)} · free at level ${o.need}</span></div><button class="buy" data-buy="look:${o.slot}:${o.id}" ${g < o.need * LOOK_PRICE ? 'disabled' : ''}>${coin(o.need * LOOK_PRICE)}</button></div>`,
+                  `<div class="srow">${ico('dye')}<div class="si"><b>${esc(o.n)}</b><span>${esc(o.label)} · free at level ${showLv(o.need)}</span></div><button class="buy" data-buy="look:${o.slot}:${o.id}" ${g < o.need * LOOK_PRICE ? 'disabled' : ''}>${coin(o.need * LOOK_PRICE)}</button></div>`,
               )
               .join('')
           : '<p class="sub">You own every look.</p>');

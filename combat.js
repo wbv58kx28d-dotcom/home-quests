@@ -25,9 +25,18 @@ import {
   state,
   toast,
 } from './core.js';
-import { apAtLeast, r1 } from './rules.js';
+import { apAtLeast, r1, showLv } from './rules.js';
 import { MONSTER_PARTS, monsterLoot } from './craft-rules.js';
-import { BATTLE_DEFAULTS, battleMul, dropPool, fightCost, regionTier, setting, windBoost } from './combat-rules.js';
+import {
+  BATTLE_DEFAULTS,
+  battleMul,
+  battleXP,
+  dropPool,
+  fightCost,
+  regionTier,
+  setting,
+  windBoost,
+} from './combat-rules.js';
 import { AP, apf, canEnter, mapDragged, myLevel } from './travel.js';
 import { closeTown } from './town.js';
 import { lootToPack } from './gather.js';
@@ -123,7 +132,7 @@ function victory(id, how) {
   state.gold += bonus;
   state.wins = (state.wins || 0) + 1;
   const msg = award({
-    xp: Math.round((20 + Math.round(e.max / 3)) * mul),
+    xp: battleXP(e.max, mul, settings, flag('levels')),
     prof: null,
     st: how === 'battle' ? 'STR' : 'END',
     txt: `Defeated ${M.n}${how === 'battle' ? ' in battle' : ''}`,
@@ -134,7 +143,7 @@ function victory(id, how) {
     ...Object.entries(got).map(
       ([k, v]) => `${v - (left[k] || 0)} ${MATS[k]}${left[k] ? ` (${left[k]} left behind: pack full)` : ''}`,
     ),
-    ...(drop ? [`${drop.n} (${drop.lv > myLevel() ? `needs level ${drop.lv} to wear` : 'in your pack'})`] : []),
+    ...(drop ? [`${drop.n} (${drop.lv > myLevel() ? `needs level ${showLv(drop.lv)} to wear` : 'in your pack'})`] : []),
     `${bonus} bonus gold`,
   ];
   emit('battleWin', { monster: M.id, region: M.r, at: e.at, how, gold: bonus });
@@ -458,7 +467,7 @@ export function init() {
     const x = ITEMS[b.dataset.pequip];
     if (!x) return;
     // found gear needs its level, like gear from a shop (roadmap B17, balance pass)
-    if (x.lv > myLevel()) return toast(`${x.n} needs level ${x.lv}`);
+    if (x.lv > myLevel()) return toast(`${x.n} needs level ${showLv(x.lv)}`);
     state.equip[x.slot] = x.id;
     toast(`Equipped ${x.n}`);
     save();
@@ -498,6 +507,7 @@ const ADMIN_FIELDS = [
   ['battleMedium', 'Battle reward on Medium (×)', 0, 3, 0.05],
   ['battleHard', 'Battle reward on Hard (×)', 0, 3, 0.05],
   ['dropPct', 'Chance a win finds gear (%)', 0, 100, 1],
+  ['battleXpPct', 'Battle XP on the one-year level curve (%)', 0, 200, 5],
   ['bossXP', 'Boss XP at least', 0, 1000, 10],
   ['bossXPMin', 'Boss XP per minute', 0, 10, 0.5],
   ['windQuests', 'Second Wind: quests doubled', 0, 10, 1],

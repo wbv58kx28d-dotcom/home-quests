@@ -20,13 +20,23 @@ import {
   applyEdit,
   STEP_LIVE_MAX,
   STEP_STORE_MAX,
+  LEVEL_XP,
+  LEVEL_CAP,
+  lvlYear,
+  setLevelCurve,
+  showLv,
+  showLvTop,
+  contentLv,
+  xpForLevel,
+  lvlLine,
+  quoteXP as quote,
 } from '../rules.js';
 import * as R from '../rules.js';
 
 test('levels: level n needs 100·n XP', () => {
-  assert.deepEqual(lvlFrom(0), { l: 1, into: 0, need: 100 });
-  assert.deepEqual(lvlFrom(99), { l: 1, into: 99, need: 100 });
-  assert.deepEqual(lvlFrom(100), { l: 2, into: 0, need: 200 });
+  assert.deepEqual(lvlFrom(0), { l: 1, c: 1, into: 0, need: 100 });
+  assert.deepEqual(lvlFrom(99), { l: 1, c: 1, into: 99, need: 100 });
+  assert.deepEqual(lvlFrom(100), { l: 2, c: 2, into: 0, need: 200 });
   // total XP to reach level n is 50·n·(n−1)
   for (const n of [2, 5, 8, 12, 18, 25]) assert.equal(lvlFrom(50 * n * (n - 1)).l, n);
 });
@@ -354,4 +364,79 @@ test('state.fin: fresh saves have it and old saves gain it', () => {
   assert.deepEqual(fresh().fin, []);
   assert.deepEqual(mergeState({ v: 4, xp: 10 }, WORLD).fin, []);
   assert.deepEqual(mergeState({ v: 5, fin: ['q'] }, WORLD).fin, ['q']);
+});
+
+// ---------- the one-year level curve (docs/plans/00-leveling.md) ----------
+const YEAR_XP = 33000;
+test('level table: 60 levels, a year of XP, always rising, each level a little longer than the last', () => {
+  assert.equal(LEVEL_CAP, 60);
+  assert.equal(LEVEL_XP[0], 0);
+  assert.equal(LEVEL_XP[LEVEL_CAP - 1], YEAR_XP);
+  const steps = LEVEL_XP.slice(1).map((v, i) => v - LEVEL_XP[i]);
+  assert.ok(steps[0] >= 30, 'the first level is at least a short session');
+  for (let i = 1; i < steps.length; i++)
+    assert.ok(steps[i] >= steps[i - 1], `level ${i + 2} is shorter than the one before`);
+  // the table is the formula 25·(n−1) + B·(n−1)^2.41 rounded to tens
+  const B = (YEAR_XP - 25 * 59) / 59 ** 2.41;
+  LEVEL_XP.forEach((v, i) => assert.ok(Math.abs(v - (25 * i + B * i ** 2.41)) <= 10, `level ${i + 1}`));
+});
+
+test('level table: level 45 of 60 is half of all the XP (within 2%)', () => {
+  const f = LEVEL_XP[45 - 1] / YEAR_XP;
+  assert.ok(f > 0.48 && f < 0.52, `level 45 is at ${Math.round(100 * f)}%`);
+});
+
+test('lvlYear: every level edge, the content level, and the top', () => {
+  assert.deepEqual(lvlYear(0), { l: 1, c: 1, into: 0, need: 30 });
+  assert.deepEqual(lvlYear(29), { l: 1, c: 1, into: 29, need: 30 });
+  for (let n = 2; n < LEVEL_CAP; n++) {
+    assert.equal(lvlYear(LEVEL_XP[n - 1]).l, n);
+    assert.equal(lvlYear(LEVEL_XP[n - 1] - 1).l, n - 1);
+    assert.equal(lvlYear(LEVEL_XP[n - 1]).c, Math.max(1, Math.floor(n / 2)));
+  }
+  const top = lvlYear(YEAR_XP);
+  assert.deepEqual(top, { l: 60, c: 30, into: 1, need: 1, cap: true });
+  assert.equal(lvlYear(10 * YEAR_XP).l, 60);
+  assert.equal(lvlYear(-5).l, 1);
+  assert.equal(lvlYear(undefined).l, 1);
+});
+
+test('the live curve: off is the first curve unchanged, on is the year curve with doubled level numbers', () => {
+  setLevelCurve(false);
+  for (const n of [2, 5, 8, 12, 18, 25, 40]) {
+    assert.equal(lvlFrom(50 * n * (n - 1)).l, n);
+    assert.equal(lvlFrom(50 * n * (n - 1)).c, n);
+    assert.equal(xpForLevel(n), 50 * n * (n - 1));
+  }
+  assert.equal(showLv(4), 4);
+  assert.equal(showLvTop(8), 8);
+  assert.equal(contentLv(7), 7);
+  assert.equal(lvlLine(lvlFrom(40)), '60 XP to level 2');
+  setLevelCurve(true);
+  try {
+    assert.equal(lvlFrom(YEAR_XP).l, 60);
+    assert.equal(showLv(1), 1);
+    assert.equal(showLv(4), 8);
+    assert.equal(showLv(25), 50);
+    assert.equal(showLv(99), 60);
+    assert.equal(showLvTop(8), 17);
+    assert.equal(contentLv(8), 4);
+    assert.equal(contentLv(1), 1);
+    // a hero at the level a thing shows has the content level it needs
+    for (let c = 1; c <= 30; c++) assert.ok(lvlFrom(xpForLevel(showLv(c))).c >= c, `content level ${c}`);
+    for (let c = 2; c <= 30; c++) assert.ok(lvlFrom(xpForLevel(showLv(c)) - 1).c < c, `content level ${c} opens early`);
+    assert.equal(xpForLevel(60), YEAR_XP);
+    assert.equal(xpForLevel(999), YEAR_XP);
+    assert.equal(lvlLine(lvlFrom(YEAR_XP)), 'Top level for now');
+  } finally {
+    setLevelCurve(false);
+  }
+});
+
+test('a year of regular play reaches the top: 30 minutes of quests a day, 5 days a week', () => {
+  // two 15-minute quests with every objective ticked, 260 days; the game half adds about 30% of the total
+  const realDay = 2 * quote(15, { allObj: 1 }) + 9; // + bosses, welcome-back double XP and reading, averaged
+  const real = 260 * realDay;
+  const total = real / 0.7;
+  assert.ok(Math.abs(total - YEAR_XP) / YEAR_XP < 0.1, `a regular year earns ${Math.round(total)} XP`);
 });

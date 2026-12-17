@@ -6,7 +6,10 @@ export const r1 = n => Math.round(n * 10) / 10;
 // AP is kept to the nearest tenth: compare rounded amounts, so 0.1 + 0.2 always covers a cost of 0.3
 export const apAtLeast = (have, need) => r1(+have || 0) >= r1(+need || 0);
 // Level n needs 100·n XP; returns the level, XP into it and XP it needs
-export const lvlFrom = xp => {
+// ---------- levels (docs/plans/00-leveling.md) ----------
+// The first curve: level n needs 100·n XP, with no top level. Still what the game uses until the `levels`
+// flag is on.
+const lvlOpen = xp => {
   let l = 1,
     need = 100,
     acc = 0;
@@ -17,6 +20,52 @@ export const lvlFrom = xp => {
   }
   return { l, into: xp - acc, need };
 };
+// The one-year curve: XP in all to reach each level, LEVEL_XP[n - 1] for level n. Sized for a year of
+// regular play (30 minutes of real-life quests a day, 5 days a week: about 33,000 XP), in the classic shape
+// where half the XP is earned by three quarters of the levels (level 45 of 60): 25·(n−1) + B·(n−1)^2.41,
+// rounded to tens. A yearly update appends levels to this list; it never changes the ones already here.
+export const LEVEL_XP = [
+  0, 30, 60, 100, 150, 210, 280, 360, 460, 560, 690, 830, 980, 1150, 1330, 1540, 1760, 2000, 2250, 2530, 2820, 3140,
+  3480, 3830, 4210, 4610, 5030, 5470, 5930, 6420, 6930, 7460, 8020, 8600, 9200, 9830, 10480, 11160, 11870, 12600, 13360,
+  14140, 14950, 15780, 16650, 17540, 18450, 19400, 20370, 21370, 22410, 23460, 24550, 25670, 26820, 27990, 29200, 30440,
+  31700, 33000,
+];
+export const LEVEL_CAP = LEVEL_XP.length;
+// The game's content (regions, places, gear, pet stages, looks, titles) is written on a scale of content
+// levels, 1 to 30. On the one-year curve a hero gains two levels per content level, so level 8 opens what
+// is written as 4. `c` below is the hero's content level; everything that gates or scales on level reads
+// `c`, and every level number shown to a player goes through showLv().
+const contentOf = l => Math.max(1, Math.floor(l / 2));
+// At the top level the bar is full: {l, c, into: 1, need: 1, cap: true}.
+export const lvlYear = xp => {
+  const v = Math.max(0, +xp || 0);
+  let l = 1;
+  while (l < LEVEL_CAP && v >= LEVEL_XP[l]) l++;
+  if (l >= LEVEL_CAP) return { l: LEVEL_CAP, c: contentOf(LEVEL_CAP), into: 1, need: 1, cap: true };
+  return { l, c: contentOf(l), into: v - LEVEL_XP[l - 1], need: LEVEL_XP[l] - LEVEL_XP[l - 1] };
+};
+// which curve is live: core.js sets it from flag('levels') before every draw
+let yearCurve = false;
+export const setLevelCurve = on => {
+  yearCurve = !!on;
+};
+export const lvlFrom = xp => {
+  if (yearCurve) return lvlYear(xp);
+  const L = lvlOpen(xp);
+  return { ...L, c: L.l };
+};
+// a hero level (as saved on a character for the family list) as a content level
+export const contentLv = l => (yearCurve ? contentOf(+l || 1) : +l || 1);
+// A content level as the hero level a player sees: the level that opens it (showLv) and the last level
+// it covers (showLvTop, for a range like "8–17").
+export const showLv = c => (yearCurve ? (c <= 1 ? 1 : Math.min(LEVEL_CAP, 2 * c)) : c);
+export const showLvTop = c => (yearCurve ? Math.min(LEVEL_CAP, 2 * c + 1) : c);
+// XP in all to reach a hero level on the live curve (the Test lab's "jump to level")
+export const xpForLevel = l =>
+  yearCurve ? LEVEL_XP[Math.max(1, Math.min(LEVEL_CAP, Math.round(+l) || 1)) - 1] : 50 * l * (l - 1);
+// what the XP line says under a level: "120 XP to level 5", or the top-level line
+export const lvlLine = L =>
+  L.cap ? 'Top level for now' : `${(L.need - L.into).toLocaleString()} XP to level ${L.l + 1}`;
 export const titleFor = (l, titles) => (titles.filter(t => (Number(l) || 1) >= t[0]).pop() || titles[0])[1];
 // skill-up colour of a step for a skill level, and how many skill points it gives
 export function color(diff, skill) {

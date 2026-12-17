@@ -1,7 +1,7 @@
 // Home Quests: Gear: rarity, item level, the Armoury screen (ECONOMY.md G3a, stream E).
 // The rules (pieces, compare, sorting, the old save's slots) are in gear-rules.js; this file draws the Armoury
 // and the gear part of the Character tab. Behind flag('gearstats').
-import { lvlFrom } from './rules.js';
+import { lvlFrom, showLv } from './rules.js';
 import { $, esc } from './util.js';
 import {
   addView,
@@ -52,7 +52,7 @@ const DIR = {
   side: ['◆', 'Different', 'side'],
   same: ['=', 'The same', 'same'],
 };
-const level = () => lvlFrom(state.xp).l;
+const level = () => lvlFrom(state.xp).c; // content level: what an item level is compared with
 const rar = p => RARITY[p.r];
 // an item icon inside its rarity's Pixel Lab frame (art/icons/frame_<rarity>.png, laid over the icon)
 const frame = (p, sz = 40) =>
@@ -61,7 +61,7 @@ const frame = (p, sz = 40) =>
     : `<span class="gfr empty" style="--sz:${sz}px"></span>`;
 // rarity is always named next to its colour (colour-blind players, and a child who hasn't learned the code)
 const rarTag = p => `<b class="rtag" style="--rc:${rar(p).c}">${rar(p).n}</b>`;
-const facts = p => `${rarTag(p)} · item level ${p.ilvl}`;
+const facts = p => `${rarTag(p)} · item level ${showLv(p.ilvl)}`; // shown on the hero-level scale, so it reads as the level needed
 const arrow = (d, kid) =>
   `<span class="garrow g-${DIR[d][2]}">${DIR[d][0]}${kid || d !== 'same' ? ' ' + DIR[d][1] : ''}</span>`;
 
@@ -80,7 +80,7 @@ export function gearSummary() {
           )
           .join('')
       : '<span class="sub">Nothing worn yet. Shops in town sell gear.</span>'
-  }</div><p class="row" style="margin-top:8px"><a class="abtn" href="#armoury">Open the Armoury</a>${kid ? '' : `<span class="sub">${worn.length} of ${GEAR_SLOTS.length} slots filled${avg ? ` · average item level ${avg}` : ''}</span>`}</p>`;
+  }</div><p class="row" style="margin-top:8px"><a class="abtn" href="#armoury">Open the Armoury</a>${kid ? '' : `<span class="sub">${worn.length} of ${GEAR_SLOTS.length} slots filled${avg ? ` · average item level ${showLv(avg)}` : ''}</span>`}</p>`;
 }
 
 // the paper doll (docs/UI-STYLE.md "Armoury"): the hero in the region scene, armour and weapon slots on each
@@ -122,7 +122,7 @@ function compareCard(p, w, kid) {
     rows =
       `<table class="acmp"><thead><tr><th></th><th>This</th><th>Worn now</th><th></th></tr></thead><tbody>` +
       row('Rarity', rar(p).n, cur ? rar(cur).n : '–', cur ? num(p.r, cur.r) : 'up') +
-      row('Item level', p.ilvl, cur ? cur.ilvl : '–', cur ? num(p.ilvl, cur.ilvl) : 'up') +
+      row('Item level', showLv(p.ilvl), cur ? showLv(cur.ilvl) : '–', cur ? num(p.ilvl, cur.ilvl) : 'up') +
       c.lines
         .map(l =>
           row(
@@ -140,7 +140,7 @@ function compareCard(p, w, kid) {
   ${!kid && p.fx && Object.keys(p.fx).length ? `<p class="sub">${esc(fxText(p.fx))}</p>` : ''}
   <div class="row">${
     tooHigh
-      ? `<button disabled>Needs level ${p.need}</button><span class="sub">You are level ${L}.</span>`
+      ? `<button disabled>Needs level ${showLv(p.need)}</button><span class="sub">You are level ${lvlFrom(state.xp).l}.</span>`
       : `<button class="big" data-awear="${esc(p.key)}">Wear it</button>`
   }<button class="qb ghost" data-aclose>Keep in bag</button></div></div></div>`;
 }
@@ -176,7 +176,7 @@ function renderArmoury() {
   const rows = stored
     .map(x => {
       const d = compare(x, w[x.slot]).dir;
-      return `<button class="arow${sel === x.key ? ' on' : ''}${x.need > L ? ' locked' : ''}" data-apiece="${esc(x.key)}">${frame(x, kid ? 56 : 40)}<span class="ai"><b>${esc(x.n)}</b><span class="sub">${esc(SLOT_NAME[x.slot] || x.slot)} · ${kid ? rarTag(x) : facts(x)}${x.need > L ? ` · needs level ${x.need}` : ''}</span>${kid ? '' : `<span class="sub">${esc(fxText(x.fx))}</span>`}</span>${arrow(d, kid)}</button>`;
+      return `<button class="arow${sel === x.key ? ' on' : ''}${x.need > L ? ' locked' : ''}" data-apiece="${esc(x.key)}">${frame(x, kid ? 56 : 40)}<span class="ai"><b>${esc(x.n)}</b><span class="sub">${esc(SLOT_NAME[x.slot] || x.slot)} · ${kid ? rarTag(x) : facts(x)}${x.need > L ? ` · needs level ${showLv(x.need)}` : ''}</span>${kid ? '' : `<span class="sub">${esc(fxText(x.fx))}</span>`}</span>${arrow(d, kid)}</button>`;
     })
     .join('');
   const sorter = kid
@@ -192,7 +192,7 @@ function renderArmoury() {
   const focusKey = keepFocus && [...Object.entries(keepFocus.dataset)].map(([k, v]) => `[data-${k}="${v}"]`)[0];
   sec.innerHTML = `<div class="armoury${kid ? ' kid' : ''}">
   <div class="card"><header><h2>What you wear</h2><a class="abtn mini" href="#character">‹ Me</a></header><div class="body">
-   <p class="sub">${kid ? 'Tap a slot to see what fits there.' : `What you wear. Tap a slot to see only the gear that fits it.${avg ? ` Average item level worn: <b>${avg}</b>.` : ''}`}</p>
+   <p class="sub">${kid ? 'Tap a slot to see what fits there.' : `What you wear. Tap a slot to see only the gear that fits it.${avg ? ` Average item level worn: <b>${showLv(avg)}</b>.` : ''}`}</p>
    ${wornGrid(w, better)}
    ${!kid ? `<p class="sub arar">${RARITY.map(r => `<b class="rtag" style="--rc:${r.c}">${r.n}</b>`).join(' · ')}</p>` : ''}
   </div></div>
@@ -209,7 +209,7 @@ function renderArmoury() {
 function wear(key) {
   const p = ownedPieces(state, ITEMS).find(x => x.key === key);
   if (!p) return;
-  if (p.need > level()) return toast(`Needs level ${p.need}`);
+  if (p.need > level()) return toast(`Needs level ${showLv(p.need)}`);
   state.equip[p.slot] = p.key;
   sel = '';
   toast(`Wearing ${p.n}`);

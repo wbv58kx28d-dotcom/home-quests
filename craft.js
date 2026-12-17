@@ -1,7 +1,7 @@
 // Home Quests: Crafting (economy G2, stream E). Workshops in towns, recipes with materials and a gold fee (no AP),
 // recipes earned from real-life boss steps, meals, the market at Crossroads Keep. Behind flag('craft').
 // Data: CRAFT, WORKSHOPS, WORKSHOP_AT, MEALS, MARKET_AT in shop.js; maths in craft-rules.js.
-import { r1, stateDefaults } from './rules.js';
+import { r1, showLv, stateDefaults } from './rules.js';
 import { esc } from './util.js';
 import {
   afterAward,
@@ -104,7 +104,7 @@ function recipeRow(r, tierHere) {
     )
     .join('');
   const what = x
-    ? `${esc(fxText(x.fx) || (x.pack ? `Holds ${x.pack} units` : ''))}${x.lv > 1 ? ` · level ${x.lv}` : ''}`
+    ? `${esc(fxText(x.fx) || (x.pack ? `Holds ${x.pack} units` : ''))}${x.lv > 1 ? ` · level ${showLv(x.lv)}` : ''}`
     : MEALS[r.out]
       ? MEALS[r.out].ap
         ? `Eat for +${MEALS[r.out].ap} AP`
@@ -201,7 +201,7 @@ function make(id) {
     const x = out.item && ITEMS[out.item];
     toast(
       x
-        ? `Made ${x.n}. ${x.lv > 1 ? `It needs level ${x.lv} to wear. ` : ''}Wear it from the Character tab.`
+        ? `Made ${x.n}. ${x.lv > 1 ? `It needs level ${showLv(x.lv)} to wear. ` : ''}Wear it from the Character tab.`
         : `Made ${r.cnt} ${matN(r.out)}`,
     );
     save();

@@ -1,9 +1,10 @@
 // Home Quests: the hero's own views: Professions, Character and My quests.
-import { lvlFrom, color, liveSteps, stepsLeft } from './rules.js';
+import { lvlFrom, lvlLine, showLv, color, liveSteps, stepsLeft } from './rules.js';
 import { $, esc } from './util.js';
 import {
   CNAME,
   castToday,
+  feature,
   flag,
   houseQuests,
   isOwner,
@@ -113,9 +114,9 @@ function meTop() {
     f = L.into / L.need,
     r = 27,
     c = 2 * Math.PI * r;
-  const TL = TITLES.filter(t => L.l >= t[0]).pop();
-  return `<div class="lvring" role="img" aria-label="Level ${L.l}, ${Math.round(100 * f)}% of the way to level ${L.l + 1}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="#3b3741" stroke-width="6"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="#62c96d" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><span><b>${L.l}</b><small>LEVEL</small></span></div>
- <div><div class="mename">${esc(profile.name)}</div><div class="metitle">${esc(TL ? TL[1] : '')}</div><div class="sub">${(L.need - L.into).toLocaleString()} XP to level ${L.l + 1} · ${state.xp.toLocaleString()} XP in all</div></div>`;
+  const TL = TITLES.filter(t => L.c >= t[0]).pop();
+  return `<div class="lvring" role="img" aria-label="Level ${L.l}${L.cap ? ', the top level for now' : `, ${Math.round(100 * f)}% of the way to level ${L.l + 1}`}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="#3b3741" stroke-width="6"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="#62c96d" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><span><b>${L.l}</b><small>LEVEL</small></span></div>
+ <div><div class="mename">${esc(profile.name)}</div><div class="metitle">${esc(TL ? TL[1] : '')}</div><div class="sub">${lvlLine(L)} · ${state.xp.toLocaleString()} XP in all</div></div>`;
 }
 function renderChar() {
   $('meTop').innerHTML = meTop();
@@ -154,7 +155,8 @@ function renderChar() {
         : '<p class="sub">Defeated monsters drop materials for crafting.</p>');
     $('gearBox').innerHTML = g;
   }
-  const L = lvlFrom(state.xp).l;
+  const L = lvlFrom(state.xp).l,
+    Lc = lvlFrom(state.xp).c; // titles are written in content levels; level rewards are the hero's own levels
   const vals = STATS.map(([k]) => 1 + Math.floor(state.statXP[k] / 150));
   const top = Math.max(10, ...vals);
   $('statBars').innerHTML =
@@ -187,7 +189,7 @@ function renderChar() {
   $('radar').nextElementSibling.textContent =
     `Your best stat is ${best}. ${STATS.map(([k, n]) => `${n} grows from ${STAT_FROM[k]}`).join('. ')}.`;
   const t = [
-    ...TITLES.map(t => [`Level ${t[0]}`, t[1], L >= t[0]]),
+    ...TITLES.map(t => [`Level ${showLv(t[0])}`, t[1], Lc >= t[0]]),
     ['Re-entry chapter', 'Iron Initiate', state.iron.ch > 0 || state.iron.tier > 1],
     ['First book finished', 'Bookworm', state.books.some(b => b.done)],
     ['First party quest', 'Good Company', state.log.some(l => l.party)],
@@ -227,6 +229,7 @@ function renderMine() {
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  feature('levels', 'Levels: the one-year curve to level 60 (docs/plans/00-leveling.md)');
   onRender(renderProfs);
   $('profs').addEventListener('click', e => {
     const b = e.target.closest('[data-prof]');

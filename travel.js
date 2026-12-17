@@ -1,5 +1,5 @@
 // Home Quests: World map, camera and travel.
-import { r1, apAtLeast, lvlFrom, turnRefund as refundOf } from './rules.js';
+import { r1, apAtLeast, lvlFrom, showLv, showLvTop, turnRefund as refundOf } from './rules.js';
 import { $, esc } from './util.js';
 import { QM_CAP, placeLv, qmLink, qmReward } from './travel-rules.js';
 import {
@@ -43,14 +43,15 @@ import { gatherCard, keepEarn, spotLine, stopKeep } from './gather.js';
 // ---------- world map & travel ----------
 let selPlace = '',
   selQM = '';
-const myLevel = () => lvlFrom(state.xp).l;
+// the hero's content level: what gates and scales the game (rules.js lvlFrom). Shown levels go through showLv().
+const myLevel = () => lvlFrom(state.xp).c;
 // the level a place needs: its own (Map editor) or its region's, whichever is higher (map review M1)
 const lvOf = id => placeLv(PLACE[id], REGION[PLACE[id]?.r]?.lv);
 const canEnter = id => myLevel() >= lvOf(id);
 const lockTxt = id =>
   lvOf(id) > (REGION[PLACE[id].r]?.lv || 1)
-    ? `${PLACE[id].n} opens at level ${lvOf(id)}`
-    : `${REGION[PLACE[id].r].n} opens at level ${lvOf(id)}`;
+    ? `${PLACE[id].n} opens at level ${showLv(lvOf(id))}`
+    : `${REGION[PLACE[id].r].n} opens at level ${showLv(lvOf(id))}`;
 // Action Points (AP) pay for travel. Steps, quests, reading and the daily Road quest earn them.
 // AP go straight down the road you're on; otherwise they wait in your pool (20 AP, +0.5 per STR point).
 const apf = n => r1(n).toLocaleString();
@@ -279,7 +280,7 @@ function mapLayer(art, cstyle) {
     const ps = PLACES.filter(p => p.r === r.id);
     const cx = Math.min(900, Math.max(100, ps.reduce((a, p) => a + p.x, 0) / ps.length)),
       cy = Math.min(...ps.map(p => p.y)) - 52;
-    s += `<text x="${cx}" y="${cy}" text-anchor="middle" class="rlabel">${esc(r.n)}</text><text x="${cx}" y="${cy + 18}" text-anchor="middle" class="rlv">Level ${r.lv}${r.max < 99 ? '–' + r.max : '+'}${lv < r.lv ? ' · locked' : ''}</text>`;
+    s += `<text x="${cx}" y="${cy}" text-anchor="middle" class="rlabel">${esc(r.n)}</text><text x="${cx}" y="${cy + 18}" text-anchor="middle" class="rlv">Level ${showLv(r.lv)}${r.max < 99 ? '–' + showLvTop(r.max) : '+'}${lv < r.lv ? ' · locked' : ''}</text>`;
   });
   PLACES.forEach(p => {
     const seen = m.visited.includes(p.id);
@@ -438,8 +439,8 @@ function renderMap() {
     h =
       `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">${go ? 'Next trip' : { town: 'Settlement', mark: 'Landmark', camp: 'Waypoint' }[sel.k]}</div><h2 class="tripname">${go ? `${esc(here.n)} to ${esc(sel.n)}` : esc(sel.n)}</h2>
   ${go ? `${apMeter(m.ap, len)}<p class="sub">${apf(Math.min(m.ap, len))} of ${apf(len)} AP${apAtLeast(m.ap, len) ? ' · ready to go' : ` · ${apf(len - m.ap)} more to go`}</p>` : ''}
-  <p class="sub">${esc(R2.n)} · level ${lvOf(sel.id)}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}
-  ${!len ? '<p class="sub">No road from where you are. Travel through a neighbouring place.</p>' : !canEnter(sel.id) ? `<p class="sub">Opens at level ${lvOf(sel.id)}.</p>` : m.to ? '<p class="sub">Finish your current journey first.</p>' : ''}
+  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}
+  ${!len ? '<p class="sub">No road from where you are. Travel through a neighbouring place.</p>' : !canEnter(sel.id) ? `<p class="sub">Opens at level ${showLv(lvOf(sel.id))}.</p>` : m.to ? '<p class="sub">Finish your current journey first.</p>' : ''}
   <div class="tripbtns">${go ? setOutBtn(sel.id, len) : ''}<button class="qb ghost" data-selclear>${go ? 'Change' : 'Close'}</button></div></div></div>` +
       hh;
   }
@@ -451,7 +452,7 @@ function renderMap() {
         icon: P.k,
         col: ok ? '#e3b35b' : '#8a8790',
         nm: esc(P.n) + (m.visited.includes(P.id) ? '' : ' (new)'),
-        meta: `${apf(r.len)} AP · ${esc(REGION[P.r].n)}${ok ? '' : ' · level ' + lvOf(P.id)}`,
+        meta: `${apf(r.len)} AP · ${esc(REGION[P.r].n)}${ok ? '' : ' · level ' + showLv(lvOf(P.id))}`,
         cls: ok ? '' : 'lock',
         btn: ok && !m.to ? `<button class="qb ghost" data-setout="${P.id}">Set out</button>` : '',
       });

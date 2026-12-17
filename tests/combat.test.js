@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { battleMul, dropPool, fightCost, regionTier, setting, windBoost } from '../combat-rules.js';
+import { battleMul, battleXP, dropPool, fightCost, regionTier, setting, windBoost } from '../combat-rules.js';
 import { loadSite } from './load.js';
 
 test('fightCost: 1 AP by default, a setting, never negative, to the tenth', () => {
@@ -70,4 +70,22 @@ test('the live data: every region gets a shop tier and Vale drops are tier 1', (
   assert.ok(pool.length > 0);
   assert.ok(pool.every(x => x.tier === 1));
   assert.equal(g('SPELLS').wind.fx.wind, 3);
+});
+
+test('battleXP: the first curve pays as before; the one-year curve pays battleXpPct of it', () => {
+  assert.equal(battleXP(55, 1, {}, false), 38);
+  assert.equal(battleXP(55, 1.25, {}, false), 48);
+  assert.equal(battleXP(55, 1, {}, true), 19);
+  assert.equal(battleXP(55, 1, { battleXpPct: 100 }, true), 38);
+  assert.equal(battleXP(55, 1, { battleXpPct: 0 }, true), 0);
+});
+
+test('a regular day on the one-year curve: the game half pays about 30% of the XP', () => {
+  // 30 quest minutes: two 15-minute quests with every objective ticked, and the 3 AP they earn.
+  // Half the AP goes on the road (15 XP per arrival, about 5 AP each), half on fights with a mid-game monster.
+  const real = 2 * (15 * 2 + 10) + 9;
+  const ap = 3;
+  const game = (ap / 2) * battleXP(90, 1, {}, true) + (ap / 2 / 5) * 15 + 5; // + a discovery or marker now and then
+  const share = game / (game + real);
+  assert.ok(share > 0.25 && share < 0.35, `the game pays ${Math.round(100 * share)}% of a regular day`);
 });
