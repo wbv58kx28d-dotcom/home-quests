@@ -15,7 +15,18 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 8 | Wave 3, the real-life half: grown-up rewards, wish list, kid-proposed goals, library card, recipe book, streaks | [08a-grown-up-rewards.md](08a-grown-up-rewards.md), [08b-wish-list.md](08b-wish-list.md), [08c-kid-goals.md](08c-kid-goals.md), [08d-library-card.md](08d-library-card.md), [08e-recipe-book.md](08e-recipe-book.md), [08f-active-days.md](08f-active-days.md) | Built, reviewed |
 | 9 | Pets P5: the pet beside the hero, moving, on the map and in battle | [09-pet-side-by-side.md](09-pet-side-by-side.md) | Built, reviewed |
 | 10 | Map pacing: the map lasts the year | [10-map-pacing.md](10-map-pacing.md) | Built, reviewed |
-| 11 | Wire in the rest of the delivered art (second and third Pixel Lab passes) | [11-wire-delivered-art.md](11-wire-delivered-art.md) | Built, reviewed |
+| 11 | Pets P6: the family (everyone's pets, playdates, giving a find, cooking treats, tricks) | [11-pets-family.md](11-pets-family.md) | Built, reviewed |
+| 12 | Wire in the rest of the delivered art (second and third Pixel Lab passes) | [12-wire-delivered-art.md](12-wire-delivered-art.md) | Built, reviewed |
+
+## The parked leftovers
+
+Three pieces the work list left for later, each with its own plan and switch.
+
+| # | Item | Plan | State |
+|---|---|---|---|
+| L1 | The family week: the weekly family summary | [L1-weekly-summary.md](L1-weekly-summary.md) | Built, reviewed |
+| L2 | Recipe book: cook mode and the shopping list | [L2-cook-mode.md](L2-cook-mode.md) | Built, reviewed |
+| L3 | Recipe book: the helper's own reward | L3-recipe-helper.md | After L2 |
 
 ## Leveling pace (Josh, 2026-12-17)
 

@@ -149,3 +149,17 @@ The five battle abilities are built (`docs/plans/07-pet-battle-abilities.md`). I
 | `pabil_paws.png` | Quick paws: longer timers | Two running paw prints with speed lines and an hourglass |
 
 Also wanted for the same row: `pabil_used.png`, 48×48, a grey sleeping "zzz" puff, laid over an ability that's been used this fight.
+
+## Step 10: trick animations (optional, P6; nothing waits on these)
+
+Pets learn six tricks (`docs/plans/11-pets-family.md`). Today each trick is a move of the whole sprite done in CSS (a hop, a flip of direction, a squash, a turn), which works but isn't drawn. If wanted later: a 6-frame strip at 80×80 per trick for the Grown stage of each kind first (18 strips), from the stage sprite, in the reference palette (orange / cream / teal) so `atlas.py` can mask them, first and last frame matching the still.
+
+| Files | Trick | What |
+|---|---|---|
+| `<kind>_3_hop.png` | Hop | Two small jumps on the spot |
+| `<kind>_3_spin.png` | Spin | Turns once on the spot |
+| `<kind>_3_bow.png` | Take a bow | Front legs down, head low, back up |
+| `<kind>_3_roll.png` | Roll over | Rolls onto its back and up again |
+| `<kind>_3_dance.png` | Dance | Sways side to side on its back legs |
+| `<kind>_3_flip.png` | Backflip | A full backflip, landing on its feet |
+

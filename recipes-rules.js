@@ -148,3 +148,139 @@ export function bookOf(own) {
   const mine = (own || []).filter(recipeOk);
   return mine.length >= 3 ? mine : [...mine, ...EXAMPLES.map(r => ({ ...r, example: true }))];
 }
+
+// ---- Cook mode and the shopping list (docs/plans/L2-cook-mode.md) ----
+// A step that names a time gets a timer: "Simmer for 20 minutes" is 1200 seconds, "1 hour 30 minutes" 5400,
+// "8 to 10 minutes" the lower end (check early). 0 when the step names no time. At most four hours.
+export function stepSeconds(text) {
+  const s = String(text || '').toLowerCase();
+  const U = [
+    ['h', /(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*\d+(?:\.\d+)?)?\s*(?:hours?|hrs?)\b/, 3600],
+    ['m', /(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*\d+(?:\.\d+)?)?\s*(?:minutes?|mins?)\b/, 60],
+    ['s', /(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*\d+(?:\.\d+)?)?\s*(?:seconds?|secs?)\b/, 1],
+  ];
+  let t = 0;
+  for (const [, re, mul] of U) {
+    const m = s.match(re);
+    if (m) t += +m[1] * mul;
+  }
+  return Math.min(4 * 3600, Math.round(t));
+}
+// 75 -> '1:15', 3700 -> '1:01:40'
+export function clock(sec) {
+  const s = Math.max(0, Math.ceil(+sec || 0)),
+    h = Math.floor(s / 3600),
+    m = Math.floor((s % 3600) / 60),
+    p = n => String(n).padStart(2, '0');
+  return h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}`;
+}
+// '20 min', '1 h 30 min', '45 sec': the words on the timer button
+export function timeWords(sec) {
+  const s = Math.max(0, Math.round(+sec || 0)),
+    h = Math.floor(s / 3600),
+    m = Math.floor((s % 3600) / 60);
+  if (s < 60) return `${s} sec`;
+  return [h ? `${h} h` : '', m ? `${m} min` : ''].filter(Boolean).join(' ');
+}
+
+const FRAC = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125 };
+// units the list can add up, by every way they are typed; the value is [one, many] as written back
+const UNITS = (() => {
+  const out = {};
+  const add = (one, many, ...also) => [one, many, ...also].forEach(k => (out[k] = [one, many]));
+  add('cup', 'cups');
+  add('tablespoon', 'tablespoons', 'tbsp', 'tbsps', 'tbs');
+  add('teaspoon', 'teaspoons', 'tsp', 'tsps');
+  add('can', 'cans', 'tin', 'tins');
+  add('g', 'g', 'gram', 'grams');
+  add('kg', 'kg', 'kilo', 'kilos');
+  add('ml', 'ml');
+  add('l', 'l', 'litre', 'litres', 'liter', 'liters');
+  add('oz', 'oz', 'ounce', 'ounces');
+  add('lb', 'lb', 'lbs', 'pound', 'pounds');
+  add('pinch', 'pinches');
+  add('clove', 'cloves');
+  add('slice', 'slices');
+  add('stick', 'sticks');
+  add('bunch', 'bunches');
+  add('jar', 'jars');
+  add('pack', 'packs', 'packet', 'packets', 'package', 'packages');
+  add('bag', 'bags');
+  add('bottle', 'bottles');
+  add('box', 'boxes');
+  return out;
+})();
+// One ingredient line: {q: amount or 0, u: unit ('' for none), n: the thing}. "1 1/2 cups of flour" ->
+// {q: 1.5, u: 'cup', n: 'flour'}; "Butter for the pan" -> {q: 0, u: '', n: 'Butter for the pan'}.
+export function parseIng(text) {
+  let s = String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  let q = 0;
+  const m = s.match(/^(\d+(?:\.\d+)?)?\s*(?:(\d+)\s*\/\s*(\d+)|([½¼¾⅓⅔⅛]))?\s*/);
+  if (m && m[0].trim()) {
+    const whole = m[1] ? +m[1] : 0;
+    // "1/2" reads as whole=1 then nothing: catch the plain fraction first
+    const fr = s.match(/^(\d+)\s*\/\s*(\d+)\s*/);
+    if (fr && +fr[2]) {
+      q = +fr[1] / +fr[2];
+      s = s.slice(fr[0].length);
+    } else {
+      q = whole + (m[2] && +m[3] ? +m[2] / +m[3] : m[4] ? FRAC[m[4]] : 0);
+      s = s.slice(m[0].length);
+    }
+  }
+  let u = '';
+  if (q) {
+    const w = s.match(/^([a-zA-Z]+)\.?\s+(?:of\s+)?(.+)$/);
+    if (w && UNITS[w[1].toLowerCase()]) {
+      u = UNITS[w[1].toLowerCase()][0];
+      s = w[2];
+    }
+  }
+  return { q: Number.isFinite(q) ? q : 0, u, n: s.trim() };
+}
+// 0.5 -> '½', 1.5 -> '1 ½', 2 -> '2', 0.4 -> '0.4'
+export function amount(q) {
+  const whole = Math.floor(q + 1e-9),
+    rest = q - whole;
+  const f = Object.entries(FRAC).find(([, v]) => Math.abs(v - rest) < 0.02);
+  if (rest < 0.02) return String(whole);
+  if (f) return `${whole ? whole + ' ' : ''}${f[0]}`;
+  return String(Math.round(q * 100) / 100);
+}
+// the name two lines must share to be added up: case, a trailing "s" and "es" don't matter
+const nameKey = n =>
+  n
+    .toLowerCase()
+    .replace(/[.,;]+$/, '')
+    .replace(/(oes|s)$/, m => (m === 'oes' ? 'o' : ''));
+const manyOf = n => (/\s/.test(n) || /s$/i.test(n) ? n : /(tomato|potato)$/i.test(n) ? n + 'es' : n + 's');
+// The shopping list for the picked recipes: [{key, text, from: [dish names]}], sorted by the thing's name.
+// Same thing and same unit add up; a line with no amount is listed once; every line knows its dishes.
+export function shopList(recipes) {
+  const items = new Map();
+  for (const r of recipes || []) {
+    for (const line of r?.ings || []) {
+      const p = parseIng(line);
+      if (!p.n) continue;
+      const key = `${p.q ? p.u || '#' : '-'}|${nameKey(p.n)}`;
+      const it = items.get(key) || { key, q: 0, u: p.u, n: p.n, many: false, from: [] };
+      it.q += p.q;
+      // keep the plural spelling if anyone typed one ("2 onions" + "1 onion" = "3 onions")
+      if (/s$/i.test(p.n) && !/s$/i.test(it.n)) it.n = p.n;
+      if (!it.from.includes(r.n)) it.from.push(r.n);
+      items.set(key, it);
+    }
+  }
+  return [...items.values()]
+    .sort((a, b) => nameKey(a.n).localeCompare(nameKey(b.n)) || a.key.localeCompare(b.key))
+    .map(it => {
+      const unit = it.u ? UNITS[it.u][it.q > 1 ? 1 : 0] + ' ' : '';
+      const name = it.q > 1 && !it.u ? manyOf(it.n) : it.n;
+      return { key: it.key, text: it.q ? `${amount(it.q)} ${unit}${name}` : it.n, from: it.from };
+    });
+}
+// the list as plain text, to copy or share; `got` is the set of keys already ticked off (left out)
+export const shopText = (items, got = []) =>
+  ['Shopping list', ...(items || []).filter(i => !got.includes(i.key)).map(i => `- ${i.text}`)].join('\n');

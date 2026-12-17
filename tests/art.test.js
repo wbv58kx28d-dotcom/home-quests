@@ -38,7 +38,7 @@ test('every shop sign and shop scene has a picture', () => {
   for (const m of shops.matchAll(/\bscene: '([a-z_]+)'/g)) assert.ok(has(`art/town/${m[1]}.png`), `no scene ${m[1]}`);
 });
 
-// plan 11: pictures the code names through a list, not as a written-out path
+// plan 12: pictures the code names through a list, not as a written-out path
 const list = (file, name) => {
   const m = read(file).match(new RegExp(`const ${name} = (?:new Set\\()?\\[([^\\]]+)\\]`));
   assert.ok(m, `${name} not found in ${file}`);

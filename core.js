@@ -86,11 +86,13 @@ let settings = {
 //                                levelUp {from, to} from award(), after the reward is paid (quiet ones too)
 //                                gather {mat, n, place} from gather.js, units gathered at a spot
 //                                craft {id, ws, mats, item} from craft.js, after something is made
+//                                cook {id, n} from recipes.js, after a real recipe is cooked (n: times so far)
 //                                Add a new event the same way, and list it here.
-//   sceneActor(fn)               fn(size) returns HTML for a sprite that stands beside the hero in the scene
+//   sceneActor(fn)               fn(size, id) returns HTML for a sprite that stands beside the hero in the scene
 //                                strip and the kid board's banner (the pet), or ''
-//   mapActor(fn)                 fn(w) returns SVG for a w-by-w figure at 0,0 that stands beside the hero's
-//                                figure on the world map (the pet), or ''
+//   mapActor(fn)                 fn(w, id) returns SVG for a w-by-w figure at 0,0 that stands beside a hero's
+//                                figure on the world map (the pet), or ''. id = another family hero; none = you
+//   memberExtra(fn)              fn(id) returns HTML shown under that hero on the Family party list, or ''
 //   sceneBubble(fn)              fn() returns one short line for the speech bubble on the kid board's banner,
 //                                or ''; the first non-empty answer wins
 //   fxSource(fn)                 fn(state) returns extra fx ({all: 5, ap: 10, ...}) that fxSum() adds to
@@ -123,11 +125,15 @@ const actors = [],
   mapActs = [],
   bubbles = [];
 export const sceneActor = fn => actors.push(fn);
+// extra HTML under a hero's line on the Family party list (their pet)
+const memberFns = [];
+export const memberExtra = fn => memberFns.push(fn);
+export const memberExtras = id => memberFns.map(f => f(id) || '').join('');
 export const mapActor = fn => mapActs.push(fn);
 // the first figure any module offers (there is room for one beside the hero on the map)
-export const mapActors = w => {
+export const mapActors = (w, id) => {
   for (const f of mapActs) {
-    const s = f(w);
+    const s = f(w, id);
     if (s) return s;
   }
   return '';
@@ -135,7 +141,8 @@ export const mapActors = w => {
 export const sceneBubble = fn => bubbles.push(fn);
 // the region of the map the hero is in: the scene strip, banners and battles use its art/battle/<region>.png
 export const sceneRegion = () => PLACE[state?.map?.at]?.r || 'vale';
-export const sceneActors = size => actors.map(f => f(size) || '').join('');
+// id: another family hero's id, for the figure that stands beside them (the party scene); left out = the player
+export const sceneActors = (size, id) => actors.map(f => f(size, id) || '').join('');
 export const sceneLine = () => {
   for (const f of bubbles) {
     const t = f();

@@ -1881,7 +1881,7 @@ body[data-view='character'] #pgTitle {
 .stpt {
   white-space: nowrap;
 }
-/* a town-style scene across the top of a card: the library card, the recipe book (plan 11) */
+/* a town-style scene across the top of a card: the library card, the recipe book (plan 12) */
 .scenebanner {
   height: 110px;
   margin-bottom: 12px;
@@ -1894,7 +1894,7 @@ body[data-view='character'] #pgTitle {
   object-fit: cover;
   display: block;
 }
-/* level badges (plan 11): the rank's picture with the level written in its clear middle */
+/* level badges (plan 12): the rank's picture with the level written in its clear middle */
 .rankb {
   position: relative;
   display: inline-grid;

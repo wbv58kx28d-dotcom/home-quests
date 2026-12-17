@@ -5,14 +5,21 @@ import {
   DISH_PICS,
   EXAMPLES,
   SIGNATURE_AT,
+  amount,
   bookOf,
+  clock,
   cookDone,
   kidCanHelp,
+  parseIng,
   parseIngs,
   parseSteps,
   recipeFrom,
   recipeMin,
   recipeOk,
+  shopList,
+  shopText,
+  stepSeconds,
+  timeWords,
 } from '../recipes-rules.js';
 import { STAR_DEFAULTS, STATE_V, fresh, mergeState, stateDefaults } from '../rules.js';
 
@@ -93,4 +100,80 @@ test('state.cooked is a registered save key (STATE_V 6) and cooking pays Stars b
   assert.deepEqual(mergeState({ cooked: { a: 2 } }, W).cooked, { a: 2 });
   assert.deepEqual(mergeState({}, W).cooked, {});
   assert.equal(STAR_DEFAULTS.recipe, 2);
+});
+
+// ---- cook mode and the shopping list (plan L2) ----
+test('a step that names a time gets a timer', () => {
+  assert.equal(stepSeconds('Simmer for 20 minutes'), 1200);
+  assert.equal(stepSeconds('Bake 1 hour 30 minutes'), 5400);
+  assert.equal(stepSeconds('Heat for 1.5 hours'), 5400);
+  assert.equal(stepSeconds('Cook 8 to 10 min, stirring'), 480); // the lower end: check early
+  assert.equal(stepSeconds('Cook 8-10 minutes'), 480);
+  assert.equal(stepSeconds('Rest 30 seconds'), 30);
+  assert.equal(stepSeconds('Chop the onion'), 0);
+  assert.equal(stepSeconds('Add 2 cups of stock'), 0);
+  assert.equal(stepSeconds('Use the mini whisk'), 0); // "mini" is not minutes
+  assert.equal(stepSeconds('Leave 12 hours'), 4 * 3600); // capped
+  assert.equal(stepSeconds(null), 0);
+  // every built-in step either has no timer or a sensible one
+  for (const r of EXAMPLES) for (const s of r.steps) assert.ok(stepSeconds(s.t) <= 3600, s.t);
+  assert.equal(stepSeconds(EXAMPLES[1].steps[3].t), 1200); // "Simmer for 20 minutes"
+});
+test('timer words and the countdown', () => {
+  assert.deepEqual(
+    [timeWords(1200), timeWords(5400), timeWords(3600), timeWords(30)],
+    ['20 min', '1 h 30 min', '1 h', '30 sec'],
+  );
+  assert.deepEqual(
+    [clock(75), clock(3700), clock(0.2), clock(0), clock(-4)],
+    ['1:15', '1:01:40', '0:01', '0:00', '0:00'],
+  );
+});
+test('an ingredient line: amount, unit and the thing', () => {
+  assert.deepEqual(parseIng('1 cup flour'), { q: 1, u: 'cup', n: 'flour' });
+  assert.deepEqual(parseIng('1 1/2 cups of flour'), { q: 1.5, u: 'cup', n: 'flour' });
+  assert.deepEqual(parseIng('½ cup milk'), { q: 0.5, u: 'cup', n: 'milk' });
+  assert.deepEqual(parseIng('1½ tsp salt'), { q: 1.5, u: 'teaspoon', n: 'salt' });
+  assert.deepEqual(parseIng('3 tbsp. olive oil'), { q: 3, u: 'tablespoon', n: 'olive oil' });
+  assert.deepEqual(parseIng('200g cheese'), { q: 200, u: 'g', n: 'cheese' });
+  assert.deepEqual(parseIng('1/2 onion'), { q: 0.5, u: '', n: 'onion' });
+  assert.deepEqual(parseIng('2 large eggs'), { q: 2, u: '', n: 'large eggs' });
+  assert.deepEqual(parseIng('Butter for the pan'), { q: 0, u: '', n: 'Butter for the pan' });
+  assert.deepEqual(parseIng('A splash of cream'), { q: 0, u: '', n: 'A splash of cream' });
+  assert.deepEqual(parseIng(''), { q: 0, u: '', n: '' });
+  assert.deepEqual([amount(0.5), amount(1.5), amount(2), amount(0.4), amount(1 / 3)], ['½', '1 ½', '2', '0.4', '⅓']);
+});
+test('the shopping list adds up what can be added', () => {
+  const list = shopList([
+    { n: 'A', ings: ['1 cup flour', '1 egg', '2 onions', 'Bread', '1 tomato', '200 g cheese', '1 tsp salt'] },
+    { n: 'B', ings: ['2 cups of flour', '1 egg', '1 onion', 'bread', '1 tomato', '1 cup cheese', 'Salt'] },
+  ]);
+  const by = Object.fromEntries(list.map(i => [i.text, i.from]));
+  assert.deepEqual(by['3 cups flour'], ['A', 'B']);
+  assert.deepEqual(by['2 eggs'], ['A', 'B']);
+  assert.deepEqual(by['3 onions'], ['A', 'B']);
+  assert.deepEqual(by['2 tomatoes'], ['A', 'B']);
+  assert.deepEqual(by['Bread'], ['A', 'B']); // no amount: listed once
+  // different units stay apart, and an amount never swallows a bare line
+  assert.deepEqual(by['200 g cheese'], ['A']);
+  assert.deepEqual(by['1 cup cheese'], ['B']);
+  assert.deepEqual(by['1 teaspoon salt'], ['A']);
+  assert.deepEqual(by['Salt'], ['B']);
+  assert.equal(list.length, 9);
+  assert.equal(new Set(list.map(i => i.key)).size, list.length);
+  // sorted by the thing, not by the amount
+  assert.deepEqual(list.map(i => i.text).slice(0, 3), ['Bread', '1 cup cheese', '200 g cheese']);
+  // the same dish twice doesn't name itself twice
+  assert.deepEqual(shopList([{ n: 'A', ings: ['1 egg', '1 egg'] }])[0], { key: '#|egg', text: '2 eggs', from: ['A'] });
+  assert.deepEqual(shopList([]), []);
+  assert.deepEqual(shopList([null, { n: 'A' }]), []);
+});
+test('the examples make a whole list, and the text leaves out what is ticked', () => {
+  const list = shopList(EXAMPLES);
+  assert.ok(list.length >= 14);
+  assert.ok(list.every(i => i.text && i.from.length));
+  const txt = shopText(list, [list[0].key]);
+  assert.ok(txt.startsWith('Shopping list\n- '));
+  assert.equal(txt.split('\n').length, list.length);
+  assert.ok(!txt.includes(`- ${list[0].text}\n`));
 });

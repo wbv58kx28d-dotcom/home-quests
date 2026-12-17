@@ -653,7 +653,7 @@ test('library card: her review of a finished book', () => {
   assert.equal(b.note.length, 100);
 });
 
-// ---- pictures (docs/plans/11-wire-delivered-art.md) ----
+// ---- pictures (docs/plans/12-wire-delivered-art.md) ----
 test('level badges: a new rank every ten levels, six in all', () => {
   assert.deepEqual([1, 9, 10, 19, 20, 29, 30, 39, 40, 49, 50, 60].map(R.rankOf), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
   for (const odd of [0, -4, undefined, 'x', 99]) assert.ok(R.rankOf(odd) >= 1 && R.rankOf(odd) <= 6, String(odd));
