@@ -284,7 +284,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 
 - **Owns:** `art-src/`, `editor.js`, `editor.css`, the art data in `look.js`, `world.js`, `roads.js`, `build-map.yml`.
 - **Queue:**
-  1. **Map art pass. V1 to V7 and V11 done** (PRs 41, 44), plus the seeded generator stage 1 and seed 2 as the live map (PRs 47 to 49). Left: V8 to V10 (rule changes, Opus); wiring the bridge art into `build.py`'s bridge loop when it lands (pick by river width, angle and region); the delivered sprites not yet used (jetty, lavapool, hedge, cliff_grass, ice, marsh, cobble, ocean_cliff, reef).
+  1. **Map art pass. V1 to V7 and V11 done** (PRs 41, 44), plus the seeded generator stage 1 and seed 2 as the live map (PRs 47 to 49). The bridge art and the first-pass pieces are wired (`docs/plans/12-wire-delivered-art.md`, `13-map-build-catchup.md`), slanted river crossings included. Left: V8 to V10 (rule changes, Opus); cobble (V8) and the reef tile set (off, see plan 13).
   - **Map editor, from the map tools review:** a preview of what a publish will change before it is sent.
   2. The `build.py` fog step for M7, with D.
   3. 3.7 art pipeline in one command (atlases, `HERO_ART` / `BATTLE_ART` as JSON, a `WORLD_S` check). Pets' `PET_ART` follows the same JSON pattern.

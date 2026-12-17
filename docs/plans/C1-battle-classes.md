@@ -1,4 +1,4 @@
-# Plan 13: battles with classes, elements and abilities
+# Plan C1: battles with classes, elements and abilities
 
 **Goal:** a fight becomes a turn-based battle where she picks an ability, and a learning mini-game decides how well it lands. The weapon in her hand is her class, each class has its own level, and elements beat each other in a wheel. The thinking stays at the centre: every ability runs a mini-game, and the smart pick is usually the element she finds harder.
 

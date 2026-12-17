@@ -60,7 +60,7 @@ Short strips, each frame 80×80, saved as one PNG per strip with the frames side
 | `wolf_peek.png` | 4 | Pup edges out of the log |
 | `cat_peek.png` | 4 | Kitten climbs out of the basket |
 
-**Not wired (checked 2026-12-17):** the three strips are in this folder but `atlas.py` and the game don't use them; the hatch moment is a CSS wobble and pop of the stage sprites (`openHatch` in `pets.js`). Listed in `docs/ART-REQUESTS-INDEX.md` section 3.
+**Wired in (2026-12-17, `docs/plans/14-pet-hatch-strips.md`):** `atlas.py` packs the three strips into `../../art/pets_hatch.png` (a row per kind: frames, then masks) with a `hatch` block in `pets.json`. The nest, log and basket are the same browns as the creatures, so the masks come from boxes listed frame by frame (`HATCH_BOX` in `atlas.py`); a new take of a strip needs its boxes checked (`PREVIEW=1 python3 atlas.py` writes `/tmp/pet-hatch-masks.png`). The game plays the strip once in the pet's colours when a find hatches (`openHatch`, `petHatch` in `pets.js`), and falls back to the wobble if the sheet hasn't loaded.
 
 ## Step 4: icons
 

@@ -192,6 +192,10 @@ RIV = [dict(pts=[(128, 146), (160, 215), (206, 292), (236, 360)], w=(3, 8), amp=
        dict(pts=[(402, 334), (428, 400), (468, 458), (498, 515), (506, 572), (498, 680)], w=(9, 16), amp=10, sea=True),
        dict(pts=[(812, 150), (790, 232), (752, 316), (742, 420), (706, 520), (694, 690)], w=(2.5, 17), amp=16, sea=True)]
 LAKES = [(250, 372, 34, 20), (392, 322, 24, 15), (128, 142, 9, 6)]      # map units: cx, cy, rx, ry
+REEF_BAND, REEF_SHARE = (2.5, 6), .22  # reefs off Saltreach: how far from the shore (terrain cells at K=1), and the share of that band they fill
+JETTIES, JETTY_NEAR = 3, (14, 60)     # how many jetties, and how near a coastal place they stand (map units)
+MARSH = .56                          # marsh by lakes and river mouths: higher = less of it
+GLACIER = .64                         # glacier ice in Starfall's snow: higher = fewer, smaller patches
 BRIDGE_SQUARE = 7                     # how strongly a trail prefers to bridge a river where it can cross square
 WATER = dict(rivers=6, lakes=3, spacing=140, mouths=4, mouth_gap=230)      # for a seed: how many rivers, lakes and river mouths, and how far apart rivers start and mouths lie (map units)
 def gen_water(seed):
@@ -283,7 +287,7 @@ def place_disc(p):      # where a place's sprite stands, in px: centre and radiu
     bb = Image.open(f"sprites/{p['art']}.png").convert('RGBA').getbbox(); w, h = bb[2] - bb[0], bb[3] - bb[1]
     return p['x'] * S, p['y'] * S + 20 - h * .45, max(w, h * .8) / 2
 RIVPX = np.zeros((H, W), bool); LAKEPX = np.zeros((H, W), bool); RIVLINES = []
-RTAN = np.zeros((2, H // 8 + 2, W // 8 + 2), np.float32)      # how much a river runs east-west (0) and north-south (1) at each road cell
+RTAN = np.zeros((3, H // 8 + 2, W // 8 + 2), np.float32)      # how much a river runs east-west (0) and north-south (1) at each road cell; 2: the two multiplied, signed, for slanted crossings
 if TIDY:
     yy_, xx_ = np.mgrid[0:H, 0:W].astype(np.float32)
     lkn = vnoise_grid(W, H, 22 * K, 931) * .65 + vnoise_grid(W, H, 8 * K, 932) * .35
@@ -321,7 +325,7 @@ if TIDY:
         for (x, y), (tx, ty), r_ in zip(c[::3], tn_[::3], hw[::3]):          # which way the river runs, per 8 px cell
             j0, j1, i0, i1 = int((y - r_ - 8) // 8), int((y + r_ + 8) // 8) + 1, int((x - r_ - 8) // 8), int((x + r_ + 8) // 8) + 1
             if j0 < 0 or i0 < 0 or j1 >= RTAN.shape[1] or i1 >= RTAN.shape[2]: continue
-            RTAN[0, j0:j1, i0:i1] = abs(tx); RTAN[1, j0:j1, i0:i1] = abs(ty)
+            RTAN[0, j0:j1, i0:i1] = abs(tx); RTAN[1, j0:j1, i0:i1] = abs(ty); RTAN[2, j0:j1, i0:i1] = tx * ty
     RIVPX = (np.array(rimg) > 0) & ~LAKEPX
     del rimg
 INLPX = RIVPX | LAKEPX
@@ -474,7 +478,8 @@ if PT is not None:   # the painting wins over everything random above, except th
     m_ = np.isin(PT, P_GROUND) & ~((TER == Sd) & np.isin(PT, [G, M, F]))
     TER[m_] = PT[m_]; TER[(PT == 'O') | (PT == 'W')] = O
 # roads: least-cost paths over the land on an 8 px grid, preferring roads already built.
-# Water is crossed only straight across a river (never diagonally, never turning mid-stream), so a bridge fits.
+# Water is crossed in one straight run from bank to bank (never turning mid-stream), so a bridge fits: east-west,
+# north-south, or at the slant the diagonal bridge pieces are drawn at (two cells across for one up or down).
 import heapq
 RG = 2                                   # road grid cells per terrain cell
 RX, RY = (NX - 1) * RG, (NY - 1) * RG     # 8 px cells
@@ -497,8 +502,38 @@ cost[wetR & rivR] = 9                                 # a river crossing (bridge
 cost[wetR & ~rivR] = 400                              # lakes and sea: practically never
 used = np.zeros((RY, RX), np.uint8)
 USEF = (1, .85, .6) if TIDY else (1, .72, .72)     # tidy: roads near an existing road merge into it instead of running alongside
-DIRS = ((1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,1),(-1,-1))
-def astar(a, b):
+DIRS = ((1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,1),(-1,-1), (1,2),(1,-2),(-1,2),(-1,-2))     # the last four: slanted crossings, on water only
+DIAG = TIDY and os.environ.get('DIAG', '1') == '1'      # DIAG=0: straight crossings only, as before the diagonal bridges
+def bbox_w(k):
+    f = f'sprites/{k}.png'
+    if not os.path.exists(f): return 0
+    bb = Image.open(f).convert('RGBA').getbbox(); return bb[2] - bb[0] if bb else 0
+DIAG_W = {(kind, d): bbox_w(f'{kind}_{d}_1') for kind in ('woodbridge', 'stonebridge') for d in ('d1', 'd2')}
+DIAG = DIAG and all(DIAG_W.values())
+BRIDGE_FIT = (.75, 1.6)               # how far a bridge piece may be scaled to fit its span
+DIAG_WOOD = 64                        # a slanted crossing up to this many px across is timber, wider is stone
+def diag_of(e0, e1):      # '' for a straight crossing; 'd1' rises to the right, 'd2' falls to the right
+    dy, dx = e1[0] - e0[0], e1[1] - e0[1]
+    return '' if not dx or not dy else ('d1' if dx * dy < 0 else 'd2')
+def diag_piece(e0, e1):
+    """-> (kind, scale) of the slanted piece for this crossing, or None when neither fits (the trail then crosses straight)"""
+    d = diag_of(e0, e1); across = abs(e1[1] - e0[1]) * 8 + 8
+    if {terR[e0], terR[e1]} & {N, A}: return None         # ice and basalt bridges only come straight
+    kinds = ('woodbridge', 'stonebridge') if across - 8 <= DIAG_WOOD else ('stonebridge', 'woodbridge')
+    for kind in kinds:
+        f = across / DIAG_W[kind, d]
+        if BRIDGE_FIT[0] <= f <= BRIDGE_FIT[1]: return kind, f
+    return None
+def crossings(cells):     # the water runs of a path: (index of the first wet cell, index after the last, dry cell before, dry cell after)
+    res = []; i = 0; n = len(cells)
+    while i < n:
+        if wetR[cells[i]]:
+            j = i
+            while j < n and wetR[cells[j]]: j += 1
+            res.append((i, j, cells[max(0, i - 1)], cells[min(n - 1, j)])); i = j
+        else: i += 1
+    return res
+def astar(a, b, diag=False):
     A, B = PL[a], PL[b]
     s0 = (int(A['y'] * S / 8), int(A['x'] * S / 8)); g0 = (int(B['y'] * S / 8), int(B['x'] * S / 8))
     h = lambda p: math.hypot(p[0] - g0[0], p[1] - g0[1]) * .9
@@ -513,10 +548,15 @@ def astar(a, b):
             q = (p[0] + dy, p[1] + dx)
             if not (0 <= q[0] < RY and 0 <= q[1] < RX): continue
             inw, qw = wetR[p], wetR[q]
-            if (inw or qw) and dx and dy: continue          # no diagonal steps into, inside or out of water
+            if k >= 8:                                      # a slanted step: only as part of a crossing, and never over a spit of land
+                if not diag or not (inw or qw) or not (rivR[q] if qw else rivR[p]): continue      # rivers only: no slanted piers out to sea
+                if inw and qw and not (wetR[p[0], p[1] + dx // 2] and wetR[q[0], q[1] - dx // 2]): continue
+            elif (inw or qw) and dx and dy: continue        # no 45 degree steps into, inside or out of water
             if inw and d != k: continue                     # keep going straight while on the water
-            c = cost[q] * USEF[used[q]] * (1.414 if dx and dy else 1)
-            if qw and rivR[q]: c *= 1 + BRIDGE_SQUARE * RTAN[0 if dx else 1, q[0], q[1]] ** 2      # cross where the river runs square to the bridge
+            c = cost[q] * USEF[used[q]] * (2.236 if k >= 8 else 1.414 if dx and dy else 1)
+            if qw and rivR[q]:                              # cross where the river runs square to the bridge
+                along = (dx * dx * RTAN[0, q[0], q[1]] ** 2 + dy * dy * RTAN[1, q[0], q[1]] ** 2 + 2 * dx * dy * RTAN[2, q[0], q[1]]) / (dx * dx + dy * dy)
+                c *= 1 + BRIDGE_SQUARE * max(0, along)
             nst = (q, k if qw else -1)
             ng = gc + c
             if ng < best.get(nst, 1e18): best[nst] = ng; prev[nst] = st; heapq.heappush(pq, (ng + h(q), ng, nst))
@@ -547,7 +587,8 @@ cell_xy = lambda c: ((c[1] + .5) * 8 / S, (c[0] + .5) * 8 / S)      # road cell 
 ROADPATH = {}; BRIDGES = []
 order = sorted(ROADS, key=lambda r: math.hypot(PL[r[0]]['x'] - PL[r[1]]['x'], PL[r[0]]['y'] - PL[r[1]]['y']))
 for a, b in order:
-    cells = astar(a, b)
+    cells = astar(a, b, DIAG)
+    if DIAG and any(diag_of(e0, e1) and not diag_piece(e0, e1) for _, _, e0, e1 in crossings(cells)): cells = astar(a, b)      # no slanted piece fits: cross straight
     if TIDY:
         on = np.zeros((RY, RX), bool)
         for c in cells: on[c] = True
@@ -561,7 +602,7 @@ for a, b in order:
             while j < n and wetR[cells[j]]: j += 1
             e0, e1 = cells[max(0, i - 1)], cells[min(n - 1, j)]
             parts.append(('bridge', [cell_xy(e0), cell_xy(e1)]))
-            BRIDGES.append(dict(a=e0, b=e1, horiz=e0[0] == e1[0], road=f'{a}|{b}'))
+            BRIDGES.append(dict(a=e0, b=e1, horiz=e0[0] == e1[0], diag=diag_of(e0, e1), road=f'{a}|{b}'))
             i = j + 1
         else:
             j = i
@@ -585,7 +626,7 @@ for a, b in order:
 def road_points(a, b):
     return ROADPATH[f'{a}|{b}'] if f'{a}|{b}' in ROADPATH else ROADPATH[f'{b}|{a}'][::-1]
 open(ROADS_JS, 'w').write('// Road paths in map units, painted into art/world.webp by art-src/build.py. Generated: do not edit.\nconst ROADPATHS=' + json.dumps(ROADPATH, separators=(',', ':')) + ';\n')
-print('bridges', len(BRIDGES), sum(1 for b in BRIDGES if not (b['a'][0] == b['b'][0] or b['a'][1] == b['b'][1])), 'not straight')
+print('bridges', len(BRIDGES), sum(1 for b in BRIDGES if b['diag']), 'slanted')
 roadmask_c = np.zeros((NY, NX), bool)
 for a, b in ROADS:
     for x, y in road_points(a, b):
@@ -597,6 +638,7 @@ TER[roadmask_c & (TER == F)] = G
 PAIRS = {'OS': 'ocean_sand', 'SG': 'sand_grass', 'OG': 'ocean_grass', 'GM': 'grass_meadow', 'GR': 'grass_rock',
          'GF': 'grass_forest', 'RA': 'rock_ash', 'RN': 'rock_snow', 'OR': 'ocean_rock'}
 if TIDY: PAIRS |= {'ON': 'ocean_snow', 'OA': 'ocean_ash'}      # snow and ash meet the sea themselves, without a ring of rock
+if TIDY and os.environ.get('SEACLIFF', '1') == '1' and os.path.exists('tiles/ocean_cliff.json'): PAIRS['OR'] = 'ocean_cliff'      # rock meets the sea as a tall cliff (same tile patterns as ocean_rock)
 def pair(a, b):
     return PAIRS.get(a + b) and (a, b) or PAIRS.get(b + a) and (b, a)
 ADJ = {t: set() for t in 'OSGMFRAN'}
@@ -751,6 +793,24 @@ for j in range(NY - 1):
             elif not TIDY and len(c) <= 1 and rng.random() < .5: im = im.transpose(Image.FLIP_LEFT_RIGHT)
             out.paste(im, (i * T, j * T))
 print('fallback tiles', miss, 'bad cells', bad)
+REEFPX = np.zeros((H, W), bool)
+if TIDY and os.environ.get('REEF') == '1' and os.path.exists('tiles/ocean_reef.json'):
+    # reefs and sandbars off Saltreach: not a ground of its own, so the ocean_reef tiles are laid over open sea in patches.
+    # Off unless REEF=1: the set has one full reef tile, so a patch reads as a slab of the same tile (docs/plans/13-map-build-catchup.md)
+    meta = json.load(open('tiles/ocean_reef.json')); sheet = Image.open('tiles/ocean_reef.png').convert('RGBA')
+    RT = {}
+    for t in meta['tileset_data']['tiles']:
+        bb = t['bounding_box']; p = t['pattern_4x4']
+        RT[tuple(p[f'row_{r}'][q] for r in (1, 2) for q in (1, 2))] = sheet.crop((bb['x'], bb['y'], bb['x'] + 16, bb['y'] + 16))
+    dland, (ny_, nx_) = ndimage.distance_transform_edt(reg < 0, return_indices=True)
+    rn = vnoise_grid(NX, NY, 3 * K, 971) * .6 + vnoise_grid(NX, NY, 1.5 * K, 972) * .4
+    REEF = (TER == O) & ~river_c & ~lake_c & (reg[ny_, nx_] == RID.index('coast')) & (dland >= REEF_BAND[0] * K) & (dland <= REEF_BAND[1] * K) & (rn > np.percentile(rn, 100 - REEF_SHARE * 100))
+    REEF[:3] = REEF[-3:] = False; REEF[:, :3] = REEF[:, -3:] = False
+    REEF = ndimage.binary_opening(REEF, structure=np.ones((2, 2), bool))
+    for j, i in zip(*np.nonzero(REEF[:-1, :-1] | REEF[1:, :-1] | REEF[:-1, 1:] | REEF[1:, 1:])):
+        key = (int(REEF[j, i]), int(REEF[j, i + 1]), int(REEF[j + 1, i]), int(REEF[j + 1, i + 1]))
+        if key in RT and i * T < W and j * T < H: out.paste(RT[key], (i * T, j * T)); REEFPX[j * T:(j + 1) * T, i * T:(i + 1) * T] = True
+    print('reef tiles', int(REEFPX.sum()) // (T * T))
 LABPX = None
 if TIDY:
     # ---------- land borders at pixel level: every tile whose four corners are land is repainted from the big textures,
@@ -820,6 +880,7 @@ if TIDY:
                    (xtex('dunegrass_1', Sd, (.99, .98, .97), keep=.8), isS & (regw('coast') > .5) & (wide[G] * 2 + xn * 2 > .3)),
                    (xtex('scree_1', R, (1.04, 1.03, .98), (4, 4, 0)), BANDPX.get((G, R), isG & False) & purepx),
                    (xtex('frost_1', R, (1.12, 1.14, 1.18), (8, 10, 16)), isR & (wide[N] > .06) & (wide[N] * 1.5 + xn * 1.6 > .5)),
+                   (xtex('ice_1', N, (.93, .98, 1.03), keep=.9), (LABPX == LT.index(N)) & purepx & (pnoise(40 * K, 431) * .7 + pnoise(12 * K, 432) * .3 > GLACIER)),
                    (xtex('scorched_1', A, (1.22, 1.06, .96), (14, 9, 6), keep=.7), isG & (wide[A] > .05) & (wide[A] * 3.2 + xn * 1.6 > .62))):
         if tex is not None: lay(tex, m); XPX |= m
     if (PLOT >= 0).any():   # each plot its own crop and ripeness; the gold is pulled back a step so the Keep reads first
@@ -850,6 +911,11 @@ if TIDY:
         hn = pnoise(2.2 * K, 381)
         ring &= hn > .3
         gr[ring] = np.where((hn[ring] > .58)[:, None], np.array([72, 122, 58], np.float32), np.array([44, 88, 46], np.float32))
+        if os.path.exists('vary/raw/hedge_1.png'):      # the hedge strip (Pixel Lab): read across by x, down by how deep into the hedge
+            hs = np.array(Image.open('vary/raw/hedge_1.png').convert('RGBA')).astype(np.float32)
+            rows_ = np.arange(H)[:, None]; last = np.maximum.accumulate(np.where(~ring, rows_, -1), axis=0)
+            ys_, xs_ = np.nonzero(ring); hr = np.clip(2 + (ys_ - last[ys_, xs_] - 1) * 3, 0, hs.shape[0] - 1); px_ = hs[hr, xs_ % hs.shape[1]]
+            ok_ = px_[:, 3] > 128; gr[ys_[ok_], xs_[ok_]] = px_[ok_, :3]
         und = np.zeros((H, W), bool); und[1:] = ring[:-1] & ~ring[1:] & ~pm[1:]
         gr[und] *= .72
         del pm, hm, ring, und, hn
@@ -1001,6 +1067,16 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
         if mud is not None:
             mb = ndimage.binary_dilation(inl, iterations=round(2.5 * K)) & ~inl & ~seabl & purepx & (LABPX == LT.index(G)) & (pnoise(9 * K, 958) > .5)
             ys_, xs_ = np.nonzero(mb); rgb[ys_, xs_] = mud[ys_ % 128, xs_ % 128]
+        marsh = xtex('marsh_1', G, (.74, .82, .6), keep=.9)                               # marsh on grassy lake shores and at river mouths
+        if marsh is not None:
+            wetland = ndimage.binary_dilation(LAKEPX, iterations=round(7 * K)) | (ndimage.binary_dilation(inl, iterations=round(5 * K)) & (dsea < 30 * K))
+            mm = wetland & ~inl & ~seabl & purepx & (LABPX == LT.index(G)) & (pnoise(11 * K, 959) > MARSH)
+            ys_, xs_ = np.nonzero(mm); rgb[ys_, xs_] = marsh[ys_ % 128, xs_ % 128]; print('marsh px', len(ys_))
+        ice = xtex('ice_1')                                                               # in Starfall's snow the rivers and lakes are frozen
+        if ice is not None:
+            fz = inl & (wide[N] > .35)
+            ys_, xs_ = np.nonzero(fz); rgb[ys_, xs_] = ice[ys_ % 128, xs_ % 128] * np.array([.86, .93, 1.0], np.float32) * (1 - .1 * np.clip(din_[ys_, xs_] / (10 * K), 0, 1))[:, None]
+            rgb[fz & (din_ <= 2)] *= .82; print('frozen px', len(ys_))
     # cliffs: the mountain plateaus (Ironcrag, Starfall) drop to lower land, and rocky coasts drop to the sea
     HI = [RID.index('crag'), RID.index('peaks')]; ROCKY = HI + [RID.index('ash')]
     PHH = (PH == 'H') if PH is not None else np.zeros((NY, NX), bool); PHL = (PH == 'L') if PH is not None else np.zeros((NY, NX), bool)
@@ -1017,8 +1093,8 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
         keep |= (xx - p['x'] * S) ** 2 + (yy - p['y'] * S) ** 2 < (34 * K * S / 2) ** 2
     cl = np.array(Image.open('vary/raw/cliff_3.png').convert('RGB')).astype(np.float32)
     cl = (cl - cl.reshape(-1, 3).mean(0)) * .9 + np.array(full_tile('grass_rock', 1).convert('RGB')).astype(np.float32).reshape(-1, 3).mean(0) * .95
-    FACE = np.zeros((H, W), bool)
-    CLX = {k: np.array(Image.open(f'vary/raw/cliff_{k}_1.png').convert('RGB')).astype(np.float32) for k in ('snow', 'ash') if os.path.exists(f'vary/raw/cliff_{k}_1.png')}      # cliff faces in the snow and the ash
+    FACE = np.zeros((H, W), bool); CLIFFG = [0]
+    CLX = {k: np.array(Image.open(f'vary/raw/cliff_{k}_1.png').convert('RGB')).astype(np.float32) for k in ('snow', 'ash', 'grass') if os.path.exists(f'vary/raw/cliff_{k}_1.png')}      # cliff faces in the snow and the ash
     def cliffs(high, extra, gaps, tall=1.0, seed=913):
         # a cliff face drops south from every lower edge of `high`
         edge = (high & ~below(high) & ~below(bluepx) & ~below(INLPX)) | extra
@@ -1037,6 +1113,9 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
         ys, xs = np.nonzero(face)
         rowi = np.clip(((face[ys, xs] - 1) / hcol[xs] * cl.shape[0]).astype(int), 0, cl.shape[0] - 1)
         fc = cl[rowi, xs % cl.shape[1]]
+        if 'grass' in CLX and LABPX is not None:                              # grass on top: an earth face with turf hanging over it
+            top = np.clip(ys - face[ys, xs] - 2, 0, H - 1); gr_top = (LABPX[top, xs] == LT.index(G)) & purepx[top, xs]
+            fc = np.where(gr_top[:, None], CLX['grass'][np.clip(rowi, 0, CLX['grass'].shape[0] - 1), xs % CLX['grass'].shape[1]], fc); CLIFFG[0] += int(gr_top.sum())
         if LABPX is not None:                                                 # a cliff in the snow is pale, frosted rock, not a black line
             sn_w = np.clip(wide[N][ys, xs] * 1.6, 0, 1)[:, None]
             if 'snow' in CLX: fc = np.where(sn_w > .45, CLX['snow'][np.clip(rowi, 0, CLX['snow'].shape[0] - 1), xs % CLX['snow'].shape[1]], fc)
@@ -1070,7 +1149,7 @@ if TIDY:   # quieter ground texture away from terrain edges, so props, roads and
             m[y0:y1, x0:x1] = np.hypot((xx_[y0:y1, x0:x1] - sx_) / (rx_ * K), (yy_[y0:y1, x0:x1] - sy_ - oy_ * K) / (ry_ * K)) < 1 + (sn_[y0:y1, x0:x1] - .5) * .3
             m &= landpx & ~bluepx
             cliffs(m, np.zeros((H, W), bool), keep_road, tall=tall_, seed=915 + len(SUMMIT)); SUMMIT.append(m)
-    CLIFF = ndimage.binary_dilation(FACE, iterations=3)
+    CLIFF = ndimage.binary_dilation(FACE, iterations=3); print('grass cliff px', CLIFFG[0])
     bluepx &= ~FACE
     # shallows and foam along the sea shore (beaches and cliff feet)
     seapx = bluepx
@@ -1113,7 +1192,10 @@ on_bridge = np.zeros((H, W), bool)
 for br in BRIDGES:
     (y0, x0), (y1, x1) = br['a'], br['b']
     xa, xb = sorted((x0 * 8 + 4, x1 * 8 + 4)); ya, yb = sorted((y0 * 8 + 4, y1 * 8 + 4))
-    on_bridge[max(0, ya - 8):yb + 9, max(0, xa - 8):xb + 9] = True
+    if br['diag']:      # a band along the slanted deck, not the whole box around it
+        band = Image.new('L', (W, H), 0); ImageDraw.Draw(band).line((x0 * 8 + 4, y0 * 8 + 4, x1 * 8 + 4, y1 * 8 + 4), fill=255, width=18)
+        on_bridge |= np.array(band) > 0
+    else: on_bridge[max(0, ya - 8):yb + 9, max(0, xa - 8):xb + 9] = True
 road_px = set()
 for a, b in ROADS:
     for x, y in resample([(x * S, y * S) for x, y in road_points(a, b)], 1.5):
@@ -1153,11 +1235,11 @@ def bridge_img(horiz, length):
 # Which bridge a crossing gets (docs/ART-REQUESTS.md "Bridges"): by the ground at its ends (ice in Starfall, basalt in
 # the Ashen Wastes), then by how much there is to span; a brook far from any place gets stepping stones. Each piece is
 # drawn at its own scale, give or take (BRIDGE_FIT), so its arches and posts keep their shape; a river too wide for that
-# falls back to the plank deck, which stretches to any length. Trails only cross straight (east-west or north-south),
-# so the diagonal pieces (stonebridge_d1/d2, woodbridge_d1/d2) wait for a router that can cross at an angle.
+# falls back to the plank deck, which stretches to any length. A crossing the router laid at a slant gets a diagonal
+# piece (stonebridge_d1/d2, woodbridge_d1/d2), which the router has already checked for fit (diag_piece).
 FOOT_MAX, WOOD_MAX = 40, 76           # longest span, in px, for the footbridge and the timber bridge; stone above that
+DIAG_DECK = .46                       # where the deck of a diagonal piece sits in its height (0 top, 1 bottom)
 FORD_WET, FORD_FAR = 20, 60           # a ford: at most this many px of water, and this many map units from any place
-BRIDGE_FIT = (.75, 1.6)               # how far a piece may be scaled to fit its span
 def have(k): return os.path.exists(f'sprites/{k}.png')
 def bridge_kind(br, length, wet, mid):
     ends = {ter_px(c[1] * 8 + 4, c[0] * 8 + 4) for c in (br['a'], br['b'])}
@@ -1168,6 +1250,9 @@ def bridge_kind(br, length, wet, mid):
     return 'footbridge' if length <= FOOT_MAX else 'woodbridge' if length <= WOOD_MAX else 'stonebridge'
 def bridge_piece(br, length, wet, mid):
     """-> (image, kind): the piece for this crossing, or the stretched plank deck (kind 'plank') when none fits"""
+    if br['diag']:
+        kind, f = diag_piece(br['a'], br['b']); src = trim(load(f"{kind}_{br['diag']}_1"))
+        return (src if abs(f - 1) < .06 else src.resize((round(src.width * f), round(src.height * f)), Image.NEAREST)), kind
     horiz = br['horiz']; kind = bridge_kind(br, length, wet, mid) if TIDY else 'plank'
     if kind == 'ford':
         n = 1 + int(random.Random(f"ford-{br['road']}").random() * 2)
@@ -1188,9 +1273,12 @@ for br in BRIDGES:
     (y0, x0), (y1, x1) = br['a'], br['b']
     xa, xb = sorted((x0 * 8 + 4, x1 * 8 + 4)); ya, yb = sorted((y0 * 8 + 4, y1 * 8 + 4))
     line = water_px[ya, xa:xb + 1] if br['horiz'] else water_px[ya:yb + 1, xa]
+    if br['diag']: line = water_px[np.linspace(y0 * 8 + 4, y1 * 8 + 4, 40).astype(int), np.linspace(x0 * 8 + 4, x1 * 8 + 4, 40).astype(int)]
     im, kind = bridge_piece(br, (xb - xa if br['horiz'] else yb - ya) + 12, int(line.sum()), ((xa + xb) / 2, (ya + yb) / 2))
     br['kind'] = kind
-    if kind == 'plank':
+    if br['diag']:            # centred on the crossing; the deck runs a little above the middle of the piece, over its arches
+        px0, py0 = (xa + xb) // 2 - im.width // 2, (ya + yb) // 2 - round(im.height * DIAG_DECK)
+    elif kind == 'plank':
         px0, py0 = (xa - 6, ya - im.height // 2) if br['horiz'] else (xa - im.width // 2, ya - 6)
     elif kind == 'ford':      # centred on the water it crosses
         wet_at = np.flatnonzero(line); c = (wet_at[0] + wet_at[-1]) // 2 if len(wet_at) else len(line) // 2
@@ -1198,7 +1286,12 @@ for br in BRIDGES:
     else:                     # centred on the crossing; seen from the side, the deck of an east-west bridge is its upper part
         px0, py0 = ((xa + xb) // 2 - im.width // 2, ya - round(im.height * .42)) if br['horiz'] else (xa - im.width // 2, (ya + yb) // 2 - im.height // 2)
     px0, py0 = max(0, px0), max(0, py0)
-    if TIDY and kind != 'ford':      # the bridge sits on the map: its shadow falls on the water
+    if br['diag']:                   # the shadow of a slanted piece: its own outline, dropped a few px onto the water
+        al = np.array(im)[:, :, 3] > 0; sh_ = np.zeros_like(al); sh_[4:] = al[:-4]; sh_ &= ~al
+        hh, ww = min(im.height, H - py0), min(im.width, W - px0); oa = np.array(out); reg_ = oa[py0:py0 + hh, px0:px0 + ww]
+        m_ = sh_[:hh, :ww] & water_px[py0:py0 + hh, px0:px0 + ww]; reg_[m_, :3] = (reg_[m_, :3] * .62).astype(np.uint8)
+        out = Image.fromarray(oa); g = ImageDraw.Draw(out)
+    elif TIDY and kind != 'ford':      # the bridge sits on the map: its shadow falls on the water
         bw, bh = im.size; oa = np.array(out)
         sl = (slice(py0 + bh - 3, py0 + bh + 4), slice(px0 + 5, px0 + bw - 5)) if br['horiz'] else (slice(py0 + 5, py0 + bh - 5), slice(px0 + bw - 3, px0 + bw + 4))
         wsh = water_px[sl]; reg_ = oa[sl]; reg_[wsh, :3] = (reg_[wsh, :3] * .62).astype(np.uint8); oa[sl] = reg_
@@ -1218,7 +1311,7 @@ for br in BRIDGES:
     for (cy, cx) in (br['a'], br['b']) if not TIDY else ():
         g.rectangle((cx * 8 + 4 - 3, cy * 8 + 4 - 3, cx * 8 + 4 + 3, cy * 8 + 4 + 2), fill=ROAD)
 road_mask |= ndimage.binary_dilation(bridge_mask, iterations=4)
-print('bridge pieces', [(b['road'], b['kind'], (b['a'][1] + b['b'][1]) * 4 + 4, (b['a'][0] + b['b'][0]) * 4 + 4) for b in BRIDGES])
+print('bridge pieces', [(b['road'], b['kind'] + (' ' + b['diag'] if b['diag'] else ''), (b['a'][1] + b['b'][1]) * 4 + 4, (b['a'][0] + b['b'][0]) * 4 + 4) for b in BRIDGES])
 
 # ---------- objects: every placement is checked against water, roads, landmarks and other objects ----------
 DECO = {k: [trim(load(f'{k}_11')), trim(load(f'{k}_12'))] for k in ['farm', 'cottage', 'cottage2', 'windmill', 'hamlet', 'chapel', 'mine', 'tower', 'lodge', 'field']}
@@ -1254,7 +1347,7 @@ if TIDY:
     for k in ('rk1', 'rk3', 'sn1', 'sn3'):      # the great peaks at the heart of a range: their own sprites, or the small ones doubled
         big = 'greatpeak' if k[0] == 'r' else 'greatsnow'
         DECO[k + 'x2'] = [trim(load(f'{big}_{n}')) for n in (1, 2)] if os.path.exists(f'sprites/{big}_1.png') else [epx(im) for im in DECO[k]]
-    for k, takes in (('ridge', 3), ('snowridge', 3), ('greatpeak', 2), ('greatsnow', 2), ('dune', 2), ('palm', 2), ('boat', 2), ('seastack', 2)):
+    for k, takes in (('ridge', 3), ('snowridge', 3), ('greatpeak', 2), ('greatsnow', 2), ('dune', 2), ('palm', 2), ('boat', 2), ('seastack', 2), ('lavapool', 1), ('jetty', 1)):
         if os.path.exists(f'sprites/{k}_1.png'): DECO[k] = [trim(load(f'{k}_{n}')) for n in range(1, takes + 1)]
 LMIMG = {p: trim(load(PL[p]['art'])) for p in PL}
 if TIDY:
@@ -1270,7 +1363,7 @@ STAND = dict(farm={G, M}, cottage={G, M}, cottage2={G, M}, windmill={G, M}, haml
              mine={R}, tower={R, A}, tree1={G}, tree2={G, R}, tree3={G}, bush={G, M}, rock={G, R, Sd}, deadtree={R, A}, vent={A},
              wheat={M}, volcano={A, R}, snowpine={N}, rk1={R}, rk2={R}, rk3={R}, rk4={R}, sn1={N, R}, sn2={N, R}, sn3={N, R}, oak={F},
              rk1x2={R}, rk3x2={R}, sn1x2={N, R}, sn3x2={N, R}, ridge={R}, snowridge={N, R}, greatpeak={R}, greatsnow={N, R},
-             dune={Sd}, palm={Sd}, boat={Sd}, seastack={O})
+             dune={Sd}, palm={Sd}, boat={Sd}, seastack={O}, lavapool={A}, jetty={Sd})
 occ = CLIFF.copy() if TIDY else np.zeros((H, W), bool)       # everything placed so far (with a small margin); nothing on cliff faces
 occ_m = np.zeros((H, W), bool)     # mountains only
 items = []; log = []
@@ -1456,8 +1549,9 @@ log.append(f"forest crowns {scatter(['oak', 'tree2', 'tree1'], {'wood', 'vale', 
 log.append(f"haystacks {scatter(['wheat'], {'plains', 'vale'}, 14, margin=6, tidy=.4)}")
 log.append(f"crag rocks {scatter(['rock', 'tree2', 'tree2'], {'crag'}, 14, tidy=.5)}")
 log.append(f"ash things {scatter(['deadtree', 'vent', 'rock', 'deadtree'], {'ash'}, 30, tidy=.5)}")
+if 'lavapool' in DECO: log.append(f"lava pools {scatter(['lavapool'], {'ash'}, 1.5, margin=8)} {[(q[2], q[3]) for q in items if q[4] == 'lavapool'][:4]}")
 log.append(f"snow pines {scatter(['snowpine', 'rock'], {'peaks'}, 18, tidy=.6)}")
-SEAPROP = np.zeros((H, W), bool)
+SEAPROP = REEFPX.copy()      # sea the calm-water pass leaves alone: reefs, sea stacks, jetties
 if TIDY:
     if 'dune' in DECO: log.append(f"dunes and palms {scatter(['dune', 'dune', 'palm'], {'coast'}, 8, margin=3)}")
     if 'boat' in DECO: log.append(f"boats {scatter(['boat'], {'coast', 'vale'}, 1.2, margin=8)}")
@@ -1473,6 +1567,24 @@ if TIDY:
             if any(math.hypot(x - q[2], y - q[0]) < 150 * K for q in items if q[4] == 'seastack'): continue
             occ[sl] |= ndimage.binary_dilation(a, iterations=12); SEAPROP[sl] |= a; items.append((y, im, x0, y0, 'seastack')); n_ += 1
         log.append(f'sea stacks {n_}')
+if TIDY and 'jetty' in DECO:      # a jetty or two on the beaches by the coastal places: its foot on the sand, the rest over the sea
+    rng.seed('jetties'); n_ = 0; coastal = [p for p in PL.values() if p['r'] == 'coast']; sea_px = water_px & ~ndimage.binary_dilation(INLPX, iterations=6)
+    for _ in range(6000 if coastal else 0):
+        if n_ >= JETTIES: break
+        p = rng.choice(coastal); ang = rng.random() * 2 * math.pi; d = rng.uniform(JETTY_NEAR[0], JETTY_NEAR[1]) * S
+        x, y = int(p['x'] * S + math.cos(ang) * d), int(p['y'] * S + math.sin(ang) * d * .7)
+        im = DECO['jetty'][0]; flip = rng.random() < .5
+        if flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+        x0, y0 = x - im.width // 2, y - im.height
+        if x0 < 8 or y0 < 8 or x0 + im.width > W - 8 or y0 + im.height > H - 8: continue
+        a = np.array(im)[:, :, 3] > 0; sl = (slice(y0, y0 + im.height), slice(x0, x0 + im.width)); w3 = im.width // 3
+        foot, far = (a[:, -w3:], a[:, :-w3]) if flip else (a[:, :w3], a[:, w3:])
+        wt = sea_px[sl]; wfoot, wfar = (wt[:, -w3:], wt[:, :-w3]) if flip else (wt[:, :w3], wt[:, w3:])
+        if (wfoot & foot).sum() > .35 * foot.sum() or (wfar & far).sum() < .8 * far.sum(): continue      # foot on the beach, deck over the sea
+        if ter_px(x0 + (im.width - 3 if flip else 3), y - 4) != Sd or road_mask[sl].any() or ndimage.binary_dilation(occ[sl], iterations=1).any(): continue
+        if any(math.hypot(x - q[2], y - q[0]) < 120 * K for q in items if q[4] == 'jetty'): continue
+        occ[sl] |= ndimage.binary_dilation(a, iterations=6); SEAPROP[sl] |= a; items.append((y, im, x0, y0, 'jetty')); n_ += 1
+    log.append(f"jetties {n_} {[(q[2], q[3]) for q in items if q[4] == 'jetty']}")
 log.append(f"shore rocks {scatter(['rock'], {'vale', 'coast', 'plains', 'wood'}, 8, margin=4, tidy=.3)}")
 print('\n'.join(log))
 items.sort(key=lambda t: t[0])
@@ -1489,7 +1601,7 @@ print('AUDIT road pixels on open water (away from places):', len(wet_road), wet_
 bad = 0
 for k1, (y1, im1, x1, yy1, kind1) in enumerate(items):
     a1 = np.array(im1)[:, :, 3] > 0
-    if kind1.startswith('landmark') or kind1 == 'seastack': continue
+    if kind1.startswith('landmark') or kind1 in ('seastack', 'jetty'): continue
     if (a1 & wet_px[yy1:yy1 + im1.height, x1:x1 + im1.width]).any(): bad += 1; print('AUDIT on water:', kind1, x1, yy1)
     if (a1 & road_mask[yy1:yy1 + im1.height, x1:x1 + im1.width]).any(): bad += 1; print('AUDIT on road:', kind1, x1, yy1)
 print('AUDIT object problems:', bad)
