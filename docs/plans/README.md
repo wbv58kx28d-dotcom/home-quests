@@ -26,6 +26,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 19 | Offline-tolerant saves and the Firebase SDK update (1.10) | [19-offline-saves.md](19-offline-saves.md) | Built, reviewed |
 | 20 | Installable app: a service worker for the shell and the art (2.11) | [20-installable-app.md](20-installable-app.md) | Built, reviewed |
 | 21 | Playtest readiness: the switch checklist, real-device checks, an all-switches smoke test | [21-playtest-readiness.md](21-playtest-readiness.md) | Built, reviewed |
+| 22 | A truly shared household board (2.2) | [22-shared-board.md](22-shared-board.md) | Planned |
 
 ## Battles
 
