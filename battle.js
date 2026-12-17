@@ -39,7 +39,45 @@ const MATS = {
   ration: 'Trail ration',
   stew: 'Hearty stew',
   feast: 'Harbour feast',
+  // each monster's own part (class battles, docs/plans/C1-battle-classes.md): dropped by that monster only
+  p_wolf: 'Silver pelt',
+  p_boar: 'Boar tusk',
+  p_goblin: 'Goblin buckle',
+  p_spider: 'Spider silk',
+  p_treant: 'Heartwood',
+  p_bandit: 'Bandit badge',
+  p_crab: 'Crab shell',
+  p_pirate: 'Pirate coin',
+  p_gnoll: 'Gnoll charm',
+  p_harpy: 'Harpy feather',
+  p_golem: 'Golem core',
+  p_troll: 'Troll moss',
+  p_imp: 'Imp ember',
+  p_salamander: 'Salamander scale',
+  p_wyvern: 'Wyvern frost-scale',
+  p_wraith: 'Wraith wisp',
 };
+// A material's icon is art/icons/<key>.png. The monster parts have no pictures yet (docs/ART-REQUESTS-COMBAT.md),
+// so each borrows the nearest one; delete a line here when its picture arrives.
+const MAT_ICON = {
+  p_wolf: 'hide',
+  p_boar: 'fang',
+  p_goblin: 'coin',
+  p_spider: 'feather',
+  p_treant: 'wood',
+  p_bandit: 'coin',
+  p_crab: 'hide',
+  p_pirate: 'coin',
+  p_gnoll: 'amulet',
+  p_harpy: 'feather',
+  p_golem: 'ore',
+  p_troll: 'herb',
+  p_imp: 'flame',
+  p_salamander: 'hide',
+  p_wyvern: 'crystal',
+  p_wraith: 'star',
+};
+const matIc = k => MAT_ICON[k] || k;
 const WEAK_TXT = { steps: 'steps', quests: 'finished quests', battle: 'active battles' };
 const ENC_MAX = 3,
   ENC_DAYS = 3; // monsters on the map at once; days before one flees
@@ -72,13 +110,16 @@ const mgImg = (ic, sz = 40) => `<img class="pix" src="art/icons/${ic}.png" alt="
 // Help from outside a game (a pet's battle abilities, pets P5). mul: every timer runs this much longer. add:
 // milliseconds handed to the timer that's running (or the next one). timed: a timer is running. hint: set by a
 // game that can give one (it removes wrong answers), cleared when the game ends. Left alone, nothing changes.
-const mgBoost = { mul: 1, add: 0, timed: false, hint: null };
+// left: how much of the last timer was left when its game ended (1 = all of it), and flawless: set by a game
+// with no countdown that was played without a slip. Class battles read both to grade a critical (class-rules.js).
+const mgBoost = { mul: 1, add: 0, timed: false, hint: null, left: 0, flawless: false };
 function mgTimer(el, secs, onOut) {
   const bar = el.querySelector('.mgtime i');
   const t0 = performance.now();
   secs *= mgBoost.mul > 0 ? mgBoost.mul : 1;
   let extra = 0;
   mgBoost.timed = true;
+  mgBoost.left = 1;
   let id = 0,
     stop = false;
   const tick = now => {
@@ -93,6 +134,7 @@ function mgTimer(el, secs, onOut) {
       mgBoost.add = 0;
     }
     const f = 1 - (now - t0) / (secs * 1000 + extra);
+    mgBoost.left = Math.max(0, f);
     if (bar) bar.style.width = Math.max(0, f * 100) + '%';
     if (f <= 0) {
       stop = true;
@@ -784,6 +826,7 @@ function mgRhythm(el, lv, done) {
     over = true;
     cancelAnimationFrame(raf);
     const win = hits - Math.floor(offs / 2) >= need;
+    mgBoost.flawless = hits === cfg.n && !offs;
     btn.disabled = true;
     flash(`${hits} of ${cfg.n}`, win ? 'good' : 'off');
     if (win) burst('perfect');

@@ -1231,3 +1231,211 @@
     left: 22%;
   }
 }
+
+/* ---------- class battles (switch `classes`) ---------- */
+.ftr.foe.pack {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 6px;
+  right: 6%;
+}
+.foeb {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  box-shadow: none;
+}
+.foeb:disabled {
+  cursor: default;
+}
+.foeb .fmini {
+  width: 56px;
+  height: 6px;
+}
+.foeb .fmini i {
+  background: #ff6b7a;
+}
+.ftr.foe.pack.n1 .fmini {
+  display: none;
+}
+.foeb.tgt img {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.foeb.act {
+  animation: bfoeact 0.35s ease;
+}
+@keyframes bfoeact {
+  50% {
+    transform: translateX(-14px);
+  }
+}
+.bpips {
+  display: inline-flex;
+  gap: 4px;
+  vertical-align: middle;
+}
+.bpips i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: transparent;
+}
+.bpips i.on {
+  background: var(--gold);
+}
+.clsels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.clsel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 76px;
+  padding: 10px 6px;
+  border: 3px solid var(--ec, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ec, #888) 18%, var(--pan));
+  color: var(--ink);
+}
+.clsel b {
+  font:
+    700 20px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+}
+.clsel span {
+  font-size: 13px;
+  color: var(--dim);
+}
+.clsel em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 800;
+}
+.clsel.up em {
+  color: #7fe08a;
+}
+.clsel.down em {
+  color: var(--dim);
+}
+.clsel.down {
+  opacity: 0.75;
+}
+.clsel:disabled {
+  opacity: 0.4;
+  border-style: dashed;
+}
+.clstiers {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.clstier {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px 14px;
+  min-height: 56px;
+  text-align: left;
+}
+.clstier b {
+  font-size: 18px;
+}
+.clstier span {
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+.clstier:disabled {
+  opacity: 0.45;
+}
+.clswarn {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 2px solid #ffb347;
+  border-radius: 8px;
+  color: #ffb347;
+  font-weight: 800;
+}
+.clscast {
+  margin: 0 0 8px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.clsres {
+  text-align: center;
+  padding: 28px 8px;
+}
+.clsres h3 {
+  margin: 0 0 6px;
+  font:
+    700 28px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: var(--ink);
+}
+.clsres.g0 h3 {
+  color: var(--dim);
+}
+.clsres.g2 h3 {
+  color: #ffb347;
+}
+.clsres p {
+  margin: 0;
+  color: var(--dim);
+}
+.clsxp {
+  font-weight: 800;
+  color: var(--gold);
+}
+.clsup {
+  color: #7fe08a;
+}
+.clsrow {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.clsrow .hp {
+  height: 8px;
+  margin: 6px 0 4px;
+}
+.clsrow .mt {
+  font-size: 13px;
+  color: var(--dim);
+}
+.bounty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+}
+.bounty.done {
+  border-color: var(--line);
+  color: var(--dim);
+}
+/* in a pack a beaten monster stays where it fell, faded, so the others don't jump about */
+.ftr.foe.pack:not(.n1) .foeb.gone {
+  animation: none;
+  opacity: 0.22;
+  filter: grayscale(1);
+}
+.ftr.foe.pack:not(.n1) .foeb.gone .fmini {
+  visibility: hidden;
+}

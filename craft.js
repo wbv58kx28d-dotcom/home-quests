@@ -23,7 +23,8 @@ import {
 } from './core.js';
 import { craftApply, craftCheck, knows, marketPrice, nextRecipe, workshopsIn } from './craft-rules.js';
 import { MAT_TIER } from './gather-rules.js';
-import { RARITY } from './gear-rules.js';
+import { RARITY, newPiece } from './gear-rules.js';
+import { wearLock } from './combat.js';
 import { packRoom } from './gather.js';
 import { AP, apf } from './travel.js';
 import { coin, ico, shopExtra } from './town.js';
@@ -37,10 +38,19 @@ const C = () => {
 const matN = k => MATS[k] || k;
 const have = k => Math.max(0, Math.floor(+state.mats?.[k] || 0));
 const owned = () => (state.inv || []).map(e => (typeof e === 'string' ? e : e?.id));
+// a Fine recipe (`up`) makes a better copy, so only a copy at least that good counts as owned
+const ownedFor = r =>
+  r.up
+    ? (state.inv || []).filter(e => e && typeof e === 'object' && +e.r >= ITEMS[r.item].r + r.up).map(e => e.id)
+    : owned();
+// recipes behind a switch that is off are not shown, taught or made
+const recipes = () => Object.values(CRAFT).filter(r => !r.sw || flag(r.sw));
+const recipeBook = () => Object.fromEntries(recipes().map(r => [r.id, r]));
 // an item recipe is shown only while its slot exists: head and hands with the Armoury, packs with gathering
 const itemOk = id => {
   const x = ITEMS[id];
   if (!x) return false;
+  if (x.sw && !flag(x.sw)) return false;
   if (x.slot === 'pack') return flag('gather');
   return !!SLOTS[x.slot] || flag('gearstats');
 };
@@ -91,17 +101,17 @@ function recipeRow(r, tierHere) {
     gold: state.gold,
     skill: state.skill,
     tierHere,
-    owned: owned(),
+    owned: ownedFor(r),
     itemOk,
     room: packRoom(),
   });
   const known = knows(r, C().known);
   const x = r.item ? ITEMS[r.item] : null;
-  const icon = x ? x.ic : r.out;
+  const icon = x ? x.ic : matIc(r.out);
   const needs = Object.entries(r.mats)
     .map(
       ([k, n]) =>
-        `<span class="${have(k) >= n ? 'ok' : 'no'}">${ico(k, 18)}${Math.min(have(k), n)}/${n} ${esc(matN(k))}</span>`,
+        `<span class="${have(k) >= n ? 'ok' : 'no'}">${ico(matIc(k), 18)}${Math.min(have(k), n)}/${n} ${esc(matN(k))}</span>`,
     )
     .join('');
   const what = x
@@ -123,7 +133,7 @@ function recipeRow(r, tierHere) {
     : miss.length
       ? `<button disabled>${coin(r.gold)}</button>`
       : `<button class="buy" data-craft="${r.id}">Make · ${coin(r.gold)}</button>`;
-  return `<div class="srow crow${known ? '' : ' locked'}">${ico(icon)}<div class="si"><b>${esc(r.n)}${r.tier > 1 ? ` <i class="ctier" style="--rc:${RARITY[r.tier - 1].c}">${RARITY[r.tier - 1].n}</i>` : ''}</b><span>${what}</span><span class="cneeds">${needs}</span>${miss.length ? `<span class="cwhy">${esc(why(r, miss))}</span>` : ''}</div>${btn}</div>`;
+  return `<div class="srow crow${known ? '' : ' locked'}">${ico(icon)}<div class="si"><b>${esc(r.n)}${r.tier > 1 ? ` <i class="ctier" style="--rc:${RARITY[r.tier - 1 + (r.up || 0)].c}">${RARITY[r.tier - 1 + (r.up || 0)].n}</i>` : ''}</b><span>${what}</span><span class="cneeds">${needs}</span>${miss.length ? `<span class="cwhy">${esc(why(r, miss))}</span>` : ''}</div>${btn}</div>`;
 }
 function sheet({ town }) {
   if (!on_()) return '';
@@ -134,7 +144,7 @@ function sheet({ town }) {
   for (const ws of ids) {
     const W = WORKSHOPS[ws];
     // a story's recipes (armour sets) show once they are known; they are never sold
-    const list = Object.values(CRAFT).filter(
+    const list = recipes().filter(
       r => r.ws === ws && (!r.item || itemOk(r.item)) && (r.how !== 'story' || knows(r, C().known)),
     );
     h +=
@@ -154,7 +164,7 @@ function market() {
     sellable
       .map(k => {
         const p = marketPrice(tierOf(k), pr).sell;
-        return `<div class="srow">${ico(k)}<div class="si"><b>${esc(matN(k))}</b><span>You have ${have(k)} · ${p} gold each</span></div><button data-msell="${k}" ${p ? '' : 'disabled'}>Sell 1</button></div>`;
+        return `<div class="srow">${ico(matIc(k))}<div class="si"><b>${esc(matN(k))}</b><span>You have ${have(k)} · ${p} gold each</span></div><button data-msell="${k}" ${p ? '' : 'disabled'}>Sell 1</button></div>`;
       })
       .join('') || '<p class="sub">Your pack is empty.</p>'
   }
@@ -196,7 +206,7 @@ function make(id) {
     gold: state.gold,
     skill: state.skill,
     tierHere,
-    owned: owned(),
+    owned: ownedFor(r),
     itemOk,
     room: packRoom(),
   });
@@ -205,13 +215,13 @@ function make(id) {
     const out = craftApply(r, state.mats, state.gold);
     state.mats = out.mats;
     state.gold = out.gold;
-    if (out.item) state.inv.push(out.item);
+    if (out.item) state.inv.push(r.up ? newPiece(out.item, ITEMS[out.item].r + r.up, ITEMS[out.item].lv) : out.item);
     emit('craft', { id: r.id, ws: r.ws, mats: { ...r.mats }, item: out.item });
     state.log.unshift({ t: `Crafted ${r.n}`, xp: 0, prof: null, ts: Date.now(), gold: -r.gold });
     const x = out.item && ITEMS[out.item];
     toast(
       x
-        ? `Made ${x.n}. ${x.lv > 1 ? `It needs level ${showLv(x.lv)} to wear. ` : ''}Wear it from the Character tab.`
+        ? `Made ${r.up ? r.n : x.n}. ${wearLock(x.id) ? `It ${wearLock(x.id)} to wear. ` : ''}Wear it from the Character tab.`
         : `Made ${r.cnt} ${matN(r.out)}`,
     );
     save();
@@ -278,7 +288,7 @@ export function init() {
   // a boss step in a real-life quest teaches the next recipe of that profession's craft (Josh, 2026-12-16)
   afterAward(ctx => {
     if (!on_() || !ctx.boss || !ctx.prof) return;
-    const r = nextRecipe(ctx.prof, CRAFT, C().known);
+    const r = nextRecipe(ctx.prof, recipeBook(), C().known);
     if (!r) return;
     C().known.push(r.id);
     const t = specialityTown(r.ws);

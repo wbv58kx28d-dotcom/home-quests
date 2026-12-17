@@ -213,7 +213,8 @@ export function applyEdit(stored, rows) {
 // 6: state.cooked (recipe book): how many times this hero has cooked each recipe.
 // 7: state.helped (kitchen helper): the helper notes this hero has been paid for.
 // 8: state.bestiary (bestiary): wins per monster.
-export const STATE_V = 8;
+// 9: state.cls (class battles): XP per class; state.hunt: the day's bounty.
+export const STATE_V = 9;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};

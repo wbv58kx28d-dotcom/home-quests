@@ -124,6 +124,10 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `lvl`, `fin`, `rate`, `note` on a book | Fields in `state.books` | H (plan 8d) | Reading level (`right`, `stretch`), finished time, her 1 to 5 rating and one line |
 | `recipes` | Flag | H (plan 8e) | The family recipe book screen |
 | `state.cooked` | State key (v6) | H (plan 8e) | `{recipeId: times}` this hero has cooked each recipe |
+| `state.cls`, `state.hunt` | State keys (v8) | E (plan C1) | Class battles: `cls` = XP per class `{knight, ranger, mage}`; `hunt` = the day's bounty `{day, m, done}` |
+| `classes` | Switch | E (plan C1) | Class battles: the weapon is the class, elements, abilities, hunting grounds, the bounty, monster parts (`class-rules.js`, `combat.js`). Items and recipes marked `sw: 'classes'` exist only while it is on |
+| `p_<monster>` | Material keys | E (plan C1) | Each monster's own part in `MATS`; `MAT_ICON` / `matIc()` in `battle.js` give a material's icon |
+| `wearLock(id, need)` | Function (`combat.js`) | E (plan C1) | Why a piece can't be worn yet, or `''`: a weapon needs its class's level with `classes` on, everything else the hero's. Use it instead of comparing `lv` with the hero's level |
 | `recipe` | Built-in Stars key | H (plan 8e) | Stars for cooking a recipe from the book (default 2) |
 | `activedays` | Flag | A (plan 8f) | "My days": this week's stamps, total active days, best week; a grown-up's hero also sees days in a row and a twelve-week grid |
 | `onRender(fn, {view})`, `onTick(fn)` | Plug-in points in `core.js` | B (plan 6) | A renderer names its screen; once-a-day work runs on hero load and day change (`docs/plans/06-render-per-view.md`) |
