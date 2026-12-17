@@ -17,6 +17,73 @@
 body.kid:not(.kidfull) #v-board > .grid {
   display: none;
 }
+/* tablets and computers: the kid board stays a readable column instead of rows the width of the screen */
+@media (min-width: 900px) {
+  body.kid:not(.kidfull) .kidboard {
+    max-width: 760px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+/* tablets and computers: kids get the same picture tab bar as on a phone (Quests, Map, Pets, Treasure, Me)
+   instead of the grown-up row of text tabs; the bar is centred so it doesn't stretch across a wide screen */
+@media (min-width: 601px) {
+  body.kid nav:not(#tabbar) {
+    display: none;
+  }
+  body.kid #tabbar {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    position: fixed;
+    top: auto;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: min(100%, 640px);
+    z-index: 12;
+    min-height: 76px;
+    background: #141317;
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  body.kid #tabbar a,
+  body.kid #tabbar button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    justify-content: center;
+    padding: 6px 0 8px;
+    background: none;
+    border: 0;
+    border-top: 3px solid transparent;
+    border-radius: 0;
+    color: var(--dim);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  body.kid #tabbar [hidden] {
+    display: none;
+  }
+  body.kid #tabbar .on {
+    color: var(--acc);
+    border-top-color: var(--acc);
+  }
+  body.kid #tabbar img {
+    width: 32px;
+    height: 32px;
+  }
+  body.kid {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  body.kid #toast {
+    bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+}
 body.kid.kidfull .kidboard {
   margin-bottom: 12px;
 }
