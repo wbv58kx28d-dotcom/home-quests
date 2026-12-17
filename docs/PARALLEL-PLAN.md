@@ -315,7 +315,7 @@ Plan: `docs/PETS.md`. Everything behind `flag('pets')`.
   5. **P4a, abilities, first set:** traits, the three-offer pick, plain bonuses and the bonus Star with its Admin switch and daily cap, through `fxSource` and `beforeAward`.
   6. **P4b, the rest:** material, travel, shop and cache abilities (needs D's G1); forging ones (needs E's G2); swapping at the Stable.
   7. **P5, side by side. Done:** the battle abilities (PR 71), then idle loops beside the hero on every screen, on the map and in battle with the effect strips (`docs/plans/09-pet-side-by-side.md`).
-  8. **P6, family. Done** (`docs/plans/10-pets-family.md`): pets on the party list and map, playdates, giving a find, a treat from cooking, tricks, feed lines. It reads the other heroes' saves directly; move to the public summary when B's 1.13 lands.
+  8. **P6, family. Done** (`docs/plans/11-pets-family.md`): pets on the party list and map, playdates, giving a find, a treat from cooking, tricks, feed lines. It reads the other heroes' saves directly; move to the public summary when B's 1.13 lands.
 - **Collides with:** E on `shop.js` (the Stable); A on `asks` rules; D on finds from `arrive`/`discover` (events only, no imports).
 
 ## Order

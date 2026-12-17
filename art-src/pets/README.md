@@ -152,7 +152,7 @@ Also wanted for the same row: `pabil_used.png`, 48×48, a grey sleeping "zzz" pu
 
 ## Step 10: trick animations (optional, P6; nothing waits on these)
 
-Pets learn six tricks (`docs/plans/10-pets-family.md`). Today each trick is a move of the whole sprite done in CSS (a hop, a flip of direction, a squash, a turn), which works but isn't drawn. If wanted later: a 6-frame strip at 80×80 per trick for the Grown stage of each kind first (18 strips), from the stage sprite, in the reference palette (orange / cream / teal) so `atlas.py` can mask them, first and last frame matching the still.
+Pets learn six tricks (`docs/plans/11-pets-family.md`). Today each trick is a move of the whole sprite done in CSS (a hop, a flip of direction, a squash, a turn), which works but isn't drawn. If wanted later: a 6-frame strip at 80×80 per trick for the Grown stage of each kind first (18 strips), from the stage sprite, in the reference palette (orange / cream / teal) so `atlas.py` can mask them, first and last frame matching the still.
 
 | Files | Trick | What |
 |---|---|---|
