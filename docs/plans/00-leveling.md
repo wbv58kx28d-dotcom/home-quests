@@ -65,22 +65,20 @@ A level takes a session or two at the start, about three days in the middle and 
 
 Everything the game gates or scales by level (regions, places, gear, pet stages, looks, titles, monsters) is written on a scale of 1 to 30, and the place levels live in `world.js`, which only the Map editor may write. So the data stays as it is and is now called the **content level**:
 
-- A hero gains **two levels per content level**: content level = half the hero's level, rounded down (at least 1).
-- Every level number a player sees is the hero level that opens it: content level 4 reads "level 8", a region written 4 to 8 reads "8 to 17", item level 9 reads "item level 18".
+- **`CONTENT_AT` says which hero level opens each content level**, so the map lasts the year. The table and the reasons are in [09-map-pacing.md](09-map-pacing.md). (The first build gave two hero levels per content level, which put four of the seven regions in the first six weeks.)
+- Every level number a player sees is the hero level that opens it: content level 4 reads "level 10", a region written 4 to 8 reads "10 to 26", item level 12 reads "item level 34".
 - In code: `lvlFrom(xp)` returns `l` (the hero's level, shown) and `c` (content level, used for every gate and every level-scaled number). Shown numbers go through `showLv()` / `showLvTop()`. New content is still authored in content levels.
 - Level rewards a grown-up sets on the Character tab ("at level 12, a trip to the pool") are the hero's own levels and are not converted.
 
-| Region | Content levels | Shown as | About when |
+| Region | Content levels | Shown as | Opens |
 |---|---|---|---|
-| Emberhollow Vale | 1 to 4 | 1 to 9 | Week 1 |
-| Whisperwood | 4 to 8 | 8 to 17 | Weeks 1 to 3 |
-| Saltreach Coast | 6 to 10 | 12 to 21 | Weeks 1 to 5 |
-| Goldmeadow | 8 to 12 | 16 to 25 | Weeks 2 to 7 |
-| Ironcrag Highlands | 12 to 18 | 24 to 37 | Weeks 6 to 18 |
-| Ashen Wastes | 18 to 25 | 36 to 51 | Weeks 15 to 37 |
-| Starfall Peaks | 25 to 30 | 50 to 60 | Weeks 34 to 52 |
-
-The first four regions go by in about six weeks, which is fast. That's the classic shape doing its job (early zones are short), but if Josh wants the early map to last longer, the fix is region level ranges (Map editor and `map.js` data), not the curve. Flagged for the map threads.
+| Emberhollow Vale | 1 to 4 | 1 to 13 | Day 1 |
+| Whisperwood | 4 to 8 | 10 to 26 | Week 1 |
+| Saltreach Coast | 6 to 10 | 18 to 31 | Week 3 |
+| Goldmeadow | 8 to 12 | 24 to 35 | Week 6 |
+| Ironcrag Highlands | 12 to 18 | 34 to 45 | Week 13 |
+| Ashen Wastes | 18 to 25 | 44 to 54 | Week 25 |
+| Starfall Peaks | 25 to 30 | 54 to 60 | Week 40 |
 
 ### 5. Real life stays the main source
 
