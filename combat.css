@@ -1414,3 +1414,25 @@
   font-size: 13px;
   color: var(--dim);
 }
+.bounty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+}
+.bounty.done {
+  border-color: var(--line);
+  color: var(--dim);
+}
+/* in a pack a beaten monster stays where it fell, faded, so the others don't jump about */
+.ftr.foe.pack:not(.n1) .foeb.gone {
+  animation: none;
+  opacity: 0.22;
+  filter: grayscale(1);
+}
+.ftr.foe.pack:not(.n1) .foeb.gone .fmini {
+  visibility: hidden;
+}

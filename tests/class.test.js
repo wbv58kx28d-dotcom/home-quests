@@ -13,6 +13,7 @@ import {
   PIP_MAX,
   SOLID,
   abilityName,
+  bountyPick,
   canUse,
   classLv,
   classOf,
@@ -22,6 +23,7 @@ import {
   elementMul,
   grade,
   heroMax,
+  huntGold,
   landed,
   levelMul,
   matchUp,
@@ -30,6 +32,7 @@ import {
   opensAt,
   packAtk,
   packHp,
+  packMax,
   pipsAfter,
   power,
   strongAgainst,
@@ -289,4 +292,16 @@ test('a class far under the monster loses more often than it wins', () => {
     const r = simulate({ ...o, lv: o.lv - 8, wt: 1, mons: [id] });
     assert.ok(r.win < 0.5, `${id}: wins ${r.win}`);
   }
+});
+
+test('hunting: pack size by class level, half gold, and one bounty a day', () => {
+  assert.deepEqual([1, 9, 10, 19, 20, 30].map(packMax), [1, 1, 2, 2, 3, 3]);
+  assert.equal(huntGold(60), 3);
+  assert.equal(huntGold(320, 1.25), 20);
+  const ids = ['wolf', 'boar', 'goblin', 'spider'];
+  assert.equal(bountyPick('2026-12-17', ids), bountyPick('2026-12-17', [...ids].reverse()));
+  assert.ok(ids.includes(bountyPick('2026-12-17', ids)));
+  assert.equal(bountyPick('2026-12-17', []), '');
+  const week = new Set(Array.from({ length: 14 }, (_, i) => bountyPick(`2026-12-${10 + i}`, ids)));
+  assert.ok(week.size >= 3);
 });

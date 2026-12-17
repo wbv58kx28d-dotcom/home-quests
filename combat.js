@@ -51,13 +51,17 @@ import {
   damage,
   freshClasses,
   grade,
+  bountyPick,
   heroMax,
+  huntGold,
   landed,
   matchUp,
   monsterHit,
   nextOpen,
   opensAt,
   packAtk,
+  packHp,
+  packMax,
   pipsAfter,
   power,
   strongAgainst,
@@ -78,7 +82,7 @@ import {
   windBoost,
 } from './combat-rules.js';
 import { AP, apf, canEnter, mapDragged, myLevel } from './travel.js';
-import { closeTown } from './town.js';
+import { closeTown, ico } from './town.js';
 import { lootToPack } from './gather.js';
 import { petBattleHelp } from './pets.js';
 import { DISTRACT_MS, QUICK_MUL, canAssist, freeHit } from './pets-rules.js';
@@ -95,7 +99,11 @@ function spawnEncounters() {
   state.encDay = day;
   state.enc = (state.enc || []).filter(e => MONSTERS[e.m] && encAge(e) < ENC_DAYS);
   const near = [state.map.at, ...roadsFrom(state.map.at).map(r => r.to)].filter(id => PLACE[id] && canEnter(id));
-  let n = Math.min(ENC_MAX - state.enc.length, first ? 2 : 1 + (Math.random() < 0.5 ? 1 : 0));
+  // with class battles on there is more to fight: more on the map at once and more new ones a day
+  const cb = flag('classes'),
+    cap = cb ? classSet(settings, 'encMax') : ENC_MAX,
+    fresh = cb ? classSet(settings, 'encNew') : 1;
+  let n = Math.min(cap - state.enc.length, first ? Math.max(2, fresh) : fresh + (Math.random() < 0.5 ? 1 : 0));
   // monster spots from the Map editor near you come back each day, before any wanderers
   (WORLD.spots || []).forEach(sp => {
     const M = MONSTERS[sp.m];
@@ -194,6 +202,7 @@ function victory(id, how) {
 function monRows() {
   const t = encTarget();
   return (
+    bountyLine() +
     `<p class="sub">Finished quests and steps wear down your target. Fight to finish one now.</p>` +
     ((state.enc || [])
       .map(e => {
@@ -227,23 +236,29 @@ function payFight() {
   return c;
 }
 let bt = null;
+// the monster a fight is about: the map encounter, or the lead of a hunt's pack (which is not on the map)
+const btEnc = () => (bt ? (bt.hunt ? bt.foes[0] : (state.enc || []).find(x => x.id === bt.id)) : null);
 function openBattle(id) {
   const e = (state.enc || []).find(x => x.id === id);
   if (!e) return;
   if (bt && !bt.over && bt.id === id) return;
   const paid = payFight();
   if (paid < 0) return;
+  startFight({ id, paid, foes: [e] });
+}
+// the map encounter, or a hunt's pack ({m, at, n} in `hunt`): the fight starts here
+function startFight({ id, paid, foes, hunt = null }) {
   save();
   closeTown();
   // with the classes switch on, the weapon in hand is the class and the fight is turn by turn (class battles below)
   const cls = flag('classes') ? myClass() : '';
   const hmax = heroMax(60 + 3 * myLevel() + 2 * statPts('END'), cls);
   // the companion's battle abilities (pets P5): help = what it brings, used = what's spent this fight
-  bt = { id, hp: hmax, max: hmax, streak: 0, round: 0, over: false, paid, help: petBattleHelp(), used: {} };
+  bt = { id, hunt, hp: hmax, max: hmax, streak: 0, round: 0, over: false, paid, help: petBattleHelp(), used: {} };
   if (cls) {
     const lv = myClassLv(cls);
     bt.cls = { c: cls, lv, pow: classPower(cls), pips: 0, turn: 0, tgt: 0, el: '', tier: 1, phase: '' };
-    bt.foes = [e];
+    bt.foes = foes;
   }
   mgBoost.mul = bt.help?.quick ? QUICK_MUL : 1;
   mgBoost.add = 0;
@@ -273,7 +288,7 @@ function closeBattle() {
   render();
 }
 function renderBattle() {
-  const e = state.enc.find(x => x.id === bt.id),
+  const e = btEnc(),
     M = MONSTERS[e.m],
     R = REGION[M.r];
   const pet = sceneActors(matchMedia('(min-width: 700px)').matches ? 120 : 88); // 80 px art: the hero's is twice that
@@ -349,7 +364,7 @@ function petFx(kind) {
 }
 function useAssist(kind) {
   if (!bt || bt.over || !canAssist(bt.help, bt.used, kind, assistNow())) return;
-  const e = state.enc.find(x => x.id === bt.id);
+  const e = btEnc();
   if (!e) return;
   bt.used[kind] = true;
   if (kind === 'time') {
@@ -397,7 +412,7 @@ function eatStew() {
   save();
 }
 function bars() {
-  const e = bt && state.enc.find(x => x.id === bt.id);
+  const e = btEnc();
   if (!e) return;
   $('bHeroHp').style.width = (100 * bt.hp) / bt.max + '%';
   $('bHeroTxt').textContent = `${bt.hp}/${bt.max}`;
@@ -528,11 +543,13 @@ function roundEnd(win, info) {
 function battleEnd(win, t, more = '') {
   bt.over = true;
   const id = bt.id,
-    e = state.enc.find(x => x.id === id),
+    e = btEnc(),
     M = e && MONSTERS[e.m];
   $('mgBox').innerHTML = win
     ? `<div class="bres win"><h3>Victory!</h3><p>${esc(t)}</p>${more}<button class="go" data-bclose>Back</button></div>`
-    : `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The ${esc(M.n)} keeps its wounds (${e.hp}/${e.max} HP). Your quests and steps keep wearing it down.</p><div class="row"><button class="go" data-fight="${id}">${fightCost(settings) ? `Fight again · ${apf(fightCost(settings))} AP` : 'Fight again'}</button><button data-bclose>Back</button></div></div>`;
+    : bt.hunt
+      ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The hunt got away this time. A smaller pack or a stronger element can turn it.</p><div class="row"><button class="go" data-hunt="${bt.hunt.m}" data-hn="${bt.hunt.n}">${fightCost(settings) ? `Hunt again · ${apf(fightCost(settings))} AP` : 'Hunt again'}</button><button data-bclose>Back</button></div></div>`
+      : `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The ${esc(M.n)} keeps its wounds (${e.hp}/${e.max} HP). Your quests and steps keep wearing it down.</p><div class="row"><button class="go" data-fight="${id}">${fightCost(settings) ? `Fight again · ${apf(fightCost(settings))} AP` : 'Fight again'}</button><button data-bclose>Back</button></div></div>`;
   if (win) $('bFoe')?.classList.add('gone');
   save();
 }
@@ -554,7 +571,7 @@ const foeEl = f => MONSTER_ELEMENT[f.m] || '';
 const foeLv = f => REGION[MONSTERS[f.m].r]?.lv || 1;
 const foeAtk = f => packAtk(MONSTERS[f.m].atk, bt.foes.length);
 function clsFoesHtml() {
-  const sz = bt.foes.length > 1 ? 88 : 112;
+  const sz = [112, 112, 88, 72][bt.foes.length] || 72;
   return `<div class="ftr foe pack n${bt.foes.length}">${bt.foes
     .map((f, i) => {
       const M = MONSTERS[f.m];
@@ -831,7 +848,14 @@ function clsWin() {
   const c = bt.cls,
     C = CLASSES[c.c],
     mul = battleMul(state.prefs.math || 'medium', settings);
-  const xp = bt.foes.reduce((n, f) => n + classXpWin(foeLv(f), c.lv, mul, classSet(settings, 'classXpPct')), 0);
+  let xp = bt.foes.reduce((n, f) => n + classXpWin(foeLv(f), c.lv, mul, classSet(settings, 'classXpPct')), 0);
+  // the day's bounty: the first win against that monster pays double class XP
+  const b = bounty(),
+    claimed = !!b && !b.done && bt.foes.some(f => f.m === b.m);
+  if (claimed) {
+    xp *= 2;
+    b.done = true;
+  }
   state.cls = { ...freshClasses(), ...state.cls };
   const was = classLv(state.cls[c.c]).l;
   state.cls[c.c] = Math.max(0, +state.cls[c.c] || 0) + xp;
@@ -839,12 +863,13 @@ function clsWin() {
   const opened = [];
   for (let l = was + 1; l <= now; l++) opened.push(...opensAt(c.c, l));
   const more =
+    (claimed ? `<p class="clsup"><b>Bounty claimed!</b> Double ${esc(C.n)} XP.</p>` : '') +
     `<p class="clsxp">+${xp} ${esc(C.n)} XP</p>` +
     (now > was
       ? `<p class="clsup"><b>${esc(C.n)} level ${now}!</b>${opened.length ? ` New: ${opened.map(esc).join(', ')}.` : ''}</p>`
       : '');
   emit('classXp', { cls: c.c, xp, from: was, to: now });
-  const t = victory(bt.id, 'battle');
+  const t = bt.hunt ? huntWin(mul) : victory(bt.id, 'battle');
   battleEnd(true, t, more);
 }
 // the Classes card on the hero's page: each class, its level and what the next level opens
@@ -873,6 +898,106 @@ function renderClasses() {
         nx = nextOpen(k, L.l);
       return `<div class="clsrow${k === mine ? ' on' : ''}"><div class="nm"><b>${C.n}</b> <span class="pill num">Level ${L.l}</span>${k === mine ? ' <span class="badge tg">In hand</span>' : ''}</div><div class="hp"><i style="width:${(100 * L.into) / L.need}%"></i></div><div class="mt">${L.cap ? 'Master' : `${L.into}/${L.need} XP`} · ${C.wt[0].toUpperCase() + C.wt.slice(1)} · ${esc(C.bonus)}${nx ? ` · Level ${nx}: ${opensAt(k, nx).map(esc).join(', ')}` : ''}</div></div>`;
     }).join('');
+}
+
+// ---------- hunting grounds and the daily bounty (class battles) ----------
+// Any place outside a town is a hunting ground: she picks one of the region's monsters and a fight starts for
+// the usual AP, as often as she has AP. A hunt pays class XP, half gold and loot, and no hero XP, so hero
+// levels keep coming from real life. From class level 10 she may take on a pack of two, from 20 a pack of
+// three: the one she picked leads, the others are from the same region.
+const huntHere = () => {
+  const m = state.map,
+    here = m && !m.to ? PLACE[m.at] : null;
+  return flag('classes') && here && here.k !== 'town' ? here : null;
+};
+function rollBounty() {
+  if (!flag('classes') || !state.map) return false;
+  const day = gameDay();
+  if (state.hunt?.day === day && MONSTERS[state.hunt.m]) return false;
+  const ids = Object.values(MONSTERS)
+    .filter(M => (REGION[M.r]?.lv || 1) <= myLevel())
+    .map(M => M.id);
+  state.hunt = { day, m: bountyPick(day, ids), done: false };
+  return true;
+}
+const bounty = () => (flag('classes') && state.hunt?.day === gameDay() && MONSTERS[state.hunt.m] ? state.hunt : null);
+function bountyLine() {
+  const b = bounty();
+  if (!b) return '';
+  const M = MONSTERS[b.m];
+  return `<p class="bounty${b.done ? ' done' : ''}"><img class="pix" src="art/mon/${M.id}.png" alt="" width="32" height="32"><span>${
+    b.done
+      ? `<b>Today's bounty is claimed.</b> A new one is posted tomorrow.`
+      : `<b>Today's bounty: ${esc(M.n)}</b> (${esc(REGION[M.r].n)}). Your first win against one pays double class XP.`
+  }</span></p>`;
+}
+function huntCard() {
+  const here = huntHere();
+  if (!here) return '';
+  const cls = myClass(),
+    lv = myClassLv(cls),
+    max = packMax(lv),
+    cost = fightCost(settings),
+    b = bounty();
+  const rows = Object.values(MONSTERS)
+    .filter(M => M.r === here.r)
+    .map(M => {
+      const el = ELEMENTS[MONSTER_ELEMENT[M.id]],
+        strong = ELEMENTS[strongAgainst(el.id)],
+        bn = b && !b.done && b.m === M.id;
+      const btns = Array.from({ length: max }, (_, i) => i + 1)
+        .map(
+          n =>
+            `<button class="qb${n > 1 ? ' ghost' : ''}" data-hunt="${M.id}" data-hn="${n}">${n === 1 ? `Hunt${cost ? ` · ${apf(cost)} AP` : ''}` : `Pack of ${n}`}</button>`,
+        )
+        .join('');
+      return `<div class="q mon"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${bn ? ' <span class="badge tg">Bounty</span>' : ''}</div><div class="mt">${el.n} · ${strong.n} is strong against it</div></div><div class="mbtn">${btns}</div></div>`;
+    })
+    .join('');
+  if (!rows) return '';
+  const R = REGION[here.r],
+    low = (R.lv || 1) - lv;
+  return `<div class="card huntcard"><header>${ico('fang', 22)}<h2>Hunting ground</h2><span class="badge">${esc(CLASSES[cls].n)} ${lv}</span></header><div class="body"><p class="sub">Pick a monster to hunt. A hunt pays ${esc(CLASSES[cls].n)} XP, gold and loot.${low > 0 ? ` These monsters are level ${R.lv}, so your level ${lv} ${esc(CLASSES[cls].n)} hits softer here.` : ''}</p>${rows}</div></div>`;
+}
+function openHunt(mid, n) {
+  const here = huntHere(),
+    M = MONSTERS[mid];
+  if (!here || !M || M.r !== here.r || (bt && !bt.over)) return;
+  n = Math.max(1, Math.min(packMax(myClassLv()), Math.round(n) || 1));
+  const paid = payFight();
+  if (paid < 0) return;
+  const pool = Object.values(MONSTERS).filter(x => x.r === M.r);
+  const foes = [M, ...Array.from({ length: n - 1 }, () => pool[mgRand(pool.length)])].map((X, i) => {
+    const hp = packHp(X.hp, n);
+    return { id: 'hunt' + i, m: X.id, at: here.id, hp, max: hp };
+  });
+  startFight({ id: 'hunt0', paid, foes, hunt: { m: mid, at: here.id, n } });
+}
+// a hunt's rewards: loot and half gold for every monster in the pack; no hero XP and no gear
+function huntWin(mul) {
+  const crafting = flag('craft'),
+    got = {};
+  let gold = 0;
+  for (const f of bt.foes) {
+    const M = MONSTERS[f.m];
+    gold += huntGold(M.hp, mul);
+    const g = crafting
+      ? monsterLoot(M.r, Math.random, +settings.craftRegionPct || 0)
+      : { [M.loot[mgRand(M.loot.length)]]: 1 };
+    for (const k in g) got[k] = (got[k] || 0) + g[k];
+  }
+  const { left } = lootToPack(got);
+  state.gold += gold;
+  state.wins = (state.wins || 0) + bt.foes.length;
+  const lead = MONSTERS[bt.foes[0].m];
+  emit('battleWin', { monster: lead.id, region: lead.r, at: bt.hunt.at, how: 'battle', gold, hunt: bt.foes.length });
+  const loot = [
+    ...Object.entries(got).map(
+      ([k, v]) => `${v - (left[k] || 0)} ${MATS[k]}${left[k] ? ` (${left[k]} left behind: pack full)` : ''}`,
+    ),
+    `${gold} gold`,
+  ];
+  return `${bt.foes.length > 1 ? `The pack of ${bt.foes.length} is beaten` : `Defeated ${lead.n}`}! Loot: ${loot.join(', ')}`;
 }
 
 // side effects (event listeners, first draw), run by app.js in the original order
@@ -920,6 +1045,7 @@ export function init() {
   );
   // a new day's monsters wander in: once-a-day work, out of the drawing path (1.7)
   onTick(spawnEncounters);
+  onTick(rollBounty);
   // finished quests also wear down the monster you're targeting
   afterAward(ctx => {
     const hit = !ctx.nohit && ctx.xp > 0 ? encHit(Math.round(ctx.xp / 2), 'quests') : '';
@@ -944,14 +1070,16 @@ export function init() {
       return;
     }
     if (e.target.closest('[data-bflee]')) {
-      const x = bt && state.enc.find(y => y.id === bt.id);
-      if (x && !bt.over) toast(`You slip away. The ${MONSTERS[x.m].n} keeps its wounds.`);
+      const x = btEnc();
+      if (x && !bt.over)
+        toast(bt.hunt ? 'You slip away from the hunt.' : `You slip away. The ${MONSTERS[x.m].n} keeps its wounds.`);
       return closeBattle();
     }
     if (e.target.closest('[data-bclose]')) return closeBattle();
     const ab = e.target.closest('[data-bassist]');
     if (ab) return useAssist(ab.dataset.bassist);
     if (e.target.closest('[data-bstew]')) return eatStew();
+    if ((b = e.target.closest('[data-hunt]'))) return openHunt(b.dataset.hunt, +b.dataset.hn || 1);
     if ((b = e.target.closest('[data-bel]'))) return clsPick(b.dataset.bel);
     if ((b = e.target.closest('[data-btier]'))) return clsCast(bt?.cls?.el, +b.dataset.btier);
     if ((b = e.target.closest('[data-btgt]'))) return clsTarget(+b.dataset.btgt);
@@ -1011,6 +1139,8 @@ const ADMIN_FIELDS = [
   // class battles (switch `classes`)
   ['classXpPct', 'Class battles: class XP from a win (%)', 0, 400, 5],
   ['critTime', 'Class battles: timer left for a critical (%)', 0, 100, 5],
+  ['encMax', 'Class battles: wandering monsters on the map at once', 1, 10, 1],
+  ['encNew', 'Class battles: new wandering monsters a day', 0, 6, 1],
 ];
 function renderAdmin(body) {
   const val = k => (k in CLASS_DEFAULTS ? classSet(settings, k) : setting(settings, k));
@@ -1026,4 +1156,16 @@ function renderAdmin(body) {
     ${ADMIN_FIELDS.map(([k, t, lo, hi, st]) => `<label class="row">${esc(t)} <input type="number" min="${lo}" max="${hi}" step="${st}" data-batset="${k}" value="${val(k)}" style="width:70px"></label>`).join('')}`;
 }
 
-export { bt, closeBattle, myClass, myClassLv, encHit, encTarget, monRows, openBattle, spawnEncounters, statPts };
+export {
+  bt,
+  closeBattle,
+  huntCard,
+  myClass,
+  myClassLv,
+  encHit,
+  encTarget,
+  monRows,
+  openBattle,
+  spawnEncounters,
+  statPts,
+};

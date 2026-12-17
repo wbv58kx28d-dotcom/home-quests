@@ -207,3 +207,17 @@ export const classSet = (settings, k) => {
   return v === undefined || v === null || v === '' || !isFinite(+v) ? CLASS_DEFAULTS[k] : +v;
 };
 export const freshClasses = () => Object.fromEntries(CLASS_ORDER.map(k => [k, 0]));
+
+// ---------- hunting grounds and the daily bounty ----------
+// the biggest pack a class level may hunt: one below level 10, two from 10, three from 20
+export const packMax = lv => (lv >= 20 ? 3 : lv >= 10 ? 2 : 1);
+// gold from one hunted monster: half a wandering monster's (a tenth of its health)
+export const huntGold = (hp, mul = 1) => Math.round(((+hp || 0) / 20) * mul);
+// Today's bounty: one monster type from `ids` (the monsters of the regions she may enter), the same all day
+// and different from day to day. `day` is the game day ("2026-12-17").
+export function bountyPick(day, ids) {
+  if (!ids?.length) return '';
+  let h = 7;
+  for (const ch of String(day)) h = (h * 31 + ch.charCodeAt(0)) % 100003;
+  return [...ids].sort()[h % ids.length];
+}

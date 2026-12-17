@@ -40,7 +40,7 @@ import { setDraft } from './creator.js';
 import { siteUrl } from './admin.js';
 import { pendingSteps, setPendingSteps } from './nav.js';
 import { ico, openTown } from './town.js';
-import { encHit, monRows, openBattle, statPts } from './combat.js';
+import { encHit, huntCard, monRows, openBattle, statPts } from './combat.js';
 import { gatherCard, keepEarn, spotLine, stopKeep } from './gather.js';
 import { actLine, placeCard, restUsed, tripRest } from './places.js';
 
@@ -543,7 +543,7 @@ function renderMap() {
   } else
     h += `<div class="card herecard"><div class="body"><div class="hererow">${spr(here.k, 28, '#ff8a2a')}<div><div class="triplabel">You're in</div><b class="hname">${esc(here.n)}</b></div>${here.k === 'town' ? `<button class="qb" data-town="${here.id}">Enter town</button>` : ''}</div><p class="sub">${esc(here.d)} ${esc(reg.n)}: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP here.</p>${routeLine()}</div></div>`;
   h += `<div class="card"><header>${ico('fang', 22)}<h2>Monsters nearby</h2></header><div class="body">${monRows()}</div></div>`;
-  h += placeCard() + apCard() + gatherCard();
+  h += huntCard() + placeCard() + apCard() + gatherCard();
   const QM = (WORLD.marks || []).find(q => q.id === selQM);
   if (QM) {
     const P = PLACE[QM.at],
