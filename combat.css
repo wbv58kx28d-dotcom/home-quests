@@ -1110,3 +1110,26 @@
     left: 22%;
   }
 }
+
+/* the companion's battle abilities (pets P5) */
+.bassist {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 0;
+}
+.bassist[hidden] {
+  display: none;
+}
+.bassist .bused {
+  font-size: 13px;
+  color: var(--mut, #9a97a3);
+}
+.bassist .qb:disabled {
+  opacity: 0.5;
+}
+.mgopts button.out {
+  opacity: 0.35;
+  text-decoration: line-through;
+}

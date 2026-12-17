@@ -179,6 +179,8 @@ Each kind also has one trait from Baby onward, outside the slots:
 
 - Built in P4b: travel, shop, gathering and forging abilities, and swapping an ability at the Stable (`petAbilSwap`, 150 gold, paid when the new one is picked). Hosts read plain fx keys through `fxSum()`: `pack` (gather.js), `apcap`, `turnfree`, `tripfirst` and `trip:<region>` (travel.js; a trip discount is a head start that isn't refunded on turning back, and a trip never costs less than 1 AP), `shop` (town.js, capped at 20% off), `forgefee` (craft.js, capped at 20% off). The extra materials come from two new events, `gather` (gather.js) and `craft` (craft.js). Changed while building: Long legs is "+3 room in your AP pool" (the pool has no overnight reset to carry over), Heavy lifter and Forge breath give back one of the recipe's materials (recipes use ingots and planks, not ore and wood), and Curious's extra weekly-cache pick waits until the cache has picks. Abilities that need gathering or crafting aren't offered while that feature is off. Still not live: the battle ones (Quick paws, Sharp eyes, Ember, Guard, Distract), which come with P5.
 
+- Built in P5 (logic only, `docs/plans/07-pet-battle-abilities.md`): the five battle abilities, so all 27 are live. Ember is a free hit, Distract adds 8 seconds to the running timer, Sharp eyes crosses out half the wrong answers in the number duel and the Lore riddle, Guard blocks the first hit, Quick paws makes every timed game in the fight 10% longer. She taps a button in the pet's row to use Ember, Distract and Sharp eyes. The pet is still a still sprite in battle; the idle loops are open art.
+
 ### Rules
 
 - Only the companion's abilities and trait are active.
