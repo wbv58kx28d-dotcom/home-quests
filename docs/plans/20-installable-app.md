@@ -9,7 +9,7 @@ Second part of item 6. `manifest.json` and the app icons are already in place; w
   - **Our scripts and stylesheets**: the deploy stamps every one with `?v=<commit>`, so a URL never changes meaning. Cache first, in a cache named for the deploy.
   - **Art and fonts** (`art/`, `fonts/`): stale while revalidate in a cache that outlives deploys (8 MB of art is not fetched again after every deploy; a changed picture shows on the visit after).
   - **The Firebase SDK files** (`www.gstatic.com/firebasejs/<version>/`): cache first; the version is in the URL. Everything else (Firestore, sign-in, GitHub, the Map editor's calls) goes straight to the network, untouched.
-- **The deploy** writes the commit into `sw.js` (`const V = 'dev'` becomes the commit), so each deploy installs a new worker, which drops the old deploy's script cache when it takes over. The page then reloads once onto the new version, only if no save is waiting.
+- **The deploy** writes the commit into `sw.js` (`const V = 'dev'` becomes the commit), so each deploy installs a new worker, which drops the old deploy's script cache when it takes over.
 - **Registering** happens in `pwa.js` after sign-in, when the switch is on. With the switch off, any worker already installed is unregistered and its caches deleted: the switch is a real off button.
 - **Install button**: in the Profile card on the Me tab, "Install Home Quests on this device" when the browser offers it (Chrome, Edge, Android). On an iPhone or iPad the line says how: Share, then Add to Home Screen. Nothing shows once it is running as the app.
 - The Test lab and the Map editor's "try" mode never register a worker.

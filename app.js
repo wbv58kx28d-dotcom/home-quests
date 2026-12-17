@@ -32,6 +32,7 @@ import { init as reactions } from './reactions.js';
 import { init as gear } from './gear.js';
 import { init as pets } from './pets.js';
 import { init as parent } from './parent.js';
+import { init as pwa } from './pwa.js';
 import { init as kid } from './kid.js';
 
 core();
@@ -65,4 +66,5 @@ reactions();
 gear();
 pets();
 parent();
+pwa();
 kid();
