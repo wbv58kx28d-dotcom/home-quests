@@ -104,6 +104,8 @@ Short strips, each frame 80×80, saved as one PNG per strip with the frames side
 
 ## Step 7: idle loops (P5, the pet beside the hero on the map and in battle)
 
+**Delivered 2026-12-17:** the 12 `<kind>_<stage>_idle.png` strips are in this folder (`idle.py` queues PixMiniMax with the last frame pinned to the still, `../requests/pick2.py` builds the strips; raw frames in `idle_raw/`). Frame 8 returns to the still, so the loop plays 1 to 8 and repeats. Not cut into masks or the atlas yet; check that `atlas.py` finds the reference colours in every frame (Pixel Lab can drift a shade).
+
 An 8-frame idle loop at 80×80 for stages 1 to 4 of each kind: 12 strips, frames side by side, one PNG per strip. Make them the way the hero idles were (`art-src/battle/s4_anim.py`, Pixel Lab animation from the still): breathing, a tail or wing flick, one blink. Start every strip from the stage sprite in this folder, in the same reference palette (orange / cream / teal) so the masks still cut. Frame 1 and frame 8 should match so the loop is seamless. Same facing as the stage sprites; the map shows the same frames scaled down, so no separate map art is needed.
 
 | Files | What |
