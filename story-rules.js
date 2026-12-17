@@ -211,7 +211,7 @@ export function storyPos(s, story) {
 }
 
 // A real-life quest, as opposed to a game reward that passes through award(): game rewards are paid quietly.
-export const isRealQuest = ctx => !!ctx && !ctx.quiet && (!!ctx.prof || (+ctx.stars || 0) > 0);
+export const isRealQuest = ctx => !!ctx && (!ctx.quiet || !!ctx.real) && (!!ctx.prof || (+ctx.stars || 0) > 0);
 
 // XP for finishing a story, cut by the battle XP share on the year curve, as other game XP is.
 export function storyXp(settings, yearCurve) {

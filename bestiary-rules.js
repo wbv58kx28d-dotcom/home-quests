@@ -5,6 +5,10 @@ const n0 = v => Math.max(0, Math.floor(+v || 0));
 // one more win over this monster: a new map
 export const countWin = (b, id) => (id ? { ...(b || {}), [id]: n0((b || {})[id]) + 1 } : { ...(b || {}) });
 
+// a win over several at once (a hunted pack): each one counts, ids not in `monsters` are skipped
+export const countWins = (b, ids, monsters) =>
+  (ids || []).filter(id => monsters[id]).reduce((acc, id) => countWin(acc, id), { ...(b || {}) });
+
 // how many kinds she has beaten, out of the kinds there are (ids no longer in the game don't count)
 export const bestiaryFound = (b, monsters) => Object.keys(monsters).filter(id => n0((b || {})[id]) > 0).length;
 export const bestiaryDone = (b, monsters) => {

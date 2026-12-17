@@ -46,6 +46,14 @@ jobs:
           # the service worker's cache names carry the commit, so each deploy installs a new worker (plan 20)
           perl -pi -e "s/^const V = 'dev';/const V = '$v';/" _site/sw.js
           grep -c "const V = '$v'" _site/sw.js
+          # and it is told what the page loads, to fetch as it installs: our scripts and stylesheets with their
+          # ?v=, and the Firebase SDK files the scripts import (so the game opens offline right after a deploy)
+          files=$(cd _site && ls *.js *.css | grep -v '^sw\.js$' | sed "s/.*/'.\/&?v=$v'/" | paste -sd, -)
+          libs=$(grep -oh "https://www\.gstatic\.com/firebasejs/[0-9.]*/[a-z-]*\.js" _site/*.js | sort -u | sed "s/.*/'&'/" | paste -sd, -)
+          FILES="$files" LIBS="$libs" perl -pi -e 's/^const FILES = \[\];/const FILES = [$ENV{FILES}];/; s/^const LIBS = \[\];/const LIBS = [$ENV{LIBS}];/' _site/sw.js
+          grep -c "^const FILES = \['./" _site/sw.js
+          grep -c "^const LIBS = \['https://www.gstatic.com/firebasejs/" _site/sw.js
+          node --check _site/sw.js
           grep -c "?v=$v" _site/index.html
           du -sh _site
       - uses: actions/configure-pages@v5

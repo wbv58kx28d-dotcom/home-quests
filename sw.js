@@ -1,6 +1,12 @@
 // Home Quests service worker (platform 2.11, docs/plans/20-installable-app.md). Self-contained: no imports.
 // The deploy writes the commit into V, so every deploy installs a new worker with its own script cache.
 const V = 'dev';
+// The deploy also writes the lists of what the page loads: our scripts and stylesheets, each with its ?v=, and
+// the Firebase SDK files. A new worker fetches them as it installs, so the game opens with no signal straight
+// after a first visit or a deploy (without this, the scripts of a new deploy were kept by the old worker's
+// cache, which the new worker then threw away). Empty in local work.
+const FILES = [];
+const LIBS = [];
 const SHELL = 'hq-shell-' + V, // the page, our scripts and stylesheets (each URL is stamped ?v=<commit>)
   ART = 'hq-art', // art/ and fonts/: kept across deploys, refreshed in the background
   LIB = 'hq-lib'; // the Firebase SDK files; the version is in the URL
@@ -55,12 +61,31 @@ async function staleWhileRevalidate(name, req, wait) {
   return fresh;
 }
 
+// Fetch what a cache doesn't hold yet, a few at a time. One that fails is left for the next visit (cacheFirst
+// fetches it then), so a flaky connection never stops the worker from installing.
+async function precache(name, urls, cacheStore, fetchFn) {
+  const c = await cacheStore.open(name);
+  const todo = [...urls];
+  const work = async () => {
+    for (let u = todo.shift(); u; u = todo.shift()) {
+      try {
+        if (await c.match(u)) continue;
+        const res = await fetchFn(u);
+        if (res.ok) await c.put(u, res);
+      } catch (e) {}
+    }
+  };
+  await Promise.all([work(), work(), work(), work()]);
+}
+
 if (typeof self !== 'undefined' && self.addEventListener) {
   self.addEventListener('install', e => {
     e.waitUntil(
-      caches
-        .open(SHELL)
-        .then(c => c.addAll(['./']))
+      Promise.all([
+        caches.open(SHELL).then(c => c.addAll(['./'])),
+        precache(SHELL, FILES, self.caches, self.fetch.bind(self)),
+        precache(LIB, LIBS, self.caches, self.fetch.bind(self)),
+      ])
         .catch(() => {})
         .then(() => self.skipWaiting()),
     );

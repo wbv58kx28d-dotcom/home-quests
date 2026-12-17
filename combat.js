@@ -1034,7 +1034,15 @@ function huntWin(mul) {
   state.gold += gold;
   state.wins = (state.wins || 0) + bt.foes.length;
   const lead = MONSTERS[bt.foes[0].m];
-  emit('battleWin', { monster: lead.id, region: lead.r, at: bt.hunt.at, how: 'battle', gold, hunt: bt.foes.length });
+  emit('battleWin', {
+    monster: lead.id,
+    region: lead.r,
+    at: bt.hunt.at,
+    how: 'battle',
+    gold,
+    hunt: bt.foes.length,
+    pack: bt.foes.map(f => f.m),
+  });
   const loot = [
     ...Object.entries(got).map(
       ([k, v]) => `${v - (left[k] || 0)} ${MATS[k]}${left[k] ? ` (${left[k]} left behind: pack full)` : ''}`,

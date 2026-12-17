@@ -8,7 +8,7 @@ const src = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const load = (code = src) => {
   const ctx = { URL };
   vm.createContext(ctx);
-  vm.runInContext(code + '\n;this.out = { route, V, SHELL, ART, LIB };', ctx);
+  vm.runInContext(code + '\n;this.out = { route, V, SHELL, ART, LIB, FILES, LIBS, precache };', ctx);
   return ctx.out;
 };
 const O = 'https://example.github.io';
@@ -39,4 +39,41 @@ test('cache names follow the deploy version, and the deploy stamps it', () => {
   const deploy = readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
   assert.match(deploy, /const V = 'dev';\/const V = '\$v';/);
   assert.match(deploy, /cp index\.html manifest\.json \*\.js/); // sw.js goes out with the other scripts
+});
+
+// A new deploy's scripts used to land in the old worker's cache, which the new worker then deleted: the game
+// would not open offline until a second visit. The worker now fetches its own list as it installs.
+test('the worker fetches what its cache is missing as it installs, and one failure does not stop it', async () => {
+  const { precache, FILES, LIBS } = load();
+  assert.deepEqual([...FILES], []); // empty until a deploy stamps them
+  assert.deepEqual([...LIBS], []);
+  const held = new Map([['./a.js?v=1', 'old']]);
+  const store = {
+    open: async () => ({ match: async u => held.get(u), put: async (u, r) => void held.set(u, r.body) }),
+  };
+  const asked = [];
+  const fetchFn = async u => {
+    asked.push(u);
+    if (u === './bad.js?v=1') throw new Error('offline');
+    return { ok: u !== './gone.js?v=1', body: 'new ' + u };
+  };
+  await precache(
+    'hq-shell-1',
+    ['./a.js?v=1', './b.js?v=1', './bad.js?v=1', './gone.js?v=1', './c.css?v=1'],
+    store,
+    fetchFn,
+  );
+  assert.equal(held.get('./a.js?v=1'), 'old', 'what is already held is not fetched again');
+  assert.ok(!asked.includes('./a.js?v=1'));
+  assert.equal(held.get('./b.js?v=1'), 'new ./b.js?v=1');
+  assert.equal(held.get('./c.css?v=1'), 'new ./c.css?v=1');
+  assert.ok(!held.has('./bad.js?v=1') && !held.has('./gone.js?v=1'));
+});
+
+test('the deploy stamps the lists of scripts, stylesheets and SDK files into the worker', () => {
+  const deploy = readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
+  assert.match(deploy, /const FILES = \[\$ENV\{FILES\}\];/);
+  assert.match(deploy, /const LIBS = \[\$ENV\{LIBS\}\];/);
+  assert.match(src, /^const FILES = \[\];$/m);
+  assert.match(src, /^const LIBS = \[\];$/m);
 });

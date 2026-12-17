@@ -3,7 +3,7 @@
 import { stateDefaults } from './rules.js';
 import { $, esc } from './util.js';
 import { feature, flag, labAct, labCard, loaded, on, onRender, save, state } from './core.js';
-import { bestiaryDone, bestiaryFound, bestiaryRows, countWin } from './bestiary-rules.js';
+import { bestiaryDone, bestiaryFound, bestiaryRows, countWins } from './bestiary-rules.js';
 
 const on_ = () => flag('bestiary');
 const B = () => (state.bestiary && typeof state.bestiary === 'object' ? state.bestiary : (state.bestiary = {}));
@@ -48,7 +48,8 @@ export function init() {
   feature('bestiary', 'Bestiary: a book of the monsters you have beaten');
   on('battleWin', ev => {
     if (!on_() || !MONSTERS[ev?.monster]) return;
-    state.bestiary = countWin(B(), ev.monster);
+    // a hunted pack: every monster in it goes in the book, not only the one that led it
+    state.bestiary = countWins(B(), Array.isArray(ev.pack) ? ev.pack : [ev.monster], MONSTERS);
     save();
   });
   onRender(renderBook, { view: 'character' });
