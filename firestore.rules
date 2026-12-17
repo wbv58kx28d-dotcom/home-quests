@@ -84,6 +84,15 @@ service cloud.firestore {
         && (request.resource.data.kind != 'goal' || request.resource.data.stars == 0);
       allow update, delete: if isOwner();
     }
+    // the shared household board (2.2): who did each house quest today and the house chain steps. Anyone in the
+    // family records a finish; only a grown-up sets a chore's daily limit or removes a record
+    match /house/{id} {
+      allow read: if allowed();
+      allow create: if isOwner() || (allowed() && !('limit' in request.resource.data));
+      allow update: if isOwner() || (allowed()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['day', 'today', 'last', 'steps']));
+      allow delete: if isOwner();
+    }
     // family feed: add your own lines only
     match /feed/{id} {
       allow read: if allowed();
