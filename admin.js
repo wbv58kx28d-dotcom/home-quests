@@ -52,6 +52,7 @@ const STAR_BUILTIN = [
   ['iron-boss', 'Iron Path boss'],
   ['book', 'Reading session'],
   ['book-done', 'Finishing a book (extra)'],
+  ['recipe', 'Cooking a recipe from the book'],
   ['trial', 'Rank trial'],
 ];
 const starInput = (k, label, bare) =>

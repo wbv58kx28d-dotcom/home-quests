@@ -52,6 +52,12 @@ service cloud.firestore {
       allow create: if allowed() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if allowed() && (resource.data.uid == request.auth.uid || isOwner());
     }
+    // the family recipe book: anyone in the family adds a recipe; its author or a grown-up changes or removes it
+    match /recipes/{id} {
+      allow read: if allowed();
+      allow create: if allowed() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if allowed() && (resource.data.uid == request.auth.uid || isOwner());
+    }
     // Treasure Shop rewards: everyone in the family reads them, grown-ups set them
     match /shop/{id} {
       allow read: if allowed();

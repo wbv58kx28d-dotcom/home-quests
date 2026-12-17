@@ -119,6 +119,9 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `asks` kind `goal` | Request kind (in `firestore.rules`) | A (plan 8c) | A proposed goal (`name`, `prof`, `size`), 0 Stars; answered with `questId`. The Creator fires `hq-goalmade` when the quest is made |
 | `library` | Flag | H (plan 8d) | The library card: stamps, shelf, reviews, a reading level per book |
 | `lvl`, `fin`, `rate`, `note` on a book | Fields in `state.books` | H (plan 8d) | Reading level (`right`, `stretch`), finished time, her 1 to 5 rating and one line |
+| `recipes` | Flag | H (plan 8e) | The family recipe book screen |
+| `state.cooked` | State key (v6) | H (plan 8e) | `{recipeId: times}` this hero has cooked each recipe |
+| `recipe` | Built-in Stars key | H (plan 8e) | Stars for cooking a recipe from the book (default 2) |
 | `onRender(fn, {view})`, `onTick(fn)` | Plug-in points in `core.js` | B (plan 6) | A renderer names its screen; once-a-day work runs on hero load and day change (`docs/plans/06-render-per-view.md`) |
 
 ## Ground rules

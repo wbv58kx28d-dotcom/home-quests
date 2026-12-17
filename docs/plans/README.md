@@ -12,7 +12,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 5 | Landmark and camp activities (2.6) | [05-landmark-activities.md](05-landmark-activities.md) | Built, reviewed |
 | 6 | Platform 1.7: draw only what's on screen, daily reset on a tick | [06-render-per-view.md](06-render-per-view.md) | Built, reviewed |
 | 7 | Pet battle abilities (P5), logic with still sprites | [07-pet-battle-abilities.md](07-pet-battle-abilities.md) | Built, reviewed |
-| 8 | Wave 3, the real-life half: grown-up rewards, wish list, kid-proposed goals, library card, recipe book, streaks | [08a-grown-up-rewards.md](08a-grown-up-rewards.md), [08b-wish-list.md](08b-wish-list.md), [08c-kid-goals.md](08c-kid-goals.md), [08d-library-card.md](08d-library-card.md) (then recipe book, streaks) | 8a to 8d built, reviewed |
+| 8 | Wave 3, the real-life half: grown-up rewards, wish list, kid-proposed goals, library card, recipe book, streaks | [08a-grown-up-rewards.md](08a-grown-up-rewards.md), [08b-wish-list.md](08b-wish-list.md), [08c-kid-goals.md](08c-kid-goals.md), [08d-library-card.md](08d-library-card.md), [08e-recipe-book.md](08e-recipe-book.md) (then streaks) | 8a to 8e built, reviewed |
 
 ## Leveling pace (Josh, 2026-12-17)
 
