@@ -51,3 +51,19 @@ The rarity's name is always shown next to the frame in text, so the frames needn
 ## 4. Later: armour on the hero (trial before G3c)
 
 From `ECONOMY.md`: a metal chest and helm on one body, standing and in the 8-frame battle pose, made with the layer method in `art-src/heroes/hero_layers.py`. Not needed yet; stream G adds the armour layer to the hero painter first.
+
+## 5. Stat icons (G3b, built behind the `gearstats` switch)
+
+Gear now adds to the six stats, and the Hero screen and every gear tile show lines like "+3 STR". A 7-year-old doesn't read three-letter codes. One small icon per stat, shown beside the number everywhere. 32×32, matching the outline of `art/icons/`, each mostly in its stat's colour so the colour still carries the meaning. They must read at 16 px.
+
+| File | Stat | Colour | What |
+|---|---|---|---|
+| `art/icons/stat_str.png` | Strength | `#ff8a6b` | A flexed arm |
+| `art/icons/stat_end.png` | Endurance | `#62c96d` | A running shoe with a small heart |
+| `art/icons/stat_flx.png` | Flexibility | `#8fc8ff` | A ribbon in a loop, mid-twirl |
+| `art/icons/stat_int.png` | Mind | `#c49bff` | A lit lantern with a small star inside |
+| `art/icons/stat_cre.png` | Craft | `#f4c34f` | A paintbrush crossed with a small hammer |
+| `art/icons/stat_cha.png` | Bond | `#ff6b7a` | Two small hearts linked |
+
+Wiring when they land: one helper in `core.js` beside `statInfo`, used by `hero.js` (the stat list and the web chart's corners) and `gear.js` (tile lines and the compare sheet).
+
