@@ -18,6 +18,7 @@ import {
   auth,
   award,
   chars,
+  emit,
   findQuest,
   flag,
   fs,
@@ -246,12 +247,37 @@ function repRow(q) {
     icon: q.prof,
     col: PROF[q.prof].c,
     nm: `<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,
-    meta: `${PROF[q.prof].n} · ${st.min} min · ${quote(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${starTag(q.id, q.prof)} · you've done it ${state.reps[q.id] || 0}×`,
-    btn: `<button class="qb" data-rep="${esc(q.id)}">Done</button>`,
+    meta: `${PROF[q.prof].n} · ${st.min} min · ${quote(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${starTag(q.id, q.prof)} · you've done it ${state.reps[q.id] || 0}×${(x => (x ? '<br>' + x : ''))(extraOf(q))}`,
+    btn:
+      tools.map(f => f(q) || '').join('') +
+      (guardOf(q)
+        ? `<span class="qb ok">${esc(guardOf(q))}</span>`
+        : `<button class="qb" data-rep="${esc(q.id)}">Done</button>`),
   });
 }
+// Plug-ins for the shared household board (docs/plans/22-shared-board.md), so house.js needs no board edits:
+//   questGuard(fn)   fn(q) returns a reason not to start it now ('' to allow), shown in place of the button
+//   questExtra(fn)   fn(q) returns a short line of text for under the quest (escaped here)
+//   sharedSteps(fn)  fn(q) returns step positions done by someone else that count for this hero too
+//   questTools(fn)   fn(q) returns HTML for a small control beside a repeatable's button (a grown-up's limit box)
+// and the event questDone {id, step, kind: 'rep'|'step'} after a repeatable or a chain step has paid out.
+const guards = [],
+  extras = [],
+  shared = [],
+  tools = [];
+export const questGuard = fn => guards.push(fn);
+export const questExtra = fn => extras.push(fn);
+export const sharedSteps = fn => shared.push(fn);
+export const questTools = fn => tools.push(fn);
+const guardOf = q => (q ? guards.map(f => f(q) || '').find(Boolean) || '' : '');
+const extraOf = q =>
+  extras
+    .map(f => f(q) || '')
+    .filter(Boolean)
+    .map(esc)
+    .join(' · ');
 function chainAvail(q) {
-  const d = new Set(state.prog[q.id] || []);
+  const d = new Set([...(state.prog[q.id] || []), ...shared.flatMap(f => f(q) || [])]);
   const open = liveSteps(q).filter(x => !d.has(x.i));
   const nonBoss = open.filter(x => !x.s.boss);
   return { nonBoss, next: nonBoss.slice(0, 3), boss: open.find(x => x.s.boss), d };
@@ -274,7 +300,7 @@ function chainBlock(q) {
   return `<div class="card chaincard" style="--pc:${P.c}"><header>${spr(q.prof, 22, P.c)}<h3>${esc(q.n)}</h3><span class="ptag">${P.n}</span>${dropable ? armBtn('drop:' + q.id, 'Drop', 'Tap again to drop') : ''}${canEditQuest(q) ? `<button class="ghost mini" data-editq="${esc(q.id)}">Edit</button>` : ''}</header><div class="body">
  <div class="steps">${liveSteps(q)
    .map(({ s, i }) => `<i class="${s.boss ? 'b ' : ''}${d.has(i) ? 'f' : ''}" title="${esc(s.n)}"></i>`)
-   .join('')}</div>
+   .join('')}</div>${(x => (x ? `<p class="sub">${x}</p>` : ''))(extraOf(q))}
  ${next
    .map(x => {
      const [c] = color(x.s.diff, state.skill[q.prof]);
@@ -472,6 +498,7 @@ export function init() {
       award({ xp: 100, prof: null, txt: 'Weekly cache opened' });
     } else if (D.rep) {
       const q = findQuest(D.rep);
+      if (guardOf(q)) return toast(guardOf(q));
       const st = firstStep(q);
       openQuest({
         title: q.n,
@@ -483,11 +510,13 @@ export function init() {
         onDone: r => {
           state.reps[q.id] = (state.reps[q.id] || 0) + 1;
           award({ xp: r.xp, prof: q.prof, diff: st.diff, txt: q.n, party: r.p, stars: stars(q.id) });
+          emit('questDone', { id: q.id, kind: 'rep' });
         },
       });
     } else if (D.step) {
       const [id, ix] = D.step.split(':');
       const q = findQuest(id);
+      if (guardOf(q)) return toast(guardOf(q));
       const st = q.steps[+ix];
       openQuest({
         title: (st.boss ? 'Boss: ' : '') + st.n,
@@ -511,6 +540,7 @@ export function init() {
             boss: !!st.boss,
             stars: stars(q.id),
           });
+          emit('questDone', { id, step: +ix, kind: 'step' });
         },
       });
     } else if (D.trial) {

@@ -198,6 +198,23 @@ export default async ({ env, t }) => {
   await t('reactions must be a map', assertFails(updateDoc(doc(kid, 'feed/f1'), { re: 'cheer' })));
   await t('stranger cannot react', assertFails(updateDoc(doc(stranger, 'feed/f1'), { 're.s': 'cheer' })));
   await t('kid still cannot delete a feed line', assertFails(deleteDoc(doc(kid, 'feed/f1'))));
+  // the shared household board (2.2, plan 22)
+  const rec = {
+    day: '2026-12-17',
+    today: [{ cid: 'c1', name: 'Kid', ts: 1 }],
+    last: { cid: 'c1', name: 'Kid', ts: 1 },
+  };
+  await t('kid records a house chore', assertSucceeds(setDoc(doc(kid, 'house/h1'), rec)));
+  await t('kid cannot create one with a limit', assertFails(setDoc(doc(kid, 'house/h2'), { ...rec, limit: 9 })));
+  await t('owner sets a daily limit', assertSucceeds(setDoc(doc(owner, 'house/h1'), { limit: 2 }, { merge: true })));
+  await t(
+    'kid records again and a chain step',
+    assertSucceeds(updateDoc(doc(kid, 'house/h1'), { today: [], last: rec.last, steps: { 0: rec.last } })),
+  );
+  await t('kid cannot change the limit', assertFails(updateDoc(doc(kid, 'house/h1'), { limit: 0 })));
+  await t('kid cannot delete a record', assertFails(deleteDoc(doc(kid, 'house/h1'))));
+  await t('stranger cannot read the board', assertFails(getDoc(doc(stranger, 'house/h1'))));
+  await t('owner removes a record', assertSucceeds(deleteDoc(doc(owner, 'house/h1'))));
   // owners list
   await t(
     'owner adds owners list',

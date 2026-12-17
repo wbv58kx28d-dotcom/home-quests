@@ -62,3 +62,10 @@
   width: 4em;
   margin-left: 4px;
 }
+.hlim {
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 6px;
+}

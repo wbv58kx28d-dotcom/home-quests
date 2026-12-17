@@ -94,6 +94,8 @@ let settings = {
 //                                craft {id, ws, mats, item} from craft.js, after something is made
 //                                cook {id, n} from recipes.js, after a real recipe is cooked (n: times so far)
 //                                storyDone {region} from story.js, when a region's story is finished
+//                                questDone {id, step, kind: 'rep'|'step'} from board.js, after a repeatable or chain
+//                                step has paid out (the shared household board)
 //                                Add a new event the same way, and list it here.
 //   sceneActor(fn)               fn(size, id) returns HTML for a sprite that stands beside the hero in the scene
 //                                strip and the kid board's banner (the pet), or ''

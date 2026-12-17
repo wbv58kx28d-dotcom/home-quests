@@ -69,6 +69,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 
 | Switch | What it does | Try | Needs |
 |---|---|---|---|
+| `houseboard` | The Household board is shared: who did each chore today, a daily limit per chore, house chains shared | Do a chore as Mum; her board says "Last done today by Mum" | |
 | `reactions` | Cheer, strong, heart on the feed | React from another hero's device | |
 
 ## Real devices

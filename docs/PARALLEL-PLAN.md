@@ -284,7 +284,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
   1. 2.5 active days: **built** behind `activedays` (plan 8f; `activeDays` in `rules.js`, `days.js`). A kid's hero sees this week, total active days and the best week, never days in a row. Still open: the weekly family summary.
   2. 2.7 feed reactions: **built** behind `reactions` (plan 17): three fixed reactions stored as a map on the feed line; the rules gained an update that may touch the reactions field and nothing else. The Bond point for the person reacted to waits for 1.13.
   3. Weekly family summary on Mondays.
-  4. 2.2 shared household board (after B's 1.13): `house/{questId}` with who did it and when. A chore can be claimed again the same day by anyone (decided), so the Complete button stays and the row adds "Last done today by ... (2 times today)". A grown-up may set a daily limit on a single chore, off by default. A kid's Stars for a repeat still go through the chore check from step 4.
+  4. **Built** behind `houseboard` (plan 22; 1.13 parked by Josh). 2.2 shared household board (after B's 1.13): `house/{questId}` with who did it and when. A chore can be claimed again the same day by anyone (decided), so the Complete button stays and the row adds "Last done today by ... (2 times today)". A grown-up may set a daily limit on a single chore, off by default. A kid's Stars for a repeat still go through the chore check from step 4.
   5. 3.1 family boss raids, after 2.2.
 
 ### G. Art pipeline and Map editor
