@@ -28,7 +28,17 @@ export const unlockUntil = (t, min) => t + Math.max(1, Math.min(240, Math.round(
 // (data-daily, data-rep, data-step), so the kid board reuses the board's own quest flow.
 //   dailies: [{id, prof, n}]  repeats: [quest]  chains: [{q, step: {s, i}, boss}]
 //   done: ids of dailies done today. stars(id) and check(prof) say what a tile pays.
-export function kidTiles({ dailies = [], repeats = [], chains = [], done = [], stars = () => 0, check = () => false }) {
+//   full(quest) gives the words for a repeatable nobody can do again today (the shared board's daily limit),
+//   '' when it is open. Such a tile sits with the done ones and is not a button.
+export function kidTiles({
+  dailies = [],
+  repeats = [],
+  chains = [],
+  done = [],
+  stars = () => 0,
+  check = () => false,
+  full = () => '',
+}) {
   const isDone = new Set(done);
   const tile = (kind, id, prof, n, starKey, extra = {}) => {
     const st = stars(starKey);
@@ -46,7 +56,13 @@ export function kidTiles({ dailies = [], repeats = [], chains = [], done = [], s
   }
   const chores = repeats.filter(q => q.prof === 'hearth'),
     other = repeats.filter(q => q.prof !== 'hearth');
-  for (const q of chores) open.push(tile('rep', q.id, q.prof, q.n, q.id, { qid: q.id, icon: q.prof }));
+  const rep = q => {
+    const t = tile('rep', q.id, q.prof, q.n, q.id, { qid: q.id, icon: q.prof }),
+      f = String(full(q) || '');
+    if (f) shut.push({ ...t, full: f });
+    else open.push(t);
+  };
+  for (const q of chores) rep(q);
   for (const c of chains)
     open.push(
       tile('step', `${c.q.id}:${c.step.i}`, c.q.prof, (c.boss ? 'Boss: ' : '') + c.step.s.n, c.q.id, {
@@ -55,7 +71,7 @@ export function kidTiles({ dailies = [], repeats = [], chains = [], done = [], s
         of: c.q.n,
       }),
     );
-  for (const q of other) open.push(tile('rep', q.id, q.prof, q.n, q.id, { qid: q.id, icon: q.prof }));
+  for (const q of other) rep(q);
   return [...open, ...shut];
 }
 

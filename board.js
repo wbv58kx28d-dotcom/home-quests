@@ -179,11 +179,14 @@ function renderBoard() {
   ${reps.length ? `<div class="sect">Repeatable</div>${reps.map(repRow).join('')}` : ''}
   <div class="sect">Lore: reading</div>${bookBlock()}${doneBlock(mq)}`,
   );
+  // a house chain with no step left (hers, or the family's on the shared board) goes on a shelf, not an empty card
+  const hq = houseQuests().filter(q => q.type !== 'daily'),
+    hDone = hq.filter(q => q.type !== 'repeat' && chainOver(q));
   $('house').innerHTML =
-    houseQuests()
-      .filter(q => q.type !== 'daily')
+    hq
+      .filter(q => !hDone.includes(q))
       .map(q => (q.type === 'repeat' ? repRow(q) : chainBlock(q)))
-      .join('') || '<p class="empty">No household quests yet.</p>';
+      .join('') + houseDoneBlock(hDone) || '<p class="empty">No household quests yet.</p>';
   const of = offers();
   $('offers').innerHTML = of.length
     ? of
@@ -243,16 +246,17 @@ function nextLine(chains, reps) {
 function repRow(q) {
   const st = firstStep(q);
   const [c] = color(st.diff, state.skill[q.prof]);
+  const b = guardOf(q)
+    ? `<span class="qb ok">${esc(guardOf(q))}</span>`
+    : `<button class="qb" data-rep="${esc(q.id)}">Done</button>`;
   return qRow({
     icon: q.prof,
     col: PROF[q.prof].c,
     nm: `<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,
     meta: `${PROF[q.prof].n} · ${st.min} min · ${quote(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${starTag(q.id, q.prof)} · you've done it ${state.reps[q.id] || 0}×${(x => (x ? '<br>' + x : ''))(extraOf(q))}`,
-    btn:
-      tools.map(f => f(q) || '').join('') +
-      (guardOf(q)
-        ? `<span class="qb ok">${esc(guardOf(q))}</span>`
-        : `<button class="qb" data-rep="${esc(q.id)}">Done</button>`),
+    // a tool beside the button (the limit box) makes two controls: keep them in one cell, so on a phone they
+    // drop under the words together (style.css) and the words keep their width
+    btn: (t => (t ? `<div class="row qtools">${t}${b}</div>` : b))(tools.map(f => f(q) || '').join('')),
   });
 }
 // Plug-ins for the shared household board (docs/plans/22-shared-board.md), so house.js needs no board edits:
@@ -269,6 +273,8 @@ export const questGuard = fn => guards.push(fn);
 export const questExtra = fn => extras.push(fn);
 export const sharedSteps = fn => shared.push(fn);
 export const questTools = fn => tools.push(fn);
+// why a quest can't be started right now ('' when it can): the kid board shows such a chore as done for today
+export const questBlocked = q => guardOf(q);
 const guardOf = q => (q ? guards.map(f => f(q) || '').find(Boolean) || '' : '');
 const extraOf = q =>
   extras
@@ -315,6 +321,30 @@ function chainBlock(q) {
    .join('')}
  ${boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + esc(boss.s.n), meta: nonBoss.length ? 'Unlocks when the other steps are done' : `${quote(boss.s.min, { boss: 1, party: q.party })} XP · ${boss.s.min} min${starTag(q.id)}`, cls: nonBoss.length ? 'lock' : '', btn: nonBoss.length ? '' : `<button class="qb" data-step="${esc(q.id)}:${boss.i}">Fight</button>` }) : ''}
  </div></div>`;
+}
+// every step of a chain is done, counting steps the family did on the shared board
+const chainOver = q => {
+  const a = chainAvail(q);
+  return !a.nonBoss.length && !a.boss;
+};
+// Finished house chains. No "Run it again" here: a house chain's steps are shared, and a restart would have to
+// clear every hero's progress. A grown-up can make another like it.
+function houseDoneBlock(done) {
+  if (!done.length) return '';
+  return `<details class="shelf"><summary>Finished together: ${done.length}</summary>${done
+    .map(q =>
+      qRow({
+        icon: q.prof,
+        col: PROF[q.prof].c,
+        nm: esc(q.n),
+        meta: `${PROF[q.prof].n} · ${liveSteps(q).length} step${liveSteps(q).length > 1 ? 's' : ''} done${(x => (x ? '<br>' + x : ''))(extraOf(q))}`,
+        btn:
+          flag('templates') && !isKid()
+            ? `<button class="ghost mini" data-tmpl="${esc(q.id)}">Make one like it</button>`
+            : '<span class="qb ok">Done</span>',
+      }),
+    )
+    .join('')}</details>`;
 }
 // finished chains stay findable, and a chain (not a one-time quest) can be run again from the start
 function doneBlock(mq) {

@@ -961,6 +961,17 @@ function bounty() {
   if (state.hunt?.day !== gameDay()) rollBounty();
   return MONSTERS[state.hunt?.m] ? state.hunt : null;
 }
+// the bounty as the kid board shows it: {img, text, sub}, or null when there is none or it is claimed
+export function bountyBoardLine() {
+  const b = bounty();
+  if (!b || b.done) return null;
+  const M = MONSTERS[b.m];
+  return {
+    img: `art/mon/${M.id}.png`,
+    text: `Today's bounty: ${M.n}`,
+    sub: `Find one in ${REGION[M.r].n} for double class XP`,
+  };
+}
 function bountyLine() {
   const b = bounty();
   if (!b) return '';

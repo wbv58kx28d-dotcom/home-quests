@@ -32,3 +32,8 @@ export function bestiaryRows(b, monsters, regions) {
     }))
     .filter(g => g.mons.length);
 }
+
+// the line under a beaten monster. With an element (class battles on): "Stone · weak to Leaf"; without:
+// "weak to steps". An element nothing beats just names itself.
+export const weakLine = ({ el = '', strong = '', weak = '' } = {}) =>
+  el ? (strong ? `${el} · weak to ${strong}` : el) : weak ? `weak to ${weak}` : '';
