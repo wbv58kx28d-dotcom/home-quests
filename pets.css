@@ -714,3 +714,136 @@ button.ppal.on {
 .poffer .sub {
   font-size: 12px;
 }
+
+/* ---------- family (P6) ---------- */
+/* tricks: chips on the Pets screen, and the moves themselves (played on the sprite) */
+.ptricks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+}
+.ptrick {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+}
+.ptrick.on {
+  border-color: var(--gold, #f4c34f);
+  color: var(--gold, #f4c34f);
+}
+.petspr.trick-hop {
+  animation: pt-hop 0.9s ease-out;
+}
+.petspr.trick-spin {
+  animation: pt-spin 1s ease-in-out;
+}
+.petspr.trick-bow {
+  animation: pt-bow 1.1s ease-in-out;
+  transform-origin: 50% 100%;
+}
+.petspr.trick-roll {
+  animation: pt-roll 1.2s ease-in-out;
+}
+.petspr.trick-dance {
+  animation: pt-dance 1.2s ease-in-out;
+  transform-origin: 50% 100%;
+}
+.petspr.trick-flip {
+  animation: pt-flip 1s ease-in-out;
+}
+@keyframes pt-hop {
+  20%,
+  60% {
+    transform: translateY(-22%);
+  }
+  40%,
+  80% {
+    transform: translateY(0);
+  }
+}
+@keyframes pt-spin {
+  50% {
+    transform: scaleX(-1);
+  }
+}
+@keyframes pt-bow {
+  40%,
+  60% {
+    transform: scaleY(0.72) skewX(-8deg);
+  }
+}
+@keyframes pt-roll {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pt-dance {
+  15%,
+  45%,
+  75% {
+    transform: rotate(-9deg) translateY(-6%);
+  }
+  30%,
+  60%,
+  90% {
+    transform: rotate(9deg) translateY(-6%);
+  }
+}
+@keyframes pt-flip {
+  30% {
+    transform: translateY(-40%) rotate(-120deg);
+  }
+  60% {
+    transform: translateY(-40%) rotate(-300deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .petspr[class*='trick-'] {
+    animation: none;
+    outline: 3px solid var(--gold, #f4c34f);
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+}
+/* a hero's pet under their line on the Family party list */
+.fpet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 2px 0 10px;
+  padding: 6px 10px 6px 16px;
+  border: 0;
+  border-left: 4px solid var(--mc, transparent);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.fpet:disabled {
+  opacity: 1;
+}
+.fpet > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+/* giving a find away */
+.pgive {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+.pwait .mini {
+  margin-left: auto;
+  flex: none;
+}

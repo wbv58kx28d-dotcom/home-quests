@@ -48,6 +48,9 @@ export const PET_SETTINGS = {
   petTreatDay: 2, // treats a pet can eat a day (1 heart each, outside the daily limits)
   petAbilSwap: 150, // gold to swap one ability for a fresh pick at the Stable
   petStarCap: 1, // bonus Stars a day from pets' abilities, all pets together (Admin switch petStars turns them off)
+  // P6, family
+  petPlaydate: 1, // playdate hearts a day (outside the daily limits); 0 turns playdates off
+  petCookTreat: 1, // treats a day from cooking a real recipe
 };
 
 export const freshPets = () => ({
@@ -61,6 +64,8 @@ export const freshPets = () => ({
   n: 0, // last pet number handed out, for ids
   wait: null, // a find waiting for room in a full stable: {kind, found}
   rel: [], // a kid's let-go requests already settled (asks ids)
+  gifts: [], // finds given to a family member and not picked up yet: {id, to, kind, found, at} (P6)
+  got: [], // ids of gifts this hero has picked up, so the giver's save can drop them
 });
 
 // Fill in anything an older or partial save is missing (keeps unknown fields).
@@ -71,6 +76,8 @@ export function normPets(p) {
   o.list = Array.isArray(p.list) ? p.list.filter(x => x && KINDS[x.kind]) : [];
   o.day = { ...f.day, ...(p.day || {}) };
   o.rel = Array.isArray(p.rel) ? p.rel.slice(-50) : [];
+  o.gifts = Array.isArray(p.gifts) ? p.gifts.filter(g => g && g.id && g.to && KINDS[g.kind]) : [];
+  o.got = Array.isArray(p.got) ? p.got.map(String).slice(-50) : [];
   if (o.wait && !KINDS[o.wait.kind]) o.wait = null;
   if (o.out && !o.list.some(x => x.id === o.out)) o.out = null;
   return o;
@@ -747,3 +754,155 @@ export const cancelSwap = pet => {
     delete pet.offer;
   }
 };
+
+// ---------- family (P6) ----------
+// Other heroes' pets are read straight from their saves (everyone reads everyone's save until roadmap 1.13
+// publishes a summary). Nothing here writes to another hero's save: a playdate and a gift are both written
+// in the doer's own save and picked up by the other hero's game when it next looks.
+
+// The companion another hero has out, cut down to what is drawn: {kind, stage, pal, name}, or null.
+// It comes from someone else's save, so nothing in it is trusted.
+export function pubPet(pets) {
+  const pet = pets && Array.isArray(pets.list) && pets.out ? pets.list.find(x => x && x.id === pets.out) : null;
+  if (!pet || !KINDS[pet.kind]) return null;
+  return {
+    kind: pet.kind,
+    stage: clamp(Math.round(+pet.stage || 0), 0, STAGES.length - 1),
+    pal: typeof pet.pal === 'string' ? pet.pal : 'base',
+    name: typeof pet.name === 'string' ? pet.name.slice(0, 24) : '',
+    bond: Math.max(0, Math.round(+pet.bond || 0)),
+    trick: typeof pet.trick === 'string' ? pet.trick : '',
+  };
+}
+
+// A playdate: one heart for the companion outside the daily limits, at most `cap` a day (1), with one family
+// hero whose pet has hatched. It is noted in today's counts as pd: [{w: their hero id, n: their pet's name}] so
+// their game can see it and give their pet its heart too (owedPlaydate).
+// Returns the pet that got the heart, or null.
+export function playdate(p, today, mate, cap = PET_SETTINGS.petPlaydate) {
+  const pet = companion(p);
+  if (!pet || !mate || !mate.id) return null;
+  const d = rollDay(p, today);
+  const pd = Array.isArray(d.pd) ? d.pd : [];
+  if (pd.length >= Math.max(0, Math.round(+cap || 0)) || pd.some(x => x.w === mate.id)) return null;
+  d.pd = [...pd, { w: String(mate.id), n: String(mate.name || '').slice(0, 24) }];
+  pet.bond = (pet.bond || 0) + 1;
+  if (pet.stage === 0) pet.warm = (pet.warm || 0) + 1;
+  return pet;
+}
+// Has a family hero had a playdate with me today that my pet hasn't had its heart for?
+// others: [{id, pets}] (their saves' pets). Returns {id, pet: their companion} or null.
+export function owedPlaydate(p, myId, others, today) {
+  const mine = p.day.d === today && Array.isArray(p.day.pd) ? p.day.pd : [];
+  for (const o of others || []) {
+    const d = o && o.pets && o.pets.day;
+    if (!d || d.d !== today || !Array.isArray(d.pd)) continue;
+    if (!d.pd.some(x => x && x.w === myId) || mine.some(x => x.w === o.id)) continue;
+    const pet = pubPet(o.pets);
+    if (pet && pet.stage > 0) return { id: o.id, pet };
+  }
+  return null;
+}
+
+// Giving a find away. Only a find that hasn't hatched can be given: the one waiting for room ('wait'), or an egg
+// or foundling in the stable that isn't the hero's only pet. Named, hatched pets stay with their hero.
+export const canGive = (p, src) =>
+  src === 'wait' ? !!p.wait : p.list.length > 1 && p.list.some(x => x.id === src && x.stage === 0 && !x.rel);
+// Moves the find out of the stable into p.gifts, addressed to another hero. Returns the gift, or null.
+export function giveFind(p, src, to, at, slots = PET_SETTINGS.petSlots) {
+  if (!to || !canGive(p, src)) return null;
+  let kind, found;
+  if (src === 'wait') {
+    ({ kind, found } = p.wait);
+    p.wait = null;
+  } else {
+    const i = p.list.findIndex(x => x.id === src);
+    const [pet] = p.list.splice(i, 1);
+    ({ kind, found } = pet);
+    if (p.out === src) p.out = (p.list.find(x => x.stage > 0) || p.list[0]).id;
+    settleWait(p, slots);
+  }
+  p.gn = (+p.gn || 0) + 1;
+  const g = { id: `g${+at || 0}-${p.gn}`, to: String(to), kind, found: { ...(found || {}) }, at: +at || 0 };
+  p.gifts = [...(p.gifts || []), g];
+  return g;
+}
+// A gift nobody has picked up yet comes back to the giver (into the stable, or the waiting spot).
+// Returns what takeFind returns, or null when there's no room for it or no such gift.
+export function takeBack(p, giftId, slots = PET_SETTINGS.petSlots) {
+  const g = (p.gifts || []).find(x => x.id === giftId);
+  if (!g) return null;
+  const r = takeFind(p, g.kind, g.found, slots);
+  if (r) p.gifts = p.gifts.filter(x => x.id !== giftId);
+  return r;
+}
+// Gifts addressed to me that I haven't picked up. others: [{id, name, pets}]. Returns [{from, name, g}].
+export function giftsFor(p, myId, others) {
+  const got = new Set(p.got || []);
+  const out = [];
+  for (const o of others || [])
+    for (const g of (o && o.pets && Array.isArray(o.pets.gifts) ? o.pets.gifts : []) || [])
+      if (g && g.to === myId && g.id && KINDS[g.kind] && !got.has(o.id + ':' + g.id))
+        out.push({ from: o.id, name: String(o.name || ''), g });
+  return out;
+}
+// Pick one up: it moves in like any find (or waits for room) and is remembered in p.got. A hero who hasn't met
+// their first pet yet can't take one (the introduction comes first), and a find already waiting blocks another.
+// Returns what takeFind returns, or null (the gift stays where it is and is tried again later).
+export function takeGift(p, gift, slots = PET_SETTINGS.petSlots) {
+  const { from, name, g } = gift;
+  const key = from + ':' + g.id;
+  if (!canFind(p) || (p.got || []).includes(key)) return null;
+  const f = g.found && typeof g.found === 'object' ? g.found : {};
+  const r = takeFind(p, g.kind, { at: f.at, place: f.place, r: f.r, how: 'gift' }, slots);
+  if (!r) return null;
+  if (r.pet) r.pet.found.from = String(name || '').slice(0, 24);
+  else p.wait.found.from = String(name || '').slice(0, 24);
+  p.got = [...(p.got || []), key].slice(-50);
+  return r;
+}
+// Drop the gifts the other heroes have picked up. myId: the giver. others: [{id, pets}]. Returns how many went.
+export function clearGiven(p, myId, others) {
+  const before = (p.gifts || []).length;
+  if (!before) return 0;
+  const taken = new Set();
+  for (const o of others || []) for (const k of (o && o.pets && o.pets.got) || []) taken.add(o.id + '|' + k);
+  p.gifts = p.gifts.filter(g => !taken.has(g.to + '|' + myId + ':' + g.id));
+  return before - p.gifts.length;
+}
+
+// A treat for cooking a real recipe, up to `cap` a day. Returns true when one was earned.
+export function cookTreat(p, today, cap = PET_SETTINGS.petCookTreat) {
+  if (!p.list.length) return false;
+  const d = rollDay(p, today);
+  if ((d.cook || 0) >= Math.max(0, Math.round(+cap || 0))) return false;
+  d.cook = (d.cook || 0) + 1;
+  p.treats = (+p.treats || 0) + 1;
+  return true;
+}
+
+// Tricks: a hatched pet learns one at each bond mark and can show it off. They are little moves of the
+// sprite (pets.css), so they need no art. pet.trick is the one it does for the family.
+export const TRICKS = [
+  { id: 'hop', n: 'Hop', bond: 15 },
+  { id: 'spin', n: 'Spin', bond: 60 },
+  { id: 'bow', n: 'Take a bow', bond: 120 },
+  { id: 'roll', n: 'Roll over', bond: 200 },
+  { id: 'dance', n: 'Dance', bond: 350 },
+  { id: 'flip', n: 'Backflip', bond: 500 },
+];
+export const tricksOf = pet => (pet && pet.stage > 0 ? TRICKS.filter(t => (pet.bond || 0) >= t.bond) : []);
+export const nextTrick = pet => (pet && pet.stage > 0 ? TRICKS.find(t => (pet.bond || 0) < t.bond) || null : null);
+// the trick it shows the family: the one picked, else the newest it knows; null when it knows none
+export function showTrick(pet) {
+  const k = tricksOf(pet);
+  return k.find(t => t.id === pet.trick) || k[k.length - 1] || null;
+}
+// Tricks learned since the pet's hero last looked (pet.tk counts the ones already shown as new). Marks them seen.
+export function newTricks(pet) {
+  const k = tricksOf(pet);
+  const seen = Math.max(0, Math.round(+pet.tk || 0));
+  if (k.length <= seen) return [];
+  pet.tk = k.length;
+  return k.slice(seen);
+}

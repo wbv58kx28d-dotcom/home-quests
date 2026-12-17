@@ -9,6 +9,7 @@ import {
   listen,
   loaded,
   onRender,
+  memberExtras,
   sceneActors,
   sceneRegion,
   settings,
@@ -55,13 +56,14 @@ function renderBanner() {
   const heroes = ids
     .map(id => {
       const m = chars[id];
-      return `<span class="fmember" style="--mc:${colourOf(id)}">${heroSvg(m.look, 48, false)}<span class="ftag">${esc(m.name)} · ${Number(m.level) || 1}</span></span>`;
+      // each hero's companion stands with them (the player's own plays its idle loop)
+      return `<span class="fmember" style="--mc:${colourOf(id)}">${heroSvg(m.look, 48, false)}<span class="ftag">${esc(m.name)} · ${Number(m.level) || 1}</span></span>${id === active ? sceneActors(48) : sceneActors(36, id)}`;
     })
     .join('');
   const ws = weekStart();
   const partyN = state.log.filter(l => l.party && dkey(new Date(l.ts - shift())) >= ws).length;
   $('famBanner').innerHTML =
-    `<div class="scene famscene" style="background-image:url(art/battle/${sceneRegion()}.png)"><div class="fparty">${heroes}${sceneActors(48)}</div><span class="pill whopill">Your party</span><div class="pills"><span class="a">➤ ${apf(state.map.ap)} AP</span></div></div>`;
+    `<div class="scene famscene" style="background-image:url(art/battle/${sceneRegion()}.png)"><div class="fparty">${heroes}</div><span class="pill whopill">Your party</span><div class="pills"><span class="a">➤ ${apf(state.map.ap)} AP</span></div></div>`;
   $('famBonus').innerHTML =
     `<img class="pix" src="art/icons/mugs.png" alt="" width="40" height="40"><div><div class="nm">Quests done together give everyone +${Math.round(+settings.partyPct || 0)}% XP</div><div class="sub">Party quests this week</div></div><b class="fnum">${partyN}</b>`;
 }
@@ -84,7 +86,7 @@ function renderFamily() {
     list
       .map(
         ([id, m]) =>
-          `<div class="member" style="--mc:${colourOf(id)}">${heroSvg(m.look, 30)}<div><div class="nm">${esc(m.name)}${id === active ? ' (playing)' : ''}${m.email ? '' : ' · no login'}</div><div class="mt">${esc(titleFor(contentLv(m.level)))} · ${Number(m.xp) || 0} XP</div></div><span class="lvb">Lv ${Number(m.level) || 1}</span></div>`,
+          `<div class="member" style="--mc:${colourOf(id)}">${heroSvg(m.look, 30)}<div><div class="nm">${esc(m.name)}${id === active ? ' (playing)' : ''}${m.email ? '' : ' · no login'}</div><div class="mt">${esc(titleFor(contentLv(m.level)))} · ${Number(m.xp) || 0} XP</div></div><span class="lvb">Lv ${Number(m.level) || 1}</span></div>${memberExtras(id)}`,
       )
       .join('') || '<p class="empty">No one here yet.</p>';
 }

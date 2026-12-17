@@ -8,6 +8,7 @@ import {
   CNAME,
   addView,
   award,
+  emit,
   feature,
   flag,
   fs,
@@ -117,6 +118,7 @@ function cook(id) {
         party: q.p,
         stars: stars('recipe'),
       });
+      emit('cook', { id: r.id, n: c.count });
       if (c.signature) toast(`${r.n} is now a Signature dish: cooked ${SIGNATURE_AT} times!`);
     },
   });

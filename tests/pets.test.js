@@ -633,3 +633,135 @@ test('freeHit: a plain round of damage, never more than the health left', async 
   assert.equal(freeHit(60, 5, 0), 0);
   assert.equal(freeHit(55, 1, 55), 15);
 });
+
+// ---------- family (P6) ----------
+const hero = async (o = {}) => {
+  const R = await import('../pets-rules.js');
+  const p = R.freshPets();
+  p.starter = 2;
+  const pet = R.newPet(p, o.kind || 'wolf', { at: 1, place: 'home', r: 'vale' });
+  pet.stage = o.stage ?? 1;
+  pet.name = o.name || 'Pip';
+  pet.bond = o.bond ?? 10;
+  p.out = pet.id;
+  return { R, p, pet };
+};
+test('pubPet: only what is drawn, and nothing trusted', async () => {
+  const { R, p } = await hero({ name: 'Shadow', stage: 2 });
+  assert.deepEqual(R.pubPet(p), { kind: 'wolf', stage: 2, pal: 'base', name: 'Shadow', bond: 10, trick: '' });
+  assert.equal(R.pubPet(null), null);
+  assert.equal(R.pubPet({ list: [{ id: 'p1', kind: 'unicorn' }], out: 'p1' }), null);
+  assert.equal(R.pubPet({ list: [{ id: 'p1', kind: 'cat', stage: 99, name: 7, pal: {} }], out: 'p1' }).stage, 4);
+  assert.equal(R.pubPet({ list: [{ id: 'p1', kind: 'cat', name: 7 }], out: 'p1' }).name, '');
+  assert.equal(R.pubPet({ list: 'x', out: 'p1' }), null);
+});
+test('playdate: one heart a day outside the limits, and the other hero gets theirs', async () => {
+  const { R, p, pet } = await hero();
+  p.day = { d: 'D1', real: 5, play: 5, treats: 0, star: 0 };
+  assert.equal(R.playdate(p, 'D1', { id: 'dad', name: 'Shadow' }), pet);
+  assert.equal(pet.bond, 11);
+  assert.deepEqual(p.day.pd, [{ w: 'dad', n: 'Shadow' }]);
+  assert.equal(R.playdate(p, 'D1', { id: 'mum', name: 'Biscuit' }), null, 'one a day');
+  assert.equal(R.playdate(p, 'D2', { id: 'dad', name: 'Shadow' }), pet, 'again the next day');
+  assert.equal(R.playdate(p, 'D3', { id: 'dad' }, 0), null, 'cap 0 turns them off');
+  assert.equal(R.playdate(p, 'D3', null), null);
+  // dad's game sees it in her save
+  const dad = await hero({ name: 'Shadow' });
+  p.day = { d: 'D5', real: 0, play: 0, pd: [{ w: 'dad', n: 'Shadow' }] };
+  const owed = R.owedPlaydate(dad.p, 'dad', [{ id: 'kid', pets: p }], 'D5');
+  assert.equal(owed.id, 'kid');
+  assert.equal(owed.pet.name, 'Pip');
+  assert.ok(R.playdate(dad.p, 'D5', { id: owed.id, name: owed.pet.name }));
+  assert.equal(R.owedPlaydate(dad.p, 'dad', [{ id: 'kid', pets: p }], 'D5'), null, 'not twice');
+  assert.equal(R.owedPlaydate(dad.p, 'dad', [{ id: 'kid', pets: p }], 'D6'), null, "yesterday's doesn't count");
+  assert.equal(R.owedPlaydate(dad.p, 'mum', [{ id: 'kid', pets: p }], 'D5'), null, 'it was with dad');
+  assert.equal(R.owedPlaydate(dad.p, 'dad', [{ id: 'x', pets: null }, null], 'D5'), null);
+});
+test('giving a find: out of the giver, into the other hero, then cleared', async () => {
+  const { R, p, pet } = await hero();
+  assert.equal(R.canGive(p, pet.id), false, 'a hatched pet stays');
+  const egg = R.newPet(p, 'dragon', { at: 5, place: 'moonwell', r: 'wood' });
+  assert.equal(R.canGive(p, egg.id), true);
+  assert.equal(R.canGive(p, 'wait'), false);
+  const g = R.giveFind(p, egg.id, 'dad', 1000);
+  assert.ok(g && g.kind === 'dragon' && g.to === 'dad');
+  assert.equal(p.list.length, 1);
+  assert.equal(p.gifts.length, 1);
+  assert.equal(R.giveFind(p, pet.id, 'dad', 1001), null);
+
+  const dad = await hero({ name: 'Shadow' });
+  const mine = R.giftsFor(dad.p, 'dad', [{ id: 'kid', name: 'Mia', pets: p }]);
+  assert.equal(mine.length, 1);
+  assert.equal(R.giftsFor(dad.p, 'mum', [{ id: 'kid', name: 'Mia', pets: p }]).length, 0);
+  const r = R.takeGift(dad.p, mine[0]);
+  assert.equal(r.pet.kind, 'dragon');
+  assert.equal(r.pet.found.how, 'gift');
+  assert.equal(r.pet.found.from, 'Mia');
+  assert.equal(r.pet.found.r, 'wood', 'the region colours travel with it');
+  assert.ok(r.pet.pals.length > 1);
+  assert.equal(R.giftsFor(dad.p, 'dad', [{ id: 'kid', name: 'Mia', pets: p }]).length, 0, 'not offered twice');
+  assert.equal(R.takeGift(dad.p, mine[0]), null);
+  assert.equal(R.clearGiven(p, 'kid', [{ id: 'dad', pets: dad.p }]), 1);
+  assert.equal(p.gifts.length, 0);
+});
+test('giving the waiting find, taking a gift back, and a hero with no pet yet', async () => {
+  const { R, p } = await hero();
+  for (let i = 0; i < 5; i++) R.newPet(p, 'cat', {});
+  assert.deepEqual(R.takeFind(p, 'wolf', { r: 'vale' }, 6), { wait: true });
+  const g = R.giveFind(p, 'wait', 'dad', 7);
+  assert.ok(g);
+  assert.equal(p.wait, null);
+  // nobody home yet: a hero who hasn't met a first pet can't take it
+  const fresh = R.freshPets();
+  assert.equal(R.takeGift(fresh, { from: 'kid', name: 'Mia', g }), null);
+  assert.equal(fresh.got.length, 0);
+  // back it comes: the stable is full, so it waits again
+  assert.deepEqual(R.takeBack(p, g.id, 6), { wait: true });
+  assert.equal(p.gifts.length, 0);
+  assert.equal(R.takeBack(p, g.id, 6), null);
+  // giving an egg that was the companion hands the lead to another pet
+  const two = await hero({ stage: 0 });
+  const other = two.R.newPet(two.p, 'cat', {});
+  assert.ok(two.R.giveFind(two.p, two.pet.id, 'dad', 9));
+  assert.equal(two.p.out, other.id);
+  // normPets keeps gifts and drops rubbish
+  const n = R.normPets({ gifts: [g, null, { id: 'x', to: 'a', kind: 'unicorn' }], got: ['a:b', 3] });
+  assert.equal(n.gifts.length, 1);
+  assert.deepEqual(n.got, ['a:b', '3']);
+});
+test('cookTreat: a treat a day for cooking, once there is a pet', async () => {
+  const { R, p } = await hero();
+  assert.equal(R.cookTreat(R.freshPets(), 'D1'), false);
+  assert.equal(R.cookTreat(p, 'D1'), true);
+  assert.equal(p.treats, 1);
+  assert.equal(R.cookTreat(p, 'D1'), false);
+  assert.equal(R.cookTreat(p, 'D2'), true);
+  assert.equal(R.cookTreat(p, 'D3', 0), false);
+  assert.equal(p.treats, 2);
+});
+test('tricks: learned by bond, shown newest first, new ones told once', async () => {
+  const { R, pet } = await hero({ bond: 0 });
+  assert.deepEqual(R.tricksOf(pet), []);
+  assert.equal(R.nextTrick(pet).id, 'hop');
+  assert.equal(R.showTrick(pet), null);
+  pet.bond = 130;
+  assert.deepEqual(
+    R.tricksOf(pet).map(t => t.id),
+    ['hop', 'spin', 'bow'],
+  );
+  assert.equal(R.showTrick(pet).id, 'bow');
+  pet.trick = 'hop';
+  assert.equal(R.showTrick(pet).id, 'hop');
+  pet.trick = 'flip'; // not learned yet
+  assert.equal(R.showTrick(pet).id, 'bow');
+  assert.deepEqual(
+    R.newTricks(pet).map(t => t.id),
+    ['hop', 'spin', 'bow'],
+  );
+  assert.deepEqual(R.newTricks(pet), []);
+  pet.bond = 1000;
+  assert.equal(R.newTricks(pet).length, 3);
+  assert.equal(R.nextTrick(pet), null);
+  assert.deepEqual(R.tricksOf({ stage: 0, bond: 999 }), []);
+  assert.ok(R.TRICKS.every((t, i) => !i || t.bond > R.TRICKS[i - 1].bond));
+});

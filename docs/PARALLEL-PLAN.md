@@ -173,9 +173,10 @@ All called from your module's `init()`. The comment block above them in `core.js
 
 | Call | Use | Needed by |
 |---|---|---|
-| `on(event, fn)` / `emit(event, data)` | Events: `battleWin` (from `combat.js`; `how` says `'battle'` or `'passive'`), `arrive` and `discover` (from `travel.js`; a discovery gets both), `levelUp` (from `award()`). `on()` returns a function that removes the listener. More names may be added the same way. | Pets (hearts, finds), bestiary, gathering, streaks |
+| `on(event, fn)` / `emit(event, data)` | Events: `battleWin` (from `combat.js`; `how` says `'battle'` or `'passive'`), `arrive` and `discover` (from `travel.js`; a discovery gets both), `levelUp` (from `award()`), `cook` (from `recipes.js`, after a real recipe is cooked). `on()` returns a function that removes the listener. More names may be added the same way. | Pets (hearts, finds), bestiary, gathering, streaks |
 | `sceneActor(fn)`, `sceneBubble(fn)` | `fn(size)` returns a sprite that stands beside the hero in the scene strip; `fn()` returns the kid board banner's speech-bubble line (first non-empty wins) | Pets |
-| `mapActor(fn)` | `fn(w)` returns SVG for a `w` by `w` figure at 0,0 that `travel.js` stands beside the hero's figure on the world map (first non-empty wins) | Pets (P5) |
+| `mapActor(fn)` | `fn(w, id)` returns SVG for a `w` by `w` figure at 0,0 that `travel.js` stands beside a hero's figure on the world map (first non-empty wins); `id` is a family hero, none means the player. `sceneActor`'s `fn(size, id)` takes the same `id` | Pets (P5, P6) |
+| `memberExtra(fn)` | `fn(id)` returns HTML shown under that hero on the Family party list | Pets (P6) |
 | `fxSource(fn)` | `fn(state)` returns extra `fx` that `fxSum()` adds to gear, perks and today's spell | Pets (abilities), gear (set bonuses, G3b) |
 | `meets(hero, req)`, `heroFrom(state, {ilvl, tool})` (`req-rules.js`) | One requirement shape, `{lv, st, ilvl, prof, tool}` (`st: {all: 8}` for every stat), returning `{ok, met, missing, unknown}`. `heroFrom` builds the hero side from a save | Places (M1), gathering spots, recipes, elite monsters |
 | `apAtLeast(have, need)` (`rules.js`) | Compare AP to the nearest tenth. Use it wherever AP is compared to a cost | Gathering, travel |
@@ -314,7 +315,7 @@ Plan: `docs/PETS.md`. Everything behind `flag('pets')`.
   5. **P4a, abilities, first set:** traits, the three-offer pick, plain bonuses and the bonus Star with its Admin switch and daily cap, through `fxSource` and `beforeAward`.
   6. **P4b, the rest:** material, travel, shop and cache abilities (needs D's G1); forging ones (needs E's G2); swapping at the Stable.
   7. **P5, side by side. Done:** the battle abilities (PR 71), then idle loops beside the hero on every screen, on the map and in battle with the effect strips (`docs/plans/09-pet-side-by-side.md`).
-  8. **P6** family: H's recipe book is in; until B's 1.13 it reads the other heroes' saves directly.
+  8. **P6, family. Done** (`docs/plans/10-pets-family.md`): pets on the party list and map, playdates, giving a find, a treat from cooking, tricks, feed lines. It reads the other heroes' saves directly; move to the public summary when B's 1.13 lands.
 - **Collides with:** E on `shop.js` (the Stable); A on `asks` rules; D on finds from `arrive`/`discover` (events only, no imports).
 
 ## Order
