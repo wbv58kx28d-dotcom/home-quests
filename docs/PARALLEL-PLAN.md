@@ -226,7 +226,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
   3. 1.10: offline. Because saves are transactions, add a local outbox: keep the unsaved state in `localStorage`, show "Offline: will save when you're back", retry on reconnect, and run the normal `rev` check then. Update the Firebase SDK in the same PR, in every file that imports it. **Built** behind `offline` (plan 19; SDK now 13.5.1).
   4. Stat totals for G3b, when E asks: one `statTotal(st)` (real-life part + gear part capped at half the real-life part, at least 1) that everything reading a stat uses (AP pool from STR, Road quest AP from END). Pet offers keep using the real-life part.
   5. 1.13 (short freeze, announce it here first): move the log to `chars/{id}/log`, publish a small summary (name, look, level, XP, map position, Stars, the pet companion's `{kind, stage, pal, name}`) for the party list and map, prune the feed.
-  6. 2.11: service worker and installable app. Lazy-load `admin.js` and `lab.js` for the owner.
+  6. 2.11: service worker and installable app. Lazy-load `admin.js` and `lab.js` for the owner. **Built** behind `installable` (plan 20); the lazy load is left out (other modules import `admin.js`).
   7. Empty modules for later waves as streams ask.
 - **Collides with:** everyone, on data shape. That's why 1.13 is a freeze.
 
