@@ -149,7 +149,7 @@ export function bookOf(own) {
   return mine.length >= 3 ? mine : [...mine, ...EXAMPLES.map(r => ({ ...r, example: true }))];
 }
 
-// ---- Cook mode and the shopping list (docs/plans/10-cook-mode.md) ----
+// ---- Cook mode and the shopping list (docs/plans/L2-cook-mode.md) ----
 // A step that names a time gets a timer: "Simmer for 20 minutes" is 1200 seconds, "1 hour 30 minutes" 5400,
 // "8 to 10 minutes" the lower end (check early). 0 when the step names no time. At most four hours.
 export function stepSeconds(text) {

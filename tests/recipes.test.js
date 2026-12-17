@@ -102,7 +102,7 @@ test('state.cooked is a registered save key (STATE_V 6) and cooking pays Stars b
   assert.equal(STAR_DEFAULTS.recipe, 2);
 });
 
-// ---- cook mode and the shopping list (plan 10) ----
+// ---- cook mode and the shopping list (plan L2) ----
 test('a step that names a time gets a timer', () => {
   assert.equal(stepSeconds('Simmer for 20 minutes'), 1200);
   assert.equal(stepSeconds('Bake 1 hour 30 minutes'), 5400);

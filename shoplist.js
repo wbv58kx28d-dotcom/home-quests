@@ -1,4 +1,4 @@
-// Home Quests: the shopping list (docs/plans/10-cook-mode.md). Behind flag('shoplist'), under the recipe book.
+// Home Quests: the shopping list (docs/plans/L2-cook-mode.md). Behind flag('shoplist'), under the recipe book.
 // Tick the dishes you're cooking and get one merged list to tick off, copy or share. The picks and ticks stay
 // on this device (localStorage); sharing the text is how the list reaches whoever is shopping.
 import { $, esc } from './util.js';

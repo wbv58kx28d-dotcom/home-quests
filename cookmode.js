@@ -1,4 +1,4 @@
-// Home Quests: cook mode (docs/plans/10-cook-mode.md). Behind flag('cookmode'), inside the recipe book.
+// Home Quests: cook mode (docs/plans/L2-cook-mode.md). Behind flag('cookmode'), inside the recipe book.
 // One step per screen in large type, for reading from across the kitchen: a "get ready" screen with the
 // ingredients, each step with who does it, read-aloud and a timer when the step names a time, then "all done",
 // which opens the usual Cooking quest with everything ticked. The screen is kept awake. Nothing is saved.
