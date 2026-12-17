@@ -1,5 +1,5 @@
 // Home Quests: Quest Creator and character creator.
-import { STAR_MAX, applyEdit, liveSteps, lvlFrom, showLv } from './rules.js';
+import { STAR_MAX, applyEdit, goalDraft, liveSteps, lvlFrom, showLv } from './rules.js';
 import {
   addDoc,
   collection,
@@ -90,11 +90,31 @@ function saveStars(id, n) {
   setSettings({ ...settings, stars: { ...(settings.stars || {}), [id]: n } });
   return setDoc(doc(fs, 'meta', 'settings'), settings);
 }
+// a goal a hero proposed (docs/plans/08c-kid-goals.md): {id, by} while the form is being filled in from it
+let goalFrom = null;
+function startFromGoal(ask) {
+  if (!ask || !grownUp()) return;
+  stopEdit();
+  const d = goalDraft(ask);
+  goalFrom = { id: ask.id, by: ask.by || 'their' };
+  $('cfName').value = d.n;
+  $('cfProf').value = d.prof;
+  $('cfType').value = d.type;
+  $('cfScope').value = d.scope;
+  formMode();
+  document.querySelectorAll('#cf .cfold').forEach(x => (x.open = true));
+  location.hash = 'creator';
+  $('cfEditBar').scrollIntoView({ block: 'nearest' });
+}
 function formMode() {
   const q = editId && liveQuests().find(x => x.id === editId);
   if (editId && !q) editId = '';
-  $('cfEditBar').hidden = !editId;
-  $('cfEditName').textContent = q ? 'Editing: ' + q.n : '';
+  $('cfEditBar').hidden = !editId && !goalFrom;
+  $('cfEditName').textContent = q
+    ? 'Editing: ' + q.n
+    : goalFrom
+      ? `${goalFrom.by}'s goal: set the steps${starsShown() ? ' and Stars' : ''}, then create it`
+      : '';
   $('cfGo').textContent = editId ? 'Save changes' : 'Create quest';
   // the type can't change: each type keeps its progress in a different place
   $('cfType').disabled = !!editId;
@@ -121,6 +141,7 @@ function startEdit(id) {
 }
 function stopEdit() {
   editId = '';
+  goalFrom = null;
   $('cf').reset();
   $('cfStars').value = 1;
   formMode();
@@ -297,16 +318,22 @@ export function init() {
     try {
       const ref = await addDoc(collection(fs, 'quests'), q);
       if (scope === 'me' || scope === 'offer') {
-        if (scope === 'offer') {
+        // a quest made from someone's goal is theirs to take, not the grown-up's who set it up
+        if (scope === 'offer' && !goalFrom) {
           state.accepted.push(ref.id);
           save();
         }
+      }
+      if (goalFrom) {
+        document.dispatchEvent(new CustomEvent('hq-goalmade', { detail: { ask: goalFrom.id, quest: ref.id } }));
+        goalFrom = null;
       }
       if (starsShown())
         await saveStars(ref.id, starsIn()).catch(() => toast('Quest made, but not its Stars. Set them in Admin.'));
       $('cf').reset();
       $('cfStars').value = 1;
       setSteps(BLANK);
+      formMode();
       toast('Quest created: ' + n);
       location.hash = 'board';
     } catch (err) {
@@ -400,4 +427,4 @@ export function init() {
   };
 }
 
-export { draft, looksHtml, setDraft };
+export { draft, looksHtml, setDraft, startFromGoal };

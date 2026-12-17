@@ -272,3 +272,31 @@
   flex: 1;
   min-width: 0;
 }
+
+/* my goal (wave 3) */
+.goalprofs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.goalprof {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--pan);
+  font-size: 14px;
+}
+.goalprof.on {
+  border-color: #f4c34f;
+  background: rgba(244, 195, 79, 0.14);
+}
+.wishcard form > input {
+  width: 100%;
+}
+.wishcard + .wishcard {
+  margin-top: 20px;
+}
