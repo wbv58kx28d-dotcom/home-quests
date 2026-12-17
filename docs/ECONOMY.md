@@ -260,6 +260,16 @@ When something is locked, the card says what is missing and how to get it in rea
 
 A new `tool` slot per gathering type (axe, pick, rod, sickle), three tiers each. The first comes from any general store; the better two are crafted at Anvilhold. A spot can need a tier, and each tier above the need takes 0.5 AP off the unit cost (never below 1).
 
+## Class battles (plan C1, switch `classes`)
+
+With class battles on (`docs/plans/C1-battle-classes.md`) the economy gains three things:
+
+- **Hunts.** Any place outside a town is a hunting ground: a fight for the usual AP, as often as there is AP. A hunt pays class XP, half a wandering monster's gold (a twentieth of each monster's health), the usual loot, and **no hero XP and no gear**, so hero levels still come mostly from real life.
+- **Monster parts.** Each monster has its own part (`p_<monster>`), dropped by a quarter of class-battle wins (`partPct`) and always by the day's bounty. Parts take pack room and sell at the market like other monster loot.
+- **Fine weapons.** Six earned recipes turn parts into the tier 2 and tier 3 weapon of each class, one rarity above the shop's. Weapons need class level 1, 10 or 20 by tier, not hero level.
+
+More wandering monsters arrive too (up to 5 on the map, 2 or 3 new a day), which raises battle hero XP a little; `battleXpPct` is the lever if game XP drifts above its 30% share.
+
 ## Does it add up?
 
 A steady player earns about 10 to 18 AP a day (1 per 1,000 steps, plus up to 10 from quests). All seventeen roads today total 138 AP, which is why AP runs out of uses.

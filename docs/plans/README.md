@@ -24,7 +24,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 
 | # | Item | Plan | State |
 |---|---|---|---|
-| C1 | Battles with classes, elements and abilities (switch `classes`) | [C1-battle-classes.md](C1-battle-classes.md) | Building |
+| C1 | Battles with classes, elements and abilities (switch `classes`) | [C1-battle-classes.md](C1-battle-classes.md) | Built, reviewed |
 
 ## The parked leftovers
 

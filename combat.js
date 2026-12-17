@@ -34,12 +34,14 @@ import {
   CLASSES,
   CLASS_DEFAULTS,
   CLASS_ORDER,
+  CLASS_XP,
   CRIT,
   ELEMENTS,
   ELEMENT_ORDER,
   GLANCE,
   GRADE_TXT,
   MONSTER_ELEMENT,
+  MONSTER_PART,
   PIP_MAX,
   TIERS,
   abilityName,
@@ -62,11 +64,13 @@ import {
   packAtk,
   packHp,
   packMax,
+  partDrops,
   pipsAfter,
   power,
   strongAgainst,
   tierAt,
   tierOf,
+  weaponClassLv,
   weaponType,
   windsUp,
 } from './class-rules.js';
@@ -160,7 +164,7 @@ function victory(id, how) {
   // balance pass: gear about 8% of wins, only up to the region's shop tier; when nothing fits, extra materials
   let drop = null;
   if (Math.random() * 100 < setting(settings, 'dropPct')) {
-    const pool = dropPool(ITEMS, {
+    const pool = dropPool(itemsOn(), {
       owned: state.inv,
       tier: regionTier(REGION[M.r], PLACES, TOWNS),
       regionLv: REGION[M.r].lv,
@@ -175,6 +179,8 @@ function victory(id, how) {
         got[mt] = (got[mt] || 0) + 1;
       }
   }
+  // class battles: the monster's own part, sometimes (always for the day's bounty)
+  if (how === 'battle' && flag('classes')) addParts(got, [M.id]);
   const { left } = lootToPack(got); // a full pack leaves the rest behind (economy G1)
   // battle rewards scale with the challenge picked (×0.75 / ×1 / ×1.25); a passive win pays as before
   const mul = how === 'battle' ? battleMul(state.prefs.math || 'medium', settings) : 1;
@@ -193,7 +199,7 @@ function victory(id, how) {
     ...Object.entries(got).map(
       ([k, v]) => `${v - (left[k] || 0)} ${MATS[k]}${left[k] ? ` (${left[k]} left behind: pack full)` : ''}`,
     ),
-    ...(drop ? [`${drop.n} (${drop.lv > myLevel() ? `needs level ${showLv(drop.lv)} to wear` : 'in your pack'})`] : []),
+    ...(drop ? [`${drop.n} (${wearLock(drop.id) ? `${wearLock(drop.id)} to wear` : 'in your pack'})`] : []),
     `${bonus} bonus gold`,
   ];
   emit('battleWin', { monster: M.id, region: M.r, at: e.at, how, gold: bonus });
@@ -855,6 +861,7 @@ function clsWin() {
   if (claimed) {
     xp *= 2;
     b.done = true;
+    bt.sure = b.m; // its part is a sure drop (addParts)
   }
   state.cls = { ...freshClasses(), ...state.cls };
   const was = classLv(state.cls[c.c]).l;
@@ -863,7 +870,9 @@ function clsWin() {
   const opened = [];
   for (let l = was + 1; l <= now; l++) opened.push(...opensAt(c.c, l));
   const more =
-    (claimed ? `<p class="clsup"><b>Bounty claimed!</b> Double ${esc(C.n)} XP.</p>` : '') +
+    (claimed
+      ? `<p class="clsup"><b>Bounty claimed!</b> Double ${esc(C.n)} XP and a sure ${esc(MATS[MONSTER_PART[b.m]])}.</p>`
+      : '') +
     `<p class="clsxp">+${xp} ${esc(C.n)} XP</p>` +
     (now > was
       ? `<p class="clsup"><b>${esc(C.n)} level ${now}!</b>${opened.length ? ` New: ${opened.map(esc).join(', ')}.` : ''}</p>`
@@ -871,6 +880,24 @@ function clsWin() {
   emit('classXp', { cls: c.c, xp, from: was, to: now });
   const t = bt.hunt ? huntWin(mul) : victory(bt.id, 'battle');
   battleEnd(true, t, more);
+}
+// Gear the switches allow: an item with `sw` is sold, found and crafted only while that switch is on.
+const itemsOn = () => Object.fromEntries(Object.entries(ITEMS).filter(([, x]) => !x.sw || flag(x.sw)));
+// monster parts from a won class battle, added to its loot
+function addParts(got, monsters) {
+  const p = partDrops(monsters, classSet(settings, 'partPct'), Math.random, bt?.sure || '');
+  for (const k in p) got[k] = (got[k] || 0) + p[k];
+}
+// Why a piece can't be worn yet, or ''. With class battles on a weapon needs its class's level (1, 10 or 20
+// by tier) and not the hero's; everything else needs the hero's level as before. need: the piece's own level.
+function wearLock(id, need = ITEMS[id]?.lv) {
+  const x = ITEMS[id];
+  if (x?.slot === 'weapon' && flag('classes')) {
+    const c = classOf(weaponType(id)),
+      lv = weaponClassLv(x.tier);
+    return myClassLv(c) >= lv ? '' : `needs ${CLASSES[c].n} level ${lv}`;
+  }
+  return need > myLevel() ? `needs level ${showLv(need)}` : '';
 }
 // the Classes card on the hero's page: each class, its level and what the next level opens
 function renderClasses() {
@@ -986,6 +1013,10 @@ function huntWin(mul) {
       : { [M.loot[mgRand(M.loot.length)]]: 1 };
     for (const k in g) got[k] = (got[k] || 0) + g[k];
   }
+  addParts(
+    got,
+    bt.foes.map(f => f.m),
+  );
   const { left } = lootToPack(got);
   state.gold += gold;
   state.wins = (state.wins || 0) + bt.foes.length;
@@ -1022,6 +1053,35 @@ export function init() {
     'Battles',
     `<p class="sub">A fight costs AP (Admin > Battles and balance). Fill or empty the AP pool with the travel buttons above, and bring targets with the monster buttons.</p>
     <div class="row"><button class="ghost" data-labact="bWind">Cast Second Wind</button><button class="ghost" data-labact="bDrop">Find gear now</button></div>`,
+  );
+  labCard(
+    'Class battles',
+    `<p class="sub">Needs the classes switch. The class is the weapon in hand: buy a bow or a staff at a blacksmith to change it. Hunt from any place outside a town on the Map tab.</p>
+    <div class="row"><button class="ghost" data-labact="cLv1">Class level 1</button><button class="ghost" data-labact="cLv10">Class level 10</button><button class="ghost" data-labact="cLv20">Class level 20</button><button class="ghost" data-labact="cLv30">Class level 30</button></div>
+    <div class="row"><button class="ghost" data-labact="cParts">3 of every monster part</button><button class="ghost" data-labact="cBounty">Post the bounty again</button></div>`,
+  );
+  for (const lv of [1, 10, 20, 30])
+    labAct('cLv' + lv, labDo =>
+      labDo(
+        () => {
+          state.cls = { ...freshClasses(), ...state.cls, [myClass()]: CLASS_XP[lv - 1] };
+        },
+        () => `${CLASSES[myClass()].n} level ${myClassLv()}`,
+      ),
+    );
+  labAct('cParts', labDo =>
+    labDo(() => {
+      state.mats = state.mats || {};
+      for (const k of Object.values(MONSTER_PART)) state.mats[k] = (state.mats[k] || 0) + 3;
+    }, '3 of every monster part (the pack may be over full)'),
+  );
+  labAct('cBounty', labDo =>
+    labDo(
+      () => {
+        if (state.hunt) state.hunt.done = false;
+      },
+      () => (bounty() ? `Bounty: ${MONSTERS[bounty().m].n}` : 'No bounty: turn the classes switch on'),
+    ),
   );
   labAct('bWind', labDo =>
     labDo(() => {
@@ -1091,7 +1151,7 @@ export function init() {
     const x = ITEMS[b.dataset.pequip];
     if (!x) return;
     // found gear needs its level, like gear from a shop (roadmap B17, balance pass)
-    if (x.lv > myLevel()) return toast(`${x.n} needs level ${showLv(x.lv)}`);
+    if (wearLock(x.id)) return toast(`${x.n} ${wearLock(x.id)}`);
     state.equip[x.slot] = x.id;
     toast(`Equipped ${x.n}`);
     save();
@@ -1139,6 +1199,7 @@ const ADMIN_FIELDS = [
   // class battles (switch `classes`)
   ['classXpPct', 'Class battles: class XP from a win (%)', 0, 400, 5],
   ['critTime', 'Class battles: timer left for a critical (%)', 0, 100, 5],
+  ['partPct', 'Class battles: chance a win drops the monster’s part (%)', 0, 100, 5],
   ['encMax', 'Class battles: wandering monsters on the map at once', 1, 10, 1],
   ['encNew', 'Class battles: new wandering monsters a day', 0, 6, 1],
 ];
@@ -1159,6 +1220,7 @@ function renderAdmin(body) {
 export {
   bt,
   closeBattle,
+  wearLock,
   huntCard,
   myClass,
   myClassLv,

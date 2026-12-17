@@ -26,6 +26,7 @@ import {
   toast,
 } from './core.js';
 import { ico } from './town.js';
+import { wearLock } from './combat.js';
 import {
   GEAR_SLOTS,
   RARITY,
@@ -161,7 +162,7 @@ function compareCard(p, w, kid) {
   const cur = w[p.slot],
     c = compare(p, cur),
     L = level(),
-    tooHigh = p.need > L;
+    tooHigh = !!wearLock(p.id, p.need);
   const col = (x, label) =>
     `<div class="acol"><span class="sub">${label}</span>${frame(x, kid ? 64 : 48)}${x ? `<b>${esc(x.n)}</b>${rarTag(x)}` : '<b>Nothing</b>'}</div>`;
   let rows = '';
@@ -227,7 +228,7 @@ function renderArmoury() {
   const rows = stored
     .map(x => {
       const d = compare(x, w[x.slot]).dir;
-      return `<button class="arow${sel === x.key ? ' on' : ''}${x.need > L ? ' locked' : ''}" data-apiece="${esc(x.key)}">${frame(x, kid ? 56 : 40)}<span class="ai"><b>${esc(x.n)}</b><span class="sub">${esc(SLOT_NAME[x.slot] || x.slot)} · ${kid ? rarTag(x) : facts(x)}${x.need > L ? ` · needs level ${showLv(x.need)}` : ''}</span>${statLine(x) ? `<span class="astat">${statLineHtml(x)}</span>` : ''}${kid ? '' : `<span class="sub">${esc(fxText(x.fx))}</span>`}</span>${arrow(d, kid)}</button>`;
+      return `<button class="arow${sel === x.key ? ' on' : ''}${wearLock(x.id, x.need) ? ' locked' : ''}" data-apiece="${esc(x.key)}">${frame(x, kid ? 56 : 40)}<span class="ai"><b>${esc(x.n)}</b><span class="sub">${esc(SLOT_NAME[x.slot] || x.slot)} · ${kid ? rarTag(x) : facts(x)}${wearLock(x.id, x.need) ? ` · ${wearLock(x.id, x.need)}` : ''}</span>${statLine(x) ? `<span class="astat">${statLineHtml(x)}</span>` : ''}${kid ? '' : `<span class="sub">${esc(fxText(x.fx))}</span>`}</span>${arrow(d, kid)}</button>`;
     })
     .join('');
   const sorter = kid
@@ -261,7 +262,7 @@ function renderArmoury() {
 function wear(key) {
   const p = ownedPieces(state, ITEMS).find(x => x.key === key);
   if (!p) return;
-  if (p.need > level()) return toast(`Needs level ${showLv(p.need)}`);
+  if (wearLock(p.id, p.need)) return toast(`${p.n} ${wearLock(p.id, p.need)}`);
   state.equip[p.slot] = p.key;
   sel = '';
   toast(`Wearing ${p.n}`);

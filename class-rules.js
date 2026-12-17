@@ -199,7 +199,17 @@ export const packHp = (hp, n) => (n > 1 ? Math.round(hp * 0.7) : hp);
 export const packAtk = (atk, n) => Math.max(1, Math.round(atk * (n >= 3 ? 0.4 : n === 2 ? 0.6 : 1)));
 
 // the weapon type of a catalogue weapon; the type is the class (sword: Knight, bow: Ranger, staff: Mage)
-export const WEAPON_TYPE = { sword: 'sword', longsword: 'sword', greatsword: 'sword' };
+export const WEAPON_TYPE = {
+  sword: 'sword',
+  longsword: 'sword',
+  greatsword: 'sword',
+  bow: 'bow',
+  longbow: 'bow',
+  starbow: 'bow',
+  staff: 'staff',
+  oakstaff: 'staff',
+  runestaff: 'staff',
+};
 export const weaponType = id => WEAPON_TYPE[id] || '';
 // a setting with its default
 export const classSet = (settings, k) => {
@@ -220,4 +230,22 @@ export function bountyPick(day, ids) {
   let h = 7;
   for (const ch of String(day)) h = (h * 31 + ch.charCodeAt(0)) % 100003;
   return [...ids].sort()[h % ids.length];
+}
+
+// ---------- monster parts ----------
+// Each monster's own part (a material key in MATS): a win drops it partPct% of the time, always on the bounty.
+// The "Fine" weapon recipes need them.
+export const MONSTER_PART = Object.fromEntries(Object.keys(MONSTER_ELEMENT).map(id => [id, 'p_' + id]));
+// the parts a won fight drops: one roll per monster beaten; `sure` (the bounty's monster) always drops its own
+export function partDrops(monsters, pct, rnd, sure = '') {
+  const got = {};
+  let given = false;
+  for (const m of monsters) {
+    const k = MONSTER_PART[m];
+    if (!k) continue;
+    const always = m === sure && !given;
+    if (always) given = true;
+    if (always || rnd() * 100 < pct) got[k] = (got[k] || 0) + 1;
+  }
+  return got;
 }

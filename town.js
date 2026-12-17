@@ -19,6 +19,7 @@ import {
   withUndo,
 } from './core.js';
 import { canEnter, myLevel, routeBtn, setOutBtn } from './travel.js';
+import { wearLock } from './combat.js';
 
 // ---------- towns and shops ----------
 // fx 'shop': percent off shop prices (a pet's Town cat), never more than 20% off
@@ -45,7 +46,7 @@ function closeTown() {
 }
 function stock(kind, tier) {
   const src = kind === 'spells' ? SPELLS : kind === 'perks' ? PERKS : ITEMS;
-  return Object.values(src).filter(x => x.tier <= tier);
+  return Object.values(src).filter(x => x.tier <= tier && (!x.sw || flag(x.sw)));
 }
 function renderTown() {
   if (!townId || !loaded) return;
@@ -87,11 +88,13 @@ function shopSheet() {
     T = TOWNS[townId],
     lv = myLevel(),
     g = state.gold;
+  // a weapon needs its class's level once class battles are on; everything else the hero's level
+  const lock = x => (x.slot ? wearLock(x.id) : x.lv > lv ? `needs level ${showLv(x.lv)}` : '');
   const row = (x, state2, btn) =>
-    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${itemStatHtml(x.id) ? itemStatHtml(x.id) + ' · ' : ''}${esc(x.pack ? `Holds ${x.pack} units of materials` : fxText(x.fx))}${x.lv > lv ? ` · needs level ${showLv(x.lv)}` : ''}${x.slot ? ` · ${SLOTS[x.slot] || MORE_SLOTS[x.slot] || GATHER_SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
+    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${itemStatHtml(x.id) ? itemStatHtml(x.id) + ' · ' : ''}${esc(x.pack ? `Holds ${x.pack} units of materials` : fxText(x.fx))}${lock(x) ? ` · ${lock(x)}` : ''}${x.slot ? ` · ${SLOTS[x.slot] || MORE_SLOTS[x.slot] || GATHER_SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
   const buyBtn = (x, act) =>
-    x.lv > lv
-      ? `<button disabled>Lv ${showLv(x.lv)}</button>`
+    lock(x)
+      ? `<button disabled>${x.slot === 'weapon' && flag('classes') ? 'Locked' : `Lv ${showLv(x.lv)}`}</button>`
       : `<button class="buy" data-buy="${act}:${x.id}" ${g < priceOf(x.price) ? 'disabled' : ''}>${coin(priceOf(x.price))}</button>`;
   let body = '';
   if (S.kind === 'items') {
@@ -181,7 +184,7 @@ function buy(spec) {
     apply = () => state.looks.push(slot + ':' + id);
   } else {
     const x = (kind === 'item' ? ITEMS : kind === 'spell' ? SPELLS : PERKS)[rest[0]];
-    if (!x || x.lv > myLevel()) return;
+    if (!x || (kind === 'item' ? wearLock(x.id) : x.lv > myLevel())) return;
     price = priceOf(x.price);
     name = x.n;
     apply =

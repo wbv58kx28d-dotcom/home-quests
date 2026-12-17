@@ -99,7 +99,7 @@ She can use **Mend** instead of attacking: Calm focus plays, and a pass heals 30
 |---|---|---|---|
 | Glancing | Wrong, or time ran out | 35% | none |
 | Solid | Right | 100% | +1 pip from a tier 1 ability |
-| Critical | Right with at least half the timer left, or flawless in Rhythm strike and Path puzzle | 150% | +2 pips from a tier 1 ability |
+| Critical | Right with at least half the timer left (Admin number `critTime`), or every beat hit in Rhythm strike, which has no countdown | 150% | +2 pips from a tier 1 ability |
 
 A glancing hit can never land the last blow on the last monster (it leaves 1 health), so every win ends on a right answer.
 
@@ -127,17 +127,18 @@ She holds at most 5 pips, starts a fight with 0, and they don't carry over. Tier
 All in `class-rules.js`, pure and tested, with Admin numbers for the ones marked.
 
 - **Hero health:** 60 + 3 × hero level + 2 × Endurance, as today (Knight 20% more).
-- **Power:** 12 + 3 × class level + 6 × weapon tier + main stat points.
-- **Damage:** power × tier × grade × element, rounded, at least 1.
-- **Monster health and attack:** the tables in `battle.js` stay for wandering monsters. In a pack, each monster has 70% of its health.
-- **Target the tests hold the numbers to:** a class at the monster's level, answering 70% right with one critical in four, beats one monster in 4 to 6 turns and ends above 40% health. A pack of three at class level 20 takes 7 to 9 turns. A class 8 levels under the monster loses more often than it wins. A simulation in the tests checks all three, and the constants above are tuned in the build until it passes.
+- **Power:** 8 + 2 × class level + 4 × weapon tier + main stat points.
+- **Damage:** power × tier × grade × element × level gap, rounded, at least 1.
+- **Level gap:** a monster's level is its region's (1, 4, 6, 8, 12, 18, 25). A class under that level hits 10% softer for each level it is short, down to a fifth. Being over adds nothing. This is what sends a new class back to the early regions.
+- **Monster health and attack:** the tables in `battle.js` stay. In a pack each monster has 70% of its health and hits at 60% (two) or 40% (three).
+- **What the tests hold the numbers to** (a simulation in `tests/class.test.js`, answering 70% right with one critical in four and always picking a good element): a class at the monster's level beats any single monster in 2.5 to 6 turns, wins at least 85% of the time and ends with 30% health or more; a pack of three at class level 18 and up takes 5 to 9 turns and is won at least 80% of the time; a class 8 levels under the monster loses more often than it wins.
 - **Hero level still matters in a fight** only through health and through where she may go.
 
 ## 5. More fights
 
-**Hunting grounds.** Every place outside a town that she has discovered gets a "Hunt here" row on its sheet. It lists the monsters of that region; she picks one and a fight starts for the usual 1 AP. No daily limit: AP from real life is the limit.
+**Hunting grounds.** When she stands at any place outside a town, the Map tab shows a "Hunting ground" card. It lists the monsters of that region with their element; she picks one and a fight starts for the usual 1 AP. No daily limit: AP from real life is the limit.
 
-- Pack size: one monster below class level 10, one or two from 10, up to three from 20 (she can always choose "just one").
+- Pack size is her choice: one monster always, a pack of two from class level 10, a pack of three from 20. The monster she picked leads; the others are from the same region.
 - A hunt pays class XP, gold (half a wandering monster's), parts and the special drop chance. It pays **no hero XP**, so hero level keeps coming about 70% from real life however much she hunts.
 - No change to `world.js`: the row comes from the place's kind and region.
 
@@ -149,7 +150,7 @@ All in `class-rules.js`, pure and tested, with Admin numbers for the ones marked
 
 Each of the 16 monsters gets one part of its own (table below). Winning a fight against it drops the part 25% of the time (`partPct`), always on the bounty.
 
-New recipes at the forge, sawmill and herbalist make **tier 2 and tier 3 weapons for all three classes** out of ordinary materials plus monster parts from the right regions (for example: Steel longsword = 4 iron ingots + 3 Golem cores + 2 Bandit buckles). A crafted weapon comes out one rarity above the shop one. The shop keeps selling the plain versions for gold, so nobody is stuck behind a drop, in line with the "recipes are earned both ways" call.
+Six new **Fine** recipes, at the forge (swords) and the sawmill (bows and staffs), make the **tier 2 and tier 3 weapon of each class** out of ordinary materials plus two kinds of monster part (for example: Fine yew longbow = 4 planks + 2 Spider silk + 2 Harpy feathers). A Fine weapon comes out one rarity above the shop's. Twelve of the sixteen parts are used; the other four (Silver pelt, Goblin buckle, Pirate coin, Gnoll charm) sell at the market and wait for armour recipes. Like other earned recipes, a Fine one is taught by a real-life boss step or bought with gold. The shop keeps selling the plain weapons for gold, so nobody is stuck behind a drop. The first bow and staff also have plain starter recipes at the sawmill.
 
 Parts are ordinary materials in `state.mats`, so the pack, the market and the crafting screens handle them with no new save key.
 
@@ -188,16 +189,16 @@ Each region has at least two different "strong against it" elements, so one favo
 | **Crafting** | New parts in `MATS`, new weapon recipes in `CRAFT`, both ignored while the switch is off. |
 | **Old battle** | The streak bonus and the random game bag are not used in class battles (pips and her own pick replace them). Stew, flee and the AP refund before the first turn work the same. |
 | **Shop spells** | The daily "spells" bought in town (Hearthfire, Second Wind and so on) are real-life boosts and stay as they are. Battle moves are called **abilities** everywhere so the two never share a word. |
-| **Kid mode** | The kid board gets the bounty line. Battle buttons follow `docs/UI-STYLE.md` kid sizes. |
-| **Test lab** | Set a class level, start a fight against any monster or pack, force a grade. |
+| **Kid mode** | The bounty shows above the monster list on the board and the map. Battle buttons follow `docs/UI-STYLE.md` kid sizes. A bounty line on the kid board's own banner is left for the kid-mode stream. |
+| **Test lab** | A "Class battles" card: set the class in hand to level 1, 10, 20 or 30, add 3 of every monster part, post the bounty again. |
 | **Save** | Two new keys, `state.cls` (XP per class) and `state.hunt` (the day's bounty and whether it's claimed), registered, with `STATE_V` up by one. Coordinated with the roadmap thread before the bump. |
 | **Firestore rules** | No change. |
 
 ## 9. How it's built
 
-Four PRs, each behind `classes`, each with tests and a headless smoke run.
+Four builds in one PR (this thread has one branch), each behind `classes`, each with tests and a headless smoke run. The turn loop lives in `combat.js` beside the old one, which is untouched while the switch is off.
 
-1. **Rules and the new fight.** `class-rules.js` (elements, wheel, grades, power, damage, pips, class XP and levels, the simulation tests). `battle.js`: the timer reports how much time was left, and games report "flawless"; nothing else in the mini-games changes. `fight.js`: the new turn loop and screen for one monster, block game included. `combat.js` hands over to it when the switch is on. Save keys and the Classes card. Sword only is enough to play it.
+1. **Rules and the new fight.** `class-rules.js` (elements, wheel, grades, power, damage, pips, class XP and levels, the simulation tests). `battle.js`: the timer reports how much time was left, and games report "flawless"; nothing else in the mini-games changes. `combat.js`: the new turn loop and screen, block game included, entered from `openBattle` when the switch is on. Save keys and the Classes card. Sword only is enough to play it.
 2. **Packs, hunting grounds, bounty, more wanderers.** Targeting, tier 3 on every monster, the "Hunt here" row, `encMax` / `encNew`, the bounty.
 3. **Bows, staffs, parts and recipes.** The six new weapons, class-level requirements, stats by weapon type, the 16 parts, the weapon recipes, Armoury labels. Until the bow and staff battle art arrives, the hero is drawn with the sword strip and the ability names and effects still follow the class.
 4. **Polish and art wiring.** Pets check, Test lab tools, Admin card "Classes and abilities", art wired as it is delivered, `docs/ECONOMY.md` and `docs/PARALLEL-PLAN.md` updated.

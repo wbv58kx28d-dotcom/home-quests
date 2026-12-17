@@ -1,0 +1,80 @@
+# Art requests: class battles (plan C1)
+
+For the Pixel Lab session. Class battles (`docs/plans/C1-battle-classes.md`, switch `classes`) run today on stand-ins: coloured tiles with words for the elements, borrowed icons for the new weapons and monster parts, and the sword battle strip for every class. Nothing here blocks the build; each piece makes it read better for a seven-year-old.
+
+Style for all of it: "Storybook detail", anchored on `art-src/style-anchor.png`, transparent background, light from the upper left, the same outline weight as `art/icons/*.png`. Icons are 48×48 with about 3 px clear on each side and must read at 18 px on a dark panel (`#2e2b33`).
+
+## 1. Element icons (most useful first)
+
+One per element and one for Mend, 48×48. They go on the big element tiles in a fight, so a non-reader can pick by picture.
+
+| File | Element | Its mini-game | Look | Tile colour |
+|---|---|---|---|---|
+| `art/icons/el_fire.png` | Fire | Number duel | A single bright flame with a small spark | `#e2622b` |
+| `art/icons/el_leaf.png` | Leaf | Word forge | One broad green leaf with a curled stem | `#4f9a4a` |
+| `art/icons/el_water.png` | Water | Memory pairs | A round blue drop with a white glint | `#3d84c6` |
+| `art/icons/el_stone.png` | Stone | Path puzzle | A chunky grey-brown rock with one crack | `#8c7b68` |
+| `art/icons/el_storm.png` | Storm | Rhythm strike | A yellow lightning bolt under a small dark cloud | `#c9a227` |
+| `art/icons/el_light.png` | Light | Lore riddle | A soft golden sun-star with short rays | `#d9b64a` |
+| `art/icons/el_shadow.png` | Shadow | Rune | A violet crescent moon with a wisp of dark mist | `#6b5a9c` |
+| `art/icons/el_mend.png` | Mend (the heal) | Calm focus | A pale green heart with a small sparkle | green |
+
+## 2. Weapon icons and class badges
+
+48×48, matching `art/icons/sword.png`, `longsword.png`, `greatsword.png`. Today the bows show the feather icon and the staffs the scroll.
+
+| File | Item | Look |
+|---|---|---|
+| `art/icons/bow.png` | Ash short bow (tier 1) | A plain pale wooden short bow, strung |
+| `art/icons/longbow.png` | Yew longbow (tier 2) | A taller dark wooden bow with a wrapped leather grip |
+| `art/icons/starbow.png` | Star-string bow (tier 3) | An elegant bow with a glowing pale blue string and small star studs |
+| `art/icons/staff.png` | Apprentice staff (tier 1) | A plain wooden staff with a knot at the top |
+| `art/icons/oakstaff.png` | Carved oak staff (tier 2) | A carved oak staff holding a small blue crystal |
+| `art/icons/runestaff.png` | Runed staff (tier 3) | A dark staff with glowing runes and a floating gold star at its head |
+| `art/icons/class_knight.png` | Knight badge | A small shield with a sword across it |
+| `art/icons/class_ranger.png` | Ranger badge | A small shield with a bow and arrow |
+| `art/icons/class_mage.png` | Mage badge | A small shield with a staff and a star |
+
+## 3. Monster part icons
+
+48×48. Each monster drops its own part, and the Fine weapon recipes need them. Today each borrows the icon in brackets (`MAT_ICON` in `battle.js`; a line is deleted there when its picture arrives).
+
+| File | Part | From | Look |
+|---|---|---|---|
+| `art/icons/p_wolf.png` | Silver pelt (`hide`) | Gray Wolf | A rolled silver-grey fur pelt |
+| `art/icons/p_boar.png` | Boar tusk (`fang`) | Wild Boar | One curved ivory tusk |
+| `art/icons/p_goblin.png` | Goblin buckle (`coin`) | Goblin Thief | A dented brass belt buckle |
+| `art/icons/p_spider.png` | Spider silk (`feather`) | Forest Spider | A spool of shining white thread |
+| `art/icons/p_treant.png` | Heartwood (`wood`) | Angry Sapling | A small glowing amber-cored piece of wood |
+| `art/icons/p_bandit.png` | Bandit badge (`coin`) | Road Bandit | A tin badge with a crossed-out crown |
+| `art/icons/p_crab.png` | Crab shell (`hide`) | Giant Crab | A red-orange shell plate |
+| `art/icons/p_pirate.png` | Pirate coin (`coin`) | Pirate Raider | A gold coin with a tiny anchor stamped on it |
+| `art/icons/p_gnoll.png` | Gnoll charm (`amulet`) | Gnoll Raider | A bone-and-bead charm on a cord |
+| `art/icons/p_harpy.png` | Harpy feather (`feather`) | Harpy | A long teal feather with a purple tip |
+| `art/icons/p_golem.png` | Golem core (`ore`) | Stone Golem | A round stone with a glowing blue centre |
+| `art/icons/p_troll.png` | Troll moss (`herb`) | Mountain Troll | A clump of thick green moss with tiny mushrooms |
+| `art/icons/p_imp.png` | Imp ember (`flame`) | Fire Imp | A small coal glowing orange |
+| `art/icons/p_salamander.png` | Salamander scale (`hide`) | Lava Salamander | A black scale with glowing orange edges |
+| `art/icons/p_wyvern.png` | Wyvern frost-scale (`crystal`) | Frost Wyvern | A pale blue icy scale |
+| `art/icons/p_wraith.png` | Wraith wisp (`star`) | Sky Wraith | A small swirl of pale light in a glass vial |
+
+## 4. Hit effects
+
+Strips of 80×80 frames, laid out like `art/pets/fx_ember.png` (one row, 6 frames, plays once). Until they arrive a hit is a number popping off the monster.
+
+- Seven element hits, played on the monster: `art/battle/fx_fire.png` (a burst of flame), `fx_leaf.png` (a swirl of leaves), `fx_water.png` (a splash), `fx_stone.png` (rocks bursting up), `fx_storm.png` (a lightning strike), `fx_light.png` (a golden flash with rays), `fx_shadow.png` (a violet puff of mist).
+- Three class moves in plain white, which the game tints with the element's colour: `art/battle/mv_slash.png` (a curved sword slash), `mv_arrow.png` (an arrow streaking left to right), `mv_bolt.png` (a ball of magic flying left to right).
+- `art/battle/fx_block.png`: a round shield flash for a blocked big hit.
+
+## 5. The hero with a bow and with a staff
+
+The battle atlas (`art-src/hero`, `BATTLE_ART` in `look.js`) has the 8-frame idle loop for the six body types holding `sword`, `longsword` and `greatsword`. The same loop is wanted holding a bow and holding a staff, three tiers each, as weapon layers in the same layout: `bow`, `longbow`, `starbow`, `staff`, `oakstaff`, `runestaff`. Until then a Ranger and a Mage are drawn with the sword strip.
+
+## 6. Small pieces
+
+| File | What | Look |
+|---|---|---|
+| `art/icons/focus_on.png`, `focus_off.png` | A Focus pip, full and empty, 24×24 | A small gold gem, and its dark empty socket |
+| `art/icons/windup.png` | The "big hit coming" warning, 48×48 | A red-orange exclamation burst |
+| `art/icons/hunt.png` | Hunting ground sign, 48×48 | A wooden signpost with a paw print |
+| `art/icons/bounty.png` | Bounty poster, 48×48 | A parchment poster with a monster silhouette and a star |

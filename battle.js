@@ -39,7 +39,45 @@ const MATS = {
   ration: 'Trail ration',
   stew: 'Hearty stew',
   feast: 'Harbour feast',
+  // each monster's own part (class battles, docs/plans/C1-battle-classes.md): dropped by that monster only
+  p_wolf: 'Silver pelt',
+  p_boar: 'Boar tusk',
+  p_goblin: 'Goblin buckle',
+  p_spider: 'Spider silk',
+  p_treant: 'Heartwood',
+  p_bandit: 'Bandit badge',
+  p_crab: 'Crab shell',
+  p_pirate: 'Pirate coin',
+  p_gnoll: 'Gnoll charm',
+  p_harpy: 'Harpy feather',
+  p_golem: 'Golem core',
+  p_troll: 'Troll moss',
+  p_imp: 'Imp ember',
+  p_salamander: 'Salamander scale',
+  p_wyvern: 'Wyvern frost-scale',
+  p_wraith: 'Wraith wisp',
 };
+// A material's icon is art/icons/<key>.png. The monster parts have no pictures yet (docs/ART-REQUESTS-COMBAT.md),
+// so each borrows the nearest one; delete a line here when its picture arrives.
+const MAT_ICON = {
+  p_wolf: 'hide',
+  p_boar: 'fang',
+  p_goblin: 'coin',
+  p_spider: 'feather',
+  p_treant: 'wood',
+  p_bandit: 'coin',
+  p_crab: 'hide',
+  p_pirate: 'coin',
+  p_gnoll: 'amulet',
+  p_harpy: 'feather',
+  p_golem: 'ore',
+  p_troll: 'herb',
+  p_imp: 'flame',
+  p_salamander: 'hide',
+  p_wyvern: 'crystal',
+  p_wraith: 'star',
+};
+const matIc = k => MAT_ICON[k] || k;
 const WEAK_TXT = { steps: 'steps', quests: 'finished quests', battle: 'active battles' };
 const ENC_MAX = 3,
   ENC_DAYS = 3; // monsters on the map at once; days before one flees

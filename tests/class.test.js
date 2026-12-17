@@ -10,6 +10,7 @@ import {
   ELEMENT_ORDER,
   GLANCE,
   MONSTER_ELEMENT,
+  MONSTER_PART,
   PIP_MAX,
   SOLID,
   abilityName,
@@ -33,6 +34,7 @@ import {
   packAtk,
   packHp,
   packMax,
+  partDrops,
   pipsAfter,
   power,
   strongAgainst,
@@ -304,4 +306,59 @@ test('hunting: pack size by class level, half gold, and one bounty a day', () =>
   assert.equal(bountyPick('2026-12-17', []), '');
   const week = new Set(Array.from({ length: 14 }, (_, i) => bountyPick(`2026-12-${10 + i}`, ids)));
   assert.ok(week.size >= 3);
+});
+
+test('monster parts: one per monster, named, dropped by chance and always on the bounty', () => {
+  const MATS = site.g('MATS'),
+    icons = site.g('MAT_ICON');
+  for (const id of Object.keys(MONSTERS)) {
+    assert.ok(MATS[MONSTER_PART[id]], id);
+    assert.ok(icons[MONSTER_PART[id]], id + ' has no stand-in icon');
+  }
+  assert.equal(new Set(Object.values(MONSTER_PART).map(k => MATS[k])).size, 16);
+  assert.deepEqual(
+    partDrops(['wolf', 'boar'], 25, () => 0.9),
+    {},
+  );
+  assert.deepEqual(
+    partDrops(['wolf', 'boar', 'wolf'], 25, () => 0.1),
+    { p_wolf: 2, p_boar: 1 },
+  );
+  assert.deepEqual(
+    partDrops(['wolf', 'boar', 'wolf'], 25, () => 0.9, 'wolf'),
+    { p_wolf: 1 },
+  );
+  assert.deepEqual(
+    partDrops(['wolf'], 0, () => 0, 'wolf'),
+    { p_wolf: 1 },
+  );
+});
+
+test('class weapons: three tiers each, hidden behind the switch, with Fine recipes that need parts', () => {
+  const ITEMS = site.g('ITEMS'),
+    CRAFT = site.g('CRAFT'),
+    MATS = site.g('MATS');
+  for (const wt of ['sword', 'bow', 'staff']) {
+    const mine = Object.values(ITEMS).filter(x => x.slot === 'weapon' && weaponType(x.id) === wt);
+    assert.deepEqual(mine.map(x => x.tier).sort(), [1, 2, 3], wt);
+    if (wt !== 'sword') for (const x of mine) assert.equal(x.sw, 'classes', x.id);
+  }
+  for (const x of Object.values(ITEMS)) if (x.slot === 'weapon') assert.ok(weaponType(x.id), x.id + ' has no type');
+  assert.equal(ITEMS.bow.st.join(), 'FLX');
+  assert.equal(ITEMS.runestaff.st.join(), 'INT');
+  const fine = Object.values(CRAFT).filter(r => r.up);
+  assert.equal(fine.length, 6);
+  const used = new Set();
+  for (const r of fine) {
+    assert.equal(r.sw, 'classes');
+    assert.ok(r.tier >= 2 && ITEMS[r.item].tier === r.tier, r.id);
+    const parts = Object.keys(r.mats).filter(k => k.startsWith('p_'));
+    assert.equal(parts.length, 2, r.id);
+    for (const k of parts) {
+      assert.ok(MATS[k], k);
+      used.add(k);
+    }
+  }
+  assert.equal(used.size, 12);
+  for (const r of Object.values(CRAFT)) if (ITEMS[r.item]?.sw) assert.equal(r.sw, ITEMS[r.item].sw, r.id);
 });

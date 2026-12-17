@@ -36,6 +36,14 @@ const ITEMS = Object.fromEntries(
     ['sword', 'Iron short sword', 'weapon', 'sword', 120, 1, 1, { iron: 5 }],
     ['longsword', 'Steel longsword', 'weapon', 'longsword', 420, 6, 2, { iron: 10 }],
     ['greatsword', 'Runed greatsword', 'weapon', 'greatsword', 1200, 12, 3, { iron: 15 }],
+    // bows and staffs (class battles, switch `classes`): the weapon's type is the class. Their icons borrow
+    // the feather and the scroll until the bow and staff pictures arrive (docs/ART-REQUESTS-COMBAT.md).
+    ['bow', 'Ash short bow', 'weapon', 'feather', 120, 1, 1, { hearth: 5 }],
+    ['longbow', 'Yew longbow', 'weapon', 'feather', 420, 6, 2, { hearth: 10 }],
+    ['starbow', 'Star-string bow', 'weapon', 'feather', 1200, 12, 3, { hearth: 15 }],
+    ['staff', 'Apprentice staff', 'weapon', 'scroll', 120, 1, 1, { lore: 5 }],
+    ['oakstaff', 'Carved oak staff', 'weapon', 'scroll', 420, 6, 2, { lore: 10 }],
+    ['runestaff', 'Runed staff', 'weapon', 'scroll', 1200, 12, 3, { lore: 15 }],
     ['shield', 'Oak round shield', 'offhand', 'shield', 90, 1, 1, { boss: 10 }],
     ['kite', 'Lion kite shield', 'offhand', 'kite', 360, 6, 2, { boss: 20 }],
     ['tower', 'Iron tower shield', 'offhand', 'tower', 1000, 12, 3, { boss: 30 }],
@@ -79,6 +87,17 @@ const ITEMS = Object.fromEntries(
 ITEMS.trailpack.pack = 30;
 ITEMS.explorerpack.pack = 45;
 // spells: learn once, then cast one a day; it lasts until the daily reset
+// sw: the switch an item needs to be sold, found or crafted. st: its own stat instead of the slot's
+// (gear-rules.js SLOT_STAT): a bow gives Flexibility and a staff Mind where a sword gives Strength.
+for (const [id, st] of [
+  ['bow', 'FLX'],
+  ['longbow', 'FLX'],
+  ['starbow', 'FLX'],
+  ['staff', 'INT'],
+  ['oakstaff', 'INT'],
+  ['runestaff', 'INT'],
+])
+  Object.assign(ITEMS[id], { sw: 'classes', st: [st] });
 const SPELLS = Object.fromEntries(
   [
     ['hearthfire', 'Hearthfire', 'flame', 150, 1, 1, { hearth: 15 }],
@@ -318,7 +337,89 @@ const CRAFT = Object.fromEntries(
     ['c-tower', 'Iron tower shield', 'forge', 3, 'tower', 1, { ingot: 4, plank: 3 }, 200, 'boss'],
     ['c-dragon', 'Dragonscale mail', 'forge', 3, 'dragon', 1, { ingot: 6, obsidian: 3, fang: 2 }, 500, 'boss'],
     ['c-amulet', 'Hearthfire amulet', 'glassworks', 3, 'amulet', 1, { star: 2, crystal: 2, ingot: 1 }, 300, 'boss'],
-  ].map(([id, n, ws, tier, out, cnt, mats, gold, how]) => [
+    // class battles (switch `classes`): the first bow and staff, and the Fine weapons. A Fine recipe needs
+    // monster parts and makes the weapon one rarity above the shop's (`up`).
+    ['c-bow', 'Ash short bow', 'sawmill', 1, 'bow', 1, { plank: 2, hide: 1 }, 30, 'start', 'classes'],
+    ['c-staff', 'Apprentice staff', 'sawmill', 1, 'staff', 1, { plank: 2, herb: 1 }, 30, 'start', 'classes'],
+    [
+      'f-longsword',
+      'Fine steel longsword',
+      'forge',
+      2,
+      'longsword',
+      1,
+      { ingot: 4, plank: 1, p_bandit: 2, p_boar: 2 },
+      90,
+      'boss',
+      'classes',
+      1,
+    ],
+    [
+      'f-longbow',
+      'Fine yew longbow',
+      'sawmill',
+      2,
+      'longbow',
+      1,
+      { plank: 4, p_spider: 2, p_harpy: 2 },
+      90,
+      'boss',
+      'classes',
+      1,
+    ],
+    [
+      'f-oakstaff',
+      'Fine carved oak staff',
+      'sawmill',
+      2,
+      'oakstaff',
+      1,
+      { plank: 4, p_treant: 2, p_crab: 2 },
+      90,
+      'boss',
+      'classes',
+      1,
+    ],
+    [
+      'f-greatsword',
+      'Fine runed greatsword',
+      'forge',
+      3,
+      'greatsword',
+      1,
+      { ingot: 6, obsidian: 2, p_golem: 2, p_salamander: 2 },
+      250,
+      'boss',
+      'classes',
+      1,
+    ],
+    [
+      'f-starbow',
+      'Fine star-string bow',
+      'sawmill',
+      3,
+      'starbow',
+      1,
+      { plank: 5, star: 2, p_wyvern: 2, p_troll: 2 },
+      250,
+      'boss',
+      'classes',
+      1,
+    ],
+    [
+      'f-runestaff',
+      'Fine runed staff',
+      'sawmill',
+      3,
+      'runestaff',
+      1,
+      { plank: 5, star: 2, p_imp: 2, p_wraith: 2 },
+      250,
+      'boss',
+      'classes',
+      1,
+    ],
+  ].map(([id, n, ws, tier, out, cnt, mats, gold, how, sw, up]) => [
     id,
     {
       id,
@@ -332,6 +433,8 @@ const CRAFT = Object.fromEntries(
       how,
       prof: WORKSHOPS[ws].prof,
       skill: CRAFT_SKILL[tier],
+      ...(sw ? { sw } : {}),
+      ...(up ? { up } : {}),
       ...(ITEMS[out] ? { item: out } : {}),
     },
   ]),
