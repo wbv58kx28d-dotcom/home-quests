@@ -84,7 +84,7 @@ The first four regions go by in about six weeks, which is fast. That's the class
 
 ### 5. Real life stays the main source
 
-*Open question for Josh; assumed here:* the game half pays **about 30%** of all XP.
+The game half pays **about 30%** of all XP, real life about 70% (Josh, 2026-12-17).
 
 - Battle XP is cut to half on the new curve (a new Admin number, `battleXpPct`, default 50). With travel taking some of the AP, that lands the game near 30%.
 - Battles keep paying gold, drops, materials and pet paw prints in full. Only XP changes, so fights stay worth it for what they're for.
