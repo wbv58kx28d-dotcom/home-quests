@@ -4,7 +4,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 
 | # | Item | Plan | State |
 |---|---|---|---|
-| 1 | Hook up the art that's already delivered | [01-delivered-art.md](01-delivered-art.md) | Planned |
+| 1 | Hook up the art that's already delivered | [01-delivered-art.md](01-delivered-art.md) | Built, reviewed |
 | 2 | Quest Creator: edit a quest, set its Stars | | |
 | 3 | Gear stats (G3b) and the platform stat totals | | |
 | 4 | Route planning (2.8) | | |

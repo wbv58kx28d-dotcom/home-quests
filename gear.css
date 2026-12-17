@@ -3,20 +3,25 @@
   display: grid;
   gap: 20px;
 }
-/* an item icon in a frame of its rarity's colour; placeholder for the Pixel Lab rarity frames */
+/* an item icon inside its rarity's frame: the frame picture (48px art, 3px border) lies over the icon */
 .gfr {
+  position: relative;
   display: inline-grid;
   place-items: center;
   flex: none;
-  padding: 3px;
-  border: 2px solid var(--rc, var(--line));
-  border-radius: 8px;
+  width: calc(var(--sz, 40px) + 12px);
+  height: calc(var(--sz, 40px) + 12px);
   background: radial-gradient(circle, color-mix(in srgb, var(--rc, transparent) 22%, transparent), transparent 70%);
 }
+.gfr > .gfrm {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .gfr.empty {
-  width: calc(var(--sz, 40px) + 10px);
-  height: calc(var(--sz, 40px) + 10px);
   border: 1px dashed var(--line);
+  border-radius: 8px;
   background: none;
 }
 .rtag {
@@ -90,8 +95,6 @@ a.abtn:hover {
 .aslot .gfr {
   width: 64px;
   height: 64px;
-  border-width: 3px;
-  border-radius: 10px;
   background-color: #141317;
 }
 .aslot .gfr.empty {

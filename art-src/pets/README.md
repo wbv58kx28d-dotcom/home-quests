@@ -19,6 +19,8 @@ Keep other colours (outline, nest, log, basket, eye whites) out of those three h
 
 **Status (2026-12-16, stream G):** steps 1 to 4 are in this folder. Josh picked Grown dragon A, wolf C and cat B (all takes: `../requests/cand/pet/`); the other stages are Pixel Lab edits of those (`../requests/petstages.py`), the strips edits of stage 0 (`../requests/strips.py`). The egg, log and basket at stage 0 came out larger than 28 px; scale them in the atlas if they look too big. Also here: the six P4 ability icons in `icons/`, `stable.png` (P3) and the optional `hedgerow.png`. Masks and atlas: `python3 atlas.py` (numpy, scipy, pillow) cuts the orange / cream / teal zones into masks and writes `../../art/pets.png` (row per kind; stage sprites, then their masks) and `../../art/pets.json` (reference colours). `pets.js` loads both and recolours in the browser. Stage 0 only recolours the egg or the face peeking out (`BOX0`), never the nest, log or basket. `PREVIEW=1` writes a mask check sheet to `/tmp/pet-masks.png`.
 
+**Wired in (2026-12-17):** the icons in `icons/` are copied to `art/icons/` and `stable.png` / `hedgerow.png` to `art/town/` (flattened to RGB), and the game uses them: ability icons, treat, Stable sign and banner, bond hearts, the two half labels, the find waiting for room, and the hedgerow on the starter quest. If an icon here is redrawn, copy it across again.
+
 ## Step 1: three Grown sprites for Josh to pick (do these first)
 
 80×80 canvas, creature about 62 px tall. Make two or three takes of each and let Josh choose before going on.

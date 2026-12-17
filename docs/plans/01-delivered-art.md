@@ -56,7 +56,7 @@ It doesn't replace the Pets screen's outdoor region banner (UI-STYLE "Pets", pic
 
 ### 8. Find icons (`pets.js`)
 
-`egg_dragon`, `find_wolf`, `find_cat` show where a find is named without its sprite: the "is waiting for room in your stable" line on the Pets screen. The starter choice keeps the real stage 0 sprites (they recolour; an icon wouldn't).
+`egg_dragon`, `find_wolf`, `find_cat` show on the "is waiting for room in your stable" line (Pets screen and the Stable sheet), in place of a shrunk stage 0 sprite: a waiting find has no colours of its own yet, and the 48 px icon is crisper at 40 px than the 80 px sprite. The starter choice keeps the real stage 0 sprites (they recolour; an icon wouldn't).
 
 ### 9. Rarity frames (`gear.js`, `gear.css`)
 

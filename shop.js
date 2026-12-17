@@ -126,7 +126,7 @@ const SHOPS = {
   mage: { n: 'Mage Tower', sub: 'Learn spells', ic: 'scroll', scene: 'mage', kind: 'spells' },
   trainer: { n: 'Trainer’s Hall', sub: 'Perks and rank training', ic: 'book', scene: 'trainer', kind: 'perks' },
   // pets (stream I, P3): pets.js draws the sheet through shopExtra('stable'); the sign shows only while flag('pets') is on
-  stable: { n: 'Stable', sub: 'Your pets: swap, colours', ic: 'heart', scene: 'stable', kind: 'stable', flag: 'pets' },
+  stable: { n: 'Stable', sub: 'Your pets: swap, colours', ic: 'stable', scene: 'stable', kind: 'stable', flag: 'pets' },
 };
 // each town: its scene, tier (it sells everything up to that tier) and shopkeepers
 const TOWNS = {
