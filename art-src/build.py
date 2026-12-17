@@ -19,7 +19,7 @@ rng = random.Random(42)
 src = open('../map.js').read()
 REG = [dict(id=m[0], shape=m[1]) for m in re.findall(r"\{id:'(\w+)',n:'[^']*',lv:\d+,max:\d+,c:'[^']*',bonus:'\w+',shape:'([^']*)'\}", src)]
 from world import load_world      # places, roads and props come from ../world.js (the Map editor)
-WORLD = load_world()
+WORLD = load_world(os.environ.get('WORLD_JS', '../world.js'))      # WORLD_JS: a scratch copy, for a DRAFT look at places not published yet
 ART_UP = dict(sky_1='sky_3', sky_2='sky_4')      # a place still on a small early take is painted from its full-size sprite
 if TIDY:
     for p in WORLD['places']:
@@ -1150,21 +1150,60 @@ def bridge_img(horiz, length):
         piece = mid.crop((0, 0, min(mid.width, length - cap - x), h)); im.paste(piece, (x, 0)); x += piece.width
     im.paste(right, (length - cap, 0))
     return im if horiz else im.transpose(Image.TRANSPOSE)
+# Which bridge a crossing gets (docs/ART-REQUESTS.md "Bridges"): by the ground at its ends (ice in Starfall, basalt in
+# the Ashen Wastes), then by how much there is to span; a brook far from any place gets stepping stones. Each piece is
+# drawn at its own scale, give or take (BRIDGE_FIT), so its arches and posts keep their shape; a river too wide for that
+# falls back to the plank deck, which stretches to any length. Trails only cross straight (east-west or north-south),
+# so the diagonal pieces (stonebridge_d1/d2, woodbridge_d1/d2) wait for a router that can cross at an angle.
+FOOT_MAX, WOOD_MAX = 40, 76           # longest span, in px, for the footbridge and the timber bridge; stone above that
+FORD_WET, FORD_FAR = 20, 60           # a ford: at most this many px of water, and this many map units from any place
+BRIDGE_FIT = (.75, 1.6)               # how far a piece may be scaled to fit its span
+def have(k): return os.path.exists(f'sprites/{k}.png')
+def bridge_kind(br, length, wet, mid):
+    ends = {ter_px(c[1] * 8 + 4, c[0] * 8 + 4) for c in (br['a'], br['b'])}
+    far = min(math.hypot(p['x'] - mid[0] / S, p['y'] - mid[1] / S) for p in PL.values())
+    if wet <= FORD_WET and far > FORD_FAR: return 'ford'
+    if N in ends: return 'icebridge'
+    if A in ends: return 'ashbridge'
+    return 'footbridge' if length <= FOOT_MAX else 'woodbridge' if length <= WOOD_MAX else 'stonebridge'
+def bridge_piece(br, length, wet, mid):
+    """-> (image, kind): the piece for this crossing, or the stretched plank deck (kind 'plank') when none fits"""
+    horiz = br['horiz']; kind = bridge_kind(br, length, wet, mid) if TIDY else 'plank'
+    if kind == 'ford':
+        n = 1 + int(random.Random(f"ford-{br['road']}").random() * 2)
+        if have(f'ford_{n}'):
+            src = trim(load(f'ford_{n}'))      # the stones run down to the right: turn them along the crossing
+            src = trim(src.rotate(math.degrees(math.atan2(src.height, src.width)) - (0 if horiz else 90), Image.NEAREST, expand=True))
+            L = src.width if horiz else src.height; f = min(1.2, max(.8, (wet + 14) / L))
+            return src.resize((max(1, round(src.width * f)), max(1, round(src.height * f))), Image.NEAREST), kind
+        kind = 'footbridge'
+    name = f"{kind}_{'h' if horiz else 'v'}_1"
+    if kind != 'plank' and have(name):
+        src = trim(load(name)); f = length / (src.width if horiz else src.height)
+        if BRIDGE_FIT[0] <= f <= BRIDGE_FIT[1]:
+            return (src if abs(f - 1) < .06 else src.resize((round(src.width * f), round(src.height * f)), Image.NEAREST)), kind
+    return bridge_img(horiz, length), 'plank'
 bridge_mask = np.zeros((H, W), bool)
 for br in BRIDGES:
     (y0, x0), (y1, x1) = br['a'], br['b']
-    if br['horiz']:
-        xa, xb = sorted((x0 * 8 + 4, x1 * 8 + 4)); im = bridge_img(True, xb - xa + 12)
-        px0, py0 = xa - 6, y0 * 8 + 4 - im.height // 2
-    else:
-        ya, yb = sorted((y0 * 8 + 4, y1 * 8 + 4)); im = bridge_img(False, yb - ya + 12)
-        px0, py0 = x0 * 8 + 4 - im.width // 2, ya - 6
-    if TIDY:      # the bridge sits on the map: its shadow falls on the water, and each end rests on a stone footing
+    xa, xb = sorted((x0 * 8 + 4, x1 * 8 + 4)); ya, yb = sorted((y0 * 8 + 4, y1 * 8 + 4))
+    line = water_px[ya, xa:xb + 1] if br['horiz'] else water_px[ya:yb + 1, xa]
+    im, kind = bridge_piece(br, (xb - xa if br['horiz'] else yb - ya) + 12, int(line.sum()), ((xa + xb) / 2, (ya + yb) / 2))
+    br['kind'] = kind
+    if kind == 'plank':
+        px0, py0 = (xa - 6, ya - im.height // 2) if br['horiz'] else (xa - im.width // 2, ya - 6)
+    elif kind == 'ford':      # centred on the water it crosses
+        wet_at = np.flatnonzero(line); c = (wet_at[0] + wet_at[-1]) // 2 if len(wet_at) else len(line) // 2
+        px0, py0 = (xa + c - im.width // 2, ya - im.height // 2) if br['horiz'] else (xa - im.width // 2, ya + c - im.height // 2)
+    else:                     # centred on the crossing; seen from the side, the deck of an east-west bridge is its upper part
+        px0, py0 = ((xa + xb) // 2 - im.width // 2, ya - round(im.height * .42)) if br['horiz'] else (xa - im.width // 2, (ya + yb) // 2 - im.height // 2)
+    px0, py0 = max(0, px0), max(0, py0)
+    if TIDY and kind != 'ford':      # the bridge sits on the map: its shadow falls on the water
         bw, bh = im.size; oa = np.array(out)
         sl = (slice(py0 + bh - 3, py0 + bh + 4), slice(px0 + 5, px0 + bw - 5)) if br['horiz'] else (slice(py0 + 5, py0 + bh - 5), slice(px0 + bw - 3, px0 + bw + 4))
         wsh = water_px[sl]; reg_ = oa[sl]; reg_[wsh, :3] = (reg_[wsh, :3] * .62).astype(np.uint8); oa[sl] = reg_
         out = Image.fromarray(oa); g = ImageDraw.Draw(out)
-        for end in (0, 1):
+        for end in (0, 1) if kind == 'plank' else ():      # the plank deck rests on a stone footing; the others bring their own ramps
             if br['horiz']: x0_ = px0 - 3 if end == 0 else px0 + bw - 7; box = (x0_, py0 - 2, x0_ + 9, py0 + bh + 2)
             else: y0_ = py0 - 3 if end == 0 else py0 + bh - 7; box = (px0 - 2, y0_, px0 + bw + 2, y0_ + 9)
             g.rectangle(box, fill=(132, 128, 120, 255)); g.rectangle((box[0], box[1], box[2], box[1] + 1), fill=(176, 172, 160, 255))
@@ -1179,6 +1218,7 @@ for br in BRIDGES:
     for (cy, cx) in (br['a'], br['b']) if not TIDY else ():
         g.rectangle((cx * 8 + 4 - 3, cy * 8 + 4 - 3, cx * 8 + 4 + 3, cy * 8 + 4 + 2), fill=ROAD)
 road_mask |= ndimage.binary_dilation(bridge_mask, iterations=4)
+print('bridge pieces', [(b['road'], b['kind'], (b['a'][1] + b['b'][1]) * 4 + 4, (b['a'][0] + b['b'][0]) * 4 + 4) for b in BRIDGES])
 
 # ---------- objects: every placement is checked against water, roads, landmarks and other objects ----------
 DECO = {k: [trim(load(f'{k}_11')), trim(load(f'{k}_12'))] for k in ['farm', 'cottage', 'cottage2', 'windmill', 'hamlet', 'chapel', 'mine', 'tower', 'lodge', 'field']}

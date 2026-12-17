@@ -16,6 +16,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 9 | Pets P5: the pet beside the hero, moving, on the map and in battle | [09-pet-side-by-side.md](09-pet-side-by-side.md) | Built, reviewed |
 | 10 | Map pacing: the map lasts the year | [10-map-pacing.md](10-map-pacing.md) | Built, reviewed |
 | 11 | Pets P6: the family (everyone's pets, playdates, giving a find, cooking treats, tricks) | [11-pets-family.md](11-pets-family.md) | Built, reviewed |
+| 12 | Wire in the rest of the delivered art (second and third Pixel Lab passes) | [12-wire-delivered-art.md](12-wire-delivered-art.md) | Built, reviewed |
 
 ## The parked leftovers
 

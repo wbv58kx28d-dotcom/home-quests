@@ -340,13 +340,12 @@ function petMapSprite(pet, w, still) {
 
 // ---------- hearts and paw prints ----------
 // Real life is hearts, adventure is paw prints (docs/UI-STYLE.md "Pets"), so a child can tell them apart.
-const PAW =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.6" ry="4.6"/><ellipse cx="5.2" cy="10.4" rx="2.3" ry="2.9"/><ellipse cx="9.4" cy="5.9" rx="2.3" ry="3"/><ellipse cx="14.6" cy="5.9" rx="2.3" ry="3"/><ellipse cx="18.8" cy="10.4" rx="2.3" ry="2.9"/></svg>';
-// real-life hearts are the Pixel Lab bond hearts; paw prints stay drawn until their art lands (docs/ART-REQUESTS-UI.md)
+// both are Pixel Lab pictures: the bond hearts and the paw prints (docs/ART-REQUESTS-UI.md)
+const PAW = full => `<img class="pix" src="art/icons/${full ? 'paw' : 'paw_empty'}.png" alt="">`;
 const HEART = full => `<img class="pix" src="art/icons/heart_${full ? 'full' : 'empty'}.png" alt="">`;
 const halfIco = half => `<img class="pix" src="art/icons/half_${half}.png" alt="" width="20" height="20">`;
 const heartRow = (n, max, cls) =>
-  `<span class="phearts ${cls}" role="img" aria-label="${n} of ${max} ${cls === 'play' ? 'paw prints' : 'hearts'}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'full' : ''}">${cls === 'play' ? PAW : HEART(i < n)}</i>`).join('')}</span>`;
+  `<span class="phearts ${cls}" role="img" aria-label="${n} of ${max} ${cls === 'play' ? 'paw prints' : 'hearts'}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'full' : ''}">${cls === 'play' ? PAW(i < n) : HEART(i < n)}</i>`).join('')}</span>`;
 function todayHalves() {
   const p = P();
   rollDay(p, gameDay());

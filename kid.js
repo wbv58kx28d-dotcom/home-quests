@@ -56,7 +56,7 @@ import {
   views,
 } from './core.js';
 import { chainAvail, dailyList } from './board.js';
-import { kidGoalInfo } from './treasure.js';
+import { jar, kidGoalInfo, rewardPic } from './treasure.js';
 import { colourOf } from './family.js';
 // a namespace import: petBoardLine() is the pets stream's, and the line stays away until it exists
 import * as pets from './pets.js';
@@ -384,6 +384,15 @@ const KID_ART = new Set([
   's-bg',
   's-pz',
   's-art',
+  'pin-star',
+  'pin-heart',
+  'pin-sun',
+  'pin-fish',
+  'pin-feather',
+  'pin-boots',
+  'pin-crystal',
+  'pin-potion',
+  'pin-compass',
 ]);
 const ICON = {
   lore: 'book',
@@ -423,10 +432,10 @@ function savingsHtml() {
     return `<div class="card kidcard kidsave"><div class="body kgoal"><span class="kidgic kstarpic" aria-hidden="true">★</span>
  <div class="kgt"><div class="kgl">Your Stars</div><div class="kidbig">${g.stars.toLocaleString()}</div>
  <a class="btnlink go" href="#treasure">Pick a treasure to save for</a>${coming}</div></div></div>`;
-  return `<a class="card kidcard kidsave" href="#treasure"><div class="body kgoal"><span class="kidgic" aria-hidden="true">${esc(g.item.icon || '🎁')}</span>
+  return `<a class="card kidcard kidsave" href="#treasure"><div class="body kgoal">${rewardPic(g.item, { cls: 'kidgic' })}
  <div class="kgt"><div class="kgl">Saving for</div><div class="kidgnm">${esc(g.item.name)}</div>
  <div class="kgrow"><div class="bar kidbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings for ${esc(g.item.name)}"><i style="width:${g.pct}%"></i></div><span class="kidbig">${Math.min(g.stars, g.cost)}/${g.cost}</span></div>
- <p class="kidleft">${g.ready ? 'You did it! Go get it' : `${g.left} more ★ to go!`}</p>${coming}</div></div></a>`;
+ <p class="kidleft">${g.ready ? 'You did it! Go get it' : `${g.left} more ★ to go!`}</p>${coming}</div>${jar(g.pct)}</div></a>`;
 }
 // the pet's line (today's hearts, "ready to grow"), from the pets stream, when pets are on
 function petLine() {

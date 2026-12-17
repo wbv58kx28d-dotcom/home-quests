@@ -300,3 +300,94 @@
 .wishcard + .wishcard {
   margin-top: 20px;
 }
+
+/* Pixel Lab pictures in place of emoji (plan 12): rewards, requests, the star jar */
+.sic.spic {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+.sic.spic > img:first-child {
+  width: 36px;
+  height: 36px;
+}
+.sic .smark {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 20px;
+  height: 20px;
+}
+.sic {
+  position: relative;
+}
+.tgpic.spic img {
+  width: 80px;
+  height: 80px;
+}
+.tgwords {
+  flex: 1;
+  min-width: 0;
+}
+.jar {
+  flex: none;
+}
+.goal .jar {
+  grid-row: 1;
+  grid-column: 3;
+}
+.wishic img {
+  display: block;
+  margin: auto;
+}
+.wishcard > header img,
+#inboxCard > header img {
+  margin: -8px 8px -8px 0;
+}
+.goalpics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.goalpic {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--pan);
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+}
+.goalpic.on {
+  border-color: #f4c34f;
+  background: rgba(244, 195, 79, 0.14);
+}
+.sicwrap {
+  display: grid;
+}
+.spicbtn {
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--pan);
+}
+.spicgrid {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+body.kid .shopit .sic.spic > img:first-child {
+  width: 48px;
+  height: 48px;
+}
+.wishic {
+  width: 52px;
+  height: 52px;
+}

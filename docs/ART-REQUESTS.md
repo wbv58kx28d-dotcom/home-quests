@@ -62,7 +62,7 @@ Wang tile sets (16 px, same chained format as `art-src/tiles/`, see `tilesets.js
 
 Each texture needs about five lines in `build.py` to use (a new ground in the border painter). The four tile sets need an entry in `PAIRS`. They are in `tiles/` and `tilesets.json` (pro mode, chained to the existing ocean, rock, snow and ash base tiles; `art-src/requests/tiles.py`). `ocean_snow`, `ocean_ash` and `ocean_cliff` are 25-tile cliff sets like `ocean_rock`; `ocean_reef` is a flat 16-tile set whose upper terrain is a new reef-and-sandbar ground (its base tile id is in `tilesets.json`, ready to chain to sand).
 
-## Bridges (delivered 2026-12-17, not wired yet)
+## Bridges (delivered 2026-12-17; straight pieces and fords wired, diagonals waiting)
 
 The bridges are the weakest pieces on the map. There are only two, `bridgeh_31` (64×32) and `bridgev_31` (32×64): flat plank decks seen from straight above, one length, east-west or north-south only. Rivers run at every angle and from 14 to 90 px wide, so a bridge often sits askew on a slanting river or overshoots a narrow one. `build.py` now makes trails cross a river square-on where they can, and paints a shadow on the water and stone footings on the banks, but the art is the limit.
 
@@ -79,9 +79,9 @@ Style as above. Every bridge: three-quarter top-down view like the buildings (so
 | [x] || `ashbridge_h_1.png`, `ashbridge_v_1.png` | 64×32, 32×64 | Bridge for the Ashlands, where timber looks wrong. | A black basalt slab bridge with iron chains for rails, faint orange glow underneath. |
 | [x] || `icebridge_h_1.png`, `icebridge_v_1.png` | 64×32, 32×64 | Bridge for Starfall. | A stone bridge covered in snow with icicles hanging from the arch, blue-violet shadows. |
 
-Code needed after the art lands (map thread): pick the bridge by the river's width, its angle at the crossing and the region, in the bridge loop of `build.py`. Any subset helps; the two diagonal stone bridges and the stone arch pair come first.
+**Wired 2026-12-17 (`docs/plans/12-wire-delivered-art.md`):** `build.py` picks ice or basalt by the ground at the ends, then footbridge, timber or stone by the span, and stepping stones for a brook far from any place. The map changes at the next Map editor publish. The four diagonal pieces are not used: trails only cross water straight, so there is no diagonal crossing to give them to until the router changes.
 
-## New places (delivered 2026-12-17, not in the art picker yet)
+## New places (delivered 2026-12-17, in the art picker)
 
 For the 14 places in `docs/MAP-PLACES.md`. Four already have a good sprite to pick in the Map editor: Deepvein Mine (`mine`), Stormwatch Tower (`tower`), Windmill Row (`windmill`), The Sleeping Caldera (`volcano`). The other ten need their own. 96×96 like `moon_3`, a silhouette that reads at thumbnail size, in `art-src/sprites/`; once added they appear in the Map editor's art picker.
 
@@ -118,7 +118,7 @@ Each landmark and camp has one thing to do, once a day (`docs/plans/05-landmark-
 | `bramble.png` | Rest by the fire | A small campfire with a bedroll and a steaming mug |
 | `explore.png` | Any new landmark with no row of its own | A spyglass and a folded map with a dotted trail |
 
-Wiring when they land: `places.js` shows `art/place/<id>.png` on the card and at the top of the game screen, falling back to `explore.png`, then to today's icon.
+**Wired 2026-12-17:** `places.js` shows `art/place/<id>.png` on the card and at the top of the game screen; a camp with no picture of its own gets the campfire, any other place `explore.png`.
 
 ## Route markers (2.8, built behind the `routes` switch)
 
@@ -132,7 +132,7 @@ A route to a far-off place is planned in words on the place card (`docs/plans/04
 | `art-src/sprites/route_stop_1.png` | A small white waystone with a gold dot: a place the route passes through |
 | `art-src/sprites/route_wait_1.png` | A tiny tent with a "!" flag drawn as a shape: the route is waiting at a newly found place |
 
-Wiring when they land: `map.js` draws them over the places in `state.map.route` (the map draws no route today).
+**Wired 2026-12-17:** copied to `art/icons/route_*.png`; `travel.js` draws them over the places in `state.map.route`.
 
 ## Already asked for in MAP-REVIEW (V10)
 
