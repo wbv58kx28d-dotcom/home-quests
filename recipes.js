@@ -24,7 +24,7 @@ import {
   state,
   toast,
 } from './core.js';
-import { openQuest } from './board.js';
+import { mo, openQuest } from './board.js';
 import {
   DISH_PICS,
   FIRST_COOK_XP,
@@ -43,6 +43,8 @@ let view = null,
   adding = false;
 const book = () => bookOf(Object.values(own).sort((a, b) => (+a.at || 0) - (+b.at || 0)));
 const find = id => book().find(r => r.id === id);
+// for cook mode and the shopping list (cookmode.js, shoplist.js)
+export { book, find as findRecipe };
 const pic = (r, sz) =>
   `<img class="pix rpic" src="art/kid/r-${DISH_PICS[r.pic] ? r.pic : 'dinner'}.png" alt="" width="${sz}" height="${sz}">`;
 const mark = (kid, sz = 20) =>
@@ -61,7 +63,7 @@ function detailHtml(r) {
   ${r.ings?.length ? `<h3>You need</h3><ul class="rings">${r.ings.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
   <h3>Steps</h3><ol class="rsteps">${r.steps.map(s => `<li>${mark(!!s.kid)}<span>${esc(s.t)}</span></li>`).join('')}</ol>
   <p class="sub">${mark(true, 16)} a helper can do this · ${mark(false, 16)} a grown-up does this (hot or sharp)</p>
-  <div class="row"><button class="big" data-cook="${esc(r.id)}">Cook this</button>${canEdit(r) ? `<button class="ghost" data-recipegone="${esc(r.id)}">Remove</button>` : ''}</div></div></div>`;
+  <div class="row">${flag('cookmode') ? `<button class="big" data-cookstart="${esc(r.id)}">Start cooking</button><button class="ghost" data-cook="${esc(r.id)}">I already cooked it</button>` : `<button class="big" data-cook="${esc(r.id)}">Cook this</button>`}${canEdit(r) ? `<button class="ghost" data-recipegone="${esc(r.id)}">Remove</button>` : ''}</div></div></div>`;
 }
 const formHtml =
   () => `<div class="card"><header><h2>Add a family recipe</h2><button class="ghost mini" data-recipeadd="0">Close</button></header><div class="body"><form id="recipeForm" class="rform">
@@ -94,7 +96,8 @@ function renderBook() {
     `<div class="card"><header><img class="pix" src="art/kid/recipebook.png" alt="" width="32" height="32"><h2>Family recipe book</h2>${isKid() || adding ? '' : '<button class="ghost mini" data-recipeadd="1">Add a recipe</button>'}</header><div class="body"><p class="sub">Real dishes from your kitchen. Cooking one is a Cooking quest: the dot shows if it will teach you something new.</p><div class="rgrid">${list.map(cardHtml).join('')}</div></div></div>${adding ? formHtml() : ''}${r ? detailHtml(r) : ''}`,
   );
 }
-function cook(id) {
+// The Cooking quest for a recipe. allTicked: cook mode has walked through every step, so the boxes start ticked.
+export function cook(id, allTicked) {
   const r = find(id);
   if (!r) return;
   const min = recipeMin(r);
@@ -120,6 +123,10 @@ function cook(id) {
       if (c.signature) toast(`${r.n} is now a Signature dish: cooked ${SIGNATURE_AT} times!`);
     },
   });
+  if (allTicked) {
+    mo.querySelectorAll('[data-o]').forEach(c => (c.checked = true));
+    mo.oninput?.();
+  }
 }
 function addRecipe(f) {
   const d = Object.fromEntries(new FormData(f));
@@ -139,7 +146,7 @@ export function init() {
   stateDefaults({ cooked: {} });
   feature('recipes', 'The family recipe book: cook real dishes as Cooking quests');
   view = addView('recipes', 'Recipe book');
-  view.innerHTML = '<div id="recipeBox"></div>';
+  view.innerHTML = '<div id="recipeBox"></div><div id="shopBox"></div>';
   onRender(renderBook);
   listen(
     'the recipe book',
