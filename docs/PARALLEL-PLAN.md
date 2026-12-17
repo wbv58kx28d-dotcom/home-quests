@@ -130,6 +130,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `wearLock(id, need)` | Function (`combat.js`) | E (plan C1) | Why a piece can't be worn yet, or `''`: a weapon needs its class's level with `classes` on, everything else the hero's. Use it instead of comparing `lv` with the hero's level |
 | `recipe` | Built-in Stars key | H (plan 8e) | Stars for cooking a recipe from the book (default 2) |
 | `activedays` | Flag | A (plan 8f) | "My days": this week's stamps, total active days, best week; a grown-up's hero also sees days in a row and a twelve-week grid |
+| `home` (switch), `home.js`, `home.css`, `home-rules.js`, `state.home`, `art/home/` | Reserved: switch, module, stylesheet, rules file, state key, art folder | J (plan 23) | Player housing: a home to buy, furnish and make bigger (`docs/plans/23-home.md`). Not built. **Not `house`:** `house.js`, `house/*` and `houseboard` are the shared Household board |
 | `onRender(fn, {view})`, `onTick(fn)` | Plug-in points in `core.js` | B (plan 6) | A renderer names its screen; once-a-day work runs on hero load and day change (`docs/plans/06-render-per-view.md`) |
 
 ## Ground rules
@@ -325,6 +326,22 @@ Plan: `docs/PETS.md`. Everything behind `flag('pets')`.
   8. **P6, family. Done** (`docs/plans/11-pets-family.md`): pets on the party list and map, playdates, giving a find, a treat from cooking, tricks, feed lines. It reads the other heroes' saves directly; move to the public summary when B's 1.13 lands.
 - **Collides with:** E on `shop.js` (the Stable); A on `asks` rules; D on finds from `arrive`/`discover` (events only, no imports).
 
+### J. Home (new, on the roadmap, not started)
+
+Sketch: `docs/plans/23-home.md`. Asked for by Josh on 2026-12-17. Everything behind a `home` switch. The name is `home`, never `house` (taken by the Household board).
+
+- **Will own:** `home.js`, `home.css`, `home-rules.js`, `tests/home.test.js`, `art/home/`.
+- **What it is:** a hero buys a cottage in Hearthstead with gold, fills the spots in its rooms with furniture and decorations, and makes it bigger over the year. Furniture is bought for gold, crafted at the workshops from gathered materials, or earned as a keepsake from real life (a finished book, a cooked recipe, a finished goal).
+- **Queue:**
+  1. **H0, planning pass:** the sketch into a build plan with prices and levels, and the full art request in `docs/ART-REQUESTS-HOME.md`. Josh's answers to the sketch's open questions come first.
+  2. **H1, the cottage:** buy it at a Land office in Hearthstead (an entry in `SHOPS`, a few lines in E's `shop.js`), one room with spots, plain furniture for gold, the "My home" screen. Stand-in pictures until the art lands.
+  3. **H2, crafted furniture:** recipes added to `CRAFT` at start from `home-rules.js`, the way `sets-rules.js` adds the armour sets. Needs `craft`.
+  4. **H3, expansions:** rooms and a garden by gold and level, paced over the year against plan 10's table.
+  5. **H4, keepsakes and trophies:** decorations from real life (library, recipe book, goals, active days), region decorations from `storyDone`, monster trophies.
+  6. **H5, pet and family:** the companion at home; visiting from the Family party list (`memberExtra`).
+- **Standing rules it must keep:** no Stars in or out; nothing about the home gates a real-life quest; furniture gives no bonuses until Josh says so after the playtest; every price and level in `settingDefaults()`.
+- **Collides with:** E on `shop.js` (the Land office, furniture recipes in `CRAFT`) and the workshop sheets; D on `town.js`; I on showing the pet; H and A on the events keepsakes listen for (a "book finished" event may need adding); B to wire the module and view.
+
 ## Order
 
 **Done:** Stage 0 (S1 to S3). Wave 1: kid mode (A), gathering G0 and G1 (D), the gear screen G3a (E), pets P0 to P2 (I), the map art pass and seed 2 (G), the UI review and its build on every screen.
@@ -346,7 +363,7 @@ Josh set the order on 2026-12-16 (see Decisions): **game depth first, then the r
    - A: 2.10, parent-set rewards and dailies per character.
 4. **Freeze:** B's 1.13, then 1.10 and 2.11. Fit it between waves; F's 2.2 shared board follows it.
 5. **Playtest.** Josh switches the flags on, sets the parent PIN, and the family plays for about a week. Each stream then does one tuning PR from what was seen: numbers in `settingDefaults()`, wording, anything a kid got stuck on.
-6. **Later:** story quests (3.2) with armour sets (G3c); raids (3.1); G4, G5; P5, P6; generator stages 2 and 3.
+6. **Later:** story quests (3.2) with armour sets (G3c); raids (3.1); G4, G5; P5, P6; generator stages 2 and 3; **the home (stream J, plan 23)**, planning pass first, and its art is a large Pixel Lab ask.
 
 Because nothing is played until step 5, the usual check is missing. Until then: every feature keeps its numbers in `settingDefaults()`, has a Test lab control, and is smoke-tested with every flag on and as a kid hero (trap 9). Expect the tuning round after the playtest to be a big one.
 
@@ -376,7 +393,9 @@ Nothing here blocks a coding thread today, but each item holds something up.
 
 ### Open
 
-None right now. Ask new ones one at a time; record the answer here.
+- **The home and real life** (asked 2026-12-17, stream J): gold builds it and real life fills it with keepsakes (recommended, and what `docs/plans/23-home.md` is written to); or each expansion also needs a real-life goal a grown-up sets; or in-game only. The sketch lists four more questions for its planning pass.
+
+Ask new ones one at a time; record the answer here.
 
 ### Decided
 
@@ -428,6 +447,7 @@ None right now. Ask new ones one at a time; record the answer here.
 | G. Art and Map editor | Pixel Lab pass done (PR 43). Map art V1 to V7, V11, generator stage 1, seed 2 live (PRs 41, 44, 47 to 49). Next: bridges when the art lands; V8 to V10; editor change preview | |
 | H. Real-life content | Not started (wave 3: library card and recipe book as two threads) | |
 | I. Pets | P0 to P2 done (PRs 39, 43, 52, flag `pets`). Next: the pets line on the kid board (with A); P3 and P4a (wave 2) | |
+| J. Home | On the roadmap, not started. Sketch: `docs/plans/23-home.md`. Next: H0 planning pass, when Josh calls for it | |
 | UI pass | `UI-STYLE.md` (PR 45) applied to every screen (PR 51). Picture sign-in and kids' Treasure tab built by A | |
 
 Finished threads' branches are gone. A new thread for a stream claims its row with its branch and draft PR.

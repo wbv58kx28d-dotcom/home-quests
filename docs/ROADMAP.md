@@ -254,6 +254,7 @@ Effort: **S** = under half a day, **M** = one to three days, **L** = a week or m
 | 3.9 | **Chore monsters**: a parent spawns a named monster tied to a real job ("The Messy Room Monster") that only that kind of quest can hurt (5.5) | Reuses the passive-damage system for a child-sized goal | S to M | 1.15 |
 | 3.10 | **Squire's Path**: a child-sized movement plan in the Iron Path format (5.5) | Lets her train alongside a parent's Iron Path session | M | 1.16 |
 | 3.11 | **Thank-you tokens**: each family member can give a small daily bonus to someone else (5.5) | Recognition from people other than the admin | S | 1.2, 2.12 |
+| 3.12 | **A home of her own**: buy a cottage, fill it with furniture and decorations, make it bigger over the year (added 2026-12-17; sketch in `docs/plans/23-home.md`, stream J in `docs/PARALLEL-PLAN.md`) | A long-term use for gold and gathered materials, and a room that shows what she has done in real life | L | 2.1 (as `ECONOMY.md` G2), new art |
 
 ---
 
