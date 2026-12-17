@@ -5,7 +5,7 @@
 ## What she sees
 
 1. She finishes the story of Emberhollow Vale. The ending says "New armour recipes: the Hearthguard set".
-2. At a Tailor, Tannery or Forge, a "Hearthguard set" section lists the four pieces that workshop makes. Each costs the region's material (herbs in the Vale), the base for its type and a little gold, like any recipe. The basic pieces can be made at Hearthstead's small workshops, so the first sets don't wait for a far town.
+2. At a Tailor, Tannery or Forge, the four Hearthguard pieces that workshop makes join its list of recipes. Each costs the region's material (herbs in the Vale), the base for its type and a little gold, like any recipe. The basic pieces can be made at Hearthstead's small workshops, so the first sets don't wait for a far town.
 3. She wears them from the Armoury. The Armoury shows "Hearthguard 2 of 4" and what the set gives.
 4. Later, a real-life boss step in the region's skill teaches how to improve that region's set to Rare. Improving happens at the type's speciality town and keeps the piece.
 

@@ -277,3 +277,10 @@ a.abtn:hover {
   border: 1px dashed var(--line);
   border-radius: 8px;
 }
+/* armour sets (plan 16): one line per set worn */
+.setline {
+  margin: 6px 0 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--rc, #888);
+  font-size: 0.9rem;
+}

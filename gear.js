@@ -26,6 +26,7 @@ import {
   toast,
 } from './core.js';
 import { ico } from './town.js';
+import { setLines } from './sets.js';
 import {
   GEAR_SLOTS,
   RARITY,
@@ -245,6 +246,7 @@ function renderArmoury() {
   <div class="card"><header><h2>What you wear</h2><a class="abtn mini" href="#character">‹ Me</a></header><div class="body">
    <p class="sub">${kid ? 'Tap a slot to see what fits there.' : `What you wear. Tap a slot to see only the gear that fits it.${avg ? ` Average item level worn: <b>${showLv(avg)}</b>.` : ''}`}</p>
    ${wornGrid(w, better)}
+   ${setLines()}
    ${unusedNote(kid)}
    ${!kid ? `<p class="sub arar">${RARITY.map(r => `<b class="rtag" style="--rc:${r.c}">${r.n}</b>`).join(' · ')}</p>` : ''}
   </div></div>
