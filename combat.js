@@ -307,7 +307,7 @@ function renderBattle() {
   <div class="bvs"><div class="fhp hero"><b>${esc(profile.name || 'You')}</b><div class="hp"><i id="bHeroHp"></i></div><span id="bHeroTxt"></span></div><span class="vs">VS</span><div class="fhp foe"><b id="bFoeName">${esc(M.n)}</b><div class="hp"><i id="bFoeHp"></i></div><span id="bFoeTxt"></span></div></div>
   <div class="bchips">${bt.cls ? `<span class="bweak" id="bElem"></span>` : `<span class="bweak">Weak to ${WEAK_TXT[M.weak]}</span>`}${stewBtn()}${bt.cls ? `<span class="brounds">Focus <span class="bpips" id="bPips"></span></span>` : `<span class="brounds">Rounds <span id="bDots"></span></span>`}</div>
   <div class="bassist" id="bAssist" ${bt.help ? '' : 'hidden'}></div>
-  <div class="bbody"><div class="mg" id="mgBox"></div><p class="sub bhint">${esc(R.n)}. ${bt.cls ? 'Pick an element. A right answer lands the hit, and a fast one is a critical.' : 'Win a round to strike. Lose one and it strikes you.'}</p></div></div>`;
+  <div class="bbody"><div class="mg" id="mgBox"></div><p class="sub bhint">${esc(R.n)}. ${bt.cls ? clsHintTxt() : 'Win a round to strike. Lose one and it strikes you.'}</p></div></div>`;
   bars();
 }
 // the hero turned toward the monster with an idle loop; falls back to the standing sprite while the art loads
@@ -576,6 +576,14 @@ const foeId = i => (i ? 'bFoe' + i : 'bFoe');
 const foeEl = f => MONSTER_ELEMENT[f.m] || '';
 const foeLv = f => REGION[MONSTERS[f.m].r]?.lv || 1;
 const foeAtk = f => packAtk(MONSTERS[f.m].atk, bt.foes.length);
+// the line under the battle box; it says so when the class is under the monsters' level (its hits land softer)
+function clsHintTxt() {
+  const c = bt.cls,
+    top = Math.max(...bt.foes.map(foeLv));
+  return top > c.lv
+    ? `These monsters are level ${top} and your ${CLASSES[c.c].n} is level ${c.lv}, so your hits land softer. Hunting in an earlier region levels a class up fast.`
+    : 'Pick an element. A right answer lands the hit, and a fast one is a critical.';
+}
 function clsFoesHtml() {
   const sz = [112, 112, 88, 72][bt.foes.length] || 72;
   return `<div class="ftr foe pack n${bt.foes.length}">${bt.foes
@@ -947,7 +955,12 @@ function rollBounty() {
   state.hunt = { day, m: bountyPick(day, ids), done: false };
   return true;
 }
-const bounty = () => (flag('classes') && state.hunt?.day === gameDay() && MONSTERS[state.hunt.m] ? state.hunt : null);
+// today's bounty, or null. Posted on the day's tick; also here, for a switch turned on in the middle of a day.
+function bounty() {
+  if (!flag('classes') || !state.map) return null;
+  if (state.hunt?.day !== gameDay()) rollBounty();
+  return MONSTERS[state.hunt?.m] ? state.hunt : null;
+}
 function bountyLine() {
   const b = bounty();
   if (!b) return '';
