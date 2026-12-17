@@ -100,6 +100,9 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `statReal(k)`, `statTotal(k)`, `statInfo(k)`, `statSource(fn)` | Exports of `core.js` | B (plan 3) | A stat's real-life part, its total with the gear part (capped at half of real), both with what's unused, and how a feature adds gear points. Never work a stat out from `statXP` yourself |
 | `SLOT_STAT`, `piecePoints()`, `gearPoints()`, `st` (on an item) | `gear-rules.js`, `shop.js` field | E (plan 3) | Stat points on gear (G3b): each slot's home stat, or the item's own `st: ['STR', 'END']` |
 | `gearStatDiv` | Key in `meta/settings` | E (plan 3) | Item levels per gear stat point (default 5; 0 switches stat points off) |
+| `state.map.route` | State key (inside `map`, no version bump) | B (plan 4) | Places still ahead on a planned route, after `map.to` (`docs/plans/04-route-planning.md`) |
+| `routes` | Flag | B (plan 4) | Plan a route to a far-off place on the Map |
+| `planRoute`, `routeNext` | Functions in `travel-rules.js` | B (plan 4) | Cheapest way by AP between two places; what a route does on arriving at a stop |
 
 ## Ground rules
 
