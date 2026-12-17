@@ -8,6 +8,55 @@ export const placeLv = (place, regionLv) => Math.max(+regionLv || 1, +(place && 
 // Can this hero go there? Today only the level counts; G4 adds place req (stats) through the same meets().
 export const enterCheck = (hero, place, regionLv) => meets(hero, { lv: placeLv(place, regionLv) });
 
+// Route planning (2.8, docs/plans/04-route-planning.md): the cheapest way by AP from one place to another,
+// through places this hero may enter. roads: [[a, b, ap], ...]. Returns {path, ap, legs} where path is the
+// places after `from` in order and legs the AP of each, or null when there is no way. Ties go to the path
+// with fewer stops, then to the order of the roads, so the answer never changes between draws.
+export function planRoute(from, to, roads, canEnter = () => true) {
+  if (!from || !to || from === to) return null;
+  const adj = {};
+  for (const [a, b, ap] of roads || []) {
+    if (!(+ap > 0)) continue;
+    (adj[a] = adj[a] || []).push([b, +ap]);
+    (adj[b] = adj[b] || []).push([a, +ap]);
+  }
+  if (!adj[from] || !adj[to]) return null;
+  const best = { [from]: { ap: 0, hops: 0, prev: null, leg: 0 } };
+  const done = new Set();
+  for (;;) {
+    let cur = null;
+    for (const k in best)
+      if (
+        !done.has(k) &&
+        (!cur || best[k].ap < best[cur].ap || (best[k].ap === best[cur].ap && best[k].hops < best[cur].hops))
+      )
+        cur = k;
+    if (!cur) return null;
+    if (cur === to) break;
+    done.add(cur);
+    for (const [nx, ap] of adj[cur]) {
+      if (done.has(nx) || !canEnter(nx)) continue;
+      const cand = { ap: Math.round((best[cur].ap + ap) * 10) / 10, hops: best[cur].hops + 1, prev: cur, leg: ap };
+      const old = best[nx];
+      if (!old || cand.ap < old.ap || (cand.ap === old.ap && cand.hops < old.hops)) best[nx] = cand;
+    }
+  }
+  const path = [],
+    legs = [];
+  for (let k = to; k !== from; k = best[k].prev) {
+    path.unshift(k);
+    legs.unshift(best[k].leg);
+  }
+  return { path, ap: best[to].ap, legs };
+}
+// What a route does on arriving at a stop: 'go' (start the next leg), 'pause' (a place she has just found: the
+// route waits there) or 'drop' (the next leg has no road, or leads somewhere she may not enter).
+export function routeNext(route, { first = false, roadTo = () => 0, canEnter = () => true } = {}) {
+  if (!Array.isArray(route) || !route.length) return '';
+  if (!roadTo(route[0]) || !canEnter(route[0])) return 'drop';
+  return first ? 'pause' : 'go';
+}
+
 // Map quest markers (decided 2026-12-16): a marker pays a small arrival bonus at most, capped at about a
 // discovery's worth (settings qmXp and qmGold), and may point at a real-life quest where the big reward is.
 // Values set higher in the Map editor before the cap are clamped here, when they are read.

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { QM_CAP, qmLink, qmReward } from '../travel-rules.js';
+import { QM_CAP, planRoute, qmLink, qmReward, routeNext } from '../travel-rules.js';
+import { fresh, mergeState } from '../rules.js';
+import { loadSite } from './load.js';
 
 test('qmReward: old big values are clamped to the cap when read', () => {
   assert.deepEqual(qmReward({ xp: 2000, gold: 2000 }), { xp: QM_CAP.xp, gold: QM_CAP.gold });
@@ -25,4 +27,107 @@ test('qmLink: where the linked real quest stands for this hero', () => {
   const o = qmLink({ q: 'o' }, lists);
   assert.equal(o.st, 'offer');
   assert.equal(o.quest, off);
+});
+
+// ---------- route planning (2.8) ----------
+const G = [
+  ['a', 'b', 3],
+  ['b', 'c', 3],
+  ['a', 'c', 8], // the road is dearer than going by b
+  ['c', 'd', 2],
+  ['a', 'e', 4],
+  ['e', 'c', 2], // a second 6 AP way to c: a tie with a-b-c
+  ['x', 'y', 1], // an island
+];
+test('planRoute: the cheapest way by AP, even when a direct road exists', () => {
+  const r = planRoute('a', 'c', G);
+  assert.equal(r.ap, 6);
+  assert.deepEqual(r.path, ['b', 'c']); // tie with e: same stops, so the first road listed wins
+  assert.deepEqual(r.legs, [3, 3]);
+  assert.deepEqual(planRoute('a', 'd', G), { path: ['b', 'c', 'd'], ap: 8, legs: [3, 3, 2] });
+  assert.deepEqual(planRoute('a', 'b', G), { path: ['b'], ap: 3, legs: [3] });
+});
+test('planRoute: a tie goes to fewer stops, and the answer is the same every time', () => {
+  const T = [
+    ['a', 'b', 2],
+    ['b', 'c', 2],
+    ['c', 'd', 2],
+    ['a', 'd', 6],
+  ];
+  assert.deepEqual(planRoute('a', 'd', T).path, ['d']);
+  for (let i = 0; i < 5; i++) assert.deepEqual(planRoute('a', 'c', G), planRoute('a', 'c', G));
+});
+test('planRoute: a place she may not enter is walked around, or there is no way', () => {
+  assert.deepEqual(planRoute('a', 'c', G, id => id !== 'b').path, ['e', 'c']);
+  assert.deepEqual(planRoute('a', 'c', G, id => id !== 'b' && id !== 'e').path, ['c']); // only the road is left
+  assert.equal(
+    planRoute('a', 'd', G, id => id !== 'c'),
+    null,
+  );
+  assert.equal(
+    planRoute('a', 'd', G, id => id !== 'd'),
+    null,
+  );
+});
+test('planRoute: no way, unknown places and going nowhere give null', () => {
+  assert.equal(planRoute('a', 'x', G), null);
+  assert.equal(planRoute('a', 'nope', G), null);
+  assert.equal(planRoute('nope', 'a', G), null);
+  assert.equal(planRoute('a', 'a', G), null);
+  assert.equal(planRoute('a', 'b', null), null);
+  assert.equal(planRoute('a', 'b', [['a', 'b', 0]]), null); // a road with no length is no road
+});
+test('planRoute: half AP roads add up without drift', () => {
+  const H = [
+    ['a', 'b', 2.5],
+    ['b', 'c', 1.1],
+    ['c', 'd', 0.2],
+  ];
+  assert.equal(planRoute('a', 'd', H).ap, 3.8);
+});
+test('planRoute: every place on the live map can be reached from Hearthstead', () => {
+  const { g } = loadSite();
+  const ROADS = g('ROADS'),
+    PLACES = g('PLACES');
+  for (const p of PLACES) {
+    if (p.id === 'hearth') continue;
+    const r = planRoute('hearth', p.id, ROADS);
+    assert.ok(r, `no way to ${p.id}`);
+    assert.equal(r.path[r.path.length - 1], p.id);
+    // the legs are real roads and add up to the total
+    let at = 'hearth',
+      sum = 0;
+    r.path.forEach((id, i) => {
+      const road = ROADS.find(([a, b]) => (a === at && b === id) || (a === id && b === at));
+      assert.ok(road, `${at} to ${id} is not a road`);
+      assert.equal(road[2], r.legs[i]);
+      sum += road[2];
+      at = id;
+    });
+    assert.equal(Math.round(sum * 10) / 10, r.ap);
+    // never dearer than the direct road, when there is one
+    const direct = ROADS.find(([a, b]) => (a === 'hearth' && b === p.id) || (a === p.id && b === 'hearth'));
+    if (direct) assert.ok(r.ap <= direct[2]);
+  }
+});
+test('routeNext: go on, wait at a new place, or drop a route that no longer works', () => {
+  const ok = { roadTo: () => 3, canEnter: () => true };
+  assert.equal(routeNext([], ok), '');
+  assert.equal(routeNext(undefined, ok), '');
+  assert.equal(routeNext(['b'], ok), 'go');
+  assert.equal(routeNext(['b'], { ...ok, first: true }), 'pause');
+  assert.equal(routeNext(['b'], { ...ok, roadTo: () => 0 }), 'drop');
+  assert.equal(routeNext(['b'], { ...ok, first: true, canEnter: () => false }), 'drop');
+});
+test('a planned route is saved, and places that are gone drop out of it', () => {
+  assert.deepEqual(fresh().map.route, []);
+  const W = {
+    PLACE: { hearth: {}, mill: {}, moss: {} },
+    roadLen: () => 3,
+  };
+  const s = mergeState({ map: { at: 'hearth', to: 'mill', prog: 1, route: ['gone', 'moss'], visited: ['hearth'] } }, W);
+  assert.deepEqual(s.map.route, ['moss']);
+  assert.equal(s.map.to, 'mill');
+  assert.deepEqual(mergeState({ map: { at: 'hearth', visited: ['hearth'] } }, W).map.route, []);
+  assert.deepEqual(mergeState({ map: { at: 'hearth', route: 'bad', visited: ['hearth'] } }, W).map.route, []);
 });

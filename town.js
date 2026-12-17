@@ -18,7 +18,7 @@ import {
   toast,
   withUndo,
 } from './core.js';
-import { canEnter, myLevel, setOutBtn } from './travel.js';
+import { canEnter, myLevel, routeBtn, setOutBtn } from './travel.js';
 
 // ---------- towns and shops ----------
 // fx 'shop': percent off shop prices (a pet's Town cat), never more than 20% off
@@ -64,7 +64,7 @@ function renderTown() {
   <div class="tbody"><div class="chips"><span>${esc(PROF[R.bonus].n)} +10% XP here</span>${here ? '<span>You are here</span>' : ''}${fam.length ? `<span>${esc(fam.join(', '))} ${fam.length > 1 ? 'are' : 'is'} here</span>` : ''}</div>
   <p class="sub">${esc(P.d)}</p>`;
   if (!here)
-    h += `<p class="tnote">${m.to === townId ? 'You are on the road here.' : 'You are not in ' + esc(P.n) + '.'} Shops open when you arrive.${!m.to && len && canEnter(townId) ? ' ' + setOutBtn(townId, len) : ''}</p>`;
+    h += `<p class="tnote">${m.to === townId ? 'You are on the road here.' : 'You are not in ' + esc(P.n) + '.'} Shops open when you arrive.${!m.to && len && canEnter(townId) ? ' ' + setOutBtn(townId, len) : !m.to && !len && canEnter(townId) ? ' ' + routeBtn(townId) : ''}</p>`;
   h += `<h3>Shops</h3><div class="signs">${Object.entries(SHOPS)
     .filter(([, S]) => !S.flag || flag(S.flag))
     .map(

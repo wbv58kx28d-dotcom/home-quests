@@ -214,7 +214,9 @@ const freshBase = () => ({
   last: 0,
   cacheWk: '',
   accepted: [],
-  map: { at: 'hearth', to: '', prog: 0, ap: 0, apv: 1, apd: { day: '' }, visited: ['hearth'], steps: {} },
+  // route: the places still ahead after `to` on a planned route (2.8). Like keep and gprog, a key inside map
+  // needs no STATE_V bump: mergeState copies every saved map key, so older code keeps it.
+  map: { at: 'hearth', to: '', prog: 0, ap: 0, apv: 1, apd: { day: '' }, visited: ['hearth'], steps: {}, route: [] },
   gold: 0,
   inv: [],
   equip: emptyEquip(),
@@ -261,6 +263,8 @@ export function mergeState(s, { PLACE, PLACES, roadLen, GOLD_XP }) {
     m.to = '';
     m.prog = 0;
   }
+  // a planned route keeps only places that still exist
+  m.route = (Array.isArray(m.route) ? m.route : []).filter(id => PLACE[id]);
   f.enc = (f.enc || []).filter(e => PLACE[e.at]);
   f.equip = migrateEquip(f.equip); // nine gear slots; the old 'armor' slot is 'chest' (gear-rules.js)
   // keys this code doesn't know (a newer feature's) are kept, so loading and saving never drops them
