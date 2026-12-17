@@ -83,9 +83,10 @@
   <div id="famBanner" class="fambanner"></div>
   <div class="card waitcard" id="famWait" hidden><header><h2>Waiting on you</h2></header><div class="body" id="famWaitList"></div></div>
   <div class="card famBonus"><div class="body fbonus" id="famBonus"></div></div>
-  <div class="segtabs" role="tablist" aria-label="Family" id="famTabs"><button type="button" role="tab" data-famtab="feed">Family feed</button><button type="button" role="tab" data-famtab="log">My log</button></div>
+  <div class="segtabs" role="tablist" aria-label="Family" id="famTabs"><button type="button" role="tab" data-famtab="feed">Family feed</button><button type="button" role="tab" data-famtab="log">My log</button><button type="button" role="tab" data-famtab="week" id="famTabWeek" hidden>Our week</button></div>
   <div class="grid">
    <div class="card" data-fampane="feed"><header><h2>Family feed</h2></header><div class="body"><ul class="log" id="feed"></ul></div></div>
+   <div class="card" data-fampane="week" id="weekPane" hidden><header><h2>Our week</h2><span class="badge" id="weekBadge"></span></header><div class="body" id="weekBody"></div></div>
    <div class="card" data-fampane="log" hidden><header><h2>My log</h2><span class="badge" id="famLogSum"></span></header><div class="body"><ul class="log" id="famLog"></ul></div></div>
    <div class="card"><header><h2>Party</h2></header><div class="body" id="party"></div></div>
   </div>
