@@ -32,11 +32,11 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 | Armour base icons with colour masks (cloth, leather, metal × head, chest, hands, feet) | `art/icons/armour/` | Not used until gear G3c (regional sets) |
 | Cobble ground texture | `art-src/vary/raw/tex_cobble_1.png` | Not used: it is for main roads, which is map pass V8 (a change to what a road is) |
 | Reef tile set | `art-src/tiles/ocean_reef.*` | Wired in `build.py` but off (`REEF=1` to look). The set has one full reef tile, so a patch reads as a slab of the same tile; it wants a few more interior tiles or a reef texture before it goes on the map (`docs/plans/13-map-build-catchup.md`) |
-| Pet hatch and peek strips | `art-src/pets/dragon_hatch.png` (6 frames), `wolf_peek.png`, `cat_peek.png` (4 each) | Not in `atlas.py` or the game: the hatch moment wobbles the stage 0 sprite and pops in stage 1 with CSS (`openHatch` in `pets.js`). The frames carry the reference colours, so they need masks like the idle strips |
-| Great kitchen as a workshop banner | `art/town/kitchen.png` (in use on the recipe book) | The Workshops sheet shows `smithy.png` for every workshop; best switched when the other six scenes land |
+| Workshop banners for the other six workshops | (still to draw: section 2) | The Workshops sheet shows the kitchen where a town's first workshop is the kitchen (Port Brine) and the smithy elsewhere; each new scene is one line in `WORKSHOP_SCENE` in `shop.js` |
 
 ## 4. Done and in use
 
+- Wired 2026-12-17 (`docs/plans/14-pet-hatch-strips.md`): the pet hatch and peek strips (`art/pets_hatch.png`, played when a find hatches), and `art/town/kitchen.png` over Port Brine's Workshops sheet.
 - Wired 2026-12-17 (`docs/plans/13-map-build-catchup.md`), all in `build.py`, on the map at the next Map editor publish:
   - Diagonal bridges (stone and timber, both slants): a trail may cross a river at their slant where that sits squarer to the river.
   - Jetty (up to three, on beaches by Saltreach's places) and lava pools (scattered in the Ashen Wastes).
@@ -59,7 +59,7 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 - Gear head and hands icons: `docs/ART-REQUESTS-GEAR.md` section 1.
 - Gathering material and pack icons: `docs/ART-REQUESTS-GATHER.md` sections 1 and 2.
 - Kid board pictures by kind and for the built-in quests: `docs/KID-MODE-ART.md` sections A and B.
-- Pet stage sprites, masks and atlas: `art-src/pets/README.md` Steps 1 and 2 (Step 3's hatch and peek strips are delivered but not used, section 3).
+- Pet stage sprites, masks and atlas, and the hatch and peek strips: `art-src/pets/README.md` Steps 1 to 3.
 - Pet idle loops, battle effect strips and battle ability icons: `art-src/pets/README.md` Steps 7 to 9 (wired in pets P5).
 - Pet icons (six ability icons, treat, Stable sign, bond hearts, the two halves, the three finds), copied from `art-src/pets/icons/` to `art/icons/`: `art-src/pets/README.md` Steps 4 to 6.
 - Stable scene and hedgerow scene, copied to `art/town/stable.png` and `art/town/hedgerow.png`.

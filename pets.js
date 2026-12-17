@@ -152,7 +152,7 @@ const on_ = () => flag('pets');
 // zone the way heroes are recoloured (shift() in look.js keeps the shading). Until the atlas has loaded
 // (or if it fails) a placeholder is drawn: the kind's first letter in a coloured circle, sized by stage.
 // Keep every drawing going through petSprite() so there is one place to change.
-const petArt = { ready: false, meta: null, px: null, ipx: null, cache: new Map() };
+const petArt = { ready: false, meta: null, px: null, ipx: null, hpx: null, cache: new Map() };
 const sheetPixels = src =>
   new Promise((ok, bad) => {
     const img = new Image();
@@ -193,6 +193,16 @@ function loadIdleArt() {
       render();
     })
     .catch(e => console.warn('pet idle loops not loaded, pets stand still', e));
+}
+// The hatch and peek strips (art/pets_hatch.png, 79 KB) are fetched when a pet that hasn't hatched yet is drawn on
+// the Pets screen, so they are there when the button is pressed. Without them the hatch moment wobbles the still.
+let hatchAsked = false;
+function loadHatchArt() {
+  if (hatchAsked || !petArt.ready || !petArt.meta.hatch) return;
+  hatchAsked = true;
+  sheetPixels(petArt.meta.hatch.src)
+    .then(px => (petArt.hpx = px))
+    .catch(e => console.warn('pet hatch strips not loaded, the still wobbles instead', e));
 }
 const ZONE_I = { body: 0, second: 1, accent: 2 };
 // A w x h block of a sheet at (sx, sy), recoloured through its mask block at (mx, my), as a data URL.
@@ -276,6 +286,26 @@ function petLoopUrl(kind, stage, palId) {
     petArt.cache.set(key, url);
   }
   return url;
+}
+// one kind's hatch or peek strip in one palette: {url, n: its frames}, or null while the sheet isn't there
+function petHatch(kind, palId) {
+  const A = petArt.ready && petArt.meta,
+    Hh = A && A.hatch,
+    k = A ? A.kinds.indexOf(kind) : -1;
+  if (!Hh || k < 0 || !Hh.ref[kind]) return null;
+  if (!petArt.hpx) {
+    loadHatchArt();
+    return null;
+  }
+  const pal = palette(kind, palId),
+    key = 'hatch|' + kind + '|' + pal.id,
+    n = Hh.ref[kind].frames;
+  let url = petArt.cache.get(key);
+  if (!url) {
+    url = paint(petArt.hpx, 0, k * A.h, Hh.cols * A.w, k * A.h, n * A.w, A.h, Hh.ref[kind], pal);
+    petArt.cache.set(key, url);
+  }
+  return { url, n };
 }
 // Loops are drawn as a background strip stepped through by CSS (the way the battle hero is). The strip is a
 // long data URL, so it goes into one stylesheet rule per kind, stage and palette and the sprite only names it.
@@ -437,6 +467,7 @@ function renderPets() {
       max = num('petHalf');
     const g = canGrow(pet, level());
     const hatchable = readyToHatch(pet, opts().warm);
+    if (pet.stage === 0) loadHatchArt();
     const pl = placeNow();
     const strip =
       pet.stage === 0
@@ -772,8 +803,13 @@ function openHatch(id) {
   const K = KINDS[pet.kind],
     egg = pet.kind === 'dragon';
   const suggest = K.names[Math.floor(Math.random() * K.names.length)];
+  // the drawn moment (the egg cracks, the pup or kitten comes out) where the strip is there; else the still wobbles
+  const strip = petHatch(pet.kind, pet.pal ?? 'base');
+  const before = strip
+    ? `<span class="petspr art" style="width:160px;height:160px" role="img" aria-label="${esc(stageName(pet))}"><b class="pethatch" style="background-image:url(${strip.url});background-size:${strip.n * 100}% 100%;animation-timing-function:steps(${strip.n}, jump-none)"></b></span>`
+    : petSprite(pet, 160, { cls: 'wobble' });
   overlay(`<div class="phatch">
-      <div class="pmoment">${petSprite(pet, 160, { cls: 'wobble' })}</div>
+      <div class="pmoment">${before}</div>
       <div class="pmoment after">${petSprite({ ...pet, stage: 1 }, 160, { cls: 'pop' })}</div>
     </div>
     <h2 class="pcap">${egg ? 'The egg cracks open… a baby dragon!' : `The ${esc(K.baby)} comes out to say hello!`}</h2>

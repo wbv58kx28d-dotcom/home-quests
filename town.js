@@ -164,7 +164,7 @@ function shopSheet() {
         .join('');
   }
   (SHOP_EXTRA[shopKey] || []).forEach(fn => (body += fn({ town: townId, tier: T.tier })));
-  return `<div class="sheetdim" data-shop-close></div><div class="sheet" role="dialog" aria-label="${esc(S.n)}"><div class="grab"></div><div class="sbanner"><img class="pix" src="art/town/${S.scene}.png" alt="" onerror="this.onerror=null;this.src='art/town/trainer.png'"><div class="stitle">${esc(T.keep[shopKey])}<span>${esc(S.n)}</span></div><button class="sclose" data-shop-close aria-label="Close shop">✕</button></div>
+  return `<div class="sheetdim" data-shop-close></div><div class="sheet" role="dialog" aria-label="${esc(S.n)}"><div class="grab"></div><div class="sbanner"><img class="pix" src="art/town/${typeof S.scene === 'function' ? S.scene(townId) : S.scene}.png" alt="" onerror="this.onerror=null;this.src='art/town/trainer.png'"><div class="stitle">${esc(T.keep[shopKey])}<span>${esc(S.n)}</span></div><button class="sclose" data-shop-close aria-label="Close shop">✕</button></div>
   <div class="sgold">Your gold: ${coin(g)}</div><div class="slist">${body}</div></div>`;
 }
 function buy(spec) {
