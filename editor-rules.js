@@ -3,6 +3,24 @@
 
 // the sprite a new place starts with, by kind
 export const DEF_ART = { town: 'hamlet_11', mark: 'tower_11', camp: 'bramble_2' };
+// A pasted place that has a sprite of its own gets it by name (docs/MAP-PLACES.md), so nobody has to pick it
+// by hand afterwards. Keys are names as norm() reads them: lower case, no leading "the", letters and digits only.
+export const NAME_ART = {
+  gearlockpass: 'gearlock_1',
+  giantsstair: 'stair_1',
+  cinderford: 'cinderford_1',
+  glasswalk: 'glasswalk_1',
+  ashfallcamp: 'ashfall_1',
+  frostgate: 'frostgate_1',
+  stargazersrest: 'stargazer_1',
+  gullwingsands: 'gullwing_1',
+  smugglerscove: 'cove_1',
+  wayfarersrest: 'wayfarer_1',
+  deepveinmine: 'mine_11',
+  stormwatchtower: 'tower_11',
+  windmillrow: 'windmill_11',
+  sleepingcaldera: 'volcano_1',
+};
 
 // world.js as the game and art-src/build.py read it: one line per thing, then the painted terrain if there is any
 export function worldText(w) {
@@ -86,7 +104,7 @@ export function parseImport(text, world, regions) {
       x: Math.max(10, Math.min(990, Math.round(x))),
       y: Math.max(10, Math.min(630, Math.round(y))),
       d: desc.join('|').trim(),
-      art: DEF_ART[k],
+      art: NAME_ART[norm(name)] || DEF_ART[k],
     };
     if (lv >= 1) p.lv = Math.min(99, lv);
     if (nums.length < 2) p.auto = true;

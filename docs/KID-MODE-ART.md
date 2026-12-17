@@ -51,7 +51,7 @@ Used for any quest of that kind without its own picture, including quests the fa
 | 19 | `s-pz` | Puzzle session | Four jigsaw pieces fitting together, one half lifted |
 | 20 | `s-art` | Art project together | A paint palette with a brush and a crayon |
 
-## D. Secret pictures for the kid sign-in (9)
+## D. Secret pictures for the kid sign-in (9, wired 2026-12-17)
 
 The "Who's playing?" screen (docs/UI-STYLE.md "Sign-in") shows a 3×3 grid; a kid taps her 3 secret pictures in order. Until these land it uses the 48 px icons named in brackets, which already work. The names are fixed (a kid's saved pictures are stored by name), so keep each picture the same *thing*, just drawn better. Each must be easy to tell apart from the other eight at a glance, on the dark panel `#2e2b33`.
 

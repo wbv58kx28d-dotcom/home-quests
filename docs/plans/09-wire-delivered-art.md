@@ -20,7 +20,7 @@ The adventure row draws an inline SVG paw (`PAW`). It becomes `art/icons/paw.png
 
 `placePic(id)` returns `art/place/<id>.png` when the place has one, else `explore.png`; a camp with no picture of its own gets `bramble.png` (the campfire). The names with a file are a list in `places.js` (`PLACE_PICS`), checked by the art test. Shown:
 
-- on the Map tab's card, 56 px, left of the text, in place of the compass or flame in the header;
+- on the Map tab's card, 64 px, left of the text (the small compass or flame stays in the header);
 - at the top of the game screen, 64 px beside the title.
 
 ### 4. Stat icons (`core.js`, `hero.js`, `gear.js`, `style.css`) — switch `gearstats`
@@ -38,7 +38,7 @@ Plain-text uses of `statLine` (toasts, shop lines built with `esc`) stay words.
 
 - `rankOf(level)` in `rules.js`: 1 to 9 is rank 1, each ten levels after is the next, 50 to 60 is rank 6. Tested.
 - The Hero screen's level ring: with `levels` on the ring grows to 76 px and `rank_<n>.png` (64 px) sits inside it, the number written over the badge's clear middle in dark ink with a light edge. The "LEVEL" caption moves under the ring's label (it is in the `aria-label` already). With `levels` off the ring is as it is today.
-- Level up: `award()` already emits `levelUp`. A new small overlay (`#lvlUp`, `core.js`) shows the new badge and number for 1.8 s with `levelup.png` played once behind it (6 frames, CSS `steps(6)`), then fades. Tap or Escape closes it early. `prefers-reduced-motion` or the game's own reduce-motion setting: the badge shows without the burst. Quiet awards (the ones that already skip the toast) don't show it. The toast stays, so nothing is lost if the overlay is missed.
+- Level up: `award()` already emits `levelUp`. A new small overlay (`#lvlUp`, `core.js`) shows the new badge and number for about 2 s with `levelup.png` played once behind it (6 frames, CSS `steps(6)`). It takes no taps, so it never blocks the screen under it. `prefers-reduced-motion`: the badge shows without the burst. Quiet awards (the ones that already skip the toast) don't show it. The toast stays, so nothing is lost if the overlay is missed.
 
 ### 6. Route markers on the map (`travel.js`, `travel.css`) — switch `routes`
 
@@ -70,13 +70,13 @@ Markers sit above the place's sprite, sized like the monster markers (they keep 
 - A wish a grown-up said yes to shows `wish-yes.png` in "Your requests".
 - Old wishes with an emoji and no `pic` show the emoji, as today.
 
-### 10. Goal pictures (`treasure.js`, `rules.js`, `creator.js`) — switch `kidgoals`
+### 10. Goal pictures (`treasure.js`, `rules.js`) — switch `kidgoals`
 
 The "My goal" form becomes picture-led, as the request asked:
 
-- A grid of the twelve `g-*.png` plus `mygoal.png` ("Something else"). `GOAL_PICS` in `rules.js` gives each a name to send and a kind: `g-bike` "Ride my bike" (Movement), `g-read` "Read a big book" (Reading), and so on.
+- A grid of the twelve `g-*.png` plus `mygoal.png` ("Something else"). `GOAL_PICS` in `rules.js` gives each a name to send and a kind: `g-bike` "Ride my bike" (Fellowship, since the Iron Path isn't offered for goals), `g-read` "Read a big book" (Lore), and so on.
 - Tapping a picture picks its kind and puts its words in the box when the box is empty; she can still type her own words and change the kind. "Something else" leaves both to her, as today.
-- `goalCheck` takes the picture and returns it; the ask stores `pic`. Inbox, "Your requests" and the Quest Creator's "from a goal" banner show it. An ask with no `pic` shows `mygoal.png`.
+- `goalCheck` takes the picture and returns it; the ask stores `pic`. The inbox and "Your requests" show it. An ask with no `pic` shows `mygoal.png`.
 - The proposed quest keeps its normal board picture by kind; the goal picture is for the ask, not a new quest field (that would be a save change).
 
 ### 11. Library and kitchen banners (`reading.js`, `recipes.js`, CSS) — switches `library`, `recipes`
@@ -91,13 +91,13 @@ The "My goal" form becomes picture-led, as the request asked:
 |---|---|
 | Starfall (snow under either end) | `icebridge_h/v` |
 | Ashen Wastes (ash under either end) | `ashbridge_h/v` |
-| up to 28 px of water | `footbridge_h/v` |
-| up to 70 px | `woodbridge_h/v` |
+| a span up to 40 px | `footbridge_h/v` |
+| up to 76 px | `woodbridge_h/v` |
 | wider | `stonebridge_h/v` |
 
-Each piece is cut into two end caps and a middle that repeats, as today, so it fits the crossing's length; the footbridge is used at its own size when the water is narrower than it. The footings and the shadow on the water stay.
+The new pieces are side-on arches and humps, so they can't be cut into caps and a repeating middle like the plank. Each is drawn near its own scale (0.75 to 1.6); a span outside that keeps the old plank deck, which stretches to any length. The shadow on the water stays; the painted stone footings stay only under the plank, since the new pieces bring their own ramps.
 
-- **Fords:** a crossing of a brook (up to 20 px of water) more than 60 map units from any place gets stepping stones (`ford_1` / `ford_2`, picked by a seeded draw) and no footings.
+- **Fords:** a crossing of a brook (up to 20 px of water) more than 60 map units from any place gets stepping stones (`ford_1` / `ford_2`, picked by a seeded draw, turned to lie along the crossing) and no shadow.
 - **Diagonals:** the builder routes trails so they cross water straight (east-west or north-south only, never turning mid-stream), so there is no diagonal crossing to give `stonebridge_d1/d2` and `woodbridge_d1/d2` to. They stay in `art-src/sprites/` for when the router learns diagonal crossings; that is a routing change with its own risks (roads.js would move), so it is not in this build. The README and the index say so.
 - **How it reaches the game:** `art/world.webp` and `roads.js` are only written by the Map editor's publish (`build-map.yml`). This build changes `build.py` only; the new bridges appear at the next publish (the 28-place paste is the next one). Checked here with a `DRAFT=1` build, which writes a picture to `/tmp` and nothing in the repo. Roads don't move: the picker changes the sprite, not the route.
 
@@ -115,7 +115,7 @@ Each piece is cut into two end caps and a middle that repeats, as today, so it f
 
 ## Files touched
 
-`kid.js`, `pets.js`, `pets.css`, `places.js`, `core.js`, `hero.js`, `gear.js`, `rules.js`, `travel.js`, `treasure.js`, `creator.js`, `reading.js`, `recipes.js`, `editor.js`, `editor-rules.js`, their CSS, `art/icons/route_*.png` (copies), `art-src/build.py`, `art-src/README.md`, tests, and the docs (index rows move from section 3 to section 4; status lines in the area docs).
+`kid.js`, `pets.js`, `pets.css`, `places.js`, `core.js`, `hero.js`, `gear.js`, `rules.js`, `travel.js`, `treasure.js`, `reading.js`, `recipes.js`, `editor.js`, `editor-rules.js`, their CSS, `art/icons/route_*.png` (copies), `art-src/build.py`, `art-src/README.md`, tests, and the docs (index rows move from section 3 to section 4; status lines in the area docs).
 
 Not touched: `world.js`, `roads.js`, `art/world.webp`, saves, `STATE_V`, Firestore rules, flags (no new switch).
 

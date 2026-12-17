@@ -37,6 +37,11 @@ function today() {
   if (!m.act || m.act.day !== gameDay()) m.act = actDay(m.act, gameDay());
   return m.act;
 }
+// one picture per activity (docs/ART-REQUESTS.md "Things to do at places"): the place's own, the campfire for a
+// camp without one, the spyglass for any other landmark
+const PLACE_PICS = ['mill', 'moon', 'tide', 'stones', 'tooth', 'rift', 'sky', 'bramble'];
+const placePic = (id, a, px) =>
+  `<img class="pix ppic" src="art/place/${PLACE_PICS.includes(id) ? id : a.rest ? 'bramble' : 'explore'}.png" alt="" width="${px}" height="${px}">`;
 const matN = k => (typeof MATS !== 'undefined' && MATS[k]) || k;
 const spotMat = id => (flag('gather') ? spotAt(PLACE[id])?.mat : '') || '';
 const xpFor = id => actXp(REGION[PLACE[id]?.r]?.lv, settings, flag('levels'));
@@ -61,7 +66,7 @@ export function placeCard() {
   if (!a) return '';
   const st = actState(today(), m.at),
     cost = num('placeAP');
-  let h = `<div class="card pcard"><header>${ico(a.rest ? 'flame' : 'compass', 22)}<h2>${esc(a.n)}</h2><span class="badge">Once a day</span></header><div class="body">`;
+  let h = `<div class="card pcard"><header>${ico(a.rest ? 'flame' : 'compass', 22)}<h2>${esc(a.n)}</h2><span class="badge">Once a day</span></header><div class="body pbody">${placePic(m.at, a, 64)}<div>`;
   if (st === 'done')
     h += `<p>Done for today. Come back tomorrow.</p>${a.rest && today().rest === m.at ? `<p class="sub">You're rested: ${payLine(m.at, a)}</p>` : ''}`;
   else {
@@ -73,7 +78,7 @@ export function placeCard() {
           ? `<button class="big" data-pact>Start${cost ? ` · ${apf(cost)} AP` : ''}</button>`
           : `<p class="sub">You need ${apf(cost)} AP to start. Real-life quests and steps earn AP.</p>`;
   }
-  return h + '</div></div>';
+  return h + '</div></div></div>';
 }
 // One line for the card of a place she is looking at
 export function actLine(id) {
@@ -111,7 +116,7 @@ function start() {
     ov.setAttribute('aria-modal', 'true');
     document.body.append(ov);
   }
-  ov.innerHTML = `<div class="pw"><div class="ptop"><h2>${esc(a.n)}</h2><button class="ghost" data-pclose>Later</button></div><p class="sub">${esc(PLACE[id].n)} · a win pays ${a.rest ? 'a rest. ' : ''}${payLine(id, a)}</p><div class="mg" id="placeMg"></div><p class="sub" id="placeMsg"></p></div>`;
+  ov.innerHTML = `<div class="pw"><div class="ptop">${placePic(id, a, 64)}<h2>${esc(a.n)}</h2><button class="ghost" data-pclose>Later</button></div><p class="sub">${esc(PLACE[id].n)} · a win pays ${a.rest ? 'a rest. ' : ''}${payLine(id, a)}</p><div class="mg" id="placeMg"></div><p class="sub" id="placeMsg"></p></div>`;
   ov.hidden = false;
   document.body.classList.add('townopen');
   ov.scrollTop = 0;

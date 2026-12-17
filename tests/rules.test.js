@@ -648,3 +648,35 @@ test('library card: her review of a finished book', () => {
   assert.equal(R.bookReview(b, 5, 'n'.repeat(300)), true);
   assert.equal(b.note.length, 100);
 });
+
+// ---- pictures (docs/plans/09-wire-delivered-art.md) ----
+test('level badges: a new rank every ten levels, six in all', () => {
+  assert.deepEqual([1, 9, 10, 19, 20, 29, 30, 39, 40, 49, 50, 60].map(R.rankOf), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
+  for (const odd of [0, -4, undefined, 'x', 99]) assert.ok(R.rankOf(odd) >= 1 && R.rankOf(odd) <= 6, String(odd));
+});
+test('the star jar fills in four steps and is only full at the price', () => {
+  assert.deepEqual([0, 16, 17, 49, 50, 99, 100].map(R.jarFor), [0, 0, 1, 1, 2, 2, 3]);
+});
+test('wish list: a picked picture rides on the wish and onto the shelf', () => {
+  const c = R.wishCheck('a red kite', 'bike', [], 'mia');
+  assert.deepEqual(c, { ok: true, name: 'a red kite', icon: R.WISH_ICONS[0], pic: 'bike' });
+  assert.ok(R.WISH_PICS.every(R.rewardPicOk), 'wish pictures are reward pictures');
+  const ask = { id: 'w1', cid: 'mia', kind: 'wish', name: 'A kite', icon: '🎁', pic: 'bike' };
+  assert.equal(R.wishItem(ask, 25, 99).pic, 'bike');
+  assert.equal('pic' in R.wishItem({ ...ask, pic: '../x' }, 25, 99), false); // only pictures from the list
+  assert.equal('pic' in R.wishItem({ ...ask, pic: undefined }, 25, 99), false); // an old wish keeps its emoji
+});
+test('my goal: a picked picture rides on the goal; every picture names a kind she can pick', () => {
+  const P = { fellow: {}, lore: {}, bard: {}, tink: {}, hearth: {}, cook: {}, iron: {} };
+  assert.equal(R.goalCheck('Ride my bike', 'fellow', 'big', [], 'mia', P, 'bike').pic, 'bike');
+  assert.equal('pic' in R.goalCheck('Ride my bike', 'fellow', 'big', [], 'mia', P, 'nope'), false);
+  assert.equal('pic' in R.goalCheck('Ride my bike', 'fellow', 'big', [], 'mia', P), false);
+  assert.equal(R.GOAL_PICS.length, 12);
+  for (const [id, words, prof] of R.GOAL_PICS) {
+    assert.ok(P[prof] && prof !== 'iron', `${id}: ${prof}`);
+    assert.equal(R.goalCheck(words, prof, 'small', [], 'mia', P, id).ok, true, id);
+  }
+  assert.equal(R.goalPicFile('bike'), 'g-bike');
+  assert.equal(R.goalPicFile(''), 'mygoal');
+  assert.equal(R.goalPicFile('<x>'), 'mygoal');
+});

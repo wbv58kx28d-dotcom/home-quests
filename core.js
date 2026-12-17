@@ -16,6 +16,7 @@ import {
   starsFor,
   needsCheck,
   tooNew,
+  rankOf,
 } from './rules.js';
 import { initEditor, editorShown } from './editor.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -208,6 +209,11 @@ export function statInfo(k) {
   return statParts(statReal(k), g);
 }
 export const statTotal = k => statInfo(k).total;
+// A stat's little picture (art/icons/stat_<k>.png), for beside its name or number. '' until gear stats are on.
+export const statIco = (k, px = 16) =>
+  flag('gearstats') && STATS.some(s => s[0] === k)
+    ? `<img class="pix stico" src="art/icons/stat_${k.toLowerCase()}.png" alt="" width="${px}" height="${px}">`
+    : '';
 const fxSources = [];
 export const fxSource = fn => fxSources.push(fn);
 const shift = () => (+settings.resetHour || 0) * 3600e3;
@@ -417,7 +423,8 @@ function renderAll() {
   $('chips').innerHTML = chips.map(c => c.chip()).join('');
   $('rest').innerHTML = rested() ? '<span class="badge rest">Rested: next quest 2× XP</span>' : '';
   $('stats').innerHTML = STATS.map(
-    ([k, n]) => `<div class="stat"><b>${statTotal(k)}</b><span>${k} · ${n}</span></div>`,
+    ([k, n]) =>
+      `<div class="stat"><b>${statIco(k, 20)}${statTotal(k)}</b><span>${statIco(k) ? '' : `${k} · `}${n}</span></div>`,
   ).join('');
   // 1.7: with `fastdraw` on, a screen that isn't showing isn't drawn; nav.js draws again when she opens one
   const cur = document.body.dataset.view || '',
@@ -793,6 +800,40 @@ function loadChar(cid, drop) {
 // ---------- XP & completion ----------
 let toastT,
   toastTxt = '';
+// ---------- level badges (docs/ART-REQUESTS-UI.md "Levels") ----------
+// The badge a level wears with its number in the clear middle. The six badges aren't drawn to one centre, so
+// each is nudged to put its middle [x, y of 64] in the middle of the box.
+const RANK_MID = [
+  [30, 33],
+  [30, 32],
+  [31, 29],
+  [31, 29],
+  [30, 32],
+  [32, 32],
+];
+export function rankBadge(l, px = 64) {
+  const n = rankOf(l),
+    k = px / 64,
+    [mx, my] = RANK_MID[n - 1];
+  return `<span class="rankb" style="width:${px}px;height:${px}px"><img class="pix" src="art/icons/rank_${n}.png" alt="" width="${px}" height="${px}" style="transform:translate(${(32 - mx) * k}px,${(32 - my) * k}px)"><b style="font-size:${Math.round(px * 0.27)}px">${l}</b></span>`;
+}
+// A level gained: the new badge for a moment, with the star burst behind it (not when she asked for less motion;
+// the CSS hides it). The toast says the same in words, so this takes no focus and isn't read out twice.
+let lvlUpT = 0;
+function levelUpShow(l) {
+  if (!flag('levels')) return;
+  let el = $('lvlUp');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'lvlUp';
+    el.setAttribute('aria-hidden', 'true');
+    document.body.append(el);
+  }
+  el.innerHTML = `<div class="lvlup"><i class="lvburst"></i>${rankBadge(l, 128)}<p>Level ${l}!</p></div>`;
+  el.hidden = false;
+  clearTimeout(lvlUpT);
+  lvlUpT = setTimeout(() => (el.hidden = true), 1900);
+}
 function toast(t, act) {
   const e = $('toast');
   toastTxt = t;
@@ -944,6 +985,7 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, boss, stars: sr }
     const rw = state.rewards.filter(r => r.lvl > before && r.lvl <= after).map(r => r.t);
     msg = `Level ${after}!` + (rw.length ? ` Reward earned: ${rw.join(', ')}` : '');
     feed(`reached level ${after}`, 0);
+    levelUpShow(after);
   }
   ctx.notes.forEach(n => (msg += ' · ' + n));
   if (!quiet) toast(msg);

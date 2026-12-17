@@ -4,7 +4,12 @@ import {
   GROWN_STARTER,
   goalAccept,
   goalCheck,
-  WISH_ICONS,
+  GOAL_PICS,
+  REWARD_PICS,
+  WISH_PICS,
+  goalPicFile,
+  jarFor,
+  rewardPicOk,
   wishCheck,
   wishItem,
   SHOP_STARTER,
@@ -191,6 +196,7 @@ function buyReward(id) {
     ref: id,
     name: String(it.name).slice(0, 80),
     icon: String(it.icon || '').slice(0, 8),
+    ...(rewardPicOk(it.pic) ? { pic: it.pic } : {}),
     stars: cost,
     status: 'asked',
     at: lab ? now() : Date.now(),
@@ -216,7 +222,7 @@ function buyReward(id) {
   toast(
     self ? `Enjoy: ${a.name}! ${cost} ★ spent.` : `Asked for ${a.name}. ${cost} ★ are held until a grown-up says yes.`,
   );
-  feed(`${self ? 'cashed in' : 'asked for'} ${a.icon} ${a.name} (${cost} ★)`, 0);
+  feed(`${self ? 'cashed in' : 'asked for'} ${[a.icon, a.name].filter(Boolean).join(' ')} (${cost} ★)`, 0);
   addDoc(collection(fs, 'asks'), a).catch(err => {
     state.stars += cost;
     save();
@@ -246,9 +252,30 @@ function fileCheck(txt, n) {
   }
   addDoc(collection(fs, 'asks'), a).catch(err => toast('Could not ask for a check: ' + (err.code || 'error')));
 }
+// ---------- pictures ----------
+// A reward's picture: its Pixel Lab picture (art/reward/<pic>.png) when it has one, else its emoji.
+// mark = a small picture laid on the corner (the ticket on a reward she has bought and is waiting for).
+const kidImg = (name, px) => `<img class="pix" src="art/kid/${name}.png" alt="" width="${px}" height="${px}">`;
+function rewardPic(x, { cls = 'sic', fb = '🎁', mark = '' } = {}) {
+  const m = mark ? `<img class="pix smark" src="art/reward/${mark}.png" alt="">` : '';
+  return rewardPicOk(x?.pic)
+    ? `<span class="${cls} spic" aria-hidden="true"><img class="pix" src="art/reward/${x.pic}.png" alt="">${m}</span>`
+    : `<span class="${cls}" aria-hidden="true">${esc(x?.icon || fb)}${m}</span>`;
+}
+// A request's picture: a goal's own picture, the opened gift for a wish that was granted, else the reward's
+function askPic(a, mine) {
+  if (a.kind === 'goal') return `<span class="sic spic" aria-hidden="true">${kidImg(goalPicFile(a.pic), 36)}</span>`;
+  if (a.kind === 'wish' && mine && a.status === 'given')
+    return `<span class="sic spic" aria-hidden="true">${kidImg('wish-yes', 36)}</span>`;
+  const waiting = mine && a.kind === 'buy' && askStatus(a) === 'asked';
+  return rewardPic(a, { fb: a.kind === 'check' ? '🧹' : '🎁', mark: waiting ? 'ticket' : '' });
+}
+// the star jar for a savings goal: four fills, swapped as she saves
+const jar = (pct, px = 64) =>
+  `<img class="pix jar" src="art/reward/jar_${jarFor(pct)}.png" alt="" width="${px}" height="${px}">`;
 // ---------- wish list ----------
 const wishOn = () => flag('wishes');
-let wishIcon = WISH_ICONS[0];
+let wishIcon = WISH_PICS[0];
 function makeWish(text) {
   const c = wishCheck(text, wishIcon, allAsks(), active);
   if (!c.ok) return toast(c.why);
@@ -260,6 +287,7 @@ function makeWish(text) {
     ref: '',
     name: c.name,
     icon: c.icon,
+    ...(c.pic ? { pic: c.pic } : {}),
     stars: 0,
     status: 'asked',
     at: lab ? now() : Date.now(),
@@ -307,8 +335,8 @@ function priceWish(id, cost) {
 function wishCard() {
   if (!wishOn()) return '';
   const open = allAsks().filter(a => a.cid === active && a.kind === 'wish' && a.status === 'asked').length;
-  return `<div class="card wishcard"><header><h2>I wish for…</h2>${open ? `<span class="badge">${open} waiting</span>` : ''}</header><div class="body"><p class="sub">Is there something you'd love that isn't in the shop? Tell a grown-up here. If they say yes, it gets a Star price and you can save for it.</p>
-  <div class="wishicons" role="radiogroup" aria-label="Pick a picture">${WISH_ICONS.map(i => `<button type="button" role="radio" aria-checked="${i === wishIcon}" class="wishic${i === wishIcon ? ' on' : ''}" data-wishicon="${i}">${i}</button>`).join('')}</div>
+  return `<div class="card wishcard"><header>${kidImg('wish', 40)}<h2>I wish for…</h2>${open ? `<span class="badge">${open} waiting</span>` : ''}</header><div class="body"><p class="sub">Is there something you'd love that isn't in the shop? Tell a grown-up here. If they say yes, it gets a Star price and you can save for it.</p>
+  <div class="wishicons" role="radiogroup" aria-label="Pick a picture">${WISH_PICS.map(i => `<button type="button" role="radio" aria-checked="${i === wishIcon}" aria-label="${i}" class="wishic${i === wishIcon ? ' on' : ''}" data-wishicon="${i}"><img class="pix" src="art/reward/${i}.png" alt="" width="40" height="40"></button>`).join('')}</div>
   <form class="row" data-wishform><input id="wishText" maxlength="60" placeholder="A kite, a trip to the pool…" aria-label="What do you wish for?"><button class="go">Send my wish</button></form></div></div>`;
 }
 // ---------- goals she proposes ----------
@@ -316,9 +344,28 @@ const goalsOn = () => flag('kidgoals');
 // the Iron Path has its own ladder and the Quest Creator makes no Iron quests, so it isn't offered
 const GOAL_PROFS = () => Object.keys(PROF).filter(k => k !== 'iron');
 let goalProf = '',
-  goalSize = 'small';
+  goalSize = 'small',
+  goalPic = '';
+// tapping a goal picture picks its kind and writes its words, unless she has typed her own
+const GOAL_WORDS = GOAL_PICS.map(g => g[1]);
+function pickGoalPic(id) {
+  const g = GOAL_PICS.find(x => x[0] === id),
+    box = $('goalText');
+  goalPic = g ? id : '';
+  if (g) goalProf = g[2];
+  if (box && (!box.value.trim() || GOAL_WORDS.includes(box.value))) box.value = g ? g[1] : '';
+  // redraw only the two rows of buttons, so what she has typed (here or in the wish box) stays
+  const mark = (sel, on) =>
+    document.querySelectorAll(sel).forEach(b => {
+      b.classList.toggle('on', on(b));
+      b.setAttribute('aria-checked', String(on(b)));
+    });
+  mark('[data-goalpic]', b => b.dataset.goalpic === goalPic);
+  mark('[data-goalprof]', b => b.dataset.goalprof === goalProf);
+  if (!g) $('goalText')?.focus();
+}
 function makeGoal(text) {
-  const c = goalCheck(text, goalProf, goalSize, allAsks(), active, PROF);
+  const c = goalCheck(text, goalProf, goalSize, allAsks(), active, PROF, goalPic);
   if (!c.ok) return toast(c.why);
   const a = {
     uid: me.uid,
@@ -328,6 +375,7 @@ function makeGoal(text) {
     ref: '',
     name: c.name,
     icon: '🎯',
+    ...(c.pic ? { pic: c.pic } : {}),
     prof: c.prof,
     size: c.size,
     stars: 0,
@@ -338,6 +386,7 @@ function makeGoal(text) {
     const i = $('goalText');
     if (i) i.value = '';
     goalProf = '';
+    goalPic = '';
     render();
     toast(`Goal sent: ${c.name}. A grown-up will help you plan it.`);
   };
@@ -353,8 +402,18 @@ function makeGoal(text) {
 function goalFormCard() {
   if (!goalsOn()) return '';
   const open = allAsks().filter(a => a.cid === active && a.kind === 'goal' && a.status === 'asked').length;
-  return `<div class="card wishcard"><header><h2>My goal</h2>${open ? `<span class="badge">${open} waiting</span>` : ''}</header><div class="body"><p class="sub">Something you want to learn or do? Send it to a grown-up and they'll turn it into a quest with you.</p>
-  <form data-goalform><input id="goalText" maxlength="80" placeholder="Ride my bike with no training wheels" aria-label="What is your goal?">
+  return `<div class="card wishcard"><header>${kidImg('mygoal', 40)}<h2>My goal</h2>${open ? `<span class="badge">${open} waiting</span>` : ''}</header><div class="body"><p class="sub">Something you want to learn or do? Send it to a grown-up and they'll turn it into a quest with you.</p>
+  <form data-goalform><div class="goalpics" role="radiogroup" aria-label="Pick a goal">${[
+    ...GOAL_PICS,
+    ['', 'Something else'],
+  ]
+    .map(
+      ([id, words]) =>
+        `<button type="button" role="radio" aria-checked="${id === goalPic}" class="goalpic${id === goalPic ? ' on' : ''}" data-goalpic="${id}">${kidImg(goalPicFile(id), 48)}<span>${esc(words)}</span></button>`,
+    )
+    .join(
+      '',
+    )}</div><input id="goalText" maxlength="80" placeholder="Ride my bike with no training wheels" aria-label="What is your goal?">
   <div class="goalprofs" role="radiogroup" aria-label="What kind of goal">${GOAL_PROFS()
     .map(
       k =>
@@ -420,7 +479,7 @@ function goalBlock(st) {
   if (!it || it.active === false)
     return '<p class="sub goalhint">Tip: pick a reward in the shop and tap <b>Save for this</b> to see how close you are.</p>';
   const g = goalProgress(st, it.cost);
-  return `<div class="goal"><span class="sic" aria-hidden="true">${esc(it.icon || '🎁')}</span><div><div class="nm">Saving for ${esc(it.name)}</div><div class="bar goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings goal"><i style="width:${g.pct}%"></i></div><div class="mt">★ ${Math.min(st, +it.cost || 0)} of ${+it.cost || 0} · ${g.ready ? '<b class="cost">Ready to buy!</b>' : `${g.left} more to go`}</div></div></div>`;
+  return `<div class="goal">${rewardPic(it)}<div><div class="nm">Saving for ${esc(it.name)}</div><div class="bar goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings goal"><i style="width:${g.pct}%"></i></div><div class="mt">★ ${Math.min(st, +it.cost || 0)} of ${+it.cost || 0} · ${g.ready ? '<b class="cost">Ready to buy!</b>' : `${g.left} more to go`}</div></div>${jar(g.pct, 48)}</div>`;
 }
 // the Treasure screen's goal card (docs/UI-STYLE.md "Treasure"): picture, name, one block per Star of the
 // price, and the pet naming a real-life quest that gets her closer
@@ -438,7 +497,7 @@ function goalCard(st) {
   const say = g.ready
     ? 'You did it! Ask a grown-up for it.'
     : `${g.left} more star${g.left > 1 ? 's' : ''}!${next ? ` ${next.walk ? 'Go for your walk' : `Do “${esc(next.n)}”`} today and you'll earn one.` : ''}`;
-  return `<div class="card tgoal"><div class="body"><div class="tgtop"><span class="tgpic" aria-hidden="true">${esc(it.icon || '🎁')}</span><div><div class="sub">Saving for</div><div class="tgname">${esc(it.name)}</div><div class="tgnum">★ ${have} <small>of ${cost}</small></div></div></div>
+  return `<div class="card tgoal"><div class="body"><div class="tgtop">${rewardPic(it, { cls: 'tgpic' })}<div class="tgwords"><div class="sub">Saving for</div><div class="tgname">${esc(it.name)}</div><div class="tgnum">★ ${have} <small>of ${cost}</small></div></div>${jar(g.pct)}</div>
   <div class="segbar tgbar" role="progressbar" aria-valuemin="0" aria-valuemax="${cost}" aria-valuenow="${have}" aria-label="Savings for ${esc(it.name)}">${Array.from({ length: n }, (_, i) => `<i class="${i < f ? 'wait' : ''}"></i>`).join('')}</div>
   <div class="tgsay">${pet ? `<span class="tgpet">${pet}</span>` : ''}<p class="bubble">${say}</p></div></div></div>`;
 }
@@ -478,7 +537,7 @@ function renderTreasure() {
   $('waitList').innerHTML = $('famWaitList').innerHTML = chores
     .map(
       a =>
-        `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🧹')}</span><div><div class="nm">${esc(a.by || 'Someone')} did ${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} when you approve · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="qbs"><button class="qb" data-askgive="${esc(a.id)}">Approve</button><button class="qb ghost" data-asknot="${esc(a.id)}">Not done</button></div></div>`,
+        `<div class="q">${askPic(a)}<div><div class="nm">${esc(a.by || 'Someone')} did ${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} when you approve · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="qbs"><button class="qb" data-askgive="${esc(a.id)}">Approve</button><button class="qb ghost" data-asknot="${esc(a.id)}">Not done</button></div></div>`,
     )
     .join('');
   $('treasureSum').innerHTML =
@@ -496,7 +555,7 @@ function renderTreasure() {
             const c = canBuy(it, { stars: st, asks: allAsks(), cid: active, since });
             const cost = +it.cost || 0,
               pct = cost ? Math.min(100, (100 * st) / cost) : 100;
-            return `<div class="shopit${c.ok ? '' : ' no'}"><span class="sic" aria-hidden="true">${esc(it.icon || '🎁')}</span><div><div class="nm">${esc(it.name)} <b class="cost">★ ${cost}</b></div><div class="spbar${st >= cost ? ' ok' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div><div class="mt">${LIMIT_TEXT[it.limit || ''] ? LIMIT_TEXT[it.limit] + ' · ' : ''}${state.goal === it.id ? '<button class="linkish on" data-goal="">Your goal ✓</button>' : `<button class="linkish" data-goal="${esc(it.id)}">Save for this</button>`}</div></div>${c.ok ? (grownOn() && !isKid() ? armBtn('buy:' + it.id, 'Get it', 'Tap again to spend') : armBtn('buy:' + it.id, 'Ask', 'Tap again to ask')) : `<span class="smore">${esc(c.short ? `${cost - st} more` : c.why)}</span>`}</div>`;
+            return `<div class="shopit${c.ok ? '' : ' no'}">${rewardPic(it)}<div><div class="nm">${esc(it.name)} <b class="cost">★ ${cost}</b></div><div class="spbar${st >= cost ? ' ok' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div><div class="mt">${LIMIT_TEXT[it.limit || ''] ? LIMIT_TEXT[it.limit] + ' · ' : ''}${state.goal === it.id ? '<button class="linkish on" data-goal="">Your goal ✓</button>' : `<button class="linkish" data-goal="${esc(it.id)}">Save for this</button>`}</div></div>${c.ok ? (grownOn() && !isKid() ? armBtn('buy:' + it.id, 'Get it', 'Tap again to spend') : armBtn('buy:' + it.id, 'Ask', 'Tap again to ask')) : `<span class="smore">${esc(c.short ? `${cost - st} more` : c.why)}</span>`}</div>`;
           })
           .join('')
       : `<p class="empty">${isOwner ? 'No rewards yet. Add some in Admin.' : 'No rewards yet. Ask a grown-up to add some.'}</p>`,
@@ -506,7 +565,7 @@ function renderTreasure() {
         .slice(0, 12)
         .map(
           a =>
-            `<div class="q${askStatus(a) === 'asked' ? ' waitrow' : ''}"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.name)}</div><div class="mt">${a.kind === 'wish' ? 'A wish' : a.kind === 'goal' ? 'A goal' : `★ ${+a.stars || 0}${askStatus(a) === 'asked' && a.kind !== 'check' ? ' held' : ''}`} · ${askAge(a.at)}</div></div><span class="badge ${askStatus(a)}">${a.self ? 'Yours ✓' : a.kind === 'wish' ? { asked: 'A grown-up will look', given: 'In the shop ✓', declined: 'Not this one' }[a.status] || '' : a.kind === 'goal' ? { asked: 'A grown-up will look', given: 'On your board ✓', declined: 'Not right now' }[a.status] || '' : (a.kind === 'check' ? { asked: 'Waiting for a check', given: 'Checked ✓', declined: 'Not checked' } : { asked: 'Waiting', given: 'Given', declined: 'Not now, Stars back' })[a.status] || ''}</span></div>`,
+            `<div class="q${askStatus(a) === 'asked' ? ' waitrow' : ''}">${askPic(a, true)}<div><div class="nm">${esc(a.name)}</div><div class="mt">${a.kind === 'wish' ? 'A wish' : a.kind === 'goal' ? 'A goal' : `★ ${+a.stars || 0}${askStatus(a) === 'asked' && a.kind !== 'check' ? ' held' : ''}`} · ${askAge(a.at)}</div></div><span class="badge ${askStatus(a)}">${a.self ? 'Yours ✓' : a.kind === 'wish' ? { asked: 'A grown-up will look', given: 'In the shop ✓', declined: 'Not this one' }[a.status] || '' : a.kind === 'goal' ? { asked: 'A grown-up will look', given: 'On your board ✓', declined: 'Not right now' }[a.status] || '' : (a.kind === 'check' ? { asked: 'Waiting for a check', given: 'Checked ✓', declined: 'Not checked' } : { asked: 'Waiting', given: 'Given', declined: 'Not now, Stars back' })[a.status] || ''}</span></div>`,
         )
         .join('')
     : `<p class="empty">${grownOn() && !isKid() ? 'Rewards you cash in show up here.' : 'Rewards you buy show up here until a grown-up hands them over.'}</p>`;
@@ -518,10 +577,10 @@ function renderTreasure() {
         ? pend
             .map(a =>
               a.kind === 'goal'
-                ? `<div class="q"><span class="sic" aria-hidden="true">🎯</span><div><div class="nm">${esc(a.by || 'Someone')} has a goal: ${esc(a.name)}</div><div class="mt">${esc(PROF[a.prof]?.n || '')} · ${a.size === 'big' ? 'big' : 'small'} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-goalplan="${esc(a.id)}">Make the quest</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not now</button></div></div>`
+                ? `<div class="q">${askPic(a)}<div><div class="nm">${esc(a.by || 'Someone')} has a goal: ${esc(a.name)}</div><div class="mt">${esc(PROF[a.prof]?.n || '')} · ${a.size === 'big' ? 'big' : 'small'} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-goalplan="${esc(a.id)}">Make the quest</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not now</button></div></div>`
                 : a.kind === 'wish'
-                  ? `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} wishes for ${esc(a.name)}</div><div class="mt">Set a Star price to put it on their shelf · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><span class="starin">★<input type="number" min="1" max="999" value="20" data-wishcost="${esc(a.id)}" aria-label="Price in Stars"></span><button class="go mini" data-wishadd="${esc(a.id)}">Add</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not this one</button></div></div>`
-                  : `<div class="q"><span class="sic" aria-hidden="true">${esc(a.icon || '🎁')}</span><div><div class="nm">${esc(a.by || 'Someone')} ${a.kind === 'check' ? 'did' : 'wants'} ${esc(a.name)}</div><div class="mt">${a.kind === 'release' ? 'A pet from their stable' : `★ ${+a.stars || 0} ${a.kind === 'check' ? 'when you approve' : 'held'}`} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">${a.kind === 'check' ? 'Approve' : a.kind === 'release' ? 'Let go' : 'Given'}</button><button class="ghost mini" data-asknot="${esc(a.id)}">${a.kind === 'check' ? 'Not done' : a.kind === 'release' ? 'Keep' : 'Not now'}</button></div></div>`,
+                  ? `<div class="q">${askPic(a)}<div><div class="nm">${esc(a.by || 'Someone')} wishes for ${esc(a.name)}</div><div class="mt">Set a Star price to put it on their shelf · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><span class="starin">★<input type="number" min="1" max="999" value="20" data-wishcost="${esc(a.id)}" aria-label="Price in Stars"></span><button class="go mini" data-wishadd="${esc(a.id)}">Add</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not this one</button></div></div>`
+                  : `<div class="q">${askPic(a)}<div><div class="nm">${esc(a.by || 'Someone')} ${a.kind === 'check' ? 'did' : 'wants'} ${esc(a.name)}</div><div class="mt">${a.kind === 'release' ? 'A pet from their stable' : `★ ${+a.stars || 0} ${a.kind === 'check' ? 'when you approve' : 'held'}`} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">${a.kind === 'check' ? 'Approve' : a.kind === 'release' ? 'Let go' : 'Given'}</button><button class="ghost mini" data-asknot="${esc(a.id)}">${a.kind === 'check' ? 'Not done' : a.kind === 'release' ? 'Keep' : 'Not now'}</button></div></div>`,
             )
             .join('') +
             (n =>
@@ -533,6 +592,8 @@ function renderTreasure() {
 }
 
 // Admin: edit the shop
+// the reward whose picture grid is open in Admin
+let picOpen = '';
 function renderShopAdmin() {
   if (!isOwner) return;
   const opts = [['all', 'Everyone'], ...Object.entries(chars).map(([id, c]) => [id, c.name || id])];
@@ -542,7 +603,11 @@ function renderShopAdmin() {
       .sort((a, b) => (+a.cost || 0) - (+b.cost || 0))
       .map(
         it => `<div class="shoprow${it.active === false ? ' lock' : ''}">
-  <input data-shop="${esc(it.id)}:icon" value="${esc(it.icon || '')}" maxlength="8" aria-label="Icon" class="sicin">
+  <span class="sicwrap">${
+    rewardPicOk(it.pic)
+      ? `<button type="button" class="spicbtn" data-shoppic="${esc(it.id)}" aria-label="Change the picture" aria-expanded="${picOpen === it.id}"><img class="pix" src="art/reward/${it.pic}.png" alt="" width="40" height="40"></button>`
+      : `<input data-shop="${esc(it.id)}:icon" value="${esc(it.icon || '')}" maxlength="8" aria-label="Icon" class="sicin">`
+  }</span>
   <input data-shop="${esc(it.id)}:name" value="${esc(it.name || '')}" maxlength="80" aria-label="Reward">
   <span class="starin">★<input type="number" min="0" max="999" data-shop="${esc(it.id)}:cost" value="${+it.cost || 0}" aria-label="Price in Stars"></span>
   <div class="shopopts"><select data-shop="${esc(it.id)}:limit" aria-label="How often">${Object.entries({
@@ -554,7 +619,12 @@ function renderShopAdmin() {
     .join('')}</select>
   <select data-shop="${esc(it.id)}:for" aria-label="For">${opts.map(([v, l]) => `<option value="${esc(v)}" ${(it.for || 'all') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
   <label class="check"><input type="checkbox" data-shop="${esc(it.id)}:active" ${it.active === false ? '' : 'checked'}> On sale</label>
-  ${armed === 'shopdel:' + it.id ? `<button class="mini danger" data-shopdel="${esc(it.id)}">Confirm</button>` : `<button class="ghost mini" data-shopdel="${esc(it.id)}">Delete</button>`}</div></div>`,
+  ${rewardPicOk(it.pic) ? '' : `<button type="button" class="ghost mini" data-shoppic="${esc(it.id)}" aria-expanded="${picOpen === it.id}">Picture</button>`}
+  ${armed === 'shopdel:' + it.id ? `<button class="mini danger" data-shopdel="${esc(it.id)}">Confirm</button>` : `<button class="ghost mini" data-shopdel="${esc(it.id)}">Delete</button>`}</div>${
+    picOpen === it.id
+      ? `<div class="spicgrid" role="group" aria-label="Pick a picture for ${esc(it.name || 'this reward')}">${REWARD_PICS.map(n => `<button type="button" class="wishic${it.pic === n ? ' on' : ''}" data-shoppick="${esc(it.id)}:${n}" aria-label="${n}" aria-pressed="${it.pic === n}"><img class="pix" src="art/reward/${n}.png" alt="" width="40" height="40"></button>`).join('')}<button type="button" class="ghost mini" data-shoppick="${esc(it.id)}:">No picture</button></div>`
+      : ''
+  }</div>`,
       )
       .join('') || '<p class="empty">No rewards yet.</p>',
   );
@@ -574,6 +644,8 @@ export function init() {
   );
   feature('kidgoals', 'My goal: propose a goal for a grown-up to turn into a quest');
   document.addEventListener('click', e => {
+    const gp = e.target.closest('[data-goalpic]');
+    if (gp) return pickGoalPic(gp.dataset.goalpic);
     const p = e.target.closest('[data-goalprof],[data-goalsize]');
     if (p) {
       if (p.dataset.goalprof) goalProf = p.dataset.goalprof;
@@ -733,6 +805,19 @@ export function init() {
       .catch(err => toast('Could not save: ' + (err.code || 'error')));
   });
   document.addEventListener('click', e => {
+    const pp = e.target.closest('[data-shoppic],[data-shoppick]');
+    if (pp && isOwner) {
+      if (pp.dataset.shoppic) picOpen = picOpen === pp.dataset.shoppic ? '' : pp.dataset.shoppic;
+      else {
+        const [id, pic] = pp.dataset.shoppick.split(':');
+        picOpen = '';
+        if (shop[id] && (pic === '' || rewardPicOk(pic)))
+          updateDoc(doc(fs, 'shop', id), { pic })
+            .then(() => toast('Saved'))
+            .catch(err => toast('Could not save: ' + (err.code || 'error')));
+      }
+      return renderShopAdmin();
+    }
     const b = e.target.closest('[data-shopdel],#aShopAdd');
     if (!b || !isOwner) return;
     if (b.id === 'aShopAdd') {
@@ -762,4 +847,4 @@ export function init() {
   });
 }
 
-export { buyReward, kidGoalInfo, setLabAsks };
+export { buyReward, jar, kidGoalInfo, rewardPic, setLabAsks };
