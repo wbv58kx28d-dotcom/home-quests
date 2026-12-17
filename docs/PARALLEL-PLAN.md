@@ -109,6 +109,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `placeAP`, `placeXp`, `campRest` | Keys in `meta/settings` | D (plan 5) | AP to start an activity, base XP for a landmark win, AP a camp rest takes off the next trip |
 | `placeAct` | Event | D (plan 5) | `{place, rest}` after an activity is won |
 | `fastdraw` | Flag | B (plan 6) | Draw only the screen showing; once-a-day work on a tick (1.7) |
+| `mgBoost` | Global in `battle.js` | I (plan 7) | Help from outside a mini-game: `mul` (timer length), `add` (ms for the running timer), `timed`, `hint`. Only battles set it |
 | `onRender(fn, {view})`, `onTick(fn)` | Plug-in points in `core.js` | B (plan 6) | A renderer names its screen; once-a-day work runs on hero load and day change (`docs/plans/06-render-per-view.md`) |
 
 ## Ground rules

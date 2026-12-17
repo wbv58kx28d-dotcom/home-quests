@@ -405,7 +405,10 @@ test('27 abilities, every live one has a working effect', () => {
   assert.equal(all.filter(a => a.star).length, 3);
   for (const a of all) assert.match(a.from, /^(stat:(STR|END|FLX|INT|CRE|CHA)|prof:\w+|kind:(dragon|wolf|cat))$/);
   for (const a of all.filter(x => x.live))
-    assert.ok(a.fx || a.star || ['packHunter', 'curious', 'heavyLifter', 'forgeBreath'].includes(a.id), a.id);
+    assert.ok(
+      a.fx || a.star || a.t === 'battle' || ['packHunter', 'curious', 'heavyLifter', 'forgeBreath'].includes(a.id),
+      a.id,
+    );
 });
 
 test('slots open at Grown, Elder and 800 hearts', () => {
@@ -576,4 +579,57 @@ test('swapping an ability for a fresh pick', () => {
   assert.equal(r.from.id, 'crowdPleaser');
   assert.deepEqual(pet.abil, [o[1]]);
   assert.equal(pet.swap, undefined);
+});
+
+// ---------- battle abilities (P5) ----------
+test('battle abilities are live and offered', async () => {
+  const { ABILITIES } = await import('../pets-rules.js');
+  for (const id of ['quickPaws', 'sharpEyes', 'ember', 'guard', 'distract']) {
+    assert.equal(ABILITIES[id].live, true, id);
+    assert.equal(ABILITIES[id].t, 'battle', id);
+  }
+  // nothing is left waiting for a later phase
+  assert.deepEqual(
+    Object.values(ABILITIES)
+      .filter(a => !a.live)
+      .map(a => a.id),
+    [],
+  );
+});
+test('battleHelp: what the companion brings to a fight', async () => {
+  const { battleHelp } = await import('../pets-rules.js');
+  assert.equal(battleHelp(null), null);
+  assert.equal(battleHelp({ name: 'Pip', abil: ['townCat'] }), null);
+  assert.deepEqual(battleHelp({ name: 'Pip', abil: ['ember', 'quickPaws', 'townCat'] }), {
+    name: 'Pip',
+    quick: true,
+    guard: false,
+    hit: true,
+    time: false,
+    hint: false,
+  });
+  assert.equal(battleHelp({ abil: ['guard'] }).name, 'Your pet');
+});
+test('canAssist: once a fight each, and only when it can do something', async () => {
+  const { battleHelp, canAssist } = await import('../pets-rules.js');
+  const h = battleHelp({ name: 'Pip', abil: ['ember', 'distract', 'sharpEyes'] });
+  assert.equal(canAssist(h, {}, 'hit'), true);
+  assert.equal(canAssist(h, { hit: true }, 'hit'), false);
+  assert.equal(canAssist(h, {}, 'time', { timed: false }), false);
+  assert.equal(canAssist(h, {}, 'time', { timed: true }), true);
+  assert.equal(canAssist(h, { time: true }, 'time', { timed: true }), false);
+  assert.equal(canAssist(h, {}, 'hint', { hint: false }), false);
+  assert.equal(canAssist(h, {}, 'hint', { hint: true }), true);
+  assert.equal(canAssist(h, {}, 'guard'), false); // this pet doesn't know Guard
+  assert.equal(canAssist(battleHelp({ abil: ['guard'] }), {}, 'guard'), true);
+  assert.equal(canAssist(battleHelp({ abil: ['guard'] }), { guard: true }, 'guard'), false);
+  assert.equal(canAssist(null, {}, 'hit'), false);
+  assert.equal(canAssist(h, {}, 'nope'), false);
+});
+test('freeHit: a plain round of damage, never more than the health left', async () => {
+  const { freeHit } = await import('../pets-rules.js');
+  assert.equal(freeHit(60, 5, 60), 20);
+  assert.equal(freeHit(60, 5, 7), 7);
+  assert.equal(freeHit(60, 5, 0), 0);
+  assert.equal(freeHit(55, 1, 55), 15);
 });
