@@ -30,6 +30,7 @@ export default [
       'roads.js',
       'shop.js',
       'battle.js',
+      'mgbank.js',
       'mapart.js',
       'a11y.js',
     ],

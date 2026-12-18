@@ -162,55 +162,20 @@ function mgHint(el, isRight) {
     });
   };
 }
+// The sums come from mgSum (mgbank.js): plain sums, missing numbers, number patterns and little stories.
 function mgDuel(el, lv, done) {
-  let a, b, op, ans;
-  const r = (lo, hi) => lo + mgRand(hi - lo + 1);
-  if (lv === 'easy') {
-    a = r(1, 10);
-    b = r(1, 10);
-    op = mgRand(2) ? '+' : '−';
-    if (op === '−' && b > a) [a, b] = [b, a];
-  } else if (lv === 'medium') {
-    const k = mgRand(3);
-    if (k === 2) {
-      a = r(2, 10);
-      b = r(2, 10);
-      op = '×';
-    } else {
-      a = r(10, 60);
-      b = r(2, 40);
-      op = k ? '+' : '−';
-      if (op === '−' && b > a) [a, b] = [b, a];
-    }
-  } else {
-    const k = mgRand(4);
-    if (k === 0) {
-      a = r(3, 12);
-      b = r(3, 12);
-      op = '×';
-    } else if (k === 1) {
-      b = r(2, 12);
-      a = b * r(2, 12);
-      op = '÷';
-    } else {
-      a = r(40, 200);
-      b = r(12, 99);
-      op = k === 2 ? '+' : '−';
-      if (op === '−' && b > a) [a, b] = [b, a];
-    }
-  }
-  ans = op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
+  const { q, ans, story } = mgFresh('duel' + lv, () => mgSum(lv));
   const opts = new Set([ans]);
   while (opts.size < 4) {
     const d = ans + (mgRand(2) ? 1 : -1) * (1 + mgRand(Math.max(3, Math.round(ans * 0.15))));
     if (d >= 0) opts.add(d);
   }
-  el.innerHTML = `<div class="mghead">Number duel<span>Pick the answer</span></div><div class="mgtime"><i></i></div><div class="mgq">${a} ${op} ${b} = ?</div><div class="mgopts">${mgShuffle(
+  el.innerHTML = `<div class="mghead">Number duel<span>Pick the answer</span></div><div class="mgtime"><i></i></div>${story ? `<p class="mgriddle">${q}</p>` : `<div class="mgq">${q}</div>`}<div class="mgopts">${mgShuffle(
     [...opts],
   )
     .map(v => `<button data-v="${v}">${v}</button>`)
     .join('')}</div>`;
-  const stop = mgTimer(el, { easy: 15, medium: 12, hard: 10 }[lv], () => finish(false));
+  const stop = mgTimer(el, { easy: 15, medium: 12, hard: 10 }[lv] + (story ? 10 : 0), () => finish(false));
   let over = false;
   function finish(win, btn) {
     if (over) return;
@@ -273,25 +238,29 @@ function mgPairs(el, lv, done) {
       }),
   );
 }
+// Patterns are in RUNE_PATS (mgbank.js). The row can start part way into the pattern, and from medium up the gap
+// is sometimes in the middle of the row instead of at the end.
 function mgRune(el, lv, done) {
-  const pats = {
-    easy: ['AB', 'ABC', 'AAB'],
-    medium: ['ABB', 'ABCD', 'AABB', 'ABAC'],
-    hard: ['ABCB', 'AABC', 'ABCCB', 'ABACD'],
-  }[lv];
-  const p = pats[mgRand(pats.length)],
-    letters = [...new Set(p)],
-    ics = mgShuffle([...MG_ICONS]).slice(0, letters.length),
-    map = Object.fromEntries(letters.map((l, i) => [l, ics[i]]));
-  const show = Math.max(5, p.length * 2),
-    seq = Array.from({ length: show + 1 }, (_, i) => map[p[i % p.length]]),
-    ans = seq[show];
+  const pats = RUNE_PATS[lv];
+  const { p, at, show, gap, ics } = mgFresh('rune' + lv, () => {
+    const p = pats[mgRand(pats.length)],
+      at = mgRand(p.length),
+      show = Math.max(5, p.length * 2),
+      mid = { easy: 0, medium: 0.3, hard: 0.5 }[lv],
+      gap = Math.random() < mid ? p.length + mgRand(show - p.length) : show,
+      ics = mgShuffle([...MG_ICONS]).slice(0, new Set(p).size);
+    return { id: `${p}:${at}:${gap === show ? 'end' : gap}`, p, at, show, gap, ics };
+  });
+  const letters = [...new Set(p)],
+    map = Object.fromEntries(letters.map((l, i) => [l, ics[i]])),
+    seq = Array.from({ length: show + 1 }, (_, i) => map[p[(at + i) % p.length]]),
+    ans = seq[gap],
+    row = gap === show ? seq.slice(0, show) : seq;
   const opts = mgShuffle([...new Set([ans, ...mgShuffle(MG_ICONS.filter(x => x !== ans)).slice(0, 3)])]).slice(0, 4);
   if (!opts.includes(ans)) opts[0] = ans;
-  el.innerHTML = `<div class="mghead">Rune lock<span>What comes next?</span></div><div class="mgtime"><i></i></div><div class="mgseq">${seq
-    .slice(0, show)
-    .map(ic => `<span>${mgImg(ic, 30)}</span>`)
-    .join('')}<span class="q">?</span></div><div class="mgopts">${mgShuffle(opts)
+  el.innerHTML = `<div class="mghead">Rune lock<span>${gap === show ? 'What comes next?' : 'What is missing?'}</span></div><div class="mgtime"><i></i></div><div class="mgseq">${row
+    .map((ic, i) => (i === gap ? '<span class="q">?</span>' : `<span>${mgImg(ic, 30)}</span>`))
+    .join('')}${gap === show ? '<span class="q">?</span>' : ''}</div><div class="mgopts">${mgShuffle(opts)
     .map(ic => `<button data-v="${ic}" aria-label="${ic}">${mgImg(ic, 34)}</button>`)
     .join('')}</div>`;
   const stop = mgTimer(el, { easy: 15, medium: 13, hard: 11 }[lv], () => finish(false));
@@ -314,17 +283,55 @@ const MINIGAMES = [mgDuel, mgRune, mgPairs];
 // ---------- the other five mini-games (Dec 14) ----------
 const mgArt = (f, sz = 28) => `<img class="pix mgico" src="art/mg/${f}.png" alt="" width="${sz}" height="${sz}">`;
 const mgHead = (ic, t, s) => `<div class="mghead"><b>${mgArt(ic)}${t}</b><span>${s}</span></div>`;
-const mgSeen = {}; // ids already used this visit, so words and riddles don't repeat
+// What she has seen lately, kept on this device across visits (localStorage hq-mgseen: {list key: [ids, oldest
+// first]}), so a riddle, word or sum doesn't come back until the rest of its list has had a turn.
+const MG_SEEN_KEY = 'hq-mgseen',
+  MG_SEEN_MAX = 400;
+let mgSeenAll = null;
+function mgSeenGet(key) {
+  if (!mgSeenAll) {
+    try {
+      mgSeenAll = JSON.parse(localStorage.getItem(MG_SEEN_KEY));
+    } catch (e) {}
+    if (!mgSeenAll || typeof mgSeenAll !== 'object' || Array.isArray(mgSeenAll)) mgSeenAll = {};
+  }
+  return Array.isArray(mgSeenAll[key]) ? mgSeenAll[key] : [];
+}
+function mgSeenPut(key, ids) {
+  mgSeenAll[key] = ids.slice(-MG_SEEN_MAX);
+  try {
+    localStorage.setItem(MG_SEEN_KEY, JSON.stringify(mgSeenAll));
+  } catch (e) {}
+}
+const mgId = x => String(Array.isArray(x) ? x[0] : x).toLowerCase();
+// One item of a list she hasn't had lately. Once she has had all of it, the older half comes back first, so the
+// last ones she saw stay away the longest. Items are known by their first entry (the riddle, the word).
 function mgPick(list, key) {
-  const used = mgSeen[key] || (mgSeen[key] = new Set());
-  let left = list.filter((_, i) => !used.has(i));
+  const ids = new Set(list.map(mgId));
+  let seen = mgSeenGet(key).filter(i => ids.has(i)),
+    left = list.filter(x => !seen.includes(mgId(x)));
   if (!left.length) {
-    used.clear();
-    left = list;
+    const k = Math.floor(list.length / 2);
+    seen = k ? seen.slice(-k) : [];
+    left = list.filter(x => !seen.includes(mgId(x)));
   }
   const x = left[mgRand(left.length)];
-  used.add(list.indexOf(x));
+  mgSeenPut(key, [...seen, mgId(x)]);
   return x;
+}
+// A made-up question that isn't one of her last `keep` of that kind. make() returns {id, ...}; a few tries.
+function mgFresh(key, make, keep = 150) {
+  const seen = mgSeenGet(key);
+  let q,
+    age = Infinity;
+  // none new in a few tries: take the one she saw longest ago
+  for (let i = 0; i < 40 && age >= 0; i++) {
+    const c = make(),
+      a = seen.indexOf(c.id);
+    if (a < age) [q, age] = [c, a];
+  }
+  mgSeenPut(key, [...seen.filter(i => i !== q.id), q.id].slice(-keep));
+  return q;
 }
 
 // Family word lists (plan 17): wordlists.js fills these in. Left alone, the games use only their own lists.
@@ -428,35 +435,88 @@ const SPELL = {
     ['guarantee', 'garantee', 'guarentee', 'gaurantee'],
   ],
 };
-function mgWord(el, lv, done) {
-  const spell = lv !== 'easy' && mgRand(2) === 0;
-  if (spell) {
-    const set = mgPick(SPELL[lv], 'spell' + lv),
-      ans = set[0];
-    el.innerHTML = `${mgHead('hammer', 'Word forge', 'Which one is spelled right?')}<div class="mgtime"><i></i></div><div class="mgopts txt">${mgShuffle(
-      [...set],
-    )
-      .map(w => `<button data-v="${w}">${w}</button>`)
-      .join('')}</div>`;
-    const stop = mgTimer(el, { medium: 15, hard: 14 }[lv], () => finish(false));
-    let over = false;
-    function finish(win, btn) {
-      if (over) return;
-      over = true;
-      stop();
-      el.querySelectorAll('.mgopts button').forEach(b => {
-        b.disabled = true;
-        if (b.dataset.v === ans) b.classList.add('right');
-      });
-      if (btn && !win) btn.classList.add('wrong');
-      setTimeout(() => done(win), 700);
-    }
-    el.querySelectorAll('.mgopts button').forEach(b => (b.onclick = () => finish(b.dataset.v === ans, b)));
-    return;
+// A pick-one-of-four round with text answers: head and body are HTML, opts the answers, ans the right one.
+function mgChoose(el, lv, head, body, opts, ans, secs, done) {
+  const q = v => String(v).replace(/"/g, '&quot;');
+  el.innerHTML = `${head}<div class="mgtime"><i></i></div>${body}<div class="mgopts txt">${mgShuffle([...opts])
+    .map(w => `<button data-v="${q(w)}">${w}</button>`)
+    .join('')}</div>`;
+  const stop = mgTimer(el, secs, () => finish(false));
+  let over = false;
+  function finish(win, btn) {
+    if (over) return;
+    over = true;
+    stop();
+    el.querySelectorAll('.mgopts button').forEach(b => {
+      b.disabled = true;
+      if (b.dataset.v === ans) b.classList.add('right');
+    });
+    if (btn && !win) btn.classList.add('wrong');
+    setTimeout(() => done(win), win ? 700 : 1300);
   }
-  // half the rounds use one of the family's words, when they have any at this level
-  const fam = MG_FAM.words(lv);
-  const [word, clue] = fam.length && mgRand(2) === 0 ? mgPick(fam, 'fam' + lv) : mgPick(WORDS[lv], 'word' + lv),
+  el.querySelectorAll('.mgopts button').forEach(b => (b.onclick = () => finish(b.dataset.v === ans, b)));
+  mgHint(el, b => b.dataset.v === ans);
+}
+// Word forge, four ways: put the letters back in order; pick the right spelling (medium up); fill in the missing
+// letter; or (easy) pick the word that fits the clue.
+function mgWord(el, lv, done) {
+  const roll = Math.random(),
+    mode =
+      lv === 'easy'
+        ? roll < 0.5
+          ? 'build'
+          : roll < 0.75
+            ? 'gap'
+            : 'match'
+        : roll < 0.4
+          ? 'build'
+          : roll < 0.7
+            ? 'spell'
+            : 'gap';
+  const fam = MG_FAM.words(lv),
+    pickWord = key => (fam.length && mgRand(2) === 0 ? mgPick(fam, 'fam' + key + lv) : mgPick(WORDS[lv], key + lv));
+  if (mode === 'spell') {
+    const set = mgPick(SPELL[lv], 'spell' + lv);
+    return mgChoose(
+      el,
+      lv,
+      mgHead('hammer', 'Word forge', 'Which one is spelled right?'),
+      '',
+      set,
+      set[0],
+      { medium: 15, hard: 14 }[lv],
+      done,
+    );
+  }
+  if (mode === 'gap') {
+    const [word, clue] = pickWord('gap'),
+      g = mgWordGap(word);
+    return mgChoose(
+      el,
+      lv,
+      mgHead('hammer', 'Word forge', 'Which letter is missing?'),
+      `<p class="mgclue">${clue}</p><div class="mgq">${g.shown}</div>`,
+      g.opts,
+      g.ans,
+      { easy: 20, medium: 16, hard: 15 }[lv],
+      done,
+    );
+  }
+  if (mode === 'match') {
+    const [word, clue] = mgPick(WORDS[lv], 'match' + lv),
+      others = mgShuffle(WORDS[lv].filter(w => w[0] !== word)).slice(0, 3);
+    return mgChoose(
+      el,
+      lv,
+      mgHead('hammer', 'Word forge', 'Which word fits the clue?'),
+      `<p class="mgriddle">${clue}</p>`,
+      [word, ...others.map(w => w[0])],
+      word,
+      22,
+      done,
+    );
+  }
+  const [word, clue] = pickWord('word'),
     W = word.toUpperCase();
   let tiles;
   do tiles = mgShuffle([...W]);
@@ -1026,10 +1086,15 @@ const RIDDLES = {
   ],
 };
 function mgRiddle(el, lv, done) {
-  // half the rounds use one of the family's riddles, when they have any
+  // half the rounds use one of the family's riddles, when they have any; of the rest, half are the riddles below
+  // and half are made up fresh by mgQuiz (mgbank.js): odd one out, what comes next, opposites, rhymes
   const famR = MG_FAM.riddles();
   const [q, ans, ...wrong] =
-    famR.length && mgRand(2) === 0 ? mgPick(famR, 'famriddle') : mgPick(RIDDLES[lv], 'riddle' + lv);
+    famR.length && mgRand(2) === 0
+      ? mgPick(famR, 'famriddle')
+      : mgRand(2)
+        ? mgPick(RIDDLES[lv], 'riddle' + lv)
+        : mgFresh('quiz' + lv, () => mgQuiz(lv), 300).r;
   el.innerHTML = `${mgHead('owl', 'Lore riddle', 'Choose the answer')}<div class="mgtime"><i></i></div><p class="mgriddle">${q}</p><div class="mgopts txt">${mgShuffle(
     [ans, ...wrong],
   )
