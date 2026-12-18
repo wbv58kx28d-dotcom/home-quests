@@ -62,6 +62,12 @@ KID = {
  'thank-play': 'a white die and two game pieces',
  'thank-meal': 'a steaming bowl of stew with a spoon',
  'thank-work': 'a flexed arm with a rolled-up sleeve and a sparkle',
+ # section 8 (plan 26, lessons), added 2026-12-18
+ 'lesson-math': 'a wooden abacus with a few bright beads pushed across, a small white chalk plus sign beside it',
+ 'lesson-spell': 'three wooden toy letter blocks in a row showing A, B and C, slightly tumbled',
+ 'lesson-read': 'an open storybook with a magnifying glass resting on the page',
+ 'lesson-pass': 'a round gold medal with a tick mark on it, on a short blue ribbon',
+ 'lesson-retry': 'a friendly owl in a scholar\'s cap holding up one wing, as if to say once more',
 }
 PRINTP = ('Pixel art decoration for a printed certificate on WHITE paper: clean dark outline, mostly light colours with large light areas to save ink, '
           'storybook pixel art, transparent background, no text: ')
@@ -80,6 +86,7 @@ PICK = {  # key: (index, 'main')
  'song-book': (0,), 'song-learn': (3,), 'song-can': (0,), 'song-perf': (0,), 'song-practise': (0,),
  'thank': (3,), 'thank-given': (2,), 'thank-help': (5,),
  'thank-kind': (0,), 'thank-play': (0,), 'thank-meal': (0,), 'thank-work': (0,),
+ 'lesson-math': (0,), 'lesson-spell': (0,), 'lesson-read': (0,), 'lesson-pass': (0,), 'lesson-retry': (0,),
  'cert-corner': (1,), 'cert-seal': (0,), 'cert-banner': (0,), 'coupon-star': (4,), 'quest-scroll': (0,), 'chart-sun-moon': (0,),
 }
 if __name__ == '__main__':
