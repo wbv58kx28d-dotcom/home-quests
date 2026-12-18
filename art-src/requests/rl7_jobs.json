@@ -34,5 +34,10 @@
 "cert-banner": "551b7a86-e9be-4a42-ace9-946116d291b7",
 "coupon-star": "06d52ea5-750f-4ab6-9c90-3de6cf2df159",
 "quest-scroll": "e3b6e2a1-cf35-4708-ad2a-af3dc36f60a0",
-"chart-sun-moon": "a64efa8e-a461-4285-b1cd-fe768ddbe06c"
+"chart-sun-moon": "a64efa8e-a461-4285-b1cd-fe768ddbe06c",
+"lesson-math": "17d0aae7-d6cf-4c9e-99b7-6b8a1d1d8327",
+"lesson-spell": "472f6865-84a1-4f5b-9568-a389adcaa843",
+"lesson-read": "ab46db56-3d83-40e3-afd9-15b5481657f0",
+"lesson-pass": "8ba58e63-c139-4609-9b41-19a133c5ae77",
+"lesson-retry": "2cdf9683-057b-40f9-b12d-7201913c724f"
 }

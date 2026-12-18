@@ -220,7 +220,7 @@ The roadmap's rule (2.5): for a kid, show days she was active and her best week,
 
 ## 8. Plan 26: lessons (5)
 
-For the `lessons` switch (`docs/plans/26-lessons.md`). An emoji stands in for each until these arrive. Same style as the routine pictures in section 7: 64×64, transparent background, one clear object, readable at 48 px on the kid board.
+**Delivered 2026-12-18 (`art-src/requests/reallife7.py`; takes in `cand/rl7/`): all five are in `art/kid/`, not wired.** For the `lessons` switch (`docs/plans/26-lessons.md`). An emoji stands in for each until these arrive. Same style as the routine pictures in section 7: 64×64, transparent background, one clear object, readable at 48 px on the kid board.
 
 | File | What it shows |
 |---|---|
