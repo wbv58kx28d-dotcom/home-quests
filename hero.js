@@ -25,6 +25,7 @@ import { coin, ico } from './town.js';
 import { gearSummary } from './gear.js';
 import { eatBtn } from './craft.js';
 import { canEditQuest } from './board.js';
+import { pathProfCard } from './paths.js';
 
 // Professions (docs/UI-STYLE.md "Professions"): a 2x3 grid of rings, and a detail card for the chosen one
 let profPick = '';
@@ -64,9 +65,10 @@ function renderProfs() {
    <div class="pdtop">${spr(k, 40, P.c)}<div><h2 class="pdname">${P.n}</h2><div class="sub">Skill ${sk} of ${cap}${grows ? ` · grows ${grows}` : ''}</div></div></div>
    <div class="ladder" aria-label="Rank: ${RANKS[ri]}">${ladder}</div>
    ${
-     atCap
+     pathProfCard(k) ??
+     (atCap
        ? `<div class="ptrialcard"><div class="nm">Rank trial: ${esc(P.trial[ri])}</div><div class="sub">150 XP · skill cap goes to ${cap + 25}${starTag('trial')}</div><button class="big" data-trial="${k}">Trial done</button></div>`
-       : `<p class="sub">${cap < 100 ? `Trial at ${cap}: ${esc(P.trial[ri] || '')}` : 'Mastered'}</p>`
+       : `<p class="sub">${cap < 100 ? `Trial at ${cap}: ${esc(P.trial[ri] || '')}` : 'Mastered'}</p>`)
    }
    <div class="sect">Quests</div>${
      qs

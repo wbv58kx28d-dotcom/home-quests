@@ -53,6 +53,8 @@ const STAR_BUILTIN = [
   ['d-road', 'Road quest'],
   ['iron', 'Iron Path workout'],
   ['iron-boss', 'Iron Path boss'],
+  ['path', 'Path session'],
+  ['path-boss', 'Path boss'],
   ['book', 'Reading session'],
   ['book-done', 'Finishing a book (extra)'],
   ['recipe', 'Cooking a recipe from the book'],

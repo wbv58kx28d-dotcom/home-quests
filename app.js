@@ -40,6 +40,7 @@ import { init as thanks } from './thanks.js';
 import { init as print } from './print.js';
 import { init as kid } from './kid.js';
 import { init as questkit } from './questkit.js';
+import { init as paths } from './paths.js';
 
 core();
 board();
@@ -79,4 +80,5 @@ lessons();
 thanks();
 print();
 questkit();
+paths();
 kid();

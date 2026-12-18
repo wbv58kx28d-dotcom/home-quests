@@ -1,5 +1,7 @@
 # Plan 28: Paths, story ladders for every class and profession
 
+**State:** built (switch `paths`, off). Path names: Squire's Path (kid Knight), Knight's, Ranger's, Mage's, Bard's, Tinker's, Cook's, Keeper's (Hearthkeeping), Scholar's (Lore), Friend's (Fellowship). Words in `paths-data.js`, rules in `paths-rules.js`, screens in `paths.js`, tests `tests/plan28.test.js`.
+
 **Goal:** the Iron Path format (chapters of real-life sessions with step lists, a boss at the end, a trainer who tells the story) for every battle class and every profession. Like class quests in classic MMOs: at the big class milestones a trainer sets a real-life chapter, and finishing it is what opens the next tier. Fighting earns the level, real life earns the key.
 
 **From:** Josh, 2026-12-18. He liked the Iron Path and asked for the same for other parts of the game, then for it to be tied into the classes and professions.
@@ -36,14 +38,14 @@ Every path has a **kid** and a **grown-up** version of its sessions; `isKid()` p
 
 ### 2. Where she sees it
 
-- **Trainer's Hall** gets a "Paths" section: every path she has, its chapter, and a "Talk" button for the story line. Opening a chapter is done here the first time (the WoW "go see your trainer" beat).
+- **Trainer's Hall** gets a "Paths" section: every path, how far along it is, and the trainer's line for the open chapter. A chapter opens on its own (on the board) so a kid is never stuck waiting for a trip to town; the trainer's line is also on the chapter card.
 - **Board:** an open chapter shows as a quest card like the Iron Path card today (chapter name, step bar, the next sessions, the boss row). One card per open chapter.
 - **Classes card** and the victory screen: at the gate level, "Visit a trainer: *chapter name* opens tier 2" instead of the tier lines.
 
 ### 3. Class paths and the gate
 
 - A class chapter **opens two levels before its gate**: at class level 8 for the tier 2 key, 18 for tier 3, 28 for Master. So the real-life part can happen alongside the fights, not as a wall after them.
-- At the gate (10, 20, 30) the class level **stops** until the chapter is done. Class XP keeps banking (`state.cls` stays raw XP; the shown level is `min(classLv(xp), pathCap(cls))`), so nothing is lost: finishing the chapter can jump her up several levels at once, with every unlock line shown.
+- At the gate the class level **holds one under it** (9, 19, 29) until the chapter is done. Class XP keeps banking (`state.cls` stays raw XP; the shown level is `min(classLv(xp), pathCap(cls))`), so nothing is lost: finishing the chapter can jump her up several levels at once, with every unlock line shown.
 - What the gate holds: the tier 2/3 abilities and weapons (C1's table, unchanged), and the Master title.
 - Each class has three chapters. Kid sessions are 10 to 15 minutes, bosses 20 to 30.
 
@@ -55,12 +57,12 @@ Every path has a **kid** and a **grown-up** version of its sessions; `isKid()` p
 
 Sketch chapter names (final text in the build): Knight: The Squire's Oath, Shield and Stride, The Long Watch. Ranger: Tracks and Trails, The Quiet Hunter, Wild Lands. Mage: First Sparks, The Open Book, The Inner Tower. The Iron Path keeps its own chapter names.
 
-**Iron Path as the grown-up Knight path:** no change to its data or `state.iron`. It stays open whenever `profile.iron` is on (it is a grown-up's program; it does not wait on class level). Its keys count by chapter: Re-entry's boss is the tier 2 key, Build's the tier 3 key, Push's the Master key. A hero already past them has the keys on load. Deload and the endless tiers carry on as today. A grown-up Knight without `profile.iron` gets the Iron Path offered at the Trainer's Hall when the first chapter opens.
+**Iron Path as the grown-up Knight path:** no change to its data or `state.iron`. It stays open whenever `profile.iron` is on (it is a grown-up's program; it does not wait on class level). Its keys count by chapter: Re-entry's boss is the tier 2 key, Build's the tier 3 key, Push's the Master key. A hero already past them has the keys on load. Deload and the endless tiers carry on as today. A grown-up Knight without `profile.iron` plays the grown-up Knight's Path sessions instead.
 
 ### 4. Profession paths
 
 - The rank trial becomes a chapter that **opens 5 skill points before the cap** and ends in the trial (the trial text is the grown-up boss). Finishing it raises the cap by 25, as today.
-- Four chapters a profession (Journeyman, Expert, Master, Grandmaster, matching the four trials' ranks), 3 sessions each for a kid, 3 to 4 for a grown-up.
+- Three chapters a profession (to Journeyman, Expert and Master, matching the three trials), 3 sessions in the first and 2 in the others.
 - New kid bosses, because today's trials are grown-up ones.
 
 | Profession | Kid sessions (examples) | Kid boss, first chapter |
