@@ -1,5 +1,7 @@
 # Art trial: the home's first check, isometric (stream J, plan 23)
 
+**Done, and isometric won (Josh, 2026-12-17).** The trial is in `art-src/home/iso-trial/`. `docs/ART-REQUESTS-HOME.md` is now the isometric request and uses these five pictures as its anchor. Kept as a record.
+
 For the Pixel Lab session. **A trial, 5 images, then stop.** Josh asked on 2026-12-17 to see the home's "first check" in an isometric view as well, so the two views can be compared side by side before the other 74 images are made.
 
 - The straight-on first check in `docs/ART-REQUESTS-HOME.md` is unchanged. Make it as written.

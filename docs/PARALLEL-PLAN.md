@@ -327,14 +327,14 @@ Plan: `docs/PETS.md`. Everything behind `flag('pets')`.
   8. **P6, family. Done** (`docs/plans/11-pets-family.md`): pets on the party list and map, playdates, giving a find, a treat from cooking, tricks, feed lines. It reads the other heroes' saves directly; move to the public summary when B's 1.13 lands.
 - **Collides with:** E on `shop.js` (the Stable); A on `asks` rules; D on finds from `arrive`/`discover` (events only, no imports).
 
-### J. Home (new, on the roadmap, not started)
+### J. Home (planned, ready to build)
 
-Sketch: `docs/plans/23-home.md`. Asked for by Josh on 2026-12-17. Everything behind a `home` switch. The name is `home`, never `house` (taken by the Household board).
+Build plan: `docs/plans/23-home.md` (H0 done 2026-12-17: one home per hero with visits, fixed spots, isometric rooms, opened from the Me tab, bought at the Land office, built now behind the switch). Asked for by Josh on 2026-12-17. Everything behind a `home` switch. The name is `home`, never `house` (taken by the Household board).
 
 - **Will own:** `home.js`, `home.css`, `home-rules.js`, `tests/home.test.js`, `art/home/`.
 - **What it is:** a hero buys a cottage in Hearthstead with gold, fills the spots in its rooms with furniture and decorations, and makes it bigger over the year. Furniture is bought for gold, crafted at the workshops from gathered materials, or earned as a keepsake from real life (a finished book, a cooked recipe, a finished goal).
 - **Queue:**
-  1. **H0, planning pass:** the sketch into a build plan with prices, levels and spots. The art request is already written (`docs/ART-REQUESTS-HOME.md`, 79 images, 2026-12-17) and sets the room view, piece sizes and catalogue. Josh's answers to the sketch's open questions come first.
+  1. **H0, planning pass: done.** Prices, levels, spots, recipes, keepsake rules and the save are in the plan. The art request was rewritten for isometric rooms (`docs/ART-REQUESTS-HOME.md`, same 79 file names).
   2. **H1, the cottage:** buy it at a Land office in Hearthstead (an entry in `SHOPS`, a few lines in E's `shop.js`), one room with spots, plain furniture for gold, the "My home" screen. Stand-in pictures until the art lands.
   3. **H2, crafted furniture:** recipes added to `CRAFT` at start from `home-rules.js`, the way `sets-rules.js` adds the armour sets. Needs `craft`.
   4. **H3, expansions:** rooms and a garden by gold and level, paced over the year against plan 10's table.
@@ -394,10 +394,11 @@ Nothing here blocks a coding thread today, but each item holds something up.
 
 ### Open
 
-None right now. Ask new ones one at a time; record the answer here. (Stream J's sketch lists four questions for its planning pass.)
+None right now. Ask new ones one at a time; record the answer here.
 
 ### Decided
 
+- **The home's planning questions** (2026-12-17, stream J): one home per hero, the family visits read-only; fixed spots, no free grid; rooms are isometric (picked from a side-by-side trial); a kid opens "My home" from the Me tab and buys the cottage and rooms at the Land office in Hearthstead; build now, behind the `home` switch; the cottage can be bought from level 20, so its art is not urgent. Plan: `docs/plans/23-home.md`.
 - **The home and real life** (2026-12-17, stream J): gold builds it, real life fills it. The cottage, rooms and furniture cost gold and crafting; keepsakes (a finished book, a cooked dish, a finished goal, a story trophy) come only from real-life quests. No real-life goal is required for an expansion. Sketch: `docs/plans/23-home.md`.
 - **Wave 3's real-life content** (2026-12-16): the library card and the recipe book are built at the same time, as two threads in stream H. They don't share files (`reading.js`; `recipes.js`, `recipes.css`), so each claims its own line in H's Status row.
 - **Kid sign-in** (2026-12-16): a grown-up signs in once on a device and it remembers the family. The sign-in screen then shows the "Who's playing" tiles; a kid taps her tile and her 3 secret pictures and plays her hero on the grown-up's sign-in. Grown-up screens still ask for the parent PIN while a kid's hero is being played. No new Firestore rules. The picture PIN is a speed bump, not security. Her own account on her own device (the earlier decision below) can be added later; it is no longer step 6's first job.
@@ -447,7 +448,7 @@ None right now. Ask new ones one at a time; record the answer here. (Stream J's 
 | G. Art and Map editor | Pixel Lab pass done (PR 43). Map art V1 to V7, V11, generator stage 1, seed 2 live (PRs 41, 44, 47 to 49). Next: bridges when the art lands; V8 to V10; editor change preview | |
 | H. Real-life content | Not started (wave 3: library card and recipe book as two threads) | |
 | I. Pets | P0 to P2 done (PRs 39, 43, 52, flag `pets`). Next: the pets line on the kid board (with A); P3 and P4a (wave 2) | |
-| J. Home | On the roadmap, not started. Sketch: `docs/plans/23-home.md`. Next: H0 planning pass, when Josh calls for it | |
+| J. Home | H0 done: build plan in `docs/plans/23-home.md`, rooms isometric. Art being remade for isometric. Next: H1 | |
 | UI pass | `UI-STYLE.md` (PR 45) applied to every screen (PR 51). Picture sign-in and kids' Treasure tab built by A | |
 
 Finished threads' branches are gone. A new thread for a stream claims its row with its branch and draft PR.
