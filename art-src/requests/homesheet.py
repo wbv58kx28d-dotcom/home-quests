@@ -2,12 +2,13 @@
 # Each candidate drawn on the dark panel (#2e2b33), numbered, at N x size.
 import sys, os, glob
 from PIL import Image, ImageDraw
-args = sys.argv[1:]; scale = 2
+args = sys.argv[1:]; scale = 2; mx = 99
+if '--max' in args: i = args.index('--max'); mx = int(args[i + 1]); del args[i:i + 2]
 if '--scale' in args: i = args.index('--scale'); scale = int(args[i + 1]); del args[i:i + 2]
 out, keys = args[0], args[1:]
 rows = []
 for k in keys:
-    fs = sorted(glob.glob(f'cand/home/{k}/[0-9]*.png'))
+    fs = sorted(glob.glob(f'cand/home/{k}/[0-9]*.png'))[:mx]
     rows.append((k, [Image.open(f).convert('RGBA') for f in fs]))
 cw = max(im.width for _, ims in rows for im in ims) * scale + 6
 ch = max(im.height for _, ims in rows for im in ims) * scale + 16

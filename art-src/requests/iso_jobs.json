@@ -38,5 +38,241 @@
 "wall_picture_pixflux": [
 "create_image_pixflux",
 "b8bd2d48-aa31-434d-8bfc-b3a13c1c562a"
+],
+"h_stool": [
+"create_image_pro",
+"fd1356fd-467b-4864-a588-813db74db39d"
+],
+"h_shelf_plain": [
+"create_image_pro",
+"58261b3f-8c96-4d99-bed7-de5bab4060ab"
+],
+"h_chest_plain": [
+"create_image_pro",
+"9c96a0ec-309f-494b-85c0-ad58a4397190"
+],
+"h_rug_plain": [
+"create_image_pro",
+"798ff181-fe9c-4e47-95bd-11dd3d02c41f"
+],
+"h_wall_shelf": [
+"create_image_pro",
+"6ce1d44f-71ca-477c-959f-329000de1e47"
+],
+"h_bed_carved": [
+"create_image_pro",
+"f294d839-db48-48de-ba25-c7badea7b64b"
+],
+"h_table_oak": [
+"create_image_pro",
+"42551264-5bf6-4241-874e-86179ca1e28e"
+],
+"h_bookcase": [
+"create_image_pro",
+"0626fbb4-b558-44a4-bcb1-c8d3616c1d8a"
+],
+"h_wardrobe": [
+"create_image_pro",
+"fa7674d8-0897-421a-bdb1-961796ed5d83"
+],
+"h_rocking_chair": [
+"create_image_pro",
+"f9438a9b-0d6a-49cb-a9e7-2121f8dba49f"
+],
+"h_toy_chest": [
+"create_image_pro",
+"20005ab2-246f-4ad6-b792-d7938b3895ab"
+],
+"h_desk": [
+"create_image_pro",
+"303b3ad3-4864-4187-acd5-0d0b3619d3af"
+],
+"h_rug_woven": [
+"create_image_pro",
+"5fb2ab5a-066e-4af1-91b2-1871b14bdf81"
+],
+"h_tapestry": [
+"create_image_pro",
+"7fb9f516-79e1-4d85-8732-010b32556a77"
+],
+"h_cushions": [
+"create_image_pro",
+"1d0e4a2d-ca39-4e34-90f0-576b6a119a77"
+],
+"h_banner": [
+"create_image_pro",
+"bd4795e6-44dc-4185-a6ce-6824feace497"
+],
+"h_armchair": [
+"create_image_pro",
+"912f6b06-aaf8-44ee-972d-67c17d9773ad"
+],
+"h_stove": [
+"create_image_pro",
+"42fac07e-362a-4ee2-b4df-34c6883bf30f"
+],
+"h_weapon_rack": [
+"create_image_pro",
+"7f1207e7-aa47-4b8a-8723-8e086660c74d"
+],
+"h_candelabra": [
+"create_image_pro",
+"238c1444-955c-49c8-8740-01a98153d349"
+],
+"h_mirror": [
+"create_image_pro",
+"29269ac3-cab5-42c0-a53d-9546ab990676"
+],
+"h_window_stained": [
+"create_image_pro",
+"b455ead9-0fc3-4e70-a47f-a4862401f911"
+],
+"h_herb_bundle": [
+"create_image_pro",
+"b5fa6132-9447-4ec5-9718-e9001e1ba306"
+],
+"h_potion_shelf": [
+"create_image_pro",
+"4452003c-77d0-425c-8760-945907ee632f"
+],
+"h_deco_vale": [
+"create_image_pro",
+"ba84d827-f1b9-4d5e-8563-80d1e5b13a7f"
+],
+"h_deco_wood": [
+"create_image_pro",
+"3fa51376-3a71-4c06-a9dc-bf47b0777698"
+],
+"h_deco_plains": [
+"create_image_pro",
+"8a11f7c2-78fb-49bf-a587-07a387416c29"
+],
+"h_deco_crag": [
+"create_image_pro",
+"230f6209-b7aa-4e0d-98e0-043c8b15cf8d"
+],
+"h_deco_ash": [
+"create_image_pro",
+"a47ac3b7-18e5-4bf8-9520-bc6095cbbf47"
+],
+"h_plaque": [
+"create_image_pro",
+"cd33c80e-3437-49c5-8e25-5f35d2d71372"
+],
+"h_armour_stand": [
+"create_image_pro",
+"b8521062-c072-4d0a-bd31-79ee25a14cd8"
+],
+"h_books_1": [
+"create_image_pro",
+"3aa5224d-5c3c-44bb-b3f5-3a58a114ebab"
+],
+"h_ribbon_frame": [
+"create_image_pro",
+"206b2f8a-6cf3-41d1-9181-14e2be3ed633"
+],
+"h_reward_frame": [
+"create_image_pro",
+"9b34e823-41b5-4253-b568-22dc138c5467"
+],
+"h_star_shelf": [
+"create_image_pro",
+"16c635df-2beb-4325-96c8-466bc425f150"
+],
+"h_g_flowers": [
+"create_image_pro",
+"0c007374-dcbe-46ad-9aae-1bfa84206b2f"
+],
+"h_g_veg": [
+"create_image_pro",
+"7c83e6b7-0763-408a-891f-35257d692f4b"
+],
+"h_g_tree": [
+"create_image_pro",
+"b4f05f93-8791-4bad-b436-fd424925095f"
+],
+"h_g_bench": [
+"create_image_pro",
+"bed294f3-ad80-4431-bd4c-9bdf4c368918"
+],
+"h_g_birdbath": [
+"create_image_pro",
+"c70ace76-d7a1-4dc0-8c8f-d2d9b8181494"
+],
+"h_g_scarecrow": [
+"create_image_pro",
+"376b485f-0b55-43b7-a926-d2fb8d9a44bc"
+],
+"h_g_lamp": [
+"create_image_pro",
+"8d0bf3b8-2310-44dd-8e16-228b8398f90a"
+],
+"h_g_pond": [
+"create_image_pro",
+"c7b9584b-0e02-47aa-979e-b7f3a3090df2"
+],
+"h_pet_bed": [
+"create_image_pro",
+"8c962320-4629-40c6-aeb7-bc3f65833dab"
+],
+"h_pet_bowl": [
+"create_image_pro",
+"b2444a60-08e9-4567-b79c-c5dc63fd1557"
+],
+"h_pet_toy": [
+"create_image_pro",
+"8af583c9-a32d-46fc-a425-e3ab2a3236ae"
+],
+"h_room_kitchen": [
+"create_image_pro",
+"4d28e1e3-a645-430e-b037-8ab14c873aac"
+],
+"h_room_bed": [
+"create_image_pro",
+"401fd1d5-a683-4220-8acb-acce6dafd62a"
+],
+"h_room_study": [
+"create_image_pro",
+"a9d73319-cb7f-42ae-88d1-35dfb3cf5bee"
+],
+"h_room_tower": [
+"create_image_pro",
+"b8d3d962-8779-43ef-a8a0-f6345ae50d29"
+],
+"h_garden": [
+"create_image_pro",
+"3205d4e7-eb91-4a8a-9700-107798c36d71"
+],
+"h_books_2_e1": [
+"edit_image_pro_flash",
+"6e3d7bdd-fd3e-4860-a081-838dd08854fc"
+],
+"h_books_2_e2": [
+"edit_image_pro_flash",
+"32472a38-dc56-459e-b1d0-a0e84f467721"
+],
+"h_books_3_e1": [
+"edit_image_pro_flash",
+"0d65f9f5-0d00-4b28-8b22-47fb0cc7ed1e"
+],
+"h_books_3_e2": [
+"edit_image_pro_flash",
+"116678a5-eaed-444b-9e52-1f5866f7fbb0"
+],
+"h_room_kitchen_r": [
+"create_image_pro",
+"b7937736-680b-4204-9df7-474fd82cea5d"
+],
+"h_room_kitchen_px300": [
+"create_image_pixflux",
+"7bba69c8-1521-42d6-8345-fad166b5cccc"
+],
+"h_room_kitchen_px200": [
+"create_image_pixflux",
+"f430b8b9-4653-4fdf-a9d8-18f83517e688"
+],
+"h_room_kitchen_r3": [
+"create_image_pro",
+"a9333e53-9d7f-4eb0-930e-f9181648e955"
 ]
 }
