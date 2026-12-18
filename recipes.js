@@ -88,8 +88,11 @@ function renderBook() {
   if (link) link.hidden = !on_();
   if (!view) return;
   if (!on_()) {
-    view.innerHTML =
-      '<div class="card"><div class="body"><p class="sub">The recipe book isn\'t switched on yet.</p></div></div>';
+    // keep #recipeBox and #shopBox in place: the switch can turn on while the app is open
+    setHTML(
+      'recipeBox',
+      '<div class="card"><div class="body"><p class="sub">The recipe book isn\'t switched on yet.</p></div></div>',
+    );
     return;
   }
   const list = book(),

@@ -644,9 +644,6 @@ nav a.on {
   body {
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
-  #toast {
-    bottom: calc(90px + env(safe-area-inset-bottom));
-  }
 }
 main .view {
   display: none;
@@ -1171,6 +1168,12 @@ body.kid:not(.kidfull) #waitCard {
 }
 #toast.on {
   display: block;
+}
+/* phones: sit above the bottom tab bar (kept after the base rule so it wins) */
+@media (max-width: 600px) {
+  #toast {
+    bottom: calc(90px + env(safe-area-inset-bottom));
+  }
 }
 #toast .tundo {
   margin-left: 14px;
