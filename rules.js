@@ -116,6 +116,11 @@ export const STAR_DEFAULTS = {
   'book-done': 5,
   recipe: 2,
   'recipe-help': 1,
+  'd-morning': 1,
+  'd-evening': 1,
+  song: 1,
+  'song-done': 3,
+  thanks: 1,
   trial: 3,
 };
 export const STAR_MAX = 50;
@@ -214,7 +219,8 @@ export function applyEdit(stored, rows) {
 // 7: state.helped (kitchen helper): the helper notes this hero has been paid for.
 // 8: state.bestiary (bestiary): wins per monster.
 // 9: state.cls (class battles): XP per class; state.hunt: the day's bounty.
-export const STATE_V = 9;
+// 10: state.songs and state.songDay (songbook), state.thanked (thank-you tokens): plan 24.
+export const STATE_V = 10;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};

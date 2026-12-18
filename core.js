@@ -78,6 +78,7 @@ let settings = {
 //                                boss, stars, nohit, quiet, real, notes: []}. Before: may change ctx.xp / ctx.stars.
 //                                quiet: no toast of its own (game play, or a caller that words its own toast);
 //                                real: a quiet award that is real life all the same (the kitchen helper's).
+//                                award({nofeed}) writes no feed line (a thank-you: the giver's line said it).
 //                                Each note is added to the reward toast.
 //   addView(id, label, {owner})  a new tab: its <section id="v-id">, nav link and route; returns the section
 //   adminCard(id, title, fn)     a card on the Admin tab; fn(body) draws it on every render (owner only)
@@ -1005,7 +1006,7 @@ const quote = (min, o = {}) =>
     bossMin: settings.bossXP ?? 150,
     bossPerMin: settings.bossXPMin ?? 2,
   });
-function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, stars: sr }) {
+function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofeed, stars: sr }) {
   const reg = REGION[PLACE[state.map.at]?.r];
   let rb = '';
   if (reg && prof && reg.bonus === prof && xp > 0) {
@@ -1056,7 +1057,7 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, stars
   state.log.unshift({ t: txt, xp, prof, ts: now(), party: party || '', gold, ...(sr ? { stars: sr } : {}) });
   state.log = state.log.slice(0, 300);
   state.days[gameDay()] = (state.days[gameDay()] || 0) + 1;
-  feed(txt, xp);
+  if (!nofeed) feed(txt, xp); // nofeed: the family feed already has this (the giver's thank-you line)
   Object.assign(ctx, { xp, stars: sr, notes: [] });
   afterHooks.forEach(f => f(ctx));
   const after = lvlFrom(state.xp).l;

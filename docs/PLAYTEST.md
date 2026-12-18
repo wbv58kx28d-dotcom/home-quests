@@ -49,6 +49,15 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `shoplist` | A shopping list from picked dishes | | `recipes` |
 | `kitchenhelp` | The helper's hero earns its own reward | Cook with her as helper | `recipes` |
 
+### 4b. More real-life bridges
+
+| Switch | What it does | Try | Needs |
+|---|---|---|---|
+| `routines` | A morning and an evening routine with picture tick boxes, set per hero (Admin) | Tick her morning routine on the kid board; the Star waits for a check | |
+| `songbook` | Songs she is learning, practice in minutes, performing as the boss | Add a song, practise twice (one Star a day), mark it, perform it | |
+| `thanks` | One thank-you a day to give to someone in the family | Thank her from your hero, then play hers: 1 Star and Bond XP. Hers to you pays XP only | |
+| `printables` | Quest cards, a routine chart, certificates and reward coupons to print (grown-ups' tab) | Print her routine chart for the fridge | |
+
 ### 5. The game world
 
 | Switch | What it does | Try | Needs |
