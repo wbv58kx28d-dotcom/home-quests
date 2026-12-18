@@ -703,7 +703,7 @@ export function init() {
   // a thank-you or a kitchen-helper note was sent by a grown-up already. The check is filed after the award,
   // so a pet's bonus Star (pets.js, a later hook) rides along in it.
   beforeAward(ctx => {
-    if (!ctx.stars || ctx.quiet || !checkFor(ctx.prof)) return;
+    if (!ctx.stars || ctx.quiet || ctx.nocheck || !checkFor(ctx.prof)) return;
     ctx.check = { txt: ctx.txt, prof: ctx.prof, stars: ctx.stars };
     ctx.stars = 0;
   });

@@ -2,7 +2,7 @@
 
 One list of every piece of art the game is waiting for, so a Pixel Lab session can find it all in one place. Each row points to the doc that holds the full request (sizes, file names, prompts, style). Pixel Lab makes the art; Claude threads only post-process it (masks, palettes, atlases) and wire it into the code.
 
-**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** Nothing is left to make (section 2). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
+**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** What is still to make is section 2: the five lesson pictures (`docs/ART-REQUESTS-REALLIFE.md` section 8). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
 
 ## Style for everything
 
@@ -14,7 +14,11 @@ Nothing. The section 1 and 1b lists of 2026-12-17 were delivered the same day (t
 
 ## 2. Open: later
 
-Nothing is open. The last "later" rows and the new hero looks were made on 2026-12-18 (seventh Pixel Lab pass) and are in section 3.
+The other "later" rows and the new hero looks were made on 2026-12-18 (seventh Pixel Lab pass) and are in section 3.
+
+| What | Count | Full request | Needed for |
+|---|---|---|---|
+| Lessons: math, spelling and reading pictures, a pass medal, a try-again owl | 5 at 64×64 | `docs/ART-REQUESTS-REALLIFE.md` section 8 | Plan 26 (switch `lessons`): emoji stand in |
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 

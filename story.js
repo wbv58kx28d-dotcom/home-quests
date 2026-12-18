@@ -215,7 +215,7 @@ function renderAdmin(body) {
   }
   body.dataset.drawn = '1';
   body.innerHTML = `<p class="sub">One story per region: map steps and real-life quests in turn, ending at the landmark. Stories pay no Stars.</p>
-    ${FIELDS.map(([k, t, lo, hi, st]) => `<label class="row">${esc(t)} <input type="number" min="${lo}" max="${hi}" step="${st}" data-storyset="${k}" value="${num(k)}" style="width:70px"></label>`).join('')}`;
+    ${FIELDS.map(([k, t, lo, hi, st]) => `<label class="row">${esc(t)} <input type="number" min="${lo}" max="${hi}" step="${st}" data-storyset="${k}" value="${num(k)}"></label>`).join('')}`;
 }
 
 // side effects (event listeners), run by app.js in order

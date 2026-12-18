@@ -61,6 +61,7 @@ const STAR_BUILTIN = [
   ['song-done', 'Performing a song (the boss)'],
   ['thanks', "A grown-up's thank-you"],
   ['trial', 'Rank trial'],
+  ['lesson', 'Passing a lesson test (once a day per subject)'],
 ];
 const starInput = (k, label, bare) =>
   `<span class="starin${bare ? ' bare' : ''}">★<input type="number" min="0" max="${STAR_MAX}" step="1" data-astars="${esc(k)}" value="${stars(k)}" aria-label="Stars for ${esc(label)}"></span>`;
@@ -87,7 +88,7 @@ function renderAdmin() {
           .sort((a, b) => (a.gone ? 1 : 0) - (b.gone ? 1 : 0))
           .map(
             q => `<div class="q ${q.gone || q.bad ? 'lock' : ''}">${spr(PROF[q.prof] ? q.prof : 'boss', 24, PROF[q.prof]?.c)}<div><div class="nm">${esc(String(q.n ?? q.id))}</div><div class="mt">${q.bad ? '<b class="danger">Broken, hidden from the board</b> · ' : ''}${esc(PROF[q.prof]?.n || '')} · ${esc(String(q.type ?? ''))} · by ${esc(String(q.by || '?'))}${q.gone ? ' · retired' : ''}</div>
-  <div class="row" style="margin-top:6px;align-items:center"><select data-ascope="${esc(q.id)}" aria-label="Who it's for" style="max-width:260px">${[
+  <div class="row" style="margin-top:6px;align-items:center"><select data-ascope="${esc(q.id)}" aria-label="Who it's for" style="flex:1 1 140px;width:auto;max-width:260px">${[
     ['me', 'Just the maker'],
     ['offer', 'Offer to the family'],
     ['house', 'Household board'],
@@ -103,12 +104,12 @@ function renderAdmin() {
     'aStarters',
     STARTER.map(
       q =>
-        `<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q) ? 'checked' : ''}> ${esc(q.n)} <span class="sub">· ${q.type === 'repeat' ? 'household' : 'offer'}</span></label>${starInput(q.id, q.n)}`,
+        `<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q) ? 'checked' : ''}> <span>${esc(q.n)} <span class="sub">· ${q.type === 'repeat' ? 'household' : 'offer'}</span></span></label>${starInput(q.id, q.n)}`,
     ).join('') +
       '<div class="sect">For a kid\'s hero</div><p class="sub">A hero ticked "This is a kid" gets these in place of the list above.</p>' +
       KID_STARTER.map(
         q =>
-          `<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q) ? 'checked' : ''}> ${esc(q.n)} <span class="sub">· ${q.type === 'repeat' ? 'her board' : 'her quest'}</span></label>${starInput(q.id, q.n)}${q.type === 'repeat' ? '' : `<label class="sub">Its boss step${starInput(q.id + '-boss', q.n + ' boss')}</label>`}`,
+          `<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q) ? 'checked' : ''}> <span>${esc(q.n)} <span class="sub">· ${q.type === 'repeat' ? 'her board' : 'her quest'}</span></span></label>${starInput(q.id, q.n)}${q.type === 'repeat' ? '' : `<label class="sub">Its boss step${starInput(q.id + '-boss', q.n + ' boss')}</label>`}`,
       ).join(''),
   );
   if (!document.activeElement?.closest('#aStarsBuiltin'))

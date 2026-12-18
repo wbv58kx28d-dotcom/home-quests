@@ -1246,7 +1246,7 @@ function renderAdmin(body) {
   }
   body.dataset.drawn = '1';
   body.innerHTML = `<p class="sub">Starting values from the balance pass. Battles take AP from the same pool as travel and gathering; quests and steps that wear a monster down cost nothing.</p>
-    ${ADMIN_FIELDS.map(([k, t, lo, hi, st]) => `<label class="row">${esc(t)} <input type="number" min="${lo}" max="${hi}" step="${st}" data-batset="${k}" value="${val(k)}" style="width:70px"></label>`).join('')}`;
+    ${ADMIN_FIELDS.map(([k, t, lo, hi, st]) => `<label class="row">${esc(t)} <input type="number" min="${lo}" max="${hi}" step="${st}" data-batset="${k}" value="${val(k)}"></label>`).join('')}`;
 }
 
 export {
