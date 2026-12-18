@@ -94,3 +94,41 @@
 .lessonreview .no b {
   color: #ff8f7a;
 }
+
+/* spelling: the clue is a sentence, so it is set smaller than a sum; the letter keyboard; the hear button */
+.lessonq.words {
+  font-size: 21px;
+  font-weight: 600;
+}
+.lessonhear {
+  justify-self: center;
+  min-height: 48px;
+  font-size: 17px;
+}
+.lessonabc {
+  display: grid;
+  gap: 6px;
+}
+.lessonabc > div {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+.lessonabc > div button {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 56px;
+  min-height: 50px;
+  padding: 0;
+  font-size: 20px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.lessonabc > .go {
+  min-height: 52px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.lessonans {
+  letter-spacing: 0.06em;
+}

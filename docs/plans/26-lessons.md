@@ -74,7 +74,7 @@ Three passed tests on a skill move her to the next (the number is set in Admin).
 
 ## Still to build (own PRs, same system)
 
-- **Spelling:** her school word lists (the family word lists from plan 17) and a built-in list by grade; hear the word, type it.
+- **Spelling (built):** a built-in ladder of 20 skills from 2nd to 5th grade, 14 words each, in `lessons-spelling.js` (short vowels up to challenge words). Josh's call: no pasted school lists for now, since she isn't getting steady lists yet. Each question shows a clue and reads the word aloud (the device's own voice, with a "Hear the word" button); she types it on a letter keyboard. Hints give the spelling rule, the letter count and the first letters. School word lists can be added later as an extra rung.
 - **Reading comprehension:** short passages written for the game, with questions; a ladder by passage length and question kind.
 - Read-aloud for questions, and lesson pictures (`docs/ART-REQUESTS-REALLIFE.md` section 8) in place of the emoji.
 
