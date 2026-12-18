@@ -100,3 +100,42 @@ test('parseImport: a pasted place with a sprite of its own gets it by name', () 
     ['gearlock_1', 'volcano_1', DEF_ART.camp],
   );
 });
+
+test('applyList: the place list and its by-hand steps, safe to run twice', async () => {
+  const { applyList } = await import('../editor-rules.js');
+  const md = [
+    '# Places',
+    '```',
+    'Gearlock Pass, camp, crag, 12, 655, 268 | Windy.',
+    'Hearthstead > Gearlock Pass, 8',
+    '```',
+    '```after',
+    'remove Hearthstead > The Old Mill',
+    'level Gearlock Pass, 14',
+    '```',
+  ].join('\n');
+  const one = applyList(md, world(), REGIONS);
+  assert.deepEqual(one.errors, []);
+  assert.equal(one.world.places.length, 3);
+  assert.deepEqual(one.world.roads, [['hearth', 'gearlockpa', 8]]);
+  assert.equal(one.world.places[2].lv, 14);
+  const two = applyList(md, one.world, REGIONS);
+  assert.deepEqual(two.errors, []);
+  assert.deepEqual(two.changes, []);
+  assert.deepEqual(two.world, one.world);
+  const bad = applyList(md.replace('remove', 'delete'), world(), REGIONS);
+  assert.equal(bad.errors.length, 1);
+});
+
+test('applyList: the real docs/MAP-PLACES.md reads clean against world.js', async () => {
+  const { applyList } = await import('../editor-rules.js');
+  const { readFileSync } = await import('node:fs');
+  const t = readFileSync(new URL('../world.js', import.meta.url), 'utf8');
+  const w = readBack(t);
+  const m = readFileSync(new URL('../map.js', import.meta.url), 'utf8');
+  const at = m.indexOf('const REGIONS=[');
+  const regions = (0, eval)('(' + m.slice(at + 14, m.indexOf('\n];', at) + 2) + ')');
+  const r = applyList(readFileSync(new URL('../docs/MAP-PLACES.md', import.meta.url), 'utf8'), w, regions);
+  assert.deepEqual(r.errors, []);
+  assert.ok(r.world.places.length >= 28);
+});

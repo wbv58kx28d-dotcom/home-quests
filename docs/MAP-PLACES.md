@@ -65,6 +65,17 @@ The list only adds. These need a tap each in the editor:
 - **Remove** the trails the new route replaces: The Standing Stones ↔ Sky Citadel and Anvilhold ↔ Sky Citadel (M5), Crossroads Keep ↔ Anvilhold (now by Gearlock Pass), Crossroads Keep ↔ Cinder Keep (now by Wayfarer's Rest and Cinderford).
 - **Raise** the old far trails to M6 costs if you want them to match: Anvilhold ↔ Dragon's Tooth and Cinder Keep ↔ The Ember Rift.
 - **Set the Sky Citadel's level to 29** (tap it, "Level needed"). It has none of its own, so it would open with Starfall; 29 makes it the last thing on the map to open, about a month before the year is up (`docs/plans/10-map-pacing.md`).
+
+Or skip the editor: on GitHub, **Actions → Build map → Run workflow**, tick "Add the place list", Run. It adds the list above, does the removals and the level below, paints the map and puts it live (about 4 minutes). Running it again changes nothing that is already there. Drag-to-fix afterwards still happens in the editor.
+
+```after
+remove The Standing Stones > Sky Citadel
+remove Anvilhold > Sky Citadel
+remove Crossroads Keep > Anvilhold
+remove Crossroads Keep > Cinder Keep
+level Sky Citadel, 29
+```
+
 - Art needs no picking: each of the 14 comes in with its own sprite (`NAME_ART` in `editor-rules.js`). Change one in the place's art picker if you like another better.
 
 Left out on purpose: the Tidewatch to Ember Rift ferry and the second way up from the Caldera. A trail across open sea would be painted as a very long bridge, so those wait for a ferry rule.
