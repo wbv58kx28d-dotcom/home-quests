@@ -134,6 +134,13 @@ function adminEdit(id) {
   <div class="err" id="aeErr"></div>
  </div><div class="foot"><span class="sub">Changes reach them right away.</span><button class="go" id="aeSave">Save changes</button></div>`;
   ov.classList.add('on');
+  // "This is a kid" clears the workout plan, so what is saved is what the form shows
+  const kidTick = () => {
+    if ($('aeKid').checked) $('aeIron').checked = false;
+    $('aeIron').disabled = $('aeKid').checked;
+  };
+  $('aeKid').onchange = kidTick;
+  kidTick();
   $('aeSave').onclick = async () => {
     // re-read: the dialog may have been open while they played
     const c = chars[id];
@@ -149,7 +156,8 @@ function adminEdit(id) {
     }
     const upd = {
       name: $('aeName').value.trim() || c.name,
-      iron: $('aeIron').checked,
+      // a kid's hero has no workout plan (the tick box is cleared when "This is a kid" is ticked)
+      iron: $('aeIron').checked && !$('aeKid').checked,
       kid: $('aeKid').checked,
       look: { ...aDraft },
       adminRev: increment(1),
@@ -337,6 +345,7 @@ export function init() {
         email: em,
         look: { ...DEFAULT_LOOK },
         iron: false,
+        kid: $('anKid').checked,
         level: 1,
         xp: 0,
         state: fresh(),

@@ -102,6 +102,7 @@
      <form id="aNew" style="display:grid;gap:10px;margin-top:14px"><div class="sect">New character</div>
       <div class="row"><label>Name<input id="anName" maxlength="30" required></label><label style="flex:2 1 220px">Login email (optional)<input id="anEmail" type="email" placeholder="Leave empty if they don't have one"></label></div>
       <p class="sub">With an email, that person signs in and plays it. Without one, anyone in the family can play it with the "Playing as" switch.</p>
+      <label class="check"><input type="checkbox" id="anKid"> This is a kid: the kid board, a morning and an evening routine, no workout plan, and chores wait for a grown-up's check</label>
       <button class="go">Create character</button></form>
     </div></div>
     <div class="card"><header><h2>Who can join</h2></header><div class="body">
@@ -260,7 +261,7 @@
     <div class="card"><header><h2>Profile</h2></header><div class="body">
      <form id="profForm" style="display:grid;gap:12px">
       <label>Character name<input id="pfName" maxlength="30" required></label>
-      <label class="check"><input type="checkbox" id="pfIron"> Show the Iron Path workout plan</label>
+      <label class="check" id="pfIronRow"><input type="checkbox" id="pfIron"> Show the Iron Path workout plan</label>
       <div class="row"><button class="go">Save profile</button><button type="button" class="ghost" id="signOut">Sign out</button></div>
       <div id="pwaBox" hidden></div>
      </form>
