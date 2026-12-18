@@ -14,6 +14,7 @@ import {
   fresh,
   mergeState,
   starsFor,
+  stepStarKey,
   needsCheck,
   tooNew,
   rankOf,
@@ -288,6 +289,10 @@ const shown = q => !(settings.hideStarters || []).includes(q.id);
 const STARTER_HOUSE_ALL = STARTER.filter(q => q.type === 'repeat').map(q => ({ ...q, scope: 'house' }));
 const STARTER_OFFER_ALL = STARTER.filter(q => q.type !== 'repeat').map(q => ({ ...q, scope: 'offer' }));
 const STARTER_OFFER = STARTER_OFFER_ALL;
+// A kid's hero gets the kid starter list in place of the grown-up one: its repeatables on her board, its chains
+// as her own quests with nothing to accept. Untick one in Admin to hide it, like any starter quest.
+const KID_HOUSE = KID_STARTER.filter(q => q.type === 'repeat').map(q => ({ ...q, scope: 'house' }));
+const KID_MINE = KID_STARTER.filter(q => q.type !== 'repeat').map(q => ({ ...q, scope: 'me' }));
 const playable = c => c && (c.email === myEmail || !c.email);
 const others = () => Object.entries(chars).filter(([id]) => id !== active);
 const liveQuests = () => Object.values(quests).filter(q => !q.gone && !q.bad);
@@ -295,12 +300,14 @@ const liveQuests = () => Object.values(quests).filter(q => !q.gone && !q.bad);
 // (shown to the admin as broken) so one bad document can't stop the board from drawing for everyone
 const questOk = q => questShape(q, PROF);
 const stars = k => starsFor(k, settings.stars); // Stars a real-life quest pays (Admin sets them)
+const stepStars = (id, boss) => stars(stepStarKey(id, boss, settings.stars)); // a chain step; a boss may pay its own
 const isKid = () => !!chars[active]?.kid;
 const starTag = (k, prof) => {
   const n = stars(k);
   return n ? ` · ${n} ★${needsCheck(prof, isKid()) ? ' after a check' : ''}` : '';
 };
 const myQuests = () => [
+  ...(isKid() ? KID_MINE.filter(shown) : []),
   ...STARTER_OFFER.filter(q => state.accepted.includes(q.id)),
   ...liveQuests().filter(
     q =>
@@ -308,12 +315,15 @@ const myQuests = () => [
       (q.scope === 'offer' && state.accepted.includes(q.id)),
   ),
 ];
-const houseQuests = () => [...STARTER_HOUSE_ALL.filter(shown), ...liveQuests().filter(q => q.scope === 'house')];
+const houseQuests = () => [
+  ...(isKid() ? KID_HOUSE : STARTER_HOUSE_ALL).filter(shown),
+  ...liveQuests().filter(q => q.scope === 'house'),
+];
 const offers = () =>
-  [...STARTER_OFFER_ALL.filter(shown), ...liveQuests().filter(q => q.scope === 'offer')].filter(
+  [...(isKid() ? [] : STARTER_OFFER_ALL.filter(shown)), ...liveQuests().filter(q => q.scope === 'offer')].filter(
     q => !state.accepted.includes(q.id),
   );
-const findQuest = id => [...STARTER, ...liveQuests()].find(q => q.id === id);
+const findQuest = id => [...STARTER, ...KID_STARTER, ...liveQuests()].find(q => q.id === id);
 
 // Saves are debounced. A pending save is flushed (written now) before anything replaces `state`
 // (switching hero, test mode) and when the page is hidden, so the last half second is never lost.
@@ -731,7 +741,7 @@ async function start(u) {
       fs: () => fs,
       isOwner: () => isOwner,
       toast,
-      quests: () => [...STARTER.filter(shown), ...liveQuests()],
+      quests: () => [...STARTER.filter(shown), ...KID_STARTER.filter(shown), ...liveQuests()],
       qmCap: () => ({ xp: settings.qmXp, gold: settings.qmGold }),
       labStart: () => {
         if (!lab) labStart('copy');
@@ -1228,6 +1238,7 @@ export {
   shown,
   starTag,
   stars,
+  stepStars,
   state,
   titleFor,
   toast,

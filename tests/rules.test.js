@@ -684,3 +684,11 @@ test('my goal: a picked picture rides on the goal; every picture names a kind sh
   assert.equal(R.goalPicFile(''), 'mygoal');
   assert.equal(R.goalPicFile('<x>'), 'mygoal');
 });
+
+test('a chain boss pays its own Stars when a number is set for it', () => {
+  assert.equal(R.stepStarKey('k-book', true, {}), 'k-book-boss');
+  assert.equal(R.starsFor(R.stepStarKey('k-book', true, {}), {}), 10);
+  assert.equal(R.stepStarKey('k-book', false, {}), 'k-book');
+  assert.equal(R.stepStarKey('s-oca', true, {}), 's-oca'); // no boss number: what the other steps pay
+  assert.equal(R.stepStarKey('s-oca', true, { 's-oca-boss': 4 }), 's-oca-boss');
+});

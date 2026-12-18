@@ -81,6 +81,17 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `houseboard` | The Household board is shared: who did each chore today, a daily limit per chore, house chains shared | Do a chore as Mum; her board says "Last done today by Mum" | |
 | `reactions` | Cheer, strong, heart on the feed | React from another hero's device | |
 
+## Her hero
+
+Make her hero in **Admin > New character** with "This is a kid" ticked. That one tick gives her:
+
+- the kid board and picture tab bar (with `kid` on), with the grown-up parts of her Me tab behind the PIN;
+- no workout plan;
+- a morning and an evening routine (with `routines` on), teeth and feeding the dog included;
+- the kid starter quests in place of the grown-up ones (`KID_STARTER` in `data.js`): chores that wait for a check, reading, study, practice, two together quests and three chains with a boss. Hide any of them, or change their Stars, under **Admin > Built-in quests > For a kid's hero**. A chain's boss step has its own Stars number.
+
+Still by hand: the grown-up PIN and her three pictures (Admin, Kid mode), her routine items if the starter ones don't fit, and the Treasure Shop prices.
+
 ## Real devices
 
 Check on each device the family will use (her tablet, each grown-up's phone):

@@ -19,7 +19,7 @@ import {
   whoNeeded,
   whoTiles,
 } from './kid-rules.js';
-import { chainDone, needsCheck } from './rules.js';
+import { chainDone, needsCheck, stepStarKey } from './rules.js';
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import { $, esc } from './util.js';
@@ -499,7 +499,11 @@ function renderKid() {
     .filter(q => (q.type === 'chain' || q.type === 'once') && !chainDone(q, state.prog[q.id], state.fin))
     .map(q => {
       const { next, boss, nonBoss } = chainAvail(q);
-      return next.length ? { q, step: next[0] } : boss && !nonBoss.length ? { q, step: boss, boss: true } : null;
+      return next.length
+        ? { q, step: next[0] }
+        : boss && !nonBoss.length
+          ? { q, step: boss, boss: true, sk: stepStarKey(q.id, true, settings.stars) }
+          : null;
     })
     .filter(Boolean);
   const dailies = dailyList().map(d =>

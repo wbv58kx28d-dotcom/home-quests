@@ -103,7 +103,12 @@ function renderAdmin() {
     STARTER.map(
       q =>
         `<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q) ? 'checked' : ''}> ${esc(q.n)} <span class="sub">· ${q.type === 'repeat' ? 'household' : 'offer'}</span></label>${starInput(q.id, q.n)}`,
-    ).join(''),
+    ).join('') +
+      '<div class="sect">For a kid\'s hero</div><p class="sub">A hero ticked "This is a kid" gets these in place of the list above.</p>' +
+      KID_STARTER.map(
+        q =>
+          `<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q) ? 'checked' : ''}> ${esc(q.n)} <span class="sub">· ${q.type === 'repeat' ? 'her board' : 'her quest'}</span></label>${starInput(q.id, q.n)}${q.type === 'repeat' ? '' : `<label class="sub">Its boss step${starInput(q.id + '-boss', q.n + ' boss')}</label>`}`,
+      ).join(''),
   );
   if (!document.activeElement?.closest('#aStarsBuiltin'))
     $('aStarsBuiltin').innerHTML = STAR_BUILTIN.map(([k, l]) => `<label>${l}${starInput(k, l, 1)}</label>`).join('');

@@ -122,6 +122,11 @@ export const STAR_DEFAULTS = {
   'song-done': 3,
   thanks: 1,
   trial: 3,
+  // the kid starter list (data.js KID_STARTER): Josh's numbers. A chain's boss step has its own key, <id>-boss.
+  'k-dinner': 2,
+  'k-book-boss': 10,
+  'k-bake-boss': 5,
+  'k-lego-boss': 3,
 };
 export const STAR_MAX = 50;
 const own = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
@@ -129,6 +134,10 @@ export function starsFor(key, table) {
   const v = own(table, key) ? Number(table[key]) : own(STAR_DEFAULTS, key) ? STAR_DEFAULTS[key] : 1;
   return Math.max(0, Math.min(STAR_MAX, Math.round(v) || 0));
 }
+// The key a chain step pays by: a boss step pays its own number when one is set (in Admin or the defaults
+// above) under <id>-boss, otherwise what the quest's other steps pay.
+export const stepStarKey = (id, boss, table) =>
+  boss && (own(table, id + '-boss') || own(STAR_DEFAULTS, id + '-boss')) ? id + '-boss' : id;
 // a quest document from Firestore must have a known profession and well-formed steps
 const num = v => typeof v === 'number' && isFinite(v);
 export function questOk(q, profs) {

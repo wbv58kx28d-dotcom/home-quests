@@ -66,7 +66,7 @@ export function kidTiles({
   for (const q of chores) rep(q);
   for (const c of chains)
     open.push(
-      tile('step', `${c.q.id}:${c.step.i}`, c.q.prof, (c.boss ? 'Boss: ' : '') + c.step.s.n, c.q.id, {
+      tile('step', `${c.q.id}:${c.step.i}`, c.q.prof, (c.boss ? 'Boss: ' : '') + c.step.s.n, c.sk || c.q.id, {
         qid: c.q.id,
         icon: c.boss ? 'boss' : c.q.prof,
         of: c.q.n,

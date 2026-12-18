@@ -1,5 +1,5 @@
 // Home Quests: The quest board and the other per-hero views, the quest modal, and quest actions.
-import { chainDone, color, firstStep, liveSteps, nextPick } from './rules.js';
+import { chainDone, color, firstStep, liveSteps, nextPick, stepStarKey } from './rules.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   doc,
@@ -50,7 +50,9 @@ import {
   setUnsubs,
   settings,
   starTag,
+  shown,
   stars,
+  stepStars,
   state,
   toast,
   unsubs,
@@ -89,7 +91,10 @@ function dailyList() {
   return [
     ...routineDailies(), // morning and evening tick lists (plan 24), set per hero by a grown-up
     ...road.filter(d => !off.includes(d.id)),
-    ...(profile.iron ? DAILY : DAILY.filter(d => !d.walk)).filter(d => !off.includes(d.id)),
+    // a kid's list has its own "Help with the dishes", so the built-in Dishes daily is left off her board
+    ...(profile.iron ? DAILY : DAILY.filter(d => !d.walk)).filter(
+      d => !off.includes(d.id) && !(d.id === 'd-dish' && isKid() && shown(findQuest('k-dish'))),
+    ),
     ...[...myQuests(), ...houseQuests()]
       .filter(q => q.type === 'daily')
       .map(q => ({
@@ -324,7 +329,7 @@ function chainBlock(q) {
      });
    })
    .join('')}
- ${boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + esc(boss.s.n), meta: nonBoss.length ? 'Unlocks when the other steps are done' : `${quote(boss.s.min, { boss: 1, party: q.party })} XP · ${boss.s.min} min${starTag(q.id)}`, cls: nonBoss.length ? 'lock' : '', btn: nonBoss.length ? '' : `<button class="qb" data-step="${esc(q.id)}:${boss.i}">Fight</button>` }) : ''}
+ ${boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + esc(boss.s.n), meta: nonBoss.length ? 'Unlocks when the other steps are done' : `${quote(boss.s.min, { boss: 1, party: q.party })} XP · ${boss.s.min} min${starTag(stepStarKey(q.id, true, settings.stars))}`, cls: nonBoss.length ? 'lock' : '', btn: nonBoss.length ? '' : `<button class="qb" data-step="${esc(q.id)}:${boss.i}">Fight</button>` }) : ''}
  </div></div>`;
 }
 // every step of a chain is done, counting steps the family did on the shared board
@@ -580,7 +585,7 @@ export function init() {
             txt: (st.boss ? 'Boss defeated: ' : '') + st.n + (fin ? ` (${q.n} complete)` : ''),
             party: r.p,
             boss: !!st.boss,
-            stars: stars(q.id),
+            stars: stepStars(q.id, st.boss),
           });
           emit('questDone', { id, step: +ix, kind: 'step' });
         },
