@@ -4,6 +4,8 @@ For the Pixel Lab session. Class battles (`docs/plans/C1-battle-classes.md`, swi
 
 Style for all of it: "Storybook detail", anchored on `art-src/style-anchor.png`, transparent background, light from the upper left, the same outline weight as `art/icons/*.png`. Icons are 48×48 with about 3 px clear on each side and must read at 18 px on a dark panel (`#2e2b33`).
 
+**Delivered 2026-12-18 (sixth Pixel Lab pass, `art-src/requests/combat.py`; every take in `art-src/requests/cand/combat/`): sections 1, 2, 3, 4 and 6, all at their paths, not wired yet. Section 5 (the hero's loop with a bow and a staff) is still open.** Notes for wiring: the effect strips are 6 frames of 80×80 that fade out over the last two; the three moves animate in place (the arrow and the bolt don't travel), so the code moves them across; `mv_bolt` was drawn cyan and made grey-white so it tints like the other two. Preview sheets: `art-src/combat-preview/`.
+
 ## 1. Element icons (most useful first)
 
 One per element and one for Mend, 48×48. They go on the big element tiles in a fight, so a non-reader can pick by picture.
