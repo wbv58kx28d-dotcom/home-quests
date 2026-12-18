@@ -15,6 +15,7 @@ import {
   lessonRight,
 } from '../lessons-rules.js';
 import { STATE_V, starsFor } from '../rules.js';
+import { SPELLING } from '../lessons-spelling.js';
 
 // a small seeded generator, so a failure can be repeated
 const seeded = seed => () => ((seed = (seed * 1664525 + 1013904223) >>> 0), seed / 4294967296);
@@ -146,4 +147,47 @@ test('who has lessons: kids unless turned off, grown-ups only when turned on', (
 test('Admin numbers are cleaned', () => {
   assert.deepEqual(lessonCfg({ lessonPass: 9, lessonUp: 0 }), { pass: 5, up: 3 });
   assert.deepEqual(lessonCfg({ lessonPass: 3, lessonUp: 1 }), { pass: 3, up: 1 });
+});
+
+// ---------- spelling ----------
+
+test('the spelling ladder: second grade to fifth, in order, with its own ids', () => {
+  assert.equal(SUBJECTS.spelling.ladder, SPELLING);
+  assert.equal(new Set(SPELLING.map(r => r.id)).size, SPELLING.length);
+  assert.deepEqual(
+    SPELLING.map(r => r.grade),
+    [...SPELLING.map(r => r.grade)].sort(),
+  );
+  assert.deepEqual([...new Set(SPELLING.map(r => r.grade))], [2, 3, 4, 5]);
+});
+test('every spelling word is plain letters, has a clue that does not give it away, and is used once', () => {
+  const all = new Map();
+  for (const rung of SPELLING) {
+    assert.ok(rung.words.length >= 12, `${rung.id} has enough words for practice and a test`);
+    for (const [w, clue] of rung.words) {
+      assert.match(w, /^[a-z]{3,14}$/, `${rung.id}: ${w}`);
+      assert.ok(clue.length >= 8, `${rung.id}: ${w} has a clue`);
+      assert.ok(!new RegExp(`\\b${w}\\b`, 'i').test(clue), `${rung.id}: the clue for ${w} says the word`);
+      assert.ok(!all.has(w), `${w} is in ${all.get(w)} and ${rung.id}`);
+      all.set(w, rung.id);
+    }
+    const clues = rung.words.map(x => x[1]);
+    assert.equal(new Set(clues).size, clues.length, `${rung.id}: two words share a clue`);
+  }
+  assert.ok(all.size >= 270);
+});
+test('a spelling question is typed on the letter keyboard and can be read aloud', () => {
+  for (const rung of SPELLING) {
+    const qs = lessonQuestions(rung, LESSON_TEST, seeded(5));
+    assert.equal(new Set(qs.map(q => q.a)).size, LESSON_TEST, rung.id);
+    for (const q of qs) {
+      assert.equal(q.kb, 'abc');
+      assert.equal(q.say, q.a);
+      assert.ok(q.q.startsWith('Spell the word: '));
+      assert.ok(!q.q.toLowerCase().includes(` ${q.a} `));
+      assert.ok(q.how.length === 3 && q.how[2].includes(`${q.a.length} letters`));
+      assert.ok(lessonRight(q, q.a.toUpperCase()) && !lessonRight(q, q.a + 's'));
+    }
+  }
+  assert.equal(lessonAt('spelling', undefined).rung.id, 'short');
 });

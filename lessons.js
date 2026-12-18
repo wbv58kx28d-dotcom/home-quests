@@ -76,27 +76,47 @@ export function lessonKid() {
 // L: the lesson that is open. step: 'show' | 'practice' | 'test' | 'result'.
 let L = null;
 const mo = () => $('mo');
+// the word must not sit in the box's title while she spells it, so a lesson's title is its skill only
 const head = sub =>
   `<header><span class="songic" aria-hidden="true">${SUBJECTS[L.k].icon}</span><h2>${esc(L.rung.n)}</h2><button class="ghost" data-close>Close</button></header><div class="body lesson"><div class="lessonstep">${esc(sub)}</div>`;
 const steps = q => `<ol class="lessonhow">${q.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>`;
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0'];
+const ABC = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm⌫'];
+const maxLen = q => (q.kb === 'abc' ? 14 : 5);
+// a spelling word is read aloud where the device can speak; the clue on screen is enough when it can't
+const canSpeak = () => 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+function say(word) {
+  if (!word || !canSpeak()) return;
+  const u = new window.SpeechSynthesisUtterance(word);
+  u.lang = 'en-US';
+  u.rate = 0.8;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+}
+const hearBtn = q =>
+  q.say && canSpeak() ? '<button type="button" class="ghost lessonhear" data-lsay>🔊 Hear the word</button>' : '';
 // the answer area: big buttons to choose from, or a number pad (no tablet keyboard over the question)
 const answerHtml = q =>
   q.choices
     ? `<div class="lessonpick">${q.choices.map(c => `<button type="button" data-lpick="${esc(c)}">${esc(c)}</button>`).join('')}</div>`
-    : `<div class="lessonans" id="lsAns" aria-live="polite" aria-label="Your answer"></div><div class="lessonpad">${KEYS.map(
-        k => `<button type="button" data-lkey="${k}"${k === '⌫' ? ' aria-label="Rub out"' : ''}>${k}</button>`,
-      ).join('')}<button type="button" class="go" data-lcheck>OK</button></div>`;
+    : q.kb === 'abc'
+      ? `<div class="lessonans" id="lsAns" aria-live="polite" aria-label="Your answer"></div><div class="lessonabc">${ABC.map(
+          row =>
+            `<div>${[...row].map(k => `<button type="button" data-lkey="${k}"${k === '⌫' ? ' aria-label="Rub out"' : ''}>${k}</button>`).join('')}</div>`,
+        ).join('')}<button type="button" class="go" data-lcheck>OK</button></div>`
+      : `<div class="lessonans" id="lsAns" aria-live="polite" aria-label="Your answer"></div><div class="lessonpad">${KEYS.map(
+          k => `<button type="button" data-lkey="${k}"${k === '⌫' ? ' aria-label="Rub out"' : ''}>${k}</button>`,
+        ).join('')}<button type="button" class="go" data-lcheck>OK</button></div>`;
 
 function start(k) {
   const a = at(k);
-  L = { k, rung: a.rung, step: 'show', shown: a.rung.gen(Math.random), right: 0 };
+  L = { k, rung: a.rung, step: 'show', shown: a.rung.gen(Math.random), right: 0, said: '' };
   draw();
   $('ov').classList.add('on');
 }
 function begin(step) {
   const n = step === 'test' ? LESSON_TEST : LESSON_PRACTICE;
-  Object.assign(L, { step, qs: lessonQuestions(L.rung, n), i: 0, typed: '', tries: 0, hint: '', got: [] });
+  Object.assign(L, { step, qs: lessonQuestions(L.rung, n), i: 0, typed: '', tries: 0, hint: '', got: [], said: '' });
   if (step === 'practice') L.right = 0;
   draw();
 }
@@ -105,13 +125,19 @@ function draw() {
   const m = mo();
   if (L.step === 'show') {
     const q = L.shown;
-    m.innerHTML = `${head("Watch how it's done")}<div class="lessonq">${esc(q.q)}</div>${steps(q)}<p class="lessonso">So the answer is <b>${esc(q.a)}</b>.</p></div><div class="foot"><button type="button" class="ghost" data-lagain>Show me another</button><button type="button" class="go" data-lgo="practice">I'm ready to practise</button></div>`;
+    m.innerHTML = `${head("Watch how it's done")}<div class="lessonq">${esc(q.q)}</div>${hearBtn(q)}${steps(q)}<p class="lessonso">So the answer is <b>${esc(q.a)}</b>${q.spell ? `: ${esc(q.spell)}` : ''}.</p></div><div class="foot"><button type="button" class="ghost" data-lagain>Show me another</button><button type="button" class="go" data-lgo="practice">I'm ready to practise</button></div>`;
   } else if (L.step === 'practice' || L.step === 'test') {
     const q = L.qs[L.i],
       test = L.step === 'test';
-    m.innerHTML = `${head(`${test ? 'Test' : 'Practice'} ${L.i + 1} of ${L.qs.length}`)}<div class="lessonq">${esc(q.q)}</div>${L.hint}${L.next ? '' : answerHtml(q)}</div><div class="foot"><span class="sub">${test ? `${cfg().pass} of ${LESSON_TEST} right passes the test.` : "Practice doesn't count against you."}</span>${L.next ? `<button type="button" class="go" data-lnext>${L.i + 1 < L.qs.length ? 'Next' : test ? 'See how you did' : 'Take the test'}</button>` : ''}</div>`;
+    m.innerHTML = `${head(`${test ? 'Test' : 'Practice'} ${L.i + 1} of ${L.qs.length}`)}<div class="lessonq${q.kb ? ' words' : ''}">${esc(q.q)}</div>${L.next ? '' : hearBtn(q)}${L.hint}${L.next ? '' : answerHtml(q)}</div><div class="foot"><span class="sub">${test ? `${cfg().pass} of ${LESSON_TEST} right passes the test.` : "Practice doesn't count against you."}</span>${L.next ? `<button type="button" class="go" data-lnext>${L.i + 1 < L.qs.length ? 'Next' : test ? 'See how you did' : 'Take the test'}</button>` : ''}</div>`;
     if ($('lsAns')) $('lsAns').textContent = L.typed || ' ';
     m.querySelector('[data-lnext]')?.focus();
+    // read a new question's word aloud once; the button says it again
+    const key = `${L.step}:${L.i}`;
+    if (q.say && L.said !== key) {
+      L.said = key;
+      say(q.say);
+    }
   } else {
     const R = L.res,
       c = cfg();
@@ -250,15 +276,19 @@ export function init() {
     } else if (D.lgo) begin(D.lgo);
     else if (D.lnext !== undefined) next();
     else if (D.lpick) answer(D.lpick);
+    else if (D.lsay !== undefined) say((L.step === 'show' ? L.shown : L.qs[L.i]).say);
     else if (D.lkey) {
-      L.typed = D.lkey === '⌫' ? L.typed.slice(0, -1) : (L.typed + D.lkey).slice(0, 5);
+      L.typed = D.lkey === '⌫' ? L.typed.slice(0, -1) : (L.typed + D.lkey).slice(0, maxLen(L.qs[L.i]));
       $('lsAns').textContent = L.typed || ' ';
     } else if (D.lcheck !== undefined && L.typed) answer(L.typed);
   });
   // a real keyboard works too: digits, Backspace, Enter
   document.addEventListener('keydown', e => {
     if (!L || !$('lsAns') || !$('ov').classList.contains('on')) return;
-    if (/^\d$/.test(e.key)) L.typed = (L.typed + e.key).slice(0, 5);
+    const q = L.qs?.[L.i];
+    if (!q) return;
+    if (q.kb === 'abc' ? /^[a-zA-Z]$/.test(e.key) : /^\d$/.test(e.key))
+      L.typed = (L.typed + e.key.toLowerCase()).slice(0, maxLen(q));
     else if (e.key === 'Backspace') L.typed = L.typed.slice(0, -1);
     else if (e.key === 'Enter' && L.typed) return (e.preventDefault(), answer(L.typed));
     else return;

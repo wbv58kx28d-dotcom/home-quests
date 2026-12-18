@@ -4,8 +4,11 @@
 // up a rung. Math is the first subject; spelling and reading comprehension join the same SUBJECTS table.
 //
 // A question: {q: the words, a: the answer as text, how: [the steps that get there], choices?: [text]}.
-// With `choices` she taps one; without, she types a number on the keypad.
+// With `choices` she taps one; without, she types a number on the keypad, or letters when kb is 'abc' (spelling,
+// where `say` is the word read aloud and `spell` is it letter by letter for the worked example).
 // Every generator takes r, a function that returns a number from 0 up to (not including) 1, so tests can seed it.
+import { SPELLING } from './lessons-spelling.js';
+
 const ri = (r, lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
 const pick = (r, list) => list[Math.floor(r() * list.length)];
 const Q = (q, a, how, choices) => ({ q, a: String(a), how, ...(choices ? { choices } : {}) });
@@ -234,7 +237,10 @@ export const MATH = [
 ].map(([id, n, grade, gen]) => ({ id, n, grade, gen }));
 
 // The subjects. icon: an emoji that stands in until the lesson pictures are drawn (docs/ART-REQUESTS-REALLIFE.md).
-export const SUBJECTS = { math: { n: 'Math', icon: '🔢', ladder: MATH } };
+export const SUBJECTS = {
+  math: { n: 'Math', icon: '🔢', ladder: MATH },
+  spelling: { n: 'Spelling', icon: '🔤', ladder: SPELLING },
+};
 export const LESSON_PRACTICE = 6; // practice questions (they never count against her)
 export const LESSON_TEST = 5; // test questions
 export const LESSON_RUNS = 3; // finished tests a day, per subject, that pay XP
