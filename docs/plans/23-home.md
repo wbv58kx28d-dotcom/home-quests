@@ -1,91 +1,260 @@
-# 23. A home of her own: buy a house, furnish it, make it bigger
+# 23. A home of her own: buy a cottage, furnish it, make it bigger
 
-**State: on the roadmap, not started.** This is a sketch so the idea has a place, a name and its ties to the other systems. It is not a build plan yet: before a build, a planning pass turns it into one (numbers, screens, the art request), and Josh answers the open questions at the end.
+**State: build plan (H0 done, 2026-12-17). Not built; ready to build.** Everything is behind the `home` switch, off by default.
 
 Asked for by Josh on 2026-12-17: "the ability to buy a house and add furniture, decorations, and expand it over time. This is a classic RPG mechanic."
 
+## Decided by Josh
+
+| Question | Answer (2026-12-17) |
+|---|---|
+| How it ties to real life | **Gold builds it, real life fills it.** Gold and crafting pay for the cottage, rooms and furniture. Keepsakes come only from real life. No real-life goal is needed for an expansion. |
+| Whose home | **One home per hero.** The family can visit each other's homes, read-only. |
+| Arranging | **Fixed spots.** She taps a spot and picks a piece that fits. No dragging, no grid. |
+| The room view | **Isometric.** Josh compared a straight-on first check with an isometric trial (`art-src/home/iso-trial/compare.png`) and picked isometric: it looks better and the furniture sits properly in the room. The art request was rewritten for it (`docs/ART-REQUESTS-HOME.md`). |
+| Where a kid opens it | **A "My home" button on the Me tab**, from anywhere. Buying the cottage and adding rooms happens at the **Land office in Hearthstead**. The kid tab bar stays at five. |
+| When | **Build now that the view is picked**, in phases, switch off by default, so it can be on for the playtest if Josh wants. |
+
 ## A name first: `home`, not `house`
 
-`house` is taken. `house.js`, `house.css`, `house-rules.js`, the `house/{questId}` collection and the `houseboard` switch are the shared Household board (plan 22). Player housing uses **`home`** everywhere: switch `home`, `home.js`, `home.css`, `home-rules.js`, `state.home`, `art/home/`. On screen it is "My home".
+`house` is taken: `house.js`, `house.css`, `house-rules.js`, the `house/{questId}` collection and the `houseboard` switch are the shared Household board (plan 22). Player housing is **`home`** everywhere: switch `home`, `home.js`, `home.css`, `home-rules.js`, `state.home`, `art/home/`, view id `home`. On screen it is "My home".
 
 ## What she sees
 
-1. In Hearthstead (the Vale's town, whose speciality is already "Home") there is a new building, the **Land office**, with a small cottage for sale. She saves gold and buys it.
-2. Her cottage is one room. The room is a picture with **spots** in it (a wall, a floor corner, a table, a window). She taps a spot and picks what goes there from what she owns. Nothing is dragged and nothing can be put in a wrong place, so it works on a phone and for a seven-year-old.
-3. She gets furniture three ways: buys the plain things for gold, **crafts** the nicer things at the workshops from gathered materials, and **earns keepsakes** from real life (see "The real-life half").
-4. Over the year she makes the home bigger: more rooms, then a garden. Each step costs gold and opens at a level, so the home keeps growing for as long as the map does.
-5. Her companion pet is at home too, on a pet bed if she has one. The family can visit each other's homes.
+1. From the start, the Me tab has a small card: a picture of a cottage and "A cottage is for sale in Hearthstead. Level 7, 80 gold." It gives her something to save for in the first week.
+2. At level 7 she walks to Hearthstead, opens the **Land office** and buys the cottage. It comes with a plain bed and a candle, so the room is never empty.
+3. "My home" on the Me tab now opens her home: the picture of the house from outside, a row of rooms, and the room itself with its **spots**. An empty spot is a soft dashed outline. She taps a spot and a picker shows the pieces she owns that fit it, plus "take it away".
+4. She gets pieces three ways: **buys** the plain ones at the Land office, **crafts** the nicer ones at the workshops, and **earns keepsakes** from real life.
+5. Over the year the Land office offers the next room when she reaches its level. The picture of the house from outside grows with it.
+6. Her companion pet is at home. The family can look at each other's homes from the Family list.
 
-## How it ties to what exists
+## The catalogue
 
-| System | Tie |
+Every piece is one of the files in `docs/ART-REQUESTS-HOME.md`; the piece id is the file name without `.png`. Each has a **kind** that says which spots take it:
+
+| Kind | Goes on | Pieces |
+|---|---|---|
+| `floor` | A floor spot big enough for it (see sizes below) | Beds, tables, chairs, shelves, chests, stove, racks, cushions, floor decorations, her bookshelf, pet things |
+| `rug` | The room's rug spot | `rug_plain`, `rug_woven` |
+| `wall` | A wall spot | Pictures, wall shelves, tapestry, banner, mirror, frames, plaque, herbs |
+| `top` | A top spot (on a table, desk, shelf or wall shelf, or the windowsill) | Candle, plant, lamps, bowls, pie, dish, cup, small decorations |
+| `garden` | A garden spot | The `g_*` pieces except the pond; pet things too |
+| `pond` | The garden's pond spot | `g_pond` |
+
+A floor piece also has a **size**, from its footprint in the art request: `small` (1 × 1 tile), `side` (2 × 1, stands against a wall), `mid` (2 × 2, the tables) or `bed` (2 × 4). A floor spot says the biggest size it takes.
+
+Pieces that hold others (`table_plain`, `table_oak`, `desk`, `shelf_plain`, `wall_shelf`) each carry one top spot. Taking a holder away puts what was on it back in her things.
+
+She can own up to 4 of any bought or crafted piece. There is no selling back.
+
+### Bought at the Land office (gold)
+
+| Piece | Gold | | Piece | Gold |
+|---|---|---|---|---|
+| `bed_plain` | 40 (one free with the cottage) | | `rug_plain` | 20 |
+| `table_plain` | 30 | | `candle` | 10 (one free with the cottage) |
+| `chair_plain` | 20 | | `plant_pot` | 10 |
+| `stool` | 10 | | `wall_picture` | 25 |
+| `shelf_plain` | 35 | | `wall_shelf` | 25 |
+| `chest_plain` | 30 | | | |
+
+Once she has the garden: `g_flowers` 25, `g_veg` 30, `g_lamp` 30, `g_scarecrow` 35, `g_bench` 40, `g_birdbath` 40, `g_tree` 50, `g_pond` 60.
+
+While `pets` is on: `pet_bowl` 10, `pet_toy` 15, `pet_bed` 30.
+
+### Crafted at the workshops (materials and a gold fee)
+
+Recipes in `CRAFT`'s shape, added when the game starts (see "Where it lives"). Tier 1 is known from the start and can be made in Hearthstead. Tiers 2 and 3 follow the rules gear recipes already have: taught by a real-life boss step in the workshop's skill (or bought), need skill 20 and 45, and are made in the workshop's speciality town. So real practice opens the nicer furniture.
+
+| Workshop | Piece | Tier | Materials | Gold |
+|---|---|---|---|---|
+| Sawmill | `plaque` | 1 | 1 plank | 10 |
+| | `armour_stand` | 1 | 2 planks | 20 |
+| | `toy_chest` | 1 | 2 planks | 20 |
+| | `desk` | 1 | 3 planks | 25 |
+| | `table_oak` | 1 | 4 planks | 25 |
+| | `rocking_chair` | 2 | 3 planks, 1 leather | 50 |
+| | `bookcase` | 2 | 5 planks | 60 |
+| | `wardrobe` | 2 | 6 planks | 70 |
+| | `bed_carved` | 3 | 6 planks, 2 leather | 120 |
+| Tailor | `cushions` | 1 | 1 leather, 1 herb | 15 |
+| | `banner` | 1 | 1 leather, 1 herb | 20 |
+| | `rug_woven` | 1 | 2 hide, 2 herbs | 25 |
+| | `armchair` | 2 | 2 leather, 2 planks | 60 |
+| | `tapestry` | 2 | 2 leather, 1 crystal | 70 |
+| Forge | `lantern_iron` | 1 | 1 ingot | 15 |
+| | `candelabra` | 1 | 2 ingots | 25 |
+| | `weapon_rack` | 2 | 3 planks, 2 ingots | 60 |
+| | `stove` | 2 | 5 ingots | 80 |
+| Glassworks | `fishbowl` | 1 | 1 crystal, 1 fish | 20 |
+| | `lamp_glass` | 1 | 2 crystal | 25 |
+| | `mirror` | 2 | 2 crystal, 1 ingot | 60 |
+| | `window_stained` | 3 | 3 crystal, 1 star crystal | 120 |
+| Kitchen | `fruit_bowl` | 1 | 1 grain, 1 plank | 10 |
+| | `pie` | 1 | 2 grain, 1 herb | 10 |
+| Herbalist | `herb_bundle` | 1 | 3 herbs | 10 |
+| | `potion_shelf` | 2 | 3 herbs, 1 plank, 1 crystal | 50 |
+
+The art request files the last two under "Alchemy"; the game's workshop is the Herbalist.
+
+### Earned in the game (never bought)
+
+| Piece | How |
 |---|---|
-| **Gold** | The home is the long-term thing to spend gold on. Today gold buys shop gear and crafting fees, and a hero who has her gear has little left to want. A real-life quest pays 1 gold per 5 XP, so a year of regular play is about 6,600 gold from quests, plus battle and market gold. The cottage, rooms and plain furniture are priced against that in the planning pass, all in `settingDefaults()` (trap 6). |
-| **Crafting** (`ECONOMY.md` G2) | Furniture is a new kind of recipe output. Carpentry at the Sawmill (tables, shelves, beds), Tailoring (rugs, curtains, cushions), Smithing (lamps, a stove, a weapon rack), the Glassworks (windows, lanterns), Cooking (a dish for the table). Recipes need the craft's real-life skill, as gear does, so real practice opens better furniture. Tier 1 at Hearthstead, better at the speciality town. This gives gathered materials a use after the gear is made. |
-| **Gathering** (G1) | No change. Furniture recipes use the same materials (wood, ore, herbs, obsidian, star crystal), so a trip has a new reason. |
-| **Leveling pace** (plan 00, plan 10) | Expansions open at shown levels spread over the year (for example: cottage about level 8, second room 20, third 32, garden 44, a tower room 56), the same way map content is paced. A yearly update can add a wing. Exact levels in the planning pass, against `CONTENT_AT`. |
-| **Stories and armour sets** (plans 15, 16) | Finishing a region's story gives that region's **decoration** (a Tidecaller lantern, a Mosswarden rug), through the `storyDone` event. A spare armour set can stand on an armour stand. |
-| **Bestiary and class battles** (plans 17, C1) | Trophies for the wall: a monster's part (`p_<monster>`) becomes a trophy recipe. |
-| **Pets** (`PETS.md`) | The companion shows in the room; a pet bed and toys are furniture. The Stable stays where pets are kept and swapped. No pet rule changes. |
-| **Treasure and Stars** | **No Stars either way.** Furniture is never bought with Stars and the home never pays Stars. Stars stay for real rewards from real-life quests. The home screen is one tap from Treasure on the kid tab bar only if Josh wants it there (open question). |
-| **Family** (stream F, pets P6) | Visiting: a hero's home can be opened from the Family party list (`memberExtra`). Read-only. It reads the other hero's save the way P6 does until platform 1.13 gives a public summary. |
-| **Kid mode** | A kid can reach all of it. The home uses the kid-mode classes and is tested as a kid hero with every switch on (trap 9). |
+| `deco_<region>` (7) | Finishing that region's story (`storyDone`). Worked out from the story save, so stories finished before the home was bought count. |
+| A trophy on a `plaque` | She places a plaque, then picks a monster part from her pack (`p_<monster>`). It uses up one part and the plaque shows that monster's icon. |
+| Armour on an `armour_stand` | She places a stand, then picks a region's set she owns a chest piece of. Nothing is used up; the stand shows that chest icon. |
+| `trophy_cup` | Her 25th battle win, counted from when the home is bought. |
 
-## The real-life half
+### Keepsakes from real life (never bought, never crafted)
 
-**Decided by Josh, 2026-12-17: gold builds it, real life fills it.**
+These are the point of the home. Each appears with a toast ("A keepsake for your home!") and waits in her things until she places it.
 
-- Gold already comes mostly from real-life quests, so the home grows at the pace she does real things.
-- **Keepsakes** are decorations that can't be bought or crafted. They appear because of something real: a finished book puts a book on her shelf (library card, plan 8d), a recipe cooked for the family puts the dish on her table (recipe book, plan 8e, the `cook` event), a goal she proposed and finished (plan 8c) gives a framed ribbon, a reward she saved up for and claimed in the Treasure Shop can leave a picture of it on the wall, active days (plan 8f) grow a plant on the windowsill.
-- Nothing about the home ever gates a real-life quest, and no real-life quest needs the home.
+| Keepsake | Earned by | Rule |
+|---|---|---|
+| Her bookshelf (`books_1`, `_2`, `_3`) | Finishing real books (library card, plan 8d) | One small bookshelf of her own that fills up, worked out from her finished books: hers at 1 book (`books_1`), half full at 4 (`books_2`), full at 10 (`books_3`). |
+| `family_dish` | Cooking a real recipe for the family (recipe book, plan 8e) | She has it once she has cooked anything. Worked out from `state.cooked`. |
+| `ribbon_frame` | Finishing a goal she proposed (plan 8c) | One per finished goal, up to 4. |
+| `reward_frame` | Claiming a real reward she saved Stars for | One per claim, up to 6; each shows that reward's picture inside the frame. |
+| The windowsill plant (`sill_plant_1` to `_4`) | Active days (plan 8f) | One plant that grows with the days she has played in all: 1, 10, 30, 60. It never shrinks and it is not a streak. |
+| `star_shelf` | Stars earned | Hers after 25 Stars earned from real-life quests, counted from when the home is bought. |
 
-So her room ends up as a picture of what she has done in real life, which is the point of the game.
+- Books, the dish, the plant and the region decorations are **worked out from what the save already holds**, so nothing can be lost and everything she did before buying the home counts.
+- Goals and claims live in Firestore, not in her save, so the home counts them itself as they happen, through two new events (see "Where it lives"). Those start counting when this is built.
+- The home never pays Stars and nothing in it costs Stars. Nothing in the home gates a real-life quest.
+
+## Rooms, levels and prices
+
+Six steps over the year, bought in order at the Land office. Levels are stored as content levels (as everything else is) and shown through `showLv()`.
+
+| Step | What she gets | Content level | Shown as | Gold | Picture from outside | About when |
+|---|---|---|---|---|---|---|
+| 1 | The cottage: `room_main` | 3 | Level 7 | 80 | `home_1` | Week 1 |
+| 2 | The kitchen: `room_kitchen` | 7 | Level 21 | 150 | `home_2` | Week 4 |
+| 3 | The bedroom upstairs: `room_bed` | 10 | Level 30 | 300 | `home_3` | Week 10 |
+| 4 | The garden: `garden` | 13 | Level 36 | 200 | `home_3` | Week 15 |
+| 5 | The study: `room_study` | 19 | Level 46 | 400 | `home_3` | Week 28 |
+| 6 | The tower room: `room_tower` | 25 | Level 54 | 600 | `home_4` | Week 41 |
+
+- `home_3` already shows a fenced plot. Step 3 builds the fence; step 4 makes the garden hers to plant. No new picture is needed.
+- Step 6 opens with Starfall Peaks, so the last region and the last room arrive together.
+- A yearly update can add a wing the same way: one more row here, one more backdrop.
+
+### Does the gold add up?
+
+A year of regular play is 33,000 XP, and every 5 XP pays 1 gold: about **6,600 gold** from quests, with battle and market gold on top.
+
+| | Gold |
+|---|---|
+| All six steps | 1,730 |
+| One of every bought piece | about 620 |
+| Every crafting fee, once | about 1,075 |
+| **Everything in the home, once** | **about 3,400** |
+
+So a complete home is about half of a year's quest gold, which leaves room for gear, perks and crafting. At each step's level she has earned roughly three times that step's price in all, so a step is a real saving-up but never out of reach. None of this has been played. **Every price and level is a starting value in `settingDefaults()`** (trap 6) and the playtest will move them.
+
+## Rooms and spots (isometric)
+
+Every backdrop is 384×216 and built on one **room box** (set in the art request): a floor diamond 8 tiles along the right-hand wall and 6 along the left-hand wall, a tile being a 32×16 diamond; walls 88 px tall; the door at the near end of the left wall; the window in the right wall over tiles 5 to 7. Because the box is the same in every room, **one spot layout serves all five rooms**, and the garden uses the same diamond.
+
+Positions are in tiles: `x` runs along the right-hand wall from the back corner (0 to 8), `y` along the left-hand wall (0 to 6). On screen a point is at `(192 + (x − y) × 16, 96 + (x + y) × 8)` less its height, with the floor's back corner at (192, 96); check that corner against the delivered `room_main.png` and set it once in `ROOMS`.
+
+| Spot | Tiles | Takes | Notes |
+|---|---|---|---|
+| `f1` | x 0 to 4, y 0 to 2 | up to `bed` | The back corner, against the left wall. Where the bed goes |
+| `f2` | x 0 to 1, y 2.5 to 4.5 | up to `side` | Against the left wall, before the door |
+| `f3` | x 4.5 to 6.5, y 0 to 1 | up to `side`, **mirrored** | Against the right wall. A tall piece here stands in front of the window; that is allowed |
+| `f4` | x 5 to 7, y 2.5 to 4.5 | up to `mid` | Out in the room. Where a table goes |
+| `f5` | x 3.7 to 4.7, y 3 to 4 | `small` | Beside `f4`: a chair for the table |
+| `f6` | x 6.8 to 7.8, y 4.8 to 5.8 | `small`, mirrored | The front corner |
+| `rug` | x 2 to 5, y 2 to 5 | `rug` | Drawn first, under everything |
+| `w1` | Left wall, y 0.5 to 2, centre 56 px up | `wall` | Over the bed |
+| `w2` | Left wall, y 2.7 to 4.2, centre 56 px up | `wall` | |
+| `w3` | Right wall, x 1.5 to 3, centre 56 px up | `wall`, mirrored | |
+| `sill` | The window's sill | `top` | |
+
+| Room | Floor spots | Rug | Wall | Sill |
+|---|---|---|---|---|
+| `room_main`, `room_kitchen`, `room_study` | all six | 1 | 3 | 1 |
+| `room_bed`, `room_tower` | all six | 1 | `w1`, `w2` only (the beam slopes; the tower wall is rough stone) | 1 |
+| `garden` | `f1` to `f6` as garden spots (`f1` takes one piece, centred) | the pond spot, in the rug's place | 0 | 0 |
+
+- **Mirroring.** Every piece is drawn once, for the left wall. A mirrored spot flips the picture left to right (CSS `scaleX(-1)`), which is exactly what the same piece looks like against the right wall. A holder's top spot flips with it.
+- **Draw order** is fixed in the data, back to front: backdrop, rug, wall pieces, then `f1`, `f3`, `f2`, `f4`, `f5`, `f6`, each followed by what sits on it, then the pet and the hero. Nothing has to be sorted while drawing because the spots never move.
+- **Icons on the plaque and in the reward frame** are slanted to the wall with a vertical shear (`skewY` of 26.57°, the other way when mirrored) and `image-rendering: pixelated`, which is how pixel art puts a flat picture on an isometric wall.
+- **Her hero** stands near the front of the floor (about x 5, y 5), the same sprite the rest of the game draws. The isometric trial showed it sits well.
+- A soft shadow (a flat dark diamond) is drawn under each floor piece.
+- The numbers above are starting positions. When the art lands they are checked by eye in the Test lab against each backdrop, and each holder's top spot is measured from its delivered picture. Data edits only.
+- The room scales to the screen's width as one picture, in whole multiples where the screen allows so the pixels stay crisp.
+- Under the picture the room is also a list of real buttons, one per spot, each with a spoken label ("By the left wall: plain shelf"), so it works with a keyboard and a screen reader, not only by touch. On the picture, an empty spot is a soft dashed diamond (or a dashed slanted square on a wall).
+
+## Screens
+
+- **Me tab card (kid) and Character tab button (grown-up):** before the cottage, the "for sale" teaser. After, "My home" with the outside picture.
+- **My home** (`addView('home', 'My home')`, no nav link of its own, like the Armoury): the outside picture, room buttons (rooms she doesn't have yet show a lock and their level), the room, and under it "New for your home": keepsakes and pieces not yet placed. Uses the kid-mode classes; tested as a kid hero with every switch on (trap 9).
+- **The picker** (a sheet): pieces she owns that fit the tapped spot, as half-size icons with a count, and "Take it away". A plaque or armour stand asks one more question (which monster, which set).
+- **Land office** (Hearthstead only; `SHOPS.landoffice`, `kind: 'home'`, `flag: 'home'`, sheet drawn by `home.js` through `shopExtra`, the way the Stable is): the next step with its price and level, and the furniture for sale. Banner `art/town/landoffice.png`, sign `art/icons/home.png`.
+- **Workshops:** home recipes show on the workshop sheets like any recipe, under a "For your home" heading, only while `home` is on and she owns the cottage.
+- **Family list (H5):** "Visit" under each hero who has a home (`memberExtra`). Opens the same screen read-only, with their name on it.
+- **Test lab card:** give the cottage, jump a step, give every piece, give each keepsake, clear the home.
+- **"How it works" page:** a short "My home" section for parents: what costs gold, what comes from real life, that no Stars are involved.
+
+## Where it lives
+
+- **`home-rules.js`** (pure, tested): `PIECES`, `ROOMS`, `STEPS`, `HOME_DEFAULTS`; `homeRecipes(workshops)`; `fits(piece, spot)`; `spotsOf(home)` (room spots plus the spots of placed holders); `place()`, `takeAway()` (returns a holder's contents to her things); `canBuyStep()`, `buyStep()`, `canBuyPiece()`, `buyPiece()`; `keepsakes(state)` (the worked-out ones); `freeCount(home, id)` (owned minus placed).
+- **`home.js`**: `feature('home', …)`, `stateDefaults`, `settingDefaults`, the view, the picker, the Land office sheet, the Me tab card, listeners, the Test lab card. **`home.css`**.
+- **`shop.js`** (stream E's file, a few lines): the `SHOPS.landoffice` entry and its keeper's name in Hearthstead only.
+- **`craft.js` / `craft-rules.js`** (a few lines): a recipe marked `kind: 'home'` is made like any other but its output is not put in the pack or the gear list; `home.js` listens for `craft` and adds the piece. Such recipes are hidden while `home` is off. The recipes are merged into `CRAFT` at start, the way `sets.js` does it.
+- **`treasure.js`** (a few lines): two new events, listed in `core.js`'s event comment: `claim {item, pic}` when a hero's own reward is handed over or claimed, and `goalDone {id}` when a goal she proposed is finished. If the build finds either already has a usable hook, use that instead.
+- **`kid.js`, `hero.js`** (a line each): the Me tab card and the Character tab button come from `home.js` through whatever hook those tabs offer; if there is none, add one rather than importing across.
+- **`app.js`**: import and `init()` (stream B's line). **`sw.js`**: add `art/home/` and the new modules to what the installable app keeps.
+- Use other modules' exports only inside functions and `init()` (trap 4).
+
+## The save
+
+One new key, registered with `stateDefaults()`; raise `STATE_V` by one in the H1 PR (it is 10 today; check again at build time):
+
+```js
+home: {
+  t: 0,            // steps bought, 0 to 6
+  own: {},         // {pieceId: count}: bought, crafted, trophy cup, pet things
+  put: {},         // {spotId: pieceId}; 'plaque:<monster>' and 'armour_stand:<region>' carry their pick
+  fr: [],          // reward frames: the picture of each claimed reward, at most 6
+  n: {},           // small tallies: {win, star, goal}
+}
+```
+
+- Spot ids are short and stable: room letter and spot (`m.f2`, `k.w1`, `g.rug`), and `m.f2.t` for a holder's top spot.
+- It is bounded: 60 room spots, a fixed catalogue. Books, the dish, the plant and region decorations are not stored at all.
+- Furniture is **not** in `ITEMS` or `state.inv`.
+- No new Firestore collection and no rules change in any phase. Visiting reads the other hero's save the way pets P6 reads their pet.
 
 ## Phases
 
-Each phase is its own PR behind the `home` switch, off by default.
+Each is its own PR behind `home`, with stand-in pictures where art hasn't landed (an existing icon on a plain diamond), so art never blocks code.
 
 | Phase | What | Needs |
 |---|---|---|
-| **H0** | Planning pass: this sketch into a build plan, the prices and levels, the room layouts and spots, from the catalogue in `docs/ART-REQUESTS-HOME.md` (written 2026-12-17). Josh's answers to the open questions. | Nothing |
-| **H1** | Buy the cottage; one room with spots; a starter set of plain furniture for gold; the "My home" screen; a Test lab control. Stand-in pictures until the art lands. | B wires the module and the view; a `SHOPS` entry for the Land office (a few lines in E's `shop.js`, as the Stable did) |
-| **H2** | Crafted furniture: recipes added to `CRAFT` at start from `home-rules.js` (the way `sets-rules.js` adds the armour sets), shown on the workshop sheets. | `craft` on; H1 |
-| **H3** | Expansions: more rooms and the garden, by gold and level. | H1; the pacing table |
-| **H4** | Keepsakes from real life, the region decorations from stories, trophies. | H1; the events from library, recipes, goals, stories (a "book finished" event may need adding) |
-| **H5** | The pet at home; visiting the family's homes. | `pets`; H1 |
-| Later | Seasonal decorations; a yearly new wing with the level cap; a small comfort perk (see "Left out"). | |
+| **H1** | The save key, the Land office, buying the cottage, `room_main` with its spots (mirroring, draw order) and the picker, the bought furniture, the Me tab card, the Test lab card. | `shop.js` and `app.js` lines. The five trial pictures are enough art to start |
+| **H2** | Crafted furniture: the 26 recipes, the `kind: 'home'` output, holders with their top spots. | `craft` on; H1 |
+| **H3** | Steps 2 to 6: the other rooms, the garden and its pieces, the outside picture growing, locked rooms shown with their level. | H1 |
+| **H4** | Keepsakes, region decorations, trophies, the armour stand, the cup; the two new events; the "New for your home" shelf. | H1. Each keepsake needs its own switch on (`library`, `recipes`, `kidgoals`, `story`) and simply doesn't appear otherwise |
+| **H5** | The pet at home (on its bed if she has one, by the door if not); visiting from the Family list. | `pets`; H1 |
 
-## Data
+H2 and H3 don't depend on each other and can be built in either order. After each build: a review pass, then the art wiring (check that each piece's lowest corner touches the bottom edge, half-size icon check, setting the holder top spots and the sill from the delivered pictures).
 
-- `state.home` (one new save key, registered with `stateDefaults()`, `STATE_V` up by one): roughly `{tier, rooms: [...], own: {itemId: count}, put: {spotId: itemId}}`. It is bounded (a fixed number of rooms and spots, a fixed catalogue), so it belongs in the hero's save. Keep it small: the save slim-down (1.13) is parked.
-- The furniture catalogue, the rooms and their spots are data in `home-rules.js`, with tests. Furniture is **not** added to `ITEMS` or `state.inv`: it is never worn, sold as gear or dropped by monsters.
-- No new Firestore collection and no rules change for H1 to H4. Visiting (H5) reads what P6 reads.
+## Left out
 
-## Art needed
+- **No bonuses from furniture.** A "well rested" perk would touch balance; it waits for the playtest and Josh's OK.
+- **No dragging, no free grid, no turning a piece by hand** (a spot decides which way it faces).
+- **No selling back, no trading between heroes, no gifts of furniture.**
+- **No second home.** One home, in Hearthstead.
+- **No colour variants yet** (a blue bed by mask, as armour does): later, no new art needed.
+- Seasonal decorations and a yearly new wing: later.
 
-The home is art-heavy, more than any item since pets. **The request is written: `docs/ART-REQUESTS-HOME.md`** (79 images, listed in `docs/ART-REQUESTS-INDEX.md`), ahead of the build at Josh's ask on 2026-12-17, so Pixel Lab can work while other things are built. A coding thread only post-processes and wires it.
+## Checks
 
-The request fixes a few things the build plan now has to keep:
-
-- **Rooms are seen straight on** (a doll's house with the front off): a flat back wall, a 48 px floor band, the floor line at y = 168 of a 384×216 backdrop. Backdrops are empty.
-- **Pieces are floor, wall or top pieces** on 32, 48 or 64 px canvases at the hero sprite's scale. A top piece sits on a table or shelf, so a table or shelf is itself a spot holder.
-- **The catalogue:** 12 plain, 24 crafted (by craft), 7 region decorations, a trophy plaque and an armour stand the game draws icons onto, 11 keepsakes (books in three amounts, the family dish, a goal ribbon, a frame for a claimed reward, a windowsill plant in four stages for active days, a Star shelf), 8 garden pieces, 3 pet things.
-- **Five rooms and a garden; four sizes of home** seen from outside.
-
-H1 can be built and smoke-tested with stand-ins (existing icons on a plain room), so the art does not block the code.
-
-## Left out of the first builds
-
-- **No bonuses from furniture.** The home is for looks and pride first. A small "well rested" perk (for example a little AP after a night at home) would touch balance, so it waits for the playtest and Josh's OK.
-- **No free placing or dragging.** Spots only.
-- **No selling furniture back, no trading it between heroes.**
-- **No second home in another town.** One home, in Hearthstead.
-
-## Open questions for Josh
-
-Asked one at a time, in H0. (How the home ties to real life is decided: see "The real-life half".)
-
-1. One home per hero, or one home for the whole family that everyone furnishes together? (Sketch assumes one per hero, with visits.)
-2. Spots in a room picture (sketch), or a free grid she can arrange?
-3. Where "My home" sits for a kid: inside the Me tab (sketch), or reached only by walking to Hearthstead.
-4. When it is built: after the playtest (sketch), or before.
+- `tests/home.test.js`: every piece has a kind and a file name from the art request; every recipe's workshop and materials exist; `fits()` for each kind and size; a mirrored spot; the tile-to-screen sum; holders add and remove their spots and return their contents; buying a step checks level, gold and order; the six steps' prices add up to the table; `keepsakes()` at each threshold (0, 1, 4, 10 books; 0, 1, 10, 30, 60 days; cooked or not; each region's story); owned minus placed never goes below zero; a save without `home` loads with the defaults.
+- Smoke (`smoke-harness`, a new script): as a kid hero with every switch on, see the teaser, jump to level 7, buy the cottage in Hearthstead, place the bed, buy and place a table, put the candle on it, take the table away and see the candle return; craft a piece and place it; buy step 2 and switch rooms; finish a book in the Test lab and see the book row arrive; reload and see it all still there.
+- Screens checked on a phone, the kid tablet and a PC with the `ui-pass` tool.
+- `npm test`, lint, format.

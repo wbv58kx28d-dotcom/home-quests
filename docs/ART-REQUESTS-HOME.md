@@ -2,176 +2,200 @@
 
 For the Pixel Lab session. Background: `docs/plans/23-home.md`. A hero buys a cottage in Hearthstead, fills fixed **spots** in each room with furniture and decorations, and adds rooms over the year.
 
-No code uses these files yet, so nothing is blocked and nothing needs a stand-in today. Josh asked on 2026-12-17 for the art to be made ahead of the build. **79 images in all.** Make section 1 first and stop for a look (see "First check"); the rest is listed in the order the build needs it.
+**The rooms are isometric (Josh, 2026-12-17).** Josh compared the straight-on first check with the isometric trial (`docs/ART-REQUESTS-HOME-ISO-TRIAL.md`, `art-src/home/iso-trial/compare.png`) and picked isometric: it looks better and the furniture sits properly in the room. This file replaces the straight-on request. **File names have not changed. Sizes and the view have.**
 
-When you deliver something, tick its row here and change the row in `docs/ART-REQUESTS-INDEX.md`.
+No code uses these files yet. When you deliver something, tick its row here and change the row in `docs/ART-REQUESTS-INDEX.md`.
+
+## What happens to the fourth pass (the 79 straight-on images)
+
+They were made to the old brief and most can't be used in an isometric room. Per file:
+
+| Group | Do |
+|---|---|
+| Section 5 (`art/town/landoffice.png`, `art/icons/home.png`, `home_1` to `home_4`) | **Keep.** They were never straight-on. |
+| The small top pieces (marked **Keep** in the tables below) | **Keep, then check.** A small upright thing on a table reads fine from this angle. Lay each on the isometric table in the check sheet; redo only the ones that look pasted on. |
+| The trial's `room_main`, `bed_plain`, `table_plain`, `wall_picture` | **Use them**: copy from `art-src/home/iso-trial/` to `art/home/`. `chair_plain`: mirror it left to right first (see "One facing"). |
+| Everything else | **Redo** to this brief, under the same file name. |
+
+Move the replaced straight-on files to `art-src/home/straight/` as a record, so `art/home/` only ever holds the isometric set.
 
 ## Style
 
-- Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, light from the upper left, the same outline weight as `art/icons/*.png`.
-- The mood of `art/town/hearth.png` and `art/town/kitchen.png`: warm wood, plaster, soft lamp light. A home a seven-year-old would want to live in.
-- **Everything in the rooms is seen straight on**, like a doll's house with the front wall taken off: a flat back wall and a floor. No corner view, no vanishing point. This is what lets any piece sit on any spot. (It is different from the town scenes, which are angled pictures. Only the pictures in section 5 are angled.)
-- **One scale for everything in sections 1 to 4, 6 and 7:** the hero sprite is 48 px wide and 76 px tall (`art/heroes.png`). A chair seat is about 26 px off the floor, a table top about 34 px, a door about 88 px tall, a bed about 60 px long.
+- Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, light from the upper left, the outline weight of `art/icons/*.png`. The mood of `art/town/hearth.png`: warm wood, plaster, soft lamp light. A home a seven-year-old would want to live in.
+- **Match the trial.** `art-src/home/iso-trial/room_main.png` and its four pieces are the anchor for angle, scale, outline and colour. Use them as reference images where the tool takes one.
 - No words or letters in any picture.
 
-### The two kinds of picture
+### The view
 
-**Room backdrops** (section 1 and 6): 384×216, opaque, **empty**. The game draws the furniture on top, so a backdrop has no furniture, no rug, no pictures on the wall, nothing on the floor.
+- Classic 2:1 isometric, seen from the room's open corner. Every floor edge and every furniture edge runs 2 px across for 1 px down, down-right or down-left. Uprights are vertical. No vanishing point.
+- **One floor tile is a 32×16 diamond.** Sizes below are given in tiles.
+- Scale: the hero sprite is 48 px wide and 76 px tall (`art/heroes.png`). A table top is about 28 to 34 px off the floor, a chair seat about 20 to 26 px, a door about 88 px tall. The trial's bed (84 px wide in its canvas) and table are the right size.
 
-- The bottom 48 px is floor, seen slightly from above so it reads as a floor (boards or tiles running left to right). Above it is the back wall, flat.
-- Keep the wall clear between x = 64 and x = 320. A door may sit at the far left and one window in the wall's upper half; nothing else is built in unless the row says so.
-- The floor line (where wall meets floor) is level and at the same height in every room: y = 168.
+### The room box (the same in every room)
 
-**Pieces** (sections 2 to 4, 6, 7): transparent background, on a square canvas of the size in the row.
+Every backdrop is 384×216, opaque, **empty**, and built on the trial's box so one set of spots fits all of them:
 
-- **Floor pieces** stand on the floor: the piece touches the bottom edge of the canvas, centred left to right, with nothing below its feet. No drawn shadow on the ground (the game adds one).
-- **Wall pieces** hang on the wall: centred in the canvas, about 3 px clear on every side.
-- **Top pieces** sit on a table or a shelf: touching the bottom edge, like a floor piece, and small.
-- Each piece must still read at half size on a dark panel (`#2e2b33`), because the same file is its icon in the shop and the picker.
+- The floor is a diamond **8 tiles along the right-hand wall and 6 tiles along the left-hand wall** (224 px wide, 112 px tall), centred, its bottom corner about 8 px above the bottom edge.
+- Two walls 88 px tall rise from the two back edges and meet at the back corner.
+- **The door is at the near end of the left wall** (the last tile and a half before the open edge). **One window is in the right wall, over tiles 5 to 7 counted from the back corner**, its sill about 40 px off the floor. Nothing else is built into the walls unless the row says so.
+- Plain dark background (`#2e2b33`) outside the room.
+- No furniture, no rug, nothing hung on the walls, nothing on the floor.
 
-Files go in `art/home/`. Names are final: the code will look for exactly these.
+### One facing: everything is drawn for the left wall
 
-## First check (do this before the rest)
+The game mirrors a picture left to right to use it on the other side of the room. So each piece is drawn **once**:
 
-**Also make the isometric trial, then stop (Josh, 2026-12-17):** after these five, make the five in `docs/ART-REQUESTS-HOME-ISO-TRIAL.md` and its comparison picture. Don't carry on to the other 74 until Josh has picked a view from that comparison. Nothing in this file has changed: the names and sizes below stand.
+- **Floor pieces** stand as if their back is against the **left wall**: the back is toward the upper left and the front faces down-right. (The trial's bed is right: headboard at the upper left. The trial's chair faces the other way, so mirror it.)
+- **Wall pieces** hang flat on the **left wall**: top and bottom edges run up to the right at 2:1.
+- Because of the mirroring, keep the lighting soft and even on pieces. A strong highlight on one side will look wrong when flipped.
 
-Make `room_main.png`, `bed_plain.png`, `table_plain.png`, `chair_plain.png` and `wall_picture.png`. Lay the four pieces on the room (bed and table on the floor line, the chair beside the table, the picture on the wall) next to one hero frame. If they look like one picture (same outline, same light, the chair fits the hero), carry on. If not, fix the brief here before making the other 74.
+### Canvases and where the piece sits
+
+Transparent background. The piece's footprint is centred left to right and its **lowest corner touches the bottom edge** of the canvas, with nothing below it and no drawn ground shadow (the game adds one).
+
+| Footprint (tiles: along the wall × out from it) | Canvas | Used for |
+|---|---|---|
+| 1 × 1, low | 32×32 | Small low things: stool, cushions, bowl, toy |
+| 1 × 1 | 48×48 | Chairs, chests, small decorations |
+| 1 × 1, tall | 48×80 | Tall thin things: candelabra, armour stand, lamp post |
+| 2 × 1, low | 64×64 | Low pieces against a wall: desk, toy chest, stove. Also 2 × 2 tables |
+| 2 × 1, tall | 64×96 | Tall pieces against a wall: shelves, bookcase, wardrobe, weapon rack |
+| 2 × 4 | 96×96 | Beds (head against the wall, length out into the room) |
+| Flat, 3 × 3 | 96×48 | Rugs: a flat diamond filling the canvas |
+| Flat, 2 × 2 | 64×32 | The pond: a flat diamond filling the canvas |
+| Wall | 48×48 | Things hung on the wall, centred, about 3 px clear on every side |
+| Top | 32×32 (48×48 where the row says) | Small things that sit on a table or shelf: touching the bottom edge, centred |
+
+Each piece must still read at half size on a dark panel (`#2e2b33`), because the same file is its icon in the shop and the picker.
+
+## Check sheet (make it as you go, don't stop for it)
+
+Josh has already picked the view from the trial, so there is no stop this time. After section 1, make `art-src/home/check-1.png`: the main room with the bed in the back corner, the shelf against the left wall, the **same shelf mirrored** against the right wall, the table with the candle on it, the chair, the rug, the picture on the left wall and mirrored on the right wall, and one hero frame. If a mirrored piece looks wrong or the kept top pieces look pasted on, fix that before section 2 and note what you changed at the top of this file. Make a sheet like it for each later section.
 
 ## 1. The first room and the plain furniture (phase H1: needed first)
 
-| ✓ | File | Size | Kind | What |
+| ✓ | File | Canvas | Kind | What |
 |---|---|---|---|---|
-| | `room_main.png` | 384×216 | Backdrop | The cottage's one room, empty. Honey-coloured floorboards, cream plaster wall with dark timber beams at the top, a plank door at the far left, one four-pane window upper right with daylight and a hint of green hills |
-| | `bed_plain.png` | 64×64 | Floor | A simple wooden bed seen from the side, straw-coloured blanket, one pillow |
-| | `table_plain.png` | 64×64 | Floor | A plain square wooden table, bare top (top pieces sit on it) |
-| | `chair_plain.png` | 48×48 | Floor | A plain wooden chair seen from the side |
+| | `room_main.png` | 384×216 | Backdrop | **From the trial.** The cottage's one room: honey floorboards, cream plaster, dark timber beam |
+| | `bed_plain.png` | 96×96 | Floor | **From the trial.** A simple wooden bed, straw-coloured blanket, one pillow |
+| | `table_plain.png` | 64×64 | Floor | **From the trial.** A plain square wooden table, bare top (top pieces sit on it) |
+| | `chair_plain.png` | 48×48 | Floor | **From the trial, mirrored.** A plain wooden chair |
 | | `stool.png` | 32×32 | Floor | A three-legged wooden stool |
-| | `shelf_plain.png` | 64×64 | Floor | An open wooden shelf unit, three bare shelves (top pieces sit on it) |
+| | `shelf_plain.png` | 64×96 | Floor | An open wooden shelf unit against the wall, three shelves holding a few plain pots and folded cloths, **its flat top left bare** (a top piece sits there), about 56 px tall |
 | | `chest_plain.png` | 48×48 | Floor | A wooden storage chest with iron bands, lid shut |
-| | `rug_plain.png` | 64×64 | Floor | A plain oval rag rug lying flat, seen from the same slight angle as the floor, in the bottom 20 px of the canvas |
-| | `candle.png` | 32×32 | Top | A lit candle in a brass holder, small warm glow |
-| | `plant_pot.png` | 32×32 | Top | A leafy green plant in a clay pot |
-| | `wall_picture.png` | 48×48 | Wall | A small framed painting of green hills |
+| | `rug_plain.png` | 96×48 | Rug | A plain oval rag rug lying flat on the floor |
+| | `candle.png` | 32×32 | Top | **Keep.** A lit candle in a brass holder |
+| | `plant_pot.png` | 32×32 | Top | **Keep.** A leafy green plant in a clay pot |
+| | `wall_picture.png` | 48×48 | Wall | **From the trial.** A small framed painting of green hills |
 | | `wall_shelf.png` | 48×48 | Wall | A short wall shelf on two brackets, bare (a top piece sits on it) |
 
 ## 2. Crafted furniture (phase H2)
 
 Made at the workshops, so each should look a clear step nicer than the plain set: carving, colour, metalwork.
 
-| ✓ | File | Size | Kind | Craft | What |
+| ✓ | File | Canvas | Kind | Craft | What |
 |---|---|---|---|---|---|
-| | `bed_carved.png` | 64×64 | Floor | Carpentry | A carved oak bed with a tall headboard, a red quilt |
+| | `bed_carved.png` | 96×96 | Floor | Carpentry | A carved oak bed with a tall headboard, a red quilt |
 | | `table_oak.png` | 64×64 | Floor | Carpentry | A sturdy oak table with turned legs, bare top |
-| | `bookcase.png` | 64×64 | Floor | Carpentry | A tall bookcase, **empty shelves** (her books are drawn on by the game, section 4) |
-| | `wardrobe.png` | 64×64 | Floor | Carpentry | A two-door wardrobe with a carved leaf on each door |
-| | `rocking_chair.png` | 48×48 | Floor | Carpentry | A rocking chair seen from the side, a cushion on the seat |
-| | `toy_chest.png` | 48×48 | Floor | Carpentry | A painted toy chest, lid open, a wooden sword and a ball poking out |
+| | `bookcase.png` | 64×96 | Floor | Carpentry | A tall carved bookcase against the wall, **full**: rows of books in many colours, a small globe on one shelf |
+| | `wardrobe.png` | 64×96 | Floor | Carpentry | A two-door wardrobe with a carved leaf on each door |
+| | `rocking_chair.png` | 48×48 | Floor | Carpentry | A rocking chair, a cushion on the seat |
+| | `toy_chest.png` | 64×64 | Floor | Carpentry | A painted toy chest, lid open, a wooden sword and a ball poking out |
 | | `desk.png` | 64×64 | Floor | Carpentry | A writing desk with one drawer, bare top |
-| | `rug_woven.png` | 64×64 | Floor | Tailoring | A woven rug with a diamond pattern in red and blue, flat, bottom 20 px of the canvas like `rug_plain` |
+| | `rug_woven.png` | 96×48 | Rug | Tailoring | A woven rug with a diamond pattern in red and blue, flat |
 | | `tapestry.png` | 48×48 | Wall | Tailoring | A hanging tapestry of a sun over mountains, fringe at the bottom |
 | | `cushions.png` | 32×32 | Floor | Tailoring | A pile of three plump cushions |
 | | `banner.png` | 48×48 | Wall | Tailoring | A cloth pennant banner on a short pole, orange with a white star |
-| | `armchair.png` | 48×48 | Floor | Tailoring | A soft stuffed armchair seen from the side, green cloth |
+| | `armchair.png` | 48×48 | Floor | Tailoring | A soft stuffed armchair, green cloth |
 | | `stove.png` | 64×64 | Floor | Smithing | A black iron stove with a glowing door and a short pipe |
-| | `lantern_iron.png` | 32×32 | Top | Smithing | A small iron lantern, lit |
-| | `weapon_rack.png` | 64×64 | Floor | Smithing | A wooden rack holding a sword, a bow and a staff upright |
-| | `candelabra.png` | 48×48 | Floor | Smithing | A tall iron floor candelabra with three lit candles |
+| | `lantern_iron.png` | 32×32 | Top | Smithing | **Keep.** A small iron lantern, lit |
+| | `weapon_rack.png` | 64×96 | Floor | Smithing | A wooden rack against the wall holding a sword, a bow and a staff upright |
+| | `candelabra.png` | 48×80 | Floor | Smithing | A tall iron floor candelabra with three lit candles |
 | | `mirror.png` | 48×48 | Wall | Glassworks | An oval mirror in a gilded frame, a soft glint |
-| | `lamp_glass.png` | 32×32 | Top | Glassworks | A coloured glass lamp, lit, blue and amber panes |
-| | `fishbowl.png` | 32×32 | Top | Glassworks | A round glass bowl with one orange fish |
-| | `window_stained.png` | 48×48 | Wall | Glassworks | A small round stained-glass window pane in a lead frame, glowing |
-| | `fruit_bowl.png` | 32×32 | Top | Cooking | A wooden bowl of apples and pears |
-| | `pie.png` | 32×32 | Top | Cooking | A golden pie on a plate, steam curl |
-| | `herb_bundle.png` | 32×32 | Wall | Alchemy | Three bundles of drying herbs hanging from a peg |
-| | `potion_shelf.png` | 48×48 | Wall | Alchemy | A wall shelf with four small coloured potion bottles |
+| | `lamp_glass.png` | 32×32 | Top | Glassworks | **Keep.** A coloured glass lamp, lit |
+| | `fishbowl.png` | 32×32 | Top | Glassworks | **Keep.** A round glass bowl with one orange fish |
+| | `window_stained.png` | 48×48 | Wall | Glassworks | A small round stained-glass pane in a lead frame, glowing |
+| | `fruit_bowl.png` | 32×32 | Top | Cooking | **Keep.** A wooden bowl of apples and pears |
+| | `pie.png` | 32×32 | Top | Cooking | **Keep.** A golden pie on a plate, steam curl |
+| | `herb_bundle.png` | 48×48 | Wall | Herbalist | Three bundles of drying herbs hanging from a peg (was 32×32) |
+| | `potion_shelf.png` | 48×48 | Wall | Herbalist | A wall shelf with four small coloured potion bottles |
 
 ## 3. Decorations from the stories and from battles (phase H4)
 
-One decoration per region, given when that region's story is finished. Each uses its region's colour (from the armour sets, `docs/plans/16-armour-sets.md`), so a visitor can tell where it came from.
+One decoration per region, given when that region's story is finished, in the region's colour (from the armour sets, `docs/plans/16-armour-sets.md`).
 
-| ✓ | File | Size | Kind | Region (colour) | What |
+| ✓ | File | Canvas | Kind | Region (colour) | What |
 |---|---|---|---|---|---|
 | | `deco_vale.png` | 48×48 | Floor | Emberhollow Vale (`#d9713a`) | A small stone hearth-lantern with a warm orange flame |
 | | `deco_wood.png` | 48×48 | Floor | Whisperwood (`#5c8f3f`) | A mossy log with glowing green mushrooms growing on it |
-| | `deco_coast.png` | 48×48 | Top | Saltreach Coast (`#2f9fb0`) | A ship in a bottle on a little stand, teal sea inside |
+| | `deco_coast.png` | 48×48 | Top | Saltreach Coast (`#2f9fb0`) | **Keep.** A ship in a bottle on a little stand |
 | | `deco_plains.png` | 48×48 | Wall | Goldmeadow (`#d9a528`) | A harvest wreath of golden wheat and poppies |
 | | `deco_crag.png` | 48×48 | Floor | Ironcrag Highlands (`#5d6f8f`) | A split geode on a stone base, blue-grey crystals inside |
 | | `deco_ash.png` | 48×48 | Floor | Ashen Wastes (`#8c2f2f`) | A black obsidian brazier with deep red embers |
-| | `deco_peaks.png` | 48×48 | Top | Starfall Peaks (`#8f7be0`) | A star globe on a brass stand, violet with tiny gold stars |
+| | `deco_peaks.png` | 48×48 | Top | Starfall Peaks (`#8f7be0`) | **Keep.** A star globe on a brass stand |
 
-For trophies and armour, the game draws an icon it already has on top of these, so leave the middle bare:
+For trophies and armour the game draws an icon it already has on top, so leave the middle bare:
 
-| ✓ | File | Size | Kind | What |
+| ✓ | File | Canvas | Kind | What |
 |---|---|---|---|---|
-| | `plaque.png` | 48×48 | Wall | A wooden shield-shaped trophy plaque, **bare** in the middle (a 28×28 clear area of plain wood) |
-| | `armour_stand.png` | 64×64 | Floor | A bare wooden armour stand: a post, a crossbar for shoulders and a round head block |
-| | `trophy_cup.png` | 32×32 | Top | A small gold cup with two handles |
+| | `plaque.png` | 48×48 | Wall | A wooden shield-shaped trophy plaque on the left wall, **bare** in the middle: a clear patch of plain wood about 24 px wide and 24 px tall, slanted with the wall. The game slants a monster icon to match |
+| | `armour_stand.png` | 48×80 | Floor | A bare wooden armour stand: a post, a crossbar for shoulders and a round head block. The game draws a chest piece on it |
+| | `trophy_cup.png` | 32×32 | Top | **Keep.** A small gold cup with two handles |
 
 ## 4. Keepsakes from real life (phase H4)
 
 These can't be bought or made. They appear because of something she did in real life, so they should feel special: a little brighter than the furniture, a small sparkle is fine.
 
-| ✓ | File | Size | Kind | Earned by | What |
+| ✓ | File | Canvas | Kind | Earned by | What |
 |---|---|---|---|---|---|
-| | `books_1.png` | 48×16 | Top | Finishing books | Three book spines in different colours, standing upright in a row, to sit on one shelf of `bookcase.png` or `shelf_plain.png` |
-| | `books_2.png` | 48×16 | Top | | Seven book spines, filling half the row, one leaning |
-| | `books_3.png` | 48×16 | Top | | A full row of book spines, twelve or so, many colours |
-| | `family_dish.png` | 32×32 | Top | Cooking a real recipe | A covered serving dish with a silver dome lid and a small red heart on the handle |
+| | `books_1.png` | 48×48 | Floor | Finishing books | **Changed: now her own little bookshelf, not a row of spines.** A small two-shelf bookshelf painted sky blue with a gold star on the side, about 36 px tall, holding **three** books |
+| | `books_2.png` | 48×48 | Floor | | The same bookshelf, about half full: seven books, one leaning |
+| | `books_3.png` | 48×48 | Floor | | The same bookshelf, full on both shelves, a little stack of two more on top |
+| | `family_dish.png` | 32×32 | Top | Cooking a real recipe | **Keep.** A covered serving dish with a silver dome lid and a small red heart on the handle |
 | | `ribbon_frame.png` | 48×48 | Wall | Finishing a goal she set | A framed blue rosette ribbon with two tails |
-| | `reward_frame.png` | 48×48 | Wall | Claiming a real reward she saved for | A golden picture frame, **empty** (a 32×32 clear window; the game shows the reward's picture inside) |
-| | `sill_plant_1.png` | 32×32 | Top | Active days | A clay pot with one small green sprout |
-| | `sill_plant_2.png` | 32×32 | Top | | The same pot, a young plant with six leaves |
-| | `sill_plant_3.png` | 32×32 | Top | | The same pot, a bushy plant with buds |
-| | `sill_plant_4.png` | 32×32 | Top | | The same pot, in full flower, yellow and pink |
-| | `star_shelf.png` | 48×48 | Wall | Stars earned, all time | A small wall shelf holding a glass jar of glowing gold stars (match `art/reward/jar_3.png`) |
+| | `reward_frame.png` | 48×48 | Wall | Claiming a real reward she saved for | A golden picture frame on the left wall, **empty**: a clear window about 24 px wide and 24 px tall, slanted with the wall. The game slants the reward's picture to match |
+| | `sill_plant_1.png` | 32×32 | Top | Active days | **Keep.** A clay pot with one small green sprout |
+| | `sill_plant_2.png` | 32×32 | Top | | **Keep.** The same pot, a young plant with six leaves |
+| | `sill_plant_3.png` | 32×32 | Top | | **Keep.** The same pot, a bushy plant with buds |
+| | `sill_plant_4.png` | 32×32 | Top | | **Keep.** The same pot, in full flower |
+| | `star_shelf.png` | 48×48 | Wall | Stars earned | A small wall shelf holding a glass jar of glowing gold stars (match `art/reward/jar_3.png`) |
 
-The four plants are one pot growing, so make them as edits of one picture (the star jars were done this way, `art-src/requests/anim3.py`).
+The three bookshelves are one bookshelf filling up, so make them as edits of one picture, as the plants were.
 
 ## 5. The pictures outside the rooms (phases H1 and H3)
 
-These are angled scene pictures like `art/town/*.png`, not straight-on.
-
-| ✓ | File | Size | What |
-|---|---|---|---|
-| | `art/town/landoffice.png` | 256×144 | The Land office in Hearthstead, in the style of `art/town/stable.png`: a small timber office with a counter, rolled maps and deeds on shelves, a big brass key on a hook, a friendly clerk. The banner of the shop where the cottage is bought |
-| | `art/icons/home.png` | 48×48 | The Land office's sign and the "My home" button: a little cottage with a red roof and a lit window. Transparent background, matching `art/icons/` |
-| | `art/home/home_1.png` | 256×144 | Her home from outside, size 1: a small one-room thatched cottage on a grassy plot in the Vale, a path to the door, smoke from the chimney |
-| | `art/home/home_2.png` | 256×144 | Size 2: the same cottage from the same spot with a second room built on the right |
-| | `art/home/home_3.png` | 256×144 | Size 3: the same again with an upper floor added and a fenced garden in front |
-| | `art/home/home_4.png` | 256×144 | Size 4: the same again with a small round tower at one end, a weathervane on top |
-
-The four outside pictures are one house growing: same viewpoint, same plot, same time of day. Make them as edits of `home_1` if Pixel Lab allows.
+**Keep all six as delivered.** `art/town/landoffice.png` (256×144), `art/icons/home.png` (48×48), `art/home/home_1.png` to `home_4.png` (256×144).
 
 ## 6. More rooms and the garden (phase H3)
 
-Backdrops, 384×216, empty, by the rules under "Style". The floor line stays at y = 168 in every one.
+Backdrops, 384×216, empty, **on the room box above**: same floor diamond, same wall height, door and window in the same places. Only the materials change.
 
 | ✓ | File | What |
 |---|---|---|
-| | `room_kitchen.png` | A kitchen: terracotta floor tiles, a wall of cream tiles to waist height with plaster above, a window upper left, a row of bare iron hooks under the beam. No stove, no table |
-| | `room_bed.png` | A bedroom under the roof: blue-grey plaster, the ceiling sloping down at the right, a round window, darker boards |
-| | `room_study.png` | A study: dark wood panelling to half height, deep green wall above, a tall arched window upper right, a stone floor |
-| | `room_tower.png` | The tower room: a curved stone wall (still drawn flat), a narrow pointed window with a night sky and stars, pale boards, a hanging iron ring for a lamp |
-| | `garden.png` | The garden, outdoors: the bottom 48 px is grass with a dirt path, above it a low wooden fence with hills and sky behind, the cottage wall at the far left. Empty: no plants, no bench |
+| | `room_kitchen.png` | A kitchen: terracotta floor tiles, cream tiles to waist height with plaster above, a row of bare iron hooks under the beam on the left wall. No stove, no table |
+| | `room_bed.png` | A bedroom under the roof: blue-grey plaster, darker boards, a **round** window (same place), the beam on the right wall sloping down a little toward the front |
+| | `room_study.png` | A study: dark wood panelling to half height, deep green wall above, a tall arched window (same place), a stone floor |
+| | `room_tower.png` | The tower room: grey stone walls, pale boards, a narrow pointed window (same place) with a night sky and stars |
+| | `garden.png` | The garden, outdoors, same diamond: grass with a short dirt path from where the door would be. In place of the left wall, the cottage's plaster wall with the back door at its near end; in place of the right wall, a low wooden fence with hills and sky above it. Empty: no plants, no bench |
 
-Garden pieces (floor pieces, they stand on the grass):
+Garden pieces (they stand on the grass, drawn like floor pieces):
 
-| ✓ | File | Size | What |
+| ✓ | File | Canvas | What |
 |---|---|---|---|
-| | `g_flowers.png` | 64×64 | A flower bed edged with stones, red and yellow flowers |
-| | `g_veg.png` | 64×64 | A small vegetable patch: carrots, a cabbage, a bean pole |
-| | `g_tree.png` | 64×64 | A young apple tree with a few red apples |
-| | `g_bench.png` | 64×64 | A wooden garden bench seen from the front |
+| | `g_flowers.png` | 64×64 | A flower bed edged with stones, red and yellow flowers (2 × 1 tiles) |
+| | `g_veg.png` | 64×64 | A small vegetable patch: carrots, a cabbage, a bean pole (2 × 1 tiles) |
+| | `g_tree.png` | 64×96 | A young apple tree with a few red apples (was 64×64) |
+| | `g_bench.png` | 64×64 | A wooden garden bench, its back to the wall (2 × 1 tiles) |
 | | `g_birdbath.png` | 48×48 | A stone birdbath with a small blue bird on the rim |
-| | `g_scarecrow.png` | 64×64 | A friendly scarecrow with a straw hat and a patched coat |
-| | `g_lamp.png` | 48×48 | A wooden post with a hanging lantern, lit |
-| | `g_pond.png` | 64×64 | A small round pond with a lily pad, flat, in the bottom 24 px of the canvas |
+| | `g_scarecrow.png` | 48×80 | A friendly scarecrow with a straw hat and a patched coat (was 64×64) |
+| | `g_lamp.png` | 48×80 | A wooden post with a hanging lantern, lit (was 48×48) |
+| | `g_pond.png` | 64×32 | A small pond with a lily pad, a flat diamond |
 
 ## 7. Pet things (phase H5)
 
 The pet itself is the pet's own sprite (`art/pets.png`), drawn by the game.
 
-| ✓ | File | Size | Kind | What |
+| ✓ | File | Canvas | Kind | What |
 |---|---|---|---|---|
 | | `pet_bed.png` | 48×48 | Floor | A round wicker pet basket with a soft blue cushion, low, **empty**, in the bottom 24 px of the canvas |
 | | `pet_bowl.png` | 32×32 | Floor | A small clay food bowl with a paw print on the side |
@@ -179,19 +203,16 @@ The pet itself is the pet's own sprite (`art/pets.png`), drawn by the game.
 
 ## Count
 
-| Section | Images |
+| | Images |
 |---|---|
-| 1. First room and plain furniture | 12 |
-| 2. Crafted furniture | 24 |
-| 3. Story decorations, trophies | 10 |
-| 4. Keepsakes | 11 |
-| 5. Outside pictures | 6 |
-| 6. Rooms and garden | 13 |
-| 7. Pet things | 3 |
-| **All** | **79** |
+| All files | 79, the same names as before |
+| Kept from the fourth pass (section 5 and the top pieces) | 21 |
+| Taken from the trial | 5 |
+| **To make** | **53** |
 
 ## For the coding thread that wires it
 
-- Spots, the catalogue and prices are set in the build plan (H0), from this list. If a piece is dropped or renamed there, change it here first.
-- Post-processing only: trim check (floor pieces touch the bottom edge), a half-size icon check, an atlas if the count makes one worthwhile.
+- Spots, the catalogue and prices are in the build plan (`docs/plans/23-home.md`). If a piece is dropped or renamed there, change it here first.
+- Post-processing only: check each piece's lowest corner touches the bottom edge and is centred; a half-size icon check; measure where the top of each table, desk, shelf and wall shelf is, for the top spots.
+- The game mirrors pieces with CSS for right-hand spots and slants icons onto `plaque` and `reward_frame`.
 - Colour variants (a blue bed, a green rug) can come later by mask, the way armour does; not asked for here.
