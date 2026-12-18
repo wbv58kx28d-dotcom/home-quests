@@ -24,6 +24,7 @@ Nothing. The section 1 and 1b lists of 2026-12-17 were delivered the same day (t
 | Cook mode and shopping list button icons: timer, read-aloud, basket | 3 at 32×32 | `docs/ART-REQUESTS-REALLIFE.md` section 5 | Polish for plan L2 (the buttons are words today) |
 | Story pictures: one per region's story | 7 at 96×96 | `docs/ART-REQUESTS.md` "Story pictures" | Polish for story quests (plan 15; the landmark's activity picture stands in) |
 | Class battles: the hero's battle loop holding a bow and a staff (3 tiers each, 6 body types) | 6 weapon layers | `docs/ART-REQUESTS-COMBAT.md` section 5 | Plan C1: Rangers and Mages show the sword strip today |
+| Hero looks: 9 hair styles (pigtails, bob, space buns, side ponytail, wavy, puffs, long curls, half-up, fishtail), 7 headgear (bow, flower crown, tiara, pirate hat, cat ears, dragon horns, star ring), 4 face extras (freckles, blush, glasses, star sunglasses). Added 2026-12-18 | 20 parts × 6 bodies × standing + battle = 240 layers | `docs/ART-REQUESTS-HEROES.md` | More looks to unlock through the year (Josh, 2026-12-18). No code uses them yet |
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 
