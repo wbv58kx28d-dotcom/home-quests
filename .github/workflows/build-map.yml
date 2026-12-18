@@ -1,10 +1,29 @@
-# Map editor publishing: the editor puts world.js on the map-publish branch; this re-renders the map art
-# from it (art-src/build.py) and commits world.js plus the new art to main, which GitHub Pages serves.
+# Re-renders the map art (art-src/build.py) and commits world.js plus the new art to main, which GitHub Pages serves.
+# Runs when:
+# - the Map editor publishes (it puts world.js on the map-publish branch);
+# - a merge to main changes what the map is painted from (build scripts, tiles, sprites, map.js), with main's world.js;
+# - someone presses Run workflow, with main's world.js; tick "Add the place list" to add docs/MAP-PLACES.md first.
 name: Build map
 on:
   push:
-    branches: [map-publish]
+    branches: [map-publish, main]
+    paths:
+      - world.js
+      - map.js
+      - mapart.js
+      - art-src/*.py
+      - art-src/tilesets.json
+      - art-src/water-*.json
+      - art-src/sprites/**
+      - art-src/tiles/**
+      - art-src/vary/**
+      - .github/workflows/build-map.yml
   workflow_dispatch:
+    inputs:
+      list:
+        description: Add the place list from docs/MAP-PLACES.md (places, trails, removals, levels) before painting
+        type: boolean
+        default: false
 permissions:
   contents: write
   pages: write
@@ -21,10 +40,15 @@ jobs:
           ref: main
           fetch-depth: 0
       - name: Take world.js from the editor
+        if: github.ref == 'refs/heads/map-publish'
         run: |
           git fetch origin map-publish
           git checkout origin/map-publish -- world.js
-          python3 -c "import sys; sys.path.insert(0, 'art-src'); from world import load_world; w = load_world('world.js'); print(len(w['places']), 'places,', len(w['roads']), 'trails')"
+      - name: Add the place list
+        if: inputs.list
+        run: node art-src/apply-list.mjs world.js docs/MAP-PLACES.md
+      - name: Count the places
+        run: python3 -c "import sys; sys.path.insert(0, 'art-src'); from world import load_world; w = load_world('world.js'); print(len(w['places']), 'places,', len(w['roads']), 'trails')"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -42,7 +66,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add world.js roads.js art/world.webp art/fog-*.png art-src/fogmask art-src/grounded
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
-          git commit -m "$(git log -1 --format=%s origin/map-publish)"
+          if [ "$GITHUB_REF" = refs/heads/map-publish ]; then msg="$(git log -1 --format=%s origin/map-publish)"
+          elif [ "${{ inputs.list }}" = true ]; then msg="Map: place list from docs/MAP-PLACES.md added and painted"
+          else msg="Map: re-painted with the latest map art"; fi
+          git commit -m "$msg"
           for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 5; done
       - name: Rebuild the site
         continue-on-error: true

@@ -125,3 +125,59 @@ export function parseImport(text, world, regions) {
   places.forEach(p => delete p.auto);
   return { places, roads, errors, auto };
 }
+
+// The place list in docs/MAP-PLACES.md, applied without the editor (the "Build map" Run button, art-src/apply-list.mjs).
+// The first code block is the list as pasted into the editor; a block fenced ```after holds the by-hand steps:
+//   remove Name > Other name     takes a trail away (both ways)
+//   level Name, 29               sets a place's "Level needed"
+// Safe to run twice: places and trails already on the map are skipped, and a trail already gone stays gone.
+// Returns the new world, what changed, and what could not be read (nothing should be published if there is any).
+export function applyList(md, world, regions) {
+  const blocks = [...String(md || '').matchAll(/^```(\w*)\n([\s\S]*?)^```/gm)];
+  const list = blocks.find(b => !b[1]),
+    after = blocks.find(b => b[1] === 'after');
+  const w = { ...world, places: world.places.map(p => ({ ...p })), roads: world.roads.map(r => [...r]) };
+  const out = { world: w, changes: [], skipped: [], errors: [] };
+  if (!list) {
+    out.errors.push('No place list found (a code block with no language).');
+    return out;
+  }
+  const got = parseImport(list[2], w, regions);
+  got.errors.forEach(e => (/already/.test(e) ? out.skipped : out.errors).push(e));
+  if (got.auto.length) out.errors.push(`No spot given for ${got.auto.join(', ')}: give x and y in the list.`);
+  w.places.push(...got.places);
+  w.roads.push(...got.roads);
+  got.places.forEach(p => out.changes.push(`added ${p.n}`));
+  got.roads.forEach(r => out.changes.push(`added trail ${r[0]} > ${r[1]}`));
+  const find = name => {
+    const k = norm(name);
+    return w.places.find(p => norm(p.n) === k || p.id === name.trim());
+  };
+  (after ? after[2] : '').split(/\r?\n/).forEach((raw, i) => {
+    const ln = raw.trim(),
+      at = `After line ${i + 1}`;
+    if (!ln || ln.startsWith('#')) return;
+    let m = ln.match(/^remove\s+(.*?)\s*>\s*(.*?)\s*$/i);
+    if (m) {
+      const a = find(m[1]),
+        b = find(m[2]);
+      if (!a || !b) return out.errors.push(`${at}: can’t find ${!a ? m[1] : m[2]}.`);
+      const n = w.roads.length;
+      w.roads = w.roads.filter(r => !((r[0] === a.id && r[1] === b.id) || (r[0] === b.id && r[1] === a.id)));
+      return n === w.roads.length
+        ? out.skipped.push(`${at}: no trail ${a.n} > ${b.n} to remove.`)
+        : out.changes.push(`removed trail ${a.n} > ${b.n}`);
+    }
+    m = ln.match(/^level\s+(.*?),\s*(\d+)\s*$/i);
+    if (m) {
+      const p = find(m[1]),
+        lv = Math.max(1, Math.min(99, +m[2]));
+      if (!p) return out.errors.push(`${at}: can’t find ${m[1]}.`);
+      if (p.lv === lv) return out.skipped.push(`${at}: ${p.n} is already level ${lv}.`);
+      p.lv = lv;
+      return out.changes.push(`${p.n} level ${lv}`);
+    }
+    out.errors.push(`${at}: “${ln}” is not a remove or level line.`);
+  });
+  return out;
+}
