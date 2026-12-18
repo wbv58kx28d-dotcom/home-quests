@@ -32,6 +32,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 26 | Lessons: math by skill, with practice and a test that pays a Star (switch `lessons`); spelling and reading comprehension built in (2nd to 5th grade) | [26-lessons.md](26-lessons.md) | Math, spelling and reading built |
 | 27 | Easier quest and chore making on a phone: pick one hero, quick chore, labelled step chips, one list with Edit and Copy, built-in copies, Admin folded (switch `questkit`) | [27-easy-quest-editing.md](27-easy-quest-editing.md) | Built |
 | 28 | Paths: Iron Path-style story chapters for every class and profession; a class chapter is the key to its next tier (switch `paths`) | [28-paths.md](28-paths.md) | Built |
+| 29 | Chore library: about 120 common chores in categories to add in one tap, hearts for favourites, chores on set weekdays (switch `chorelib`) | [29-chore-library.md](29-chore-library.md) | Built |
 
 ## Battles
 

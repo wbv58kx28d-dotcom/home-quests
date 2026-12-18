@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="print.css">
 <link rel="stylesheet" href="lessons.css">
 <link rel="stylesheet" href="questkit.css">
+<link rel="stylesheet" href="chorelib.css">
 <link rel="icon" type="image/png" sizes="32x32" href="art/app/favicon-32.png">
 <link rel="apple-touch-icon" href="art/app/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
@@ -298,6 +299,7 @@
   <div class="grid">
    <div>
     <div class="card qkquickcard" id="cQuickCard" hidden><header><h2>Quick chore</h2></header><div class="body"><div id="cQuick" class="qkquickbox"></div></div></div>
+    <div class="card cllibcard" id="cLibCard" hidden><header><h2>Chore library</h2><span class="sub" id="cLibCount"></span></header><div class="body"><div id="cLib"></div></div></div>
     <div class="cprev"><div class="cprevlbl">PREVIEW · how it shows on your board</div><div id="cfPrev"></div></div>
     <div class="cfedit" id="cfEditBar" hidden><b id="cfEditName"></b><button type="button" class="ghost mini" id="cfCancel">Cancel</button></div>
     <form id="cf" class="cform">
@@ -307,6 +309,7 @@
        <label>Profession<select id="cfProf"></select></label>
        <label>Type<select id="cfType"><option value="chain">Chain or epic (many steps)</option><option value="once">One-off</option><option value="repeat">Repeatable</option><option value="daily">Daily</option></select></label>
       </div>
+      <div class="cldays" id="cfDays" hidden></div>
      </div></details>
      <details class="card cfold"><summary><h2>Steps</h2><span class="cfsum" id="cfSumSteps"></span></summary><div class="body cfbody">
       <p class="sub">Each step is one sitting. Minutes and difficulty (1 to 100) set the XP and skill gain. Tick Boss for the final milestone.</p>
