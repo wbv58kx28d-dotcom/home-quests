@@ -229,7 +229,8 @@ export function applyEdit(stored, rows) {
 // 8: state.bestiary (bestiary): wins per monster.
 // 9: state.cls (class battles): XP per class; state.hunt: the day's bounty.
 // 10: state.songs and state.songDay (songbook), state.thanked (thank-you tokens): plan 24.
-export const STATE_V = 10;
+// 11: state.read (reading by the minute): bank = reading minutes kept toward the next Star. Plan 25.
+export const STATE_V = 11;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};

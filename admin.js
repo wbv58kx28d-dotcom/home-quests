@@ -1,4 +1,5 @@
 // Home Quests: Admin (owner only): family, settings, Stars per quest.
+import { readCfg } from './reading-rules.js';
 import { fresh, STAR_MAX } from './rules.js';
 import {
   doc,
@@ -122,6 +123,10 @@ function renderAdmin() {
   $('aApMin').value = settings.apMin || 10;
   $('aApDay').value = settings.apDay ?? 10;
   $('aMapStyle').value = settings.mapStyle || 'pixel';
+  const rc = readCfg(settings);
+  $('aReadMin').value = rc.starMin;
+  $('aReadCh').value = rc.pages.chapter;
+  $('aReadGr').value = rc.pages.graphic;
 }
 function adminEdit(id) {
   const c = chars[id];
@@ -330,7 +335,10 @@ export function init() {
       apMin: Math.max(1, Math.min(120, +$('aApMin').value || 10)),
       apDay: Math.max(0, Math.min(100, +$('aApDay').value || 0)),
       mapStyle: $('aMapStyle').value,
+      readStarMin: +$('aReadMin').value || 0,
+      readPages: { chapter: +$('aReadCh').value || 0, graphic: +$('aReadGr').value || 0 },
     };
+    Object.assign(ns, (c => ({ readStarMin: c.starMin, readPages: c.pages }))(readCfg(ns)));
     setDoc(doc(fs, 'meta', 'settings'), ns)
       .then(() => toast('Settings saved'))
       .catch(err => toast('Could not save: ' + (err.code || 'error')));

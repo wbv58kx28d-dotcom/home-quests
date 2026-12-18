@@ -334,7 +334,15 @@ const KID_STARTER = [
     steps: [S('Getting ready for school (no help)', 15, 4)],
   },
   { id: 'k-floor', prof: 'hearth', type: 'repeat', n: 'Clean bedroom floor', steps: [S('Clean bedroom floor', 15, 3)] },
-  { id: 'k-read', prof: 'lore', type: 'repeat', n: 'Read for 15 minutes', steps: [S('Read for 15 minutes', 15, 3)] },
+  // read: with the `readtime` switch on this opens the reading session (timer, minutes or pages) and is called "Reading"
+  {
+    id: 'k-read',
+    prof: 'lore',
+    type: 'repeat',
+    read: 1,
+    n: 'Read for 15 minutes',
+    steps: [S('Read for 15 minutes', 15, 3)],
+  },
   {
     id: 'k-study',
     prof: 'lore',

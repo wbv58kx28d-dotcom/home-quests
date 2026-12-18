@@ -44,6 +44,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | Switch | What it does | Try | Needs |
 |---|---|---|---|
 | `library` | Library card, stamps, shelf, reviews | Finish a book | |
+| `readtime` | Reading by the minute: a timer, minutes or pages, and a Star for every 15 reading minutes | Time 10 minutes, then log 4 chapter-book pages: the Star lands on the second session | |
 | `recipes` | The family recipe book | Cook a dish | |
 | `cookmode` | One step per screen, timers, read-aloud | | `recipes` |
 | `shoplist` | A shopping list from picked dishes | | `recipes` |
