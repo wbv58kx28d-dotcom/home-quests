@@ -144,7 +144,7 @@ The roadmap's rule (2.5): for a kid, show days she was active and her best week,
 
 ## 7. Plan 24: routines, songbook, thank-yous, printables (36)
 
-**Open.** For `docs/plans/24-real-life-bridges.md` (switches `routines`, `songbook`, `thanks`, `printables`). Nothing waits on these: every one has an emoji or a plain border standing in today. Same 64×64 brief as the rest of this doc unless a row says otherwise.
+**Delivered 2026-12-18 (sixth Pixel Lab pass, `art-src/requests/reallife7.py`; every take in `art-src/requests/cand/rl7/`).** All 36 are at their paths, not wired yet. The kid pictures are drawn to fill the 64×64 cell; `cert-corner` is drawn for the top-left and fills its 96×96 to the edges so the code's flips meet the border lines. For `docs/plans/24-real-life-bridges.md` (switches `routines`, `songbook`, `thanks`, `printables`). Nothing waits on these: every one has an emoji or a plain border standing in today. Same 64×64 brief as the rest of this doc unless a row says otherwise.
 
 ### 7a. Routine pictures (18)
 

@@ -20,11 +20,11 @@ For the Pixel Lab session. **A trial, 5 images, then stop.** Josh asked on 2026-
 
 | ✓ | File (in `art-src/home/iso-trial/`) | Size | What |
 |---|---|---|---|
-| | `room_main.png` | 384×216, opaque | The cottage's one room, **empty**, seen from the corner. The floor is a diamond 8 tiles along the right-hand wall and 6 tiles along the left-hand wall (224 px wide, 112 px tall), centred, its bottom corner about 8 px above the bottom edge. Two walls 88 px tall rise from the two back edges: cream plaster with a dark timber beam along the top. Honey-coloured floorboards. A plank door at the near end of the left wall, one four-pane window in the right wall with daylight. Plain dark background (`#2e2b33`) outside the room. No furniture, no rug, nothing on the walls |
-| | `bed_plain.png` | 96×96, transparent | The simple wooden bed from the straight-on set (straw-coloured blanket, one pillow), isometric. It covers 2 by 4 floor tiles: the headboard at the upper left, the bed's length running down-right |
-| | `table_plain.png` | 64×64, transparent | The plain square wooden table, bare top, isometric, covering 2 by 2 tiles |
-| | `chair_plain.png` | 48×48, transparent | The plain wooden chair, isometric, covering 1 tile, its back toward the upper right (so it faces down-left, toward the viewer) |
-| | `wall_picture.png` | 48×48, transparent | The small framed painting of green hills, skewed to hang flat on the **left** wall (its top and bottom edges run up-right at 2:1) |
+| ✓ | `room_main.png` | 384×216, opaque | The cottage's one room, **empty**, seen from the corner. The floor is a diamond 8 tiles along the right-hand wall and 6 tiles along the left-hand wall (224 px wide, 112 px tall), centred, its bottom corner about 8 px above the bottom edge. Two walls 88 px tall rise from the two back edges: cream plaster with a dark timber beam along the top. Honey-coloured floorboards. A plank door at the near end of the left wall, one four-pane window in the right wall with daylight. Plain dark background (`#2e2b33`) outside the room. No furniture, no rug, nothing on the walls |
+| ✓ | `bed_plain.png` | 96×96, transparent | The simple wooden bed from the straight-on set (straw-coloured blanket, one pillow), isometric. It covers 2 by 4 floor tiles: the headboard at the upper left, the bed's length running down-right |
+| ✓ | `table_plain.png` | 64×64, transparent | The plain square wooden table, bare top, isometric, covering 2 by 2 tiles |
+| ✓ | `chair_plain.png` | 48×48, transparent | The plain wooden chair, isometric, covering 1 tile, its back toward the upper right (so it faces down-left, toward the viewer) |
+| ✓ | `wall_picture.png` | 48×48, transparent | The small framed painting of green hills, skewed to hang flat on the **left** wall (its top and bottom edges run up-right at 2:1) |
 
 For the four pieces: the lowest corner of the piece's footprint sits at the bottom centre of the canvas, nothing below it, no drawn ground shadow.
 
@@ -36,6 +36,15 @@ Make one comparison picture, `art-src/home/iso-trial/compare.png`:
 - **Right:** the same four pieces laid on the isometric room (bed against the left wall, table near the right wall, chair beside the table, picture on the left wall), with the same hero frame standing on the floor. The hero is drawn side-on and will look a little flat in this room. Leave it like that: seeing how well or badly it sits is part of the test.
 
 Then say in a line or two how it went: whether Pixel Lab held the same angle on all five without hand-fixing, and how many tries each took. That matters as much as the look, because the full set is 79 images.
+
+## How it went (2026-12-18)
+
+Made with `art-src/requests/isotrial.py` (jobs) and `isocompare.py` (the comparison). The picked takes are trimmed and padded to the sizes above; nothing was hand-fixed.
+
+- Pixel Lab held the 2:1 angle on all five with `create_image_pro` and the angle in the prompt (that tool has no isometric switch). One call each: the room was the only take of its call and was right first time; the bed call gave 4 takes, all usable; the table 16, the chair and the picture 25, nearly all on the angle. Picked: bed 0, table 1, chair 0, picture 0.
+- `create_image_pixflux` with its `isometric` switch was tried beside it for the four pieces (1 generation each) and was worse: a grey ground block under the bed, table and chair, and a picture drawn lying down. Not used.
+- Scale: the table came out large (its top is near the hero's chest), the chair and bed fit. A full set would need the same box-size trick as the straight-on set.
+- About 75 generations for the trial.
 
 ## What happens next
 
