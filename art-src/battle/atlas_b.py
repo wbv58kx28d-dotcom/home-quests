@@ -7,7 +7,7 @@ from scipy import ndimage
 from fixpants import fix
 B=['human_heroic','orc_heroic','elf_heroic','human_chibi','orc_chibi','elf_chibi']
 PARTS=['hair_short','hair_long','hair_spiky','hair_pony','hair_bun','hair_curly','hair_mohawk','hair_braids','face_stubble','face_beard','face_mustache','hat_band','hat_helm','hat_hood','hat_wizard','hat_crown']
-WEAP=['sword','longsword','greatsword']
+WEAP=['sword','longsword','greatsword','bow','longbow','starbow','staff','oakstaff','runestaff']
 F=8;C=80
 PICK=json.load(open('pick.json'));META=json.load(open('out/meta.json'))
 from eyes_b import SPEC

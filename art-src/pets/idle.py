@@ -21,8 +21,9 @@ def go(key, args):
         if m: jobs[key] = m.group(1); json.dump(jobs, open(J, 'w'), indent=0); print('queued', key, flush=True); return
         if 'concurrent' in t or 'busy' in t.lower() or 'rate limit' in t: time.sleep(15); continue
         print(key, 'FAIL', t[:400], flush=True); return
+RAW = 'pets/idle_raw'
 def fetch(key):
-    out = f'pets/idle_raw/{key}'
+    out = f'{RAW}/{key}'
     if os.path.exists(f'{out}/done'): return True
     r = call('get_image', {'job_id': jobs[key]})['result']['content']
     st = [c['text'] for c in r if c['type'] == 'text'][0]

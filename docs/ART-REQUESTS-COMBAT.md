@@ -4,7 +4,7 @@ For the Pixel Lab session. Class battles (`docs/plans/C1-battle-classes.md`, swi
 
 Style for all of it: "Storybook detail", anchored on `art-src/style-anchor.png`, transparent background, light from the upper left, the same outline weight as `art/icons/*.png`. Icons are 48×48 with about 3 px clear on each side and must read at 18 px on a dark panel (`#2e2b33`).
 
-**Delivered 2026-12-18 (sixth Pixel Lab pass, `art-src/requests/combat.py`; every take in `art-src/requests/cand/combat/`): sections 1, 2, 3, 4 and 6, all at their paths, not wired yet. Section 5 (the hero's loop with a bow and a staff) is still open.** Notes for wiring: the effect strips are 6 frames of 80×80 that fade out over the last two; the three moves animate in place (the arrow and the bolt don't travel), so the code moves them across; `mv_bolt` was drawn cyan and made grey-white so it tints like the other two. Preview sheets: `art-src/combat-preview/`.
+**Delivered 2026-12-18 (sixth Pixel Lab pass, `art-src/requests/combat.py`; every take in `art-src/requests/cand/combat/`): sections 1, 2, 3, 4 and 6, all at their paths, not wired yet. Section 5 followed the same day (below).** Notes for wiring: the effect strips are 6 frames of 80×80 that fade out over the last two; the three moves animate in place (the arrow and the bolt don't travel), so the code moves them across; `mv_bolt` was drawn cyan and made grey-white so it tints like the other two. Preview sheets: `art-src/combat-preview/`.
 
 ## 1. Element icons (most useful first)
 
@@ -69,6 +69,8 @@ Strips of 80×80 frames, laid out like `art/pets/fx_ember.png` (one row, 6 frame
 - `art/battle/fx_block.png`: a round shield flash for a blocked big hit.
 
 ## 5. The hero with a bow and with a staff
+
+**Delivered 2026-12-18 (`art-src/battle/s5_bowstaff.py`, `pick_weap.py`).** The six weapons are layers in `art/heroes_battle.png` and in `BATTLE_ART.weapons` in `look.js`, so a hero with one of them equipped already shows it in battle (`battleHero` in `combat.js`). Bows are held at rest in the guard hands: a drawn bow moves the arm, and that sleeve would not recolour.
 
 The battle atlas (`art-src/hero`, `BATTLE_ART` in `look.js`) has the 8-frame idle loop for the six body types holding `sword`, `longsword` and `greatsword`. The same loop is wanted holding a bow and holding a staff, three tiers each, as weapon layers in the same layout: `bow`, `longbow`, `starbow`, `staff`, `oakstaff`, `runestaff`. Until then a Ranger and a Mage are drawn with the sword strip.
 

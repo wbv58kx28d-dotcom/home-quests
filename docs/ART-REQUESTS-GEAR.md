@@ -50,6 +50,8 @@ The rarity's name is always shown next to the frame in text, so the frames needn
 
 ## 4. Later: armour on the hero (trial before G3c)
 
+**Trial made 2026-12-18 (`art-src/battle/s6_armour.py`, `armour_trial.py`; results in `art-src/battle/armour-trial/`).** A steel breastplate and helm were added by edit to the human heroic body, standing and in the battle guard, and cut out as layers (what changed). `preview.png` shows them on the standing hero and over the 8 idle frames (helm follows the head offset, breastplate the mean of head and hand offsets). It holds together, so the same method can make the real armour layers per body; the layers are drawn in steel and not colour-masked yet.
+
 From `ECONOMY.md`: a metal chest and helm on one body, standing and in the 8-frame battle pose, made with the layer method in `art-src/heroes/hero_layers.py`. Not needed yet; stream G adds the armour layer to the hero painter first.
 
 ## 5. Stat icons (G3b, built behind the `gearstats` switch)

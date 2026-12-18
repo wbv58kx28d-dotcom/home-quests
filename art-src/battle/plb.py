@@ -1,5 +1,5 @@
 # Battle hero art helpers: queue Pixel Lab jobs (registry jobs.json) and fetch every frame.
-import sys; sys.path.insert(0,'/home/user/pl')
+import sys,os as _o; sys.path.insert(0,_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))))
 from pl import call
 import re,json,base64,time,os,urllib.request,ssl
 J=os.path.join(os.path.dirname(os.path.abspath(__file__)),'jobs.json')

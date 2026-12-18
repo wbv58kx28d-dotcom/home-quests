@@ -120,7 +120,7 @@ Dish pictures by kind, `art/kid/r-<name>.png`, 64×64:
 | 7 | `r-bake` | A loaf of bread and two cookies on a cooling rack |
 | 8 | `r-dessert` | A slice of layer cake with a strawberry on top |
 
-Cook mode and the shopping list (plan L2), three button icons, 32×32. **Until they land:** the buttons are words only ("Read it to me", "Start 20 min timer", "Shopping list"), so nothing waits on these.
+Cook mode and the shopping list (plan L2), three button icons, 32×32. **Delivered 2026-12-18 (seventh Pixel Lab pass, `later7.py`): all three are in `art/kid/`, not wired.** **Until they land:** the buttons are words only ("Read it to me", "Start 20 min timer", "Shopping list"), so nothing waits on these.
 
 | File | Size | What |
 |---|---|---|
