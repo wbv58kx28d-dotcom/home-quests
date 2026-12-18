@@ -58,6 +58,8 @@ import {
   withUndo,
 } from './core.js';
 import { bookBlock } from './reading.js';
+import { routineDailies, routineObjectives } from './routines.js';
+import { songBlock } from './songbook.js';
 import { hourName } from './admin.js';
 import { AP, apf, earnAP } from './travel.js';
 import { buyReward } from './treasure.js';
@@ -85,6 +87,7 @@ function dailyList() {
   // a grown-up can switch built-in dailies off for one hero (plan 18), kept on the hero's chars document
   const off = flag('dailyoff') ? [].concat(chars[active]?.dailyOff || []) : [];
   return [
+    ...routineDailies(), // morning and evening tick lists (plan 24), set per hero by a grown-up
     ...road.filter(d => !off.includes(d.id)),
     ...(profile.iron ? DAILY : DAILY.filter(d => !d.walk)).filter(d => !off.includes(d.id)),
     ...[...myQuests(), ...houseQuests()]
@@ -136,12 +139,14 @@ function renderBoard() {
             ? `+${apf(AP.road())} AP on the road · ${quote(d.min, { allObj: 1 })} XP`
             : d.walk
               ? `Walk ${state.walkGoal} miles · ${d.min * 2}+ XP · Endurance`
-              : `${d.min} min · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
+              : d.routine
+                ? `${d.routine.length} to tick · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`
+                : `${d.min} min · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
           const sm = starTag(d.id, d.prof);
           return qRow({
             icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
             col: PROF[d.prof].c,
-            nm: esc(d.n),
+            nm: esc(d.routine ? `${d.emoji} ${d.n}` : d.n),
             meta: meta + sm,
             cls: done ? 'done' : '',
             btn: done
@@ -177,7 +182,7 @@ function renderBoard() {
     'profq',
     `${nextLine(chains, reps)}${chains.map(chainBlock).join('') || '<p class="empty">No open quest chains. Accept an offer below or make one in the Quest Creator.</p>'}
   ${reps.length ? `<div class="sect">Repeatable</div>${reps.map(repRow).join('')}` : ''}
-  <div class="sect">Lore: reading</div>${bookBlock()}${doneBlock(mq)}`,
+  <div class="sect">Lore: reading</div>${bookBlock()}${songBlock()}${doneBlock(mq)}`,
   );
   // a house chain with no step left (hers, or the family's on the shared board) goes on a shelf, not an empty card
   const hq = houseQuests().filter(q => q.type !== 'daily'),
@@ -356,11 +361,14 @@ function doneBlock(mq) {
 const ov = $('ov'),
   mo = $('mo');
 // askPages: the most pages that can be logged (pages left in the book)
-function openQuest({ title, icon, col, sections, min, boss, onDone, party, askMiles, askPages, noAP }) {
+function openQuest({ title, icon, col, sections, min, boss, onDone, party, askMiles, askPages, askMin, noAP }) {
+  // askMin: {lo, hi, start}: she says how many minutes it took (a practice session), and `min` follows it
+  const minIn = () => Math.min(askMin.hi, Math.max(askMin.lo, Math.round(+($('moMin')?.value || 0)) || askMin.start));
   const pagesIn = () => Math.min(askPages, Math.max(1, Math.round(+($('moPages').value || 0))));
   mo.innerHTML = `<header>${spr(icon, 32, col)}<h2>${esc(title)}</h2><button class="ghost" data-close>Close</button></header><div class="body">
   ${sections.map(([h, list]) => `<div class="sect">${esc(h)}</div>${list.map(o => `<label class="obj"><input type="checkbox" data-o><div><div><b>${esc(o[0])}</b> <span class="rx">${esc(o[1] || '')}</span></div>${o[2] ? `<div class="cue">${esc(o[2])}</div>` : ''}</div></label>`).join('')}`).join('')}
   ${askMiles ? `<label style="margin-top:12px">Miles walked<input id="moMiles" type="number" step="0.1" min="0" value="${state.walkGoal}"></label>` : ''}
+  ${askMin ? `<label style="margin-top:12px">Minutes (${askMin.lo} to ${askMin.hi})<input id="moMin" type="number" min="${askMin.lo}" max="${askMin.hi}" step="5" value="${askMin.start}"></label>` : ''}
   ${askPages ? `<label style="margin-top:12px">Pages read this session (${askPages} left)<input id="moPages" type="number" min="1" max="${askPages}" value="${Math.min(20, askPages)}"></label>` : ''}
   <label style="margin-top:12px">Who joined you? (${party ? 'party quest' : 'optional'}, +${Math.round((partyMul() - 1) * 100)}% XP)<select id="moParty"><option value="">Just me</option>${others()
     .map(([, m]) => `<option>${esc(m.name)}</option>`)
@@ -370,13 +378,14 @@ function openQuest({ title, icon, col, sections, min, boss, onDone, party, askMi
     if (!$('moParty')) return; // the dialog box is shared: ignore typing in a later dialog
     const all = [...mo.querySelectorAll('[data-o]')].every(c => c.checked);
     const p = $('moParty').value;
+    if (askMin) min = minIn();
     const xp = askPages
       ? Math.round(pagesIn() * 3 * (rested() ? 2 : 1) * (p ? partyMul() : 1))
       : quote(min, { allObj: all, boss, party: p });
     const ap = noAP ? 0 : askPages ? pagesIn() / AP.pages : min / AP.min() + (boss ? AP.boss : 0);
     $('moGain').textContent =
       `+${xp} XP${rested() ? ' (rested 2×)' : ''}${ap ? ` · +${apf(Math.min(ap, AP.questLeft()))} AP` : ''}`;
-    return { xp, all, p, ap, pages: askPages ? pagesIn() : 0 };
+    return { xp, all, p, ap, pages: askPages ? pagesIn() : 0, min };
   };
   mo.oninput = upd;
   upd();
@@ -506,14 +515,17 @@ export function init() {
         },
       });
     } else if (D.daily) {
-      const base = DAILY.find(x => x.id === D.daily);
+      const base = DAILY.find(x => x.id === D.daily) || routineDailies().find(x => x.id === D.daily);
       const q = base ? null : findQuest(D.daily);
+      if (!base && !q) return;
       const d = base || { id: q.id, prof: q.prof, n: q.n, min: firstStep(q).min, diff: firstStep(q).diff };
       openQuest({
         title: d.n,
         icon: d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
         col: PROF[d.prof].c,
-        sections: [['Objective', [[d.walk ? `Walk ${state.walkGoal} miles` : d.n, d.min + ' min']]]],
+        sections: d.routine
+          ? [['Tick each one you did', routineObjectives(d)]]
+          : [['Objective', [[d.walk ? `Walk ${state.walkGoal} miles` : d.n, d.min + ' min']]]],
         min: d.min,
         askMiles: d.walk,
         party: d.q?.party,

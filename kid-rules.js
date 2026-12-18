@@ -50,6 +50,7 @@ export function kidTiles({
     const t = tile('daily', d.id, d.prof, d.n, d.id, {
       qid: d.id,
       icon: d.road ? 'road' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
+      ...(d.emoji ? { emoji: d.emoji } : {}), // a routine's own picture until its art is drawn
     });
     if (isDone.has(d.id)) shut.push({ ...t, done: true });
     else open.push(t);

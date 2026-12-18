@@ -30,6 +30,8 @@ const colourByName = n => {
 };
 let famTab = 'feed';
 let lastFeed = [];
+// the newest family feed lines, for other screens (the Certificate printable)
+export const feedItems = () => lastFeed;
 // extra HTML under a feed line: feedExtra(line => html). A line is the feed document plus its id.
 const feedExtras = [];
 export const feedExtra = fn => feedExtras.push(fn);

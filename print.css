@@ -1,0 +1,305 @@
+/* Printables (plan 24): the sheet is paper on screen and the only thing on the page when it prints.
+   .psheet the paper   .pcard a bordered card   .pbox a box to tick by hand   .noprint stays on screen */
+.ptabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ptabs button.on {
+  background: var(--acc);
+  color: #1b1a1e;
+  border-color: var(--acc);
+}
+.pctl {
+  margin-bottom: 12px;
+  align-items: flex-end;
+}
+.ppick {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.ppick label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.ppick input {
+  width: auto;
+}
+.psheet {
+  background: #fff;
+  color: #1b1a1e;
+  border-radius: 6px;
+  padding: 24px;
+  margin-top: 20px;
+  max-width: 800px;
+  color-scheme: light;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.psheet h2 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+  color: #1b1a1e;
+}
+.pempty {
+  color: #555;
+  margin: 0;
+}
+.pcard {
+  border: 4px double #1b1a1e;
+  border-radius: 14px;
+  padding: 20px;
+}
+.phead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.pwho {
+  display: grid;
+  justify-items: center;
+  flex: none;
+}
+.pkick {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a4a00;
+  font-weight: 700;
+}
+.pbox {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  border: 2.5px solid #1b1a1e;
+  border-radius: 6px;
+  flex: none;
+  vertical-align: middle;
+}
+.psteps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.psteps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+}
+.pprize {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 2px dashed #1b1a1e;
+  font-size: 17px;
+}
+.pchart {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 14px;
+}
+.pchart th,
+.pchart td {
+  border: 1.5px solid #1b1a1e;
+  padding: 6px;
+  text-align: center;
+  font-size: 15px;
+}
+.pchart th:first-child,
+.pchart td:first-child {
+  text-align: left;
+  width: 42%;
+}
+.pchart thead th {
+  background: #f4e3c2;
+}
+.pcert {
+  text-align: center;
+  padding: 36px 24px;
+  border-width: 8px;
+  border-color: #8a4a00;
+}
+.pcert p {
+  margin: 14px 0 0;
+  font-size: 18px;
+}
+.pcname {
+  font-size: 40px;
+  font-weight: 800;
+  margin: 6px 0;
+  border-bottom: 2px solid #1b1a1e;
+  display: inline-block;
+  padding: 0 24px 4px;
+}
+.pcert .pdeed {
+  font-size: 22px;
+  font-weight: 700;
+}
+.psign {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 40px;
+  font-size: 15px;
+}
+.pline {
+  border-top: 2px solid #1b1a1e;
+  min-width: 200px;
+  padding-top: 4px;
+}
+.pcoupons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.pcoupon {
+  border: 2.5px dashed #1b1a1e;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  break-inside: avoid;
+  min-height: 108px;
+}
+.pcoupon b {
+  font-size: 17px;
+  display: block;
+}
+.pcpic {
+  font-size: 40px;
+  line-height: 1;
+  flex: none;
+  position: relative;
+}
+.pcpic img {
+  width: 56px;
+  height: 56px;
+  display: block;
+}
+.pcfor {
+  font-size: 14px;
+  margin-top: 6px;
+}
+.pcfor i {
+  display: inline-block;
+  width: 110px;
+  border-bottom: 1.5px solid #1b1a1e;
+}
+.pcost {
+  margin-left: auto;
+  font-weight: 800;
+  font-size: 20px;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .pcoupons {
+    grid-template-columns: 1fr;
+  }
+  .psheet {
+    padding: 12px;
+  }
+}
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #printSheet,
+  #printSheet * {
+    visibility: visible;
+  }
+  #printSheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+  .pcoupons {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* routines (Admin card), songbook and thank-you tokens: the few styles they need */
+.rtadmin {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.rtadmin summary {
+  cursor: pointer;
+}
+.rtpick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 4px 12px;
+}
+.rtpick label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rtpick input {
+  width: auto;
+}
+.songic,
+.thankic {
+  font-size: 24px;
+  line-height: 28px;
+  width: 28px;
+  text-align: center;
+}
+.kidpic.kemo {
+  font-size: 44px;
+  line-height: 64px;
+  text-align: center;
+}
+.thankrow {
+  margin: -4px 0 8px 46px;
+}
+.thankwho {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.thankwho .pkind {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 12px;
+}
+.thankwho .on,
+.thankwhy .on {
+  outline: 3px solid var(--acc);
+  outline-offset: 1px;
+}
+.thankwhy {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+.thankwhy button {
+  min-height: 48px;
+  text-align: left;
+}

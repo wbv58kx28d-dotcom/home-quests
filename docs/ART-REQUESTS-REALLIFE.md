@@ -142,6 +142,82 @@ The roadmap's rule (2.5): for a kid, show days she was active and her best week,
 
 **Wired (plan 8f, behind `activedays`):** all five.
 
+## 7. Plan 24: routines, songbook, thank-yous, printables (36)
+
+**Open.** For `docs/plans/24-real-life-bridges.md` (switches `routines`, `songbook`, `thanks`, `printables`). Nothing waits on these: every one has an emoji or a plain border standing in today. Same 64×64 brief as the rest of this doc unless a row says otherwise.
+
+### 7a. Routine pictures (18)
+
+**Today:** each tick box shows an emoji (`routines-rules.js`, `ROUTINE_ITEMS`), and the two routines show 🌅 and 🌙 on the kid board.
+
+**Files:** `art/kid/rt-<id>.png` for the tick boxes, `art/kid/d-morning.png` and `art/kid/d-evening.png` for the two tiles.
+
+| # | Name | Describe it as |
+|---|---|---|
+| 1 | `d-morning` | A smiling sun rising over a small hill, a rooster weathervane in front (the morning routine) |
+| 2 | `d-evening` | A crescent moon and two stars over a cosy window with a candle in it (the evening routine) |
+| 3 | `rt-bed` | A neatly made bed with a plump pillow and a patchwork quilt |
+| 4 | `rt-teeth` | A toothbrush with a stripe of toothpaste and a sparkle |
+| 5 | `rt-dress` | A folded shirt and trousers with a pair of socks on top |
+| 6 | `rt-hair` | A wooden hairbrush and a small comb |
+| 7 | `rt-breakfast` | A bowl of porridge with a spoon and a few berries |
+| 8 | `rt-bag` | A child's backpack, zipped, with a strap buckle |
+| 9 | `rt-shoes` | A pair of small boots side by side, laces tied |
+| 10 | `rt-toys` | A toy chest with a teddy and blocks tucked neatly inside |
+| 11 | `rt-table` | A plate with a fork, a knife and a cup laid out |
+| 12 | `rt-plate` | A clean plate and cup stacked by a washing-up bowl |
+| 13 | `rt-bath` | A wooden bathtub with bubbles and a yellow duck |
+| 14 | `rt-pj` | Folded pyjamas with a moon pattern |
+| 15 | `rt-basket` | A wicker laundry basket with a sleeve hanging over the edge |
+| 16 | `rt-pet` | A pet's food bowl, full, with a paw print on it |
+| 17 | `rt-tomorrow` | A backpack with a book and a lunch box next to it, ready for tomorrow |
+| 18 | `rt-lights` | A bedside candle just snuffed, a thin curl of smoke, a sleepy moon behind |
+
+### 7b. Songbook (5)
+
+**Today:** 🎵, 🎶 and 🏅 for the three statuses; no picture on the block.
+
+**Files:** `art/kid/song-<name>.png`.
+
+| # | Name | Describe it as |
+|---|---|---|
+| 19 | `song-book` | An open songbook with a ribbon marker and notes drifting up from the page (the block's picture) |
+| 20 | `song-learn` | A single music note with a small sprout leaf (learning) |
+| 21 | `song-can` | Two joined music notes with a sparkle (can play it) |
+| 22 | `song-perf` | A gold medal with a music note on it and a red ribbon (performed) |
+| 23 | `song-practise` | A little wooden metronome mid-swing (the kid board's practise row) |
+
+### 7c. Thank-you tokens (7)
+
+**Today:** 💌 for the token and five emoji for "what for".
+
+**Files:** `art/kid/thank-<name>.png`.
+
+| # | Name | Describe it as |
+|---|---|---|
+| 24 | `thank` | A sealed letter with a red heart wax seal (the token) |
+| 25 | `thank-given` | The same letter open, a small heart floating out (given today) |
+| 26 | `thank-help` | Two hands, one big and one small, shaking (for helping me) |
+| 27 | `thank-kind` | A glowing golden heart held in two cupped hands (for being kind) |
+| 28 | `thank-play` | A die and two game pieces (for playing with me) |
+| 29 | `thank-meal` | A steaming bowl of stew with a spoon (for a yummy meal) |
+| 30 | `thank-work` | A flexed arm with a rolled-up sleeve and a sparkle (for working hard) |
+
+### 7d. Printables (6)
+
+**Today:** the sheets use plain double and dashed borders. These print on white paper, so draw them for a **white** background: dark outlines are fine here, and keep large areas light to save ink.
+
+**Files:** `art/print/<name>.png`.
+
+| # | Name | Size | Describe it as |
+|---|---|---|---|
+| 31 | `cert-corner` | 96×96 | One ornate corner of a certificate border: a gold scroll curl with a small laurel leaf, for the top-left corner (the code flips it for the other three) |
+| 32 | `cert-seal` | 96×96 | A round gold seal with a star in the middle and two red ribbon tails |
+| 33 | `cert-banner` | 256×64 | A wide parchment ribbon banner, empty, to sit behind the title |
+| 34 | `coupon-star` | 48×48 | A bold five-pointed gold star with a dark outline (the coupon's price mark) |
+| 35 | `quest-scroll` | 96×96 | A rolled-out quest scroll with a quill beside it (the quest card's corner picture) |
+| 36 | `chart-sun-moon` | 96×48 | A sun on the left and a moon on the right joined by a dotted arc (the routine chart's header) |
+
 ## Wiring (done 2026-12-17, `docs/plans/12-wire-delivered-art.md`)
 
 - Rewards: a picture grid in the reward editor saves `pic` beside `icon`; `treasure.js` and the kid board show `art/reward/<pic>.png` when it is set, the emoji when not. The names are `REWARD_PICS` in `rules.js`.

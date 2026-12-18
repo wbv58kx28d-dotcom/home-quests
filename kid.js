@@ -63,6 +63,8 @@ import * as pets from './pets.js';
 // the same way for class battles: bountyBoardLine() is the combat stream's
 import * as combat from './combat.js';
 import { daysKid } from './days.js';
+import { songKid } from './songbook.js';
+import { thanksKid } from './thanks.js';
 
 // ---------- lock state ----------
 const KEY = 'hq-kid-unlock';
@@ -420,7 +422,10 @@ const BTN = { daily: 'data-daily', rep: 'data-rep', step: 'data-step' };
 // a chore at its daily limit (t.full) counts as done for today: nobody can do it again
 const rowState = (t, waiting) => (t.full ? 'ok' : t.done ? (t.check ? 'wait' : 'ok') : waiting.has(t.n) ? 'wait' : '');
 function rowHtml(t, st) {
-  const pic_ = pic(t.icon, t.prof, t.qid);
+  const pic_ =
+    t.emoji && !KID_ART.has(t.qid)
+      ? `<span class="kidpic kemo" aria-hidden="true">${t.emoji}</span>`
+      : pic(t.icon, t.prof, t.qid);
   if (st === 'wait')
     return `<div class="krow wait">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">A grown-up will check</span></span><span class="kbtn" aria-label="Waiting for a check"></span></div>`;
   if (st === 'ok')
@@ -525,7 +530,7 @@ function renderKid() {
   box.innerHTML = `${savingsHtml()}${petLine()}
  <div class="khead"><h2 class="kidh">Today</h2><span class="kcount">${doneN + waitN} of ${tiles.length}</span></div>
  ${tiles.length ? `<div class="segbar" aria-hidden="true">${st.map(x => `<i class="${x}"></i>`).join('')}</div>` : ''}
- <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}</div>
+ <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}${songKid()}${thanksKid()}</div>
  ${daysKid()}
  <h2 class="kidh">Play</h2>
  ${bountyRow()}
