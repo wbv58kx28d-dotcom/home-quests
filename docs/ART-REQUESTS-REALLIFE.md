@@ -218,6 +218,20 @@ The roadmap's rule (2.5): for a kid, show days she was active and her best week,
 | 35 | `quest-scroll` | 96×96 | A rolled-out quest scroll with a quill beside it (the quest card's corner picture) |
 | 36 | `chart-sun-moon` | 96×48 | A sun on the left and a moon on the right joined by a dotted arc (the routine chart's header) |
 
+## 8. Plan 26: lessons (5)
+
+For the `lessons` switch (`docs/plans/26-lessons.md`). An emoji stands in for each until these arrive. Same style as the routine pictures in section 7: 64×64, transparent background, one clear object, readable at 48 px on the kid board.
+
+| File | What it shows |
+|---|---|
+| `art/kid/lesson-math.png` | A wooden abacus with a few bright beads pushed across, a small chalk "+" beside it |
+| `art/kid/lesson-spell.png` | Three wooden letter blocks in a row (A, B, C), slightly tumbled |
+| `art/kid/lesson-read.png` | An open storybook with a magnifying glass resting on the page |
+| `art/kid/lesson-pass.png` | A round gold medal with a tick on it, on a short blue ribbon |
+| `art/kid/lesson-retry.png` | A friendly owl in a scholar's cap holding up one wing, as if to say "once more" |
+
+Wiring when delivered: add the three subject names to `KID_ART` in `kid.js` and use them for `SUBJECTS[k].icon` rows in `lessons.js`; the medal and the owl go on the result step of the lesson box.
+
 ## Wiring (done 2026-12-17, `docs/plans/12-wire-delivered-art.md`)
 
 - Rewards: a picture grid in the reward editor saves `pic` beside `icon`; `treasure.js` and the kid board show `art/reward/<pic>.png` when it is set, the emoji when not. The names are `REWARD_PICS` in `rules.js`.
