@@ -14,6 +14,7 @@ Asked for by Josh on 2026-12-17: "the ability to buy a house and add furniture, 
 | The room view | **Isometric.** Josh compared a straight-on first check with an isometric trial (`art-src/home/iso-trial/compare.png`) and picked isometric: it looks better and the furniture sits properly in the room. The art request was rewritten for it (`docs/ART-REQUESTS-HOME.md`). |
 | Where a kid opens it | **A "My home" button on the Me tab**, from anywhere. Buying the cottage and adding rooms happens at the **Land office in Hearthstead**. The kid tab bar stays at five. |
 | When | **Build now that the view is picked**, in phases, switch off by default, so it can be on for the playtest if Josh wants. |
+| When she can buy it | **Level 20**, not right away. The first weeks are for the rest of the game, and art that is needed sooner comes first. |
 
 ## A name first: `home`, not `house`
 
@@ -21,8 +22,8 @@ Asked for by Josh on 2026-12-17: "the ability to buy a house and add furniture, 
 
 ## What she sees
 
-1. From the start, the Me tab has a small card: a picture of a cottage and "A cottage is for sale in Hearthstead. Level 7, 80 gold." It gives her something to save for in the first week.
-2. At level 7 she walks to Hearthstead, opens the **Land office** and buys the cottage. It comes with a plain bed and a candle, so the room is never empty.
+1. Nothing about the home shows at first. At level 18 the Me tab gains a small card: a picture of a cottage and "A cottage is for sale in Hearthstead. Level 20, 150 gold." It gives her something to save for.
+2. At level 20 (about a month of regular play) she walks to Hearthstead, opens the **Land office** and buys the cottage. It comes with a plain bed and a candle, so the room is never empty.
 3. "My home" on the Me tab now opens her home: the picture of the house from outside, a row of rooms, and the room itself with its **spots**. An empty spot is a soft dashed outline. She taps a spot and a picker shows the pieces she owns that fit it, plus "take it away".
 4. She gets pieces three ways: **buys** the plain ones at the Land office, **crafts** the nicer ones at the workshops, and **earns keepsakes** from real life.
 5. Over the year the Land office offers the next room when she reaches its level. The picture of the house from outside grows with it.
@@ -125,17 +126,18 @@ These are the point of the home. Each appears with a toast ("A keepsake for your
 
 ## Rooms, levels and prices
 
-Six steps over the year, bought in order at the Land office. Levels are stored as content levels (as everything else is) and shown through `showLv()`.
+Six steps over the year, bought in order at the Land office. The levels are **hero levels as she sees them**, checked against her level on the live curve (not content levels, so the first one can be exactly 20).
 
-| Step | What she gets | Content level | Shown as | Gold | Picture from outside | About when |
-|---|---|---|---|---|---|---|
-| 1 | The cottage: `room_main` | 3 | Level 7 | 80 | `home_1` | Week 1 |
-| 2 | The kitchen: `room_kitchen` | 7 | Level 21 | 150 | `home_2` | Week 4 |
-| 3 | The bedroom upstairs: `room_bed` | 10 | Level 30 | 300 | `home_3` | Week 10 |
-| 4 | The garden: `garden` | 13 | Level 36 | 200 | `home_3` | Week 15 |
-| 5 | The study: `room_study` | 19 | Level 46 | 400 | `home_3` | Week 28 |
-| 6 | The tower room: `room_tower` | 25 | Level 54 | 600 | `home_4` | Week 41 |
+| Step | What she gets | Level | Gold | Picture from outside | About when |
+|---|---|---|---|---|---|
+| 1 | The cottage: `room_main` | 20 | 150 | `home_1` | Week 4 |
+| 2 | The kitchen: `room_kitchen` | 28 | 200 | `home_2` | Week 9 |
+| 3 | The bedroom upstairs: `room_bed` | 36 | 300 | `home_3` | Week 15 |
+| 4 | The garden: `garden` | 42 | 200 | `home_3` | Week 22 |
+| 5 | The study: `room_study` | 48 | 400 | `home_3` | Week 31 |
+| 6 | The tower room: `room_tower` | 54 | 600 | `home_4` | Week 41 |
 
+- The card on the Me tab appears two levels before step 1 (`homeTeaseLv`, 18).
 - `home_3` already shows a fenced plot. Step 3 builds the fence; step 4 makes the garden hers to plant. No new picture is needed.
 - Step 6 opens with Starfall Peaks, so the last region and the last room arrive together.
 - A yearly update can add a wing the same way: one more row here, one more backdrop.
@@ -146,12 +148,12 @@ A year of regular play is 33,000 XP, and every 5 XP pays 1 gold: about **6,600 g
 
 | | Gold |
 |---|---|
-| All six steps | 1,730 |
+| All six steps | 1,850 |
 | One of every bought piece | about 620 |
 | Every crafting fee, once | about 1,075 |
-| **Everything in the home, once** | **about 3,400** |
+| **Everything in the home, once** | **about 3,550** |
 
-So a complete home is about half of a year's quest gold, which leaves room for gear, perks and crafting. At each step's level she has earned roughly three times that step's price in all, so a step is a real saving-up but never out of reach. None of this has been played. **Every price and level is a starting value in `settingDefaults()`** (trap 6) and the playtest will move them.
+So a complete home is about half of a year's quest gold, which leaves room for gear, perks and crafting. By level 20 she has earned about 500 gold in all, so the cottage is affordable the day it opens if she has saved a little, and each later step is a real saving-up but never out of reach. None of this has been played. **Every price and level is a starting value in `settingDefaults()`** (trap 6) and the playtest will move them.
 
 ## Rooms and spots (isometric)
 
@@ -190,7 +192,7 @@ Positions are in tiles: `x` runs along the right-hand wall from the back corner 
 
 ## Screens
 
-- **Me tab card (kid) and Character tab button (grown-up):** before the cottage, the "for sale" teaser. After, "My home" with the outside picture.
+- **Me tab card (kid) and Character tab button (grown-up):** nothing before level 18; then the "for sale" teaser until she buys. After, "My home" with the outside picture.
 - **My home** (`addView('home', 'My home')`, no nav link of its own, like the Armoury): the outside picture, room buttons (rooms she doesn't have yet show a lock and their level), the room, and under it "New for your home": keepsakes and pieces not yet placed. Uses the kid-mode classes; tested as a kid hero with every switch on (trap 9).
 - **The picker** (a sheet): pieces she owns that fit the tapped spot, as half-size icons with a count, and "Take it away". A plaque or armour stand asks one more question (which monster, which set).
 - **Land office** (Hearthstead only; `SHOPS.landoffice`, `kind: 'home'`, `flag: 'home'`, sheet drawn by `home.js` through `shopExtra`, the way the Stable is): the next step with its price and level, and the furniture for sale. Banner `art/town/landoffice.png`, sign `art/icons/home.png`.
@@ -255,6 +257,7 @@ H2 and H3 don't depend on each other and can be built in either order. After eac
 ## Checks
 
 - `tests/home.test.js`: every piece has a kind and a file name from the art request; every recipe's workshop and materials exist; `fits()` for each kind and size; a mirrored spot; the tile-to-screen sum; holders add and remove their spots and return their contents; buying a step checks level, gold and order; the six steps' prices add up to the table; `keepsakes()` at each threshold (0, 1, 4, 10 books; 0, 1, 10, 30, 60 days; cooked or not; each region's story); owned minus placed never goes below zero; a save without `home` loads with the defaults.
-- Smoke (`smoke-harness`, a new script): as a kid hero with every switch on, see the teaser, jump to level 7, buy the cottage in Hearthstead, place the bed, buy and place a table, put the candle on it, take the table away and see the candle return; craft a piece and place it; buy step 2 and switch rooms; finish a book in the Test lab and see the book row arrive; reload and see it all still there.
+- Smoke (`smoke-harness`, a new script): as a kid hero with every switch on, see no card at level 10, the teaser at 18, jump to level 20, buy the cottage in Hearthstead, place the bed, buy and place a table, put the candle on it, take the table away and see the candle return; craft a piece and place it; buy step 2 and switch rooms; finish a book in the Test lab and see the book row arrive; reload and see it all still there.
+- Buying a step is refused below its level and the Land office sign is hidden below the teaser level.
 - Screens checked on a phone, the kid tablet and a PC with the `ui-pass` tool.
 - `npm test`, lint, format.
