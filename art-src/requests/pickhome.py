@@ -6,7 +6,7 @@ import sys, os
 from PIL import Image
 sys.path.insert(0, '.')
 from home import S1, S2, S3, S4, S6G, S7, S6
-OUT = '../../art/home'
+OUT = '../home/straight'  # the straight-on set, replaced by the isometric one (docs/ART-REQUESTS-HOME.md)
 # key: (candidate folder, index)
 PICK = {
  'bed_plain': ('bed_plain', 9), 'table_plain': ('table_plain_r3', 0), 'chair_plain': ('chair_plain', 0), 'wall_picture': ('wall_picture', 0),
