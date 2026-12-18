@@ -231,7 +231,7 @@ function renderChar() {
             `<div class="q lvrow${L >= r.lvl ? ' got' : ''}"><span class="lvnum">${L >= r.lvl ? '✓' : r.lvl}</span><div><div class="nm">${esc(r.t)}</div><div class="mt">${L >= r.lvl ? 'Got it' : 'Level ' + r.lvl}</div></div>${L >= r.lvl ? '' : `<button class="ghost mini" data-rwdel="${esc(r.id)}">Remove</button>`}</div>`,
         )
         .join('')
-    : '<p class="empty">Set treats for yourself at level milestones. You\'ll be told when you earn one.</p>';
+    : '<p class="empty rwself">Set treats for yourself at level milestones. You\'ll be told when you earn one.</p>';
   if (document.activeElement?.id !== 'pfName') $('pfName').value = profile.name;
   $('pfIron').checked = profile.iron;
   $('importCard').hidden = state.xp > 0 && !isOwner;

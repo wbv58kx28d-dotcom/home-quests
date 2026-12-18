@@ -28,6 +28,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 21 | Playtest readiness: the switch checklist, real-device checks, an all-switches smoke test | [21-playtest-readiness.md](21-playtest-readiness.md) | Built, reviewed |
 | 22 | A truly shared household board (2.2) | [22-shared-board.md](22-shared-board.md) | Built, reviewed |
 | 24 | More real-life bridges: routines, songbook, thank-you tokens, printables (2.18, 2.19, 3.11) | [24-real-life-bridges.md](24-real-life-bridges.md) | Built, reviewed |
+| 25 | Reading by the minute: a timer, minutes or pages, Stars from banked reading time (switch `readtime`) | [25-reading-minutes.md](25-reading-minutes.md) | Built, reviewed |
 
 ## Battles
 

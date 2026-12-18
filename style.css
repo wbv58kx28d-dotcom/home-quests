@@ -1999,3 +1999,16 @@ body[data-view='character'] #pgTitle {
 .statbar.pics .sn {
   white-space: nowrap;
 }
+
+/* the reading session's timer (plan 25) */
+.readtimer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+.readtimer #moClock {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  min-width: 3.2em;
+}

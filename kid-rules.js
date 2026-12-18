@@ -38,6 +38,7 @@ export function kidTiles({
   stars = () => 0,
   check = () => false,
   full = () => '',
+  note = () => '',
 }) {
   const isDone = new Set(done);
   const tile = (kind, id, prof, n, starKey, extra = {}) => {
@@ -58,7 +59,12 @@ export function kidTiles({
   const chores = repeats.filter(q => q.prof === 'hearth'),
     other = repeats.filter(q => q.prof !== 'hearth');
   const rep = q => {
-    const t = tile('rep', q.id, q.prof, q.n, q.id, { qid: q.id, icon: q.prof }),
+    // note(q): words in place of the Stars line (the reading quest's "4 of 15 minutes to your next ★")
+    const nt = String(note(q) || '');
+    const t = {
+        ...tile('rep', q.id, q.prof, q.n, q.id, { qid: q.id, icon: q.prof }),
+        ...(nt ? { note: nt, n: 'Reading' } : {}),
+      },
       f = String(full(q) || '');
     if (f) shut.push({ ...t, full: f });
     else open.push(t);
@@ -66,7 +72,7 @@ export function kidTiles({
   for (const q of chores) rep(q);
   for (const c of chains)
     open.push(
-      tile('step', `${c.q.id}:${c.step.i}`, c.q.prof, (c.boss ? 'Boss: ' : '') + c.step.s.n, c.q.id, {
+      tile('step', `${c.q.id}:${c.step.i}`, c.q.prof, (c.boss ? 'Boss: ' : '') + c.step.s.n, c.sk || c.q.id, {
         qid: c.q.id,
         icon: c.boss ? 'boss' : c.q.prof,
         of: c.q.n,

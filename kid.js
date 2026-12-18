@@ -19,7 +19,8 @@ import {
   whoNeeded,
   whoTiles,
 } from './kid-rules.js';
-import { chainDone, needsCheck } from './rules.js';
+import { chainDone, needsCheck, stepStarKey } from './rules.js';
+import { readLine, readOn } from './reading.js';
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import { $, esc } from './util.js';
@@ -430,7 +431,13 @@ function rowHtml(t, st) {
     return `<div class="krow wait">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">A grown-up will check</span></span><span class="kbtn" aria-label="Waiting for a check"></span></div>`;
   if (st === 'ok')
     return `<div class="krow done">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">${t.full ? esc(t.full) : `Done${t.stars ? ` · ★ ${t.stars} earned` : ''}`}</span></span><span class="kbtn" aria-label="Done">✓</span></div>`;
-  const star = t.stars ? `★ ${t.stars}${t.check ? ' after a check' : ''}` : t.of ? esc(t.of) : 'Tap when done';
+  const star = t.note
+    ? esc(t.note)
+    : t.stars
+      ? `★ ${t.stars}${t.check ? ' after a check' : ''}`
+      : t.of
+        ? esc(t.of)
+        : 'Tap when done';
   return `<button type="button" class="krow" ${BTN[t.kind]}="${esc(t.id)}">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">${star}</span></span><span class="kbtn" aria-hidden="true">✓</span></button>`;
 }
 function savingsHtml() {
@@ -499,7 +506,11 @@ function renderKid() {
     .filter(q => (q.type === 'chain' || q.type === 'once') && !chainDone(q, state.prog[q.id], state.fin))
     .map(q => {
       const { next, boss, nonBoss } = chainAvail(q);
-      return next.length ? { q, step: next[0] } : boss && !nonBoss.length ? { q, step: boss, boss: true } : null;
+      return next.length
+        ? { q, step: next[0] }
+        : boss && !nonBoss.length
+          ? { q, step: boss, boss: true, sk: stepStarKey(q.id, true, settings.stars) }
+          : null;
     })
     .filter(Boolean);
   const dailies = dailyList().map(d =>
@@ -513,6 +524,7 @@ function renderKid() {
     stars,
     check: prof => needsCheck(prof, isKid()),
     full: questBlocked,
+    note: q => (q.read && readOn() ? readLine() : ''),
   });
   const waiting = new Set(kidGoalInfo().checkNames || []);
   const st = tiles.map(t => rowState(t, waiting));

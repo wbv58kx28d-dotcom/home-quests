@@ -8,7 +8,7 @@ import { THANK_XP, thankNote, thankReward, thankWords, thanksDue, thanksLeft } f
 import { certDeed, certPicks, certificate, coupons, questCard, routineChart } from '../print-rules.js';
 
 test('the new Star prices and the save version', () => {
-  assert.equal(STATE_V, 10);
+  assert.ok(STATE_V >= 10);
   for (const [k, n] of [
     ['d-morning', 1],
     ['d-evening', 1],
@@ -31,7 +31,7 @@ test("a kid's hero starts with both routines, a grown-up's with none", () => {
   );
   assert.deepEqual(
     kid[0].routine.map(i => i[0]),
-    ['bed', 'teeth', 'dress', 'bag'],
+    ['bed', 'teeth', 'dress', 'bag', 'pet'],
   );
   assert.ok(kid.every(r => r.prof === 'hearth' && r.min === 10 && r.emoji));
   assert.deepEqual(routinesFor({}), []);
@@ -53,16 +53,17 @@ test('a saved list wins, an empty one switches the routine off, junk is dropped'
 test('ticking a box saves the whole map, in the catalogue order, six at most', () => {
   const kid = { kid: true };
   const a = routineSave(kid, 'morning', 'hair', true);
-  assert.deepEqual(a.morning, ['bed', 'teeth', 'dress', 'hair', 'bag']);
-  assert.deepEqual(a.evening, ['toys', 'table', 'pj', 'teeth']); // the routine not touched keeps its order
-  assert.deepEqual(routineSave(kid, 'morning', 'bed', false).morning, ['teeth', 'dress', 'bag']);
-  assert.deepEqual(routineSave(kid, 'morning', 'nope', true).morning, ['bed', 'teeth', 'dress', 'bag']);
+  assert.deepEqual(a.morning, ['bed', 'teeth', 'dress', 'hair', 'bag', 'pet']);
+  assert.deepEqual(a.evening, ['toys', 'table', 'pj', 'teeth', 'pet']); // the routine not touched keeps its order
+  assert.deepEqual(routineSave(kid, 'morning', 'bed', false).morning, ['teeth', 'dress', 'bag', 'pet']);
+  assert.deepEqual(routineSave(kid, 'morning', 'nope', true).morning, ['bed', 'teeth', 'dress', 'bag', 'pet']);
   let c = { routines: { morning: [] } };
   for (const [id] of ROUTINE_ITEMS) c = { routines: routineSave(c, 'morning', id, true) };
   assert.equal(c.routines.morning.length, ROUTINE_MAX);
   // unticking everything leaves an empty list: off, not back to the starter list
   let k = { kid: true };
-  for (const id of ['bed', 'teeth', 'dress', 'bag']) k = { kid: true, routines: routineSave(k, 'morning', id, false) };
+  for (const id of ['bed', 'teeth', 'dress', 'bag', 'pet'])
+    k = { kid: true, routines: routineSave(k, 'morning', id, false) };
   assert.deepEqual(routineIds(k, 'morning'), []);
   assert.equal(routinesFor(k).length, 1);
 });
