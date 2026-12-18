@@ -2,7 +2,7 @@
 
 One list of every piece of art the game is waiting for, so a Pixel Lab session can find it all in one place. Each row points to the doc that holds the full request (sizes, file names, prompts, style). Pixel Lab makes the art; Claude threads only post-process it (masks, palettes, atlases) and wire it into the code.
 
-**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** What is still to make is section 2: the new hero looks (`docs/ART-REQUESTS-HEROES.md`). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
+**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** Nothing is left to make (section 2). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
 
 ## Style for everything
 
@@ -14,11 +14,7 @@ Nothing. The section 1 and 1b lists of 2026-12-17 were delivered the same day (t
 
 ## 2. Open: later
 
-The rest of the "later" rows were made on 2026-12-18 (seventh Pixel Lab pass) and are in section 3.
-
-| What | Count | Full request | Needed for |
-|---|---|---|---|
-| Hero looks: 9 hair styles (pigtails, bob, space buns, side ponytail, wavy, puffs, long curls, half-up, fishtail), 7 headgear (bow, flower crown, tiara, pirate hat, cat ears, dragon horns, star ring), 4 face extras (freckles, blush, glasses, star sunglasses). Added 2026-12-18 | 20 parts × 6 bodies × standing + battle = 240 layers | `docs/ART-REQUESTS-HEROES.md` | More looks to unlock through the year (Josh, 2026-12-18). No code uses them yet |
+Nothing is open. The last "later" rows and the new hero looks were made on 2026-12-18 (seventh Pixel Lab pass) and are in section 3.
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 
@@ -40,6 +36,7 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 | Pet trick strips, Grown dragon, wolf and cat (8 frames each) | `art-src/pets/<kind>_3_<trick>.png` | Tricks are CSS moves; needs masking into the pet atlas |
 | Armour on the hero (trial) | `art-src/battle/armour-trial/` | Trial only: G3c decides whether to make the real layers this way |
 | Hero battle loop with bow and staff | `art/heroes_battle.png`, `BATTLE_ART` | **In use** when one of the six is equipped |
+| Hero looks: 9 hair styles, 7 headgear, 4 face extras (20 parts × 6 bodies, standing and battle) | `art-src/heroes/layers/`, `art-src/battle/parts/` | Not in `HERO_ART`/`BATTLE_ART` yet: add to the part lists, rebuild both atlases, add to `LOOK` (steps at the end of `docs/ART-REQUESTS-HEROES.md`) |
 | Workshop banners for the other six workshops | (still to draw: section 2) | The Workshops sheet shows the kitchen where a town's first workshop is the kitchen (Port Brine) and the smithy elsewhere; each new scene is one line in `WORKSHOP_SCENE` in `shop.js` |
 
 ## 4. Done and in use

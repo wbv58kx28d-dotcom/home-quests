@@ -2,6 +2,8 @@
 
 For the Pixel Lab session. Josh asked on 2026-12-18 for more hair styles and accessories, spread over the year so there is always a new look to unlock. The new hair, hat and face colours that need no art went in with this request (`look.js`). Everything below needs art.
 
+**Delivered 2026-12-18 (Pixel Lab, all 240): standing layers in `art-src/heroes/layers/<part>__<base>__1.png`, battle parts in `art-src/battle/parts/<part>__<base>/00.png`; fetched by `art-src/battle/looks_fetch.py`, five re-takes in `looks_pick.py`. Not in the atlases yet: the code steps below are next.** Freckles and blush are faint by nature (6 to 40 changed pixels); check them in the game at size.
+
 **Nothing waits on this art.** No code uses these parts yet. Once a part is delivered, a coding thread adds it to `LOOK` in `look.js`, to the part lists in the four scripts below, and rebuilds both atlases.
 
 ## How to make them (same as the first set)
@@ -19,40 +21,40 @@ Each part is one Pixel Lab `edit_image_pro_flash` edit on each of the **6 bald b
 
 The "Opens" column is the content level (1 to 30). `showLv` turns it into the level she sees: content 1 is level 1 and content 30 is level 60.
 
-| [ ] | Part | Prompt | Opens |
+| [x] | Part | Prompt | Opens |
 |---|---|---|---|
-| [ ] | `hair_pigtails` | medium brown hair in two high pigtails, one on each side of the head | 1 |
-| [ ] | `hair_bob` | a short rounded medium brown bob cut at the chin, with a straight fringe | 2 |
-| [ ] | `hair_spacebuns` | medium brown hair in two small round buns on top of the head, one on each side | 4 |
-| [ ] | `hair_sidepony` | medium brown hair in a ponytail tied on one side, falling over the shoulder | 6 |
-| [ ] | `hair_wavy` | long wavy medium brown hair falling past the shoulders | 9 |
-| [ ] | `hair_puffs` | medium brown hair in two big round afro puffs, one on each side of the head | 11 |
-| [ ] | `hair_curls` | very long medium brown ringlet curls falling to the middle of the back | 16 |
-| [ ] | `hair_halfup` | long medium brown hair, the top half tied back in a small knot and the rest falling loose | 24 |
-| [ ] | `hair_fishtail` | medium brown hair in one long thick fishtail braid over the shoulder | 28 |
+| [x] | `hair_pigtails` | medium brown hair in two high pigtails, one on each side of the head | 1 |
+| [x] | `hair_bob` | a short rounded medium brown bob cut at the chin, with a straight fringe | 2 |
+| [x] | `hair_spacebuns` | medium brown hair in two small round buns on top of the head, one on each side | 4 |
+| [x] | `hair_sidepony` | medium brown hair in a ponytail tied on one side, falling over the shoulder | 6 |
+| [x] | `hair_wavy` | long wavy medium brown hair falling past the shoulders | 9 |
+| [x] | `hair_puffs` | medium brown hair in two big round afro puffs, one on each side of the head | 11 |
+| [x] | `hair_curls` | very long medium brown ringlet curls falling to the middle of the back | 16 |
+| [x] | `hair_halfup` | long medium brown hair, the top half tied back in a small knot and the rest falling loose | 24 |
+| [x] | `hair_fishtail` | medium brown hair in one long thick fishtail braid over the shoulder | 28 |
 
 ## 2. Headgear (7 parts, 84 images)
 
-| [ ] | Part | Prompt | Opens |
+| [x] | Part | Prompt | Opens |
 |---|---|---|---|
-| [ ] | `hat_bow` | a big pink ribbon bow on top of the head | 1 |
-| [ ] | `hat_flowers` | a crown of small white, pink and yellow flowers around the head | 7 |
-| [ ] | `hat_tiara` | a small sparkling silver tiara with a blue gem | 13 |
-| [ ] | `hat_pirate` | a black pirate tricorn hat with a gold trim | 18 |
-| [ ] | `hat_catears` | a headband with two soft pointed cat ears | 21 |
-| [ ] | `hat_horns` | two small curved dragon horns, pale gold, growing from the head | 26 |
-| [ ] | `hat_stars` | a ring of small glowing golden stars floating above the head | 30 |
+| [x] | `hat_bow` | a big pink ribbon bow on top of the head | 1 |
+| [x] | `hat_flowers` | a crown of small white, pink and yellow flowers around the head | 7 |
+| [x] | `hat_tiara` | a small sparkling silver tiara with a blue gem | 13 |
+| [x] | `hat_pirate` | a black pirate tricorn hat with a gold trim | 18 |
+| [x] | `hat_catears` | a headband with two soft pointed cat ears | 21 |
+| [x] | `hat_horns` | two small curved dragon horns, pale gold, growing from the head | 26 |
+| [x] | `hat_stars` | a ring of small glowing golden stars floating above the head | 30 |
 
 ## 3. Face extras (4 parts, 48 images)
 
 These go in the face slot, which today holds only facial hair. These four keep their own colours.
 
-| [ ] | Part | Prompt | Opens |
+| [x] | Part | Prompt | Opens |
 |---|---|---|---|
-| [ ] | `face_freckles` | a few light brown freckles across the nose and cheeks | 1 |
-| [ ] | `face_cheeks` | soft rosy pink blush on both cheeks | 1 |
-| [ ] | `face_glasses` | round thin gold-rimmed glasses | 5 |
-| [ ] | `face_stars` | fun star-shaped pink sunglasses | 14 |
+| [x] | `face_freckles` | a few light brown freckles across the nose and cheeks | 1 |
+| [x] | `face_cheeks` | soft rosy pink blush on both cheeks | 1 |
+| [x] | `face_glasses` | round thin gold-rimmed glasses | 5 |
+| [x] | `face_stars` | fun star-shaped pink sunglasses | 14 |
 
 **Total: 20 parts, 240 images.**
 
