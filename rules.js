@@ -615,6 +615,33 @@ export const needsCheck = (prof, kid, checks) => {
   const l = Array.isArray(checks) ? checks : CHECK_PROFS;
   return prof ? l.includes(prof) : l.length > 0;
 };
+// Daily pace (switch `pace`, docs/plans/30-daily-pace.md): a kid's daily quests (dailies, routines, repeatable
+// chores, lessons, reading) pay full XP up to a daily amount and then a trickle, and Stars up to a daily count.
+// Chain steps, one-off quests, bosses, trials and battles are never counted or cut.
+export const PACE = { xp: 100, stars: 5, trickle: 0.1 };
+export const paceCfg = s => ({
+  xp: Math.max(0, Math.round(+(s?.paceXP ?? PACE.xp)) || 0),
+  stars: Math.max(0, Math.round(+(s?.paceStars ?? PACE.stars)) || 0),
+  trickle: PACE.trickle,
+});
+// what today's counted quests have paid so far: log entries marked d, on or after `since` (ms).
+// ds = the Stars the quest paid, kept apart because Stars that wait for a check are not in the entry's stars
+export const paceUsed = (log, since) =>
+  (log || []).reduce(
+    (u, e) => (e.d && e.ts >= since ? { xp: u.xp + (+e.xp || 0), stars: u.stars + (+e.ds || 0) } : u),
+    { xp: 0, stars: 0 },
+  );
+// one counted award against the day so far. 0 in cfg.xp or cfg.stars means no limit on that side.
+export function paceAward(xp, stars, used, cfg) {
+  let outXP = xp,
+    outStars = stars;
+  if (cfg.xp > 0 && xp > 0) {
+    const full = Math.min(xp, Math.max(0, cfg.xp - used.xp));
+    outXP = full + (xp > full ? Math.max(1, Math.round((xp - full) * cfg.trickle)) : 0);
+  }
+  if (cfg.stars > 0 && stars > 0) outStars = Math.min(stars, Math.max(0, cfg.stars - used.stars));
+  return { xp: outXP, stars: outStars, slowed: outXP < xp, starsCut: outStars < stars };
+}
 // Savings goal: how far the Stars go toward one reward's price
 export function goalProgress(stars, cost) {
   cost = Math.max(0, Math.round(+cost || 0));

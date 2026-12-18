@@ -16,6 +16,9 @@ import {
   starsFor,
   stepStarKey,
   needsCheck,
+  paceAward,
+  paceCfg,
+  paceUsed,
   tooNew,
   rankOf,
 } from './rules.js';
@@ -305,6 +308,17 @@ const stepStars = (id, boss) => stars(stepStarKey(id, boss, settings.stars)); //
 const isKid = () => !!chars[active]?.kid;
 // does this skill's Stars wait for a grown-up's check for the hero playing now (Admin picks the skills)
 const checkFor = prof => needsCheck(prof, isKid(), settings.checkProfs);
+// Daily pace for the hero in play (rules.js paceAward): null when the switch is off or the hero is a grown-up
+const dayStart = () => {
+  const [y, m, d] = gameDay().split('-').map(Number);
+  return new Date(y, m - 1, d).getTime() + shift();
+};
+const paceNow = () => {
+  if (!flag('pace') || !isKid()) return null;
+  const cfg = paceCfg(settings),
+    used = paceUsed(state.log, dayStart());
+  return { cfg, used, xpFull: cfg.xp > 0 && used.xp >= cfg.xp, starsFull: cfg.stars > 0 && used.stars >= cfg.stars };
+};
 const starTag = (k, prof) => {
   const n = stars(k);
   return n ? ` · ${n} ★${checkFor(prof) ? ' after a check' : ''}` : '';
@@ -1027,7 +1041,8 @@ const quote = (min, o = {}) =>
     bossPerMin: settings.bossXPMin ?? 2,
   });
 // nocheck: these Stars never wait for a grown-up's check (a lesson's test is its own check)
-function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofeed, nocheck, stars: sr }) {
+// day: a daily quest (daily, routine, repeatable chore, lesson, reading): it counts toward a kid's daily pace
+function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofeed, nocheck, day, stars: sr }) {
   const reg = REGION[PLACE[state.map.at]?.r];
   let rb = '';
   if (reg && prof && reg.bonus === prof && xp > 0) {
@@ -1047,6 +1062,15 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
     }
   }
   sr = Math.max(0, Math.round(+sr || 0));
+  const pace = day && !boss ? paceNow() : null;
+  if (pace) {
+    const p = paceAward(xp, sr, pace.used, pace.cfg);
+    if (p.slowed) rb += " · small XP: today's goal is met";
+    if (p.starsCut) rb += ' · Stars are full for today';
+    xp = p.xp;
+    sr = p.stars;
+  }
+  const dayStars = sr; // before a grown-up's check takes them out of this award
   const ctx = {
     xp,
     prof,
@@ -1089,7 +1113,16 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
       sk = ` · ${PROF[prof].n} +${gain}`;
     }
   }
-  state.log.unshift({ t: txt, xp, prof, ts: now(), party: party || '', gold, ...(sr ? { stars: sr } : {}) });
+  state.log.unshift({
+    t: txt,
+    xp,
+    prof,
+    ts: now(),
+    party: party || '',
+    gold,
+    ...(sr ? { stars: sr } : {}),
+    ...(day && !boss ? { d: 1, ...(dayStars ? { ds: dayStars } : {}) } : {}),
+  });
   state.log = state.log.slice(0, 300);
   state.days[gameDay()] = (state.days[gameDay()] || 0) + 1;
   if (!nofeed) feed(txt, xp); // nofeed: the family feed already has this (the giver's thank-you line)
@@ -1223,6 +1256,7 @@ export {
   ironAvail,
   ironObj,
   ironSeq,
+  paceNow,
   isKid,
   checkFor,
   isOwner,

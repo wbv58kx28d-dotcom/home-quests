@@ -65,6 +65,7 @@ function readQuest(pick, quest) {
         txt,
         party: r.p,
         boss: done,
+        day: true,
         stars: got.stars + (done ? stars('book-done') : 0),
       });
       if (quest) emit('questDone', { id: quest.id, kind: 'rep' });
@@ -178,6 +179,7 @@ export function init() {
             txt,
             party: r.p,
             boss: b.done,
+            day: true,
             stars: stars('book') + (b.done ? stars('book-done') : 0),
           });
         },
