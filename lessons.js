@@ -79,6 +79,8 @@ const mo = () => $('mo');
 // the word must not sit in the box's title while she spells it, so a lesson's title is its skill only
 const head = sub =>
   `<header><span class="songic" aria-hidden="true">${SUBJECTS[L.k].icon}</span><h2>${esc(L.rung.n)}</h2><button class="ghost" data-close>Close</button></header><div class="body lesson"><div class="lessonstep">${esc(sub)}</div>`;
+const read = q =>
+  q.text ? `<div class="lessonread" tabindex="0"><b>${esc(q.title)}</b><p>${esc(q.text)}</p></div>` : '';
 const steps = q => `<ol class="lessonhow">${q.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>`;
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0'];
 const ABC = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm⌫'];
@@ -98,7 +100,7 @@ const hearBtn = q =>
 // the answer area: big buttons to choose from, or a number pad (no tablet keyboard over the question)
 const answerHtml = q =>
   q.choices
-    ? `<div class="lessonpick">${q.choices.map(c => `<button type="button" data-lpick="${esc(c)}">${esc(c)}</button>`).join('')}</div>`
+    ? `<div class="lessonpick${q.text ? ' long' : ''}">${q.choices.map(c => `<button type="button" data-lpick="${esc(c)}">${esc(c)}</button>`).join('')}</div>`
     : q.kb === 'abc'
       ? `<div class="lessonans" id="lsAns" aria-live="polite" aria-label="Your answer"></div><div class="lessonabc">${ABC.map(
           row =>
@@ -108,15 +110,44 @@ const answerHtml = q =>
           k => `<button type="button" data-lkey="${k}"${k === '⌫' ? ' aria-label="Rub out"' : ''}>${k}</button>`,
         ).join('')}<button type="button" class="go" data-lcheck>OK</button></div>`;
 
+// Reading: the passages she has had lately, oldest first, kept on the device so the next one is new to her
+const SEEN = 'hq-lessonread';
+function seen() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SEEN) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+// all the questions on a passage she hasn't just had
+function passage() {
+  const was = seen(),
+    pid = L.rung.pick(Math.random, was);
+  try {
+    localStorage.setItem(SEEN, JSON.stringify([...was.filter(x => x !== pid), pid].slice(-40)));
+  } catch {
+    // a full or locked store only means a passage may come round sooner
+  }
+  return L.rung.from(pid, Math.random);
+}
+// the worked example. A reading rung shows one question on a passage and keeps the rest of them for practice.
+function example() {
+  if (L.rung.from) [L.shown, ...L.rest] = passage();
+  else L.shown = L.rung.gen(Math.random);
+}
 function start(k) {
   const a = at(k);
-  L = { k, rung: a.rung, step: 'show', shown: a.rung.gen(Math.random), right: 0, said: '' };
+  L = { k, rung: a.rung, step: 'show', right: 0, said: '' };
+  example();
   draw();
   $('ov').classList.add('on');
 }
 function begin(step) {
   const n = step === 'test' ? LESSON_TEST : LESSON_PRACTICE;
-  Object.assign(L, { step, qs: lessonQuestions(L.rung, n), i: 0, typed: '', tries: 0, hint: '', got: [], said: '' });
+  // reading: practice is the rest of the passage she was shown, and every test is on another passage
+  const qs = !L.rung.from ? lessonQuestions(L.rung, n) : step === 'test' ? passage().slice(0, n) : L.rest;
+  Object.assign(L, { step, qs, i: 0, typed: '', tries: 0, hint: '', got: [], said: '' });
   if (step === 'practice') L.right = 0;
   draw();
 }
@@ -125,11 +156,11 @@ function draw() {
   const m = mo();
   if (L.step === 'show') {
     const q = L.shown;
-    m.innerHTML = `${head("Watch how it's done")}<div class="lessonq">${esc(q.q)}</div>${hearBtn(q)}${steps(q)}<p class="lessonso">So the answer is <b>${esc(q.a)}</b>${q.spell ? `: ${esc(q.spell)}` : ''}.</p></div><div class="foot"><button type="button" class="ghost" data-lagain>Show me another</button><button type="button" class="go" data-lgo="practice">I'm ready to practise</button></div>`;
+    m.innerHTML = `${head("Watch how it's done")}${read(q)}<div class="lessonq${q.text ? ' words' : ''}">${esc(q.q)}</div>${hearBtn(q)}${steps(q)}<p class="lessonso">So the answer is <b>${esc(q.a)}</b>${q.spell ? `: ${esc(q.spell)}` : ''}.</p></div><div class="foot"><button type="button" class="ghost" data-lagain>Show me another</button><button type="button" class="go" data-lgo="practice">I'm ready to practise</button></div>`;
   } else if (L.step === 'practice' || L.step === 'test') {
     const q = L.qs[L.i],
       test = L.step === 'test';
-    m.innerHTML = `${head(`${test ? 'Test' : 'Practice'} ${L.i + 1} of ${L.qs.length}`)}<div class="lessonq${q.kb ? ' words' : ''}">${esc(q.q)}</div>${L.next ? '' : hearBtn(q)}${L.hint}${L.next ? '' : answerHtml(q)}</div><div class="foot"><span class="sub">${test ? `${cfg().pass} of ${LESSON_TEST} right passes the test.` : "Practice doesn't count against you."}</span>${L.next ? `<button type="button" class="go" data-lnext>${L.i + 1 < L.qs.length ? 'Next' : test ? 'See how you did' : 'Take the test'}</button>` : ''}</div>`;
+    m.innerHTML = `${head(`${test ? 'Test' : 'Practice'} ${L.i + 1} of ${L.qs.length}`)}${read(q)}<div class="lessonq${q.kb || q.text ? ' words' : ''}">${esc(q.q)}</div>${L.next ? '' : hearBtn(q)}${L.hint}${L.next ? '' : answerHtml(q)}</div><div class="foot"><span class="sub">${test ? `${cfg().pass} of ${LESSON_TEST} right passes the test.` : "Practice doesn't count against you."}</span>${L.next ? `<button type="button" class="go" data-lnext>${L.i + 1 < L.qs.length ? 'Next' : test ? 'See how you did' : 'Take the test'}</button>` : ''}</div>`;
     if ($('lsAns')) $('lsAns').textContent = L.typed || ' ';
     m.querySelector('[data-lnext]')?.focus();
     // read a new question's word aloud once; the button says it again
@@ -231,7 +262,7 @@ function lessonAdmin(body) {
   if (body.contains(document.activeElement)) return;
   const c = cfg();
   body.innerHTML =
-    `<p class="sub">A lesson is a worked example, ${LESSON_PRACTICE} practice questions and a test of ${LESSON_TEST}. Passing pays its Star once a day for each subject. A kid's hero has lessons unless you untick them.</p>
+    `<p class="sub">A lesson is a worked example, ${LESSON_PRACTICE} practice questions and a test of ${LESSON_TEST} (a reading lesson practises on one text and tests on another). Passing pays its Star once a day for each subject. A kid's hero has lessons unless you untick them.</p>
  <div class="row"><label>Right answers to pass (of ${LESSON_TEST})<input type="number" min="1" max="${LESSON_TEST}" data-lset="lessonPass" value="${c.pass}"></label><label>Passed tests to move up a skill<input type="number" min="1" max="10" data-lset="lessonUp" value="${c.up}"></label></div>` +
     Object.entries(chars)
       .map(([id, ch]) =>
@@ -259,7 +290,10 @@ function lessonSet(id, k, patch) {
 
 export function init() {
   stateDefaults({ lessons: {} });
-  feature('lessons', 'Lessons: math by skill, with practice and a test that pays a Star once a day');
+  feature(
+    'lessons',
+    'Lessons: math, spelling and reading by skill, with practice and a test that pays a Star once a day',
+  );
   adminCard('aLessons', 'Lessons', lessonAdmin);
   document.addEventListener('click', e => {
     const t = e.target.closest('button');
@@ -268,10 +302,13 @@ export function init() {
     if (D.lesson && SUBJECTS[D.lesson]) return start(D.lesson);
     if (!L || !mo().contains(t)) return;
     if (D.lagain !== undefined) {
-      L.shown = L.rung.gen(Math.random);
+      // reading stays on the passage she has read and shows another of its questions
+      if (L.rest) [L.shown, ...L.rest] = [...L.rest, L.shown];
+      else example();
       draw();
     } else if (D.lgo === 'show') {
-      Object.assign(L, { step: 'show', shown: L.rung.gen(Math.random) });
+      L.step = 'show';
+      example();
       draw();
     } else if (D.lgo) begin(D.lgo);
     else if (D.lnext !== undefined) next();

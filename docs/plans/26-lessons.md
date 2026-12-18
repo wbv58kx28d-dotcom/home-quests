@@ -75,7 +75,7 @@ Three passed tests on a skill move her to the next (the number is set in Admin).
 ## Still to build (own PRs, same system)
 
 - **Spelling (built):** a built-in ladder of 20 skills from 2nd to 5th grade, 14 words each, in `lessons-spelling.js` (short vowels up to challenge words). Josh's call: no pasted school lists for now, since she isn't getting steady lists yet. Each question shows a clue and reads the word aloud (the device's own voice, with a "Hear the word" button); she types it on a letter keyboard. Hints give the spelling rule, the letter count and the first letters. School word lists can be added later as an extra rung.
-- **Reading comprehension:** short passages written for the game, with questions; a ladder by passage length and question kind.
+- **Reading comprehension (built):** Josh's call: short built-in passages, graded by the game. `lessons-reading.js` holds 8 skills from 2nd to 5th grade (stories and fact pieces in turn, about 60 words rising to about 150), 4 passages a skill, 5 three-choice questions a passage. A lesson shows one question on a passage, practises the other four on the same passage, then tests on a different passage; a retest gets another one. The device remembers the passages she has had (`hq-lessonread`) so the next is new until all four are used. Hints go by question kind (detail, order, word meaning, why, reading between the lines, main idea).
 - Read-aloud for questions, and lesson pictures (`docs/ART-REQUESTS-REALLIFE.md` section 8) in place of the emoji.
 
 ## Tests

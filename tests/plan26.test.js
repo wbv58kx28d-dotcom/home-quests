@@ -15,6 +15,7 @@ import {
   lessonRight,
 } from '../lessons-rules.js';
 import { STATE_V, starsFor } from '../rules.js';
+import { READING } from '../lessons-reading.js';
 import { SPELLING } from '../lessons-spelling.js';
 
 // a small seeded generator, so a failure can be repeated
@@ -190,4 +191,67 @@ test('a spelling question is typed on the letter keyboard and can be read aloud'
     }
   }
   assert.equal(lessonAt('spelling', undefined).rung.id, 'short');
+});
+
+// ---------- reading ----------
+const rnd = seed => () => ((seed = (seed * 9301 + 49297) % 233280), seed / 233280);
+test('the reading ladder: second grade to fifth, in order, four passages a skill with five questions each', () => {
+  assert.equal(SUBJECTS.reading.ladder, READING);
+  assert.equal(new Set(READING.map(r => r.id)).size, READING.length);
+  assert.deepEqual(
+    READING.map(r => r.grade),
+    [...READING.map(r => r.grade)].sort(),
+  );
+  assert.deepEqual([...new Set(READING.map(r => r.grade))], [2, 3, 4, 5]);
+  const ids = new Set();
+  for (const rung of READING) {
+    assert.equal(rung.passages.length, 4, rung.id);
+    for (const p of rung.passages) {
+      assert.ok(!ids.has(p.id), p.id);
+      ids.add(p.id);
+      assert.ok(p.title && p.text.length > 150 && !/\n| \| /.test(p.text), p.id);
+      assert.equal(p.qs.length, 5, p.id);
+      assert.equal(new Set(p.qs.map(q => q.q)).size, 5, p.id);
+      for (const q of p.qs) {
+        assert.equal(q.wrong.length, 2, `${p.id}: ${q.q}`);
+        assert.equal(new Set([q.a, ...q.wrong]).size, 3, `${p.id}: ${q.q}`);
+        assert.ok(q.q && q.a && q.wrong.every(Boolean), `${p.id}: ${q.q}`);
+      }
+    }
+  }
+  // texts get longer as the grades go up
+  const words = g =>
+    READING.filter(r => r.grade === g)
+      .flatMap(r => r.passages)
+      .reduce((n, p) => n + p.text.split(' ').length, 0);
+  assert.ok(words(2) < words(3) && words(3) < words(4) && words(4) < words(5));
+});
+test('a reading question carries its passage, three choices with the answer among them, and a hint', () => {
+  for (const rung of READING) {
+    const r = rnd(7);
+    for (const p of rung.passages) {
+      const qs = rung.from(p.id, r);
+      assert.equal(qs.length, 5);
+      for (const q of qs) {
+        assert.equal(q.pid, p.id);
+        assert.equal(q.text, p.text);
+        assert.equal(q.choices.length, 3);
+        assert.ok(q.choices.includes(q.a));
+        assert.ok(lessonRight(q, q.a));
+        assert.ok(q.choices.filter(c => lessonRight(q, c)).length === 1, q.q);
+        assert.ok(q.how.length >= 1 && q.how.every(Boolean));
+      }
+    }
+    assert.ok(rung.gen(r).text);
+  }
+});
+test('the next reading passage is one she has not had; when she has had them all, the oldest', () => {
+  const rung = READING[0],
+    ids = rung.passages.map(p => p.id);
+  const r = rnd(3);
+  for (let i = 0; i < 20; i++) assert.equal(rung.pick(r, ids.slice(0, 3)), ids[3]);
+  assert.equal(rung.pick(r, [ids[2], ids[0], ids[3], ids[1]]), ids[2]);
+  assert.equal(rung.pick(r, [ids[2], ids[0], ids[3], ids[1], ids[2]]), ids[0]);
+  assert.ok(ids.includes(rung.pick(r)));
+  assert.equal(lessonAt('reading', undefined).rung.id, 'story2');
 });
