@@ -1,6 +1,17 @@
 // Home Quests: Quest Creator and character creator.
 import { STAR_MAX, applyEdit, goalDraft, liveSteps, lvlFrom, showLv, templateFrom } from './rules.js';
 import {
+  MIN_CHIPS,
+  builtinDraft,
+  copyDraft,
+  diffBand,
+  diffPresets,
+  whoHero,
+  whoOf,
+  whoOptions,
+  whoSave,
+} from './questkit-rules.js';
+import {
   addDoc,
   collection,
   doc,
@@ -10,6 +21,7 @@ import {
 import { $, esc } from './util.js';
 import {
   active,
+  chars,
   feature,
   findQuest,
   flag,
@@ -41,8 +53,25 @@ import { shopExtra } from './town.js';
 // data-i: the step's stored position when editing a quest (progress is saved by position; see applyEdit)
 const stepLi = (s = { n: '', min: 20, diff: 5, boss: false }) =>
   `<li${Number.isInteger(s.i) ? ` data-i="${s.i}"` : ''}><input aria-label="Step" placeholder="Step" value="${esc(s.n)}"><input aria-label="Minutes" type="number" min="5" value="${Number(s.min) || 20}" title="Minutes"><input aria-label="Difficulty" type="number" min="1" max="100" value="${Number(s.diff) || 5}" title="Difficulty"><label class="bx"><input type="checkbox" ${s.boss ? 'checked' : ''}>Boss</label><span class="pmv"><button type="button" class="ghost mini pmvb" data-up aria-label="Move step up">▲</button><button type="button" class="ghost mini pmvb" data-dn aria-label="Move step down">▼</button><button type="button" class="ghost mini" data-rm aria-label="Remove step">✕</button></span></li>`;
+// with the questkit switch: each step on its own little card, with labelled minutes and Easy/Medium/Hard chips
+// (docs/plans/27-easy-quest-editing.md). The inputs keep their order (name, minutes, difficulty, Boss) for formSteps.
+const qkStepLi = (s = { n: '', min: 20, diff: 5, boss: false }) =>
+  `<li class="qkstep"${Number.isInteger(s.i) ? ` data-i="${s.i}"` : ''}><input aria-label="Step" placeholder="Step name" value="${esc(s.n)}">
+  <div class="qkrow"><span class="qklbl">Minutes</span><span class="qkchips">${MIN_CHIPS.map(m => `<button type="button" class="chip" data-qkmin="${m}">${m}</button>`).join('')}</span><input class="qknum" aria-label="Minutes" type="number" min="5" max="240" value="${Number(s.min) || 20}"></div>
+  <div class="qkrow"><span class="qklbl">Difficulty</span><span class="qkchips">${[
+    ['easy', 'Easy'],
+    ['med', 'Medium'],
+    ['hard', 'Hard'],
+  ]
+    .map(([k, l]) => `<button type="button" class="chip" data-qkdiff="${k}">${l}</button>`)
+    .join(
+      '',
+    )}</span><input class="qknum" aria-label="Difficulty" type="number" min="1" max="100" value="${Number(s.diff) || 5}"></div>
+  <div class="qkrow qkfoot"><label class="bx"><input type="checkbox" ${s.boss ? 'checked' : ''}>Boss step</label><span class="pmv"><button type="button" class="ghost mini pmvb" data-up aria-label="Move step up">▲</button><button type="button" class="ghost mini pmvb" data-dn aria-label="Move step down">▼</button><button type="button" class="ghost mini" data-rm aria-label="Remove step">✕</button></span></div></li>`;
+const stepHtml = s => (flag('questkit') ? qkStepLi(s) : stepLi(s));
 const setSteps = a => {
-  $('cfSteps').innerHTML = a.map(stepLi).join('');
+  $('cfSteps').innerHTML = a.map(stepHtml).join('');
+  $('cfSteps').dataset.qk = flag('questkit') ? '1' : '';
   preview();
 };
 // the live preview (docs/UI-STYLE.md "Quest Creator"): the quest card as the board draws it, and a one-line
@@ -77,7 +106,37 @@ function preview() {
     ? `${steps.length} step${steps.length > 1 ? 's' : ''} <b class="ok">✓</b>`
     : '';
   $('cfSumShare').textContent =
-    SCOPE_N[$('cfScope').value] + ($('cfParty').value ? ' · party' : '') + (starsShown() ? ` · ★ ${starsIn()}` : '');
+    ($('cfScope').selectedOptions[0]?.textContent || SCOPE_N[$('cfScope').value] || '') +
+    ($('cfParty').value ? ' · party' : '') +
+    (starsShown() ? ` · ★ ${starsIn()}` : '');
+  qkChips();
+}
+// the skill the Easy/Medium/Hard chips are measured against: the hero the quest is for, in its profession
+function qkSkill() {
+  const id = whoHero($('cfScope').value, active),
+    k = $('cfProf').value;
+  const sk = id === active ? state.skill : chars[id]?.state?.skill;
+  return { skill: +sk?.[k] || 1, name: id === active ? 'your' : `${chars[id]?.name || 'their'}'s` };
+}
+function qkChips() {
+  const on = flag('questkit');
+  $('cf').classList.toggle('qksingle', on && $('cfType').value !== 'chain');
+  $('cfDiffFor').hidden = !on;
+  if (!on) return;
+  const { skill, name } = qkSkill();
+  const P = PROF[$('cfProf').value]?.n || '';
+  const p = diffPresets(skill);
+  $('cfDiffFor').textContent =
+    diffBand(p.easy, skill) === 'hard'
+      ? `${name[0].toUpperCase() + name.slice(1)} ${P} skill is ${skill}, so every step counts as Hard for now (the most skill gain).`
+      : `Easy, Medium and Hard are for ${name} ${P} skill (${skill}).`;
+  for (const li of $('cfSteps').children) {
+    const [, min, diff] = li.querySelectorAll('input');
+    if (!diff) continue;
+    const band = diffBand(diff.value, skill);
+    li.querySelectorAll('[data-qkmin]').forEach(b => b.classList.toggle('on', +b.dataset.qkmin === +min.value));
+    li.querySelectorAll('[data-qkdiff]').forEach(b => b.classList.toggle('on', b.dataset.qkdiff === band));
+  }
 }
 
 // ---------- editing a quest, and its Stars (docs/plans/02-edit-quest-stars.md) ----------
@@ -108,15 +167,34 @@ function startFromGoal(ask) {
   location.hash = 'creator';
   $('cfEditBar').scrollIntoView({ block: 'nearest' });
 }
+// "Who it's for": with the questkit switch a grown-up can also pick one hero (Just Mia); otherwise the
+// three original choices, kept from index.html
+let scopeHtml = '';
+function whoMenu() {
+  const qk = flag('questkit') && grownUp();
+  const want = qk ? whoOptions(chars, active) : null;
+  const key = qk ? JSON.stringify(want) : '';
+  if ($('cfScope').dataset.qk === key) return;
+  const v = $('cfScope').value;
+  $('cfScope').innerHTML = qk
+    ? want.map(([val, l]) => `<option value="${esc(val)}">${esc(l)}</option>`).join('')
+    : scopeHtml;
+  $('cfScope').dataset.qk = key;
+  $('cfScope').value = v;
+  if (!$('cfScope').value) $('cfScope').value = 'me';
+}
 function formMode() {
+  whoMenu();
+  // the switch changed since the steps were drawn: draw them again in the other layout, keeping what's typed
+  if (($('cfSteps').dataset.qk || '') !== (flag('questkit') ? '1' : '')) setSteps(formSteps());
   const q = editId && liveQuests().find(x => x.id === editId);
   if (editId && !q) editId = '';
-  $('cfEditBar').hidden = !editId && !goalFrom;
+  $('cfEditBar').hidden = !editId && !goalFrom && !copyNote;
   $('cfEditName').textContent = q
     ? 'Editing: ' + q.n
     : goalFrom
       ? `${goalFrom.by}'s goal: set the steps${starsShown() ? ' and Stars' : ''}, then create it`
-      : '';
+      : copyNote;
   $('cfGo').textContent = editId ? 'Save changes' : 'Create quest';
   // the type can't change: each type keeps its progress in a different place
   $('cfType').disabled = !!editId;
@@ -128,11 +206,14 @@ function formMode() {
 function startEdit(id) {
   const q = liveQuests().find(x => x.id === id);
   if (!q || !canEditQuest(q)) return;
+  stopEdit();
   editId = id;
   $('cfName').value = q.n;
   $('cfProf').value = q.prof;
   $('cfType').value = q.type;
-  $('cfScope').value = q.scope || 'me';
+  whoMenu();
+  editWho = flag('questkit') && grownUp() ? whoOf(q, active) : q.scope || 'me';
+  $('cfScope').value = editWho;
   $('cfParty').value = q.party ? '1' : '';
   $('cfStars').value = stars(id);
   formMode();
@@ -161,8 +242,63 @@ function startFromTemplate(id) {
   $('cfName').select();
   toast('Give it a new name, check the steps, then create it');
 }
+// a copy being filled in (plan 27): the words on the bar, and the built-in to hide once the copy is made
+let copyNote = '',
+  copyOf = '',
+  editWho = '';
+// fill the form from a draft {n, prof, type, who, party, steps, stars} as a new quest
+function startDraft(d, note, builtin = '') {
+  if (!d || !flag('questkit') || !grownUp()) return;
+  stopEdit();
+  copyNote = note;
+  copyOf = builtin;
+  $('cfName').value = d.n;
+  $('cfProf').value = d.prof;
+  $('cfType').value = d.type;
+  whoMenu();
+  $('cfScope').value = d.who;
+  if (!$('cfScope').value) $('cfScope').value = 'me';
+  $('cfParty').value = d.party ? '1' : '';
+  if (d.stars !== undefined) $('cfStars').value = d.stars;
+  setSteps(d.steps.length ? d.steps : BLANK);
+  formMode();
+  document.querySelectorAll('#cf .cfold').forEach(x => (x.open = true));
+  location.hash = 'creator';
+  $('cfEditBar').scrollIntoView({ block: 'nearest' });
+  $('cfName').focus();
+}
+export function startCopy(id) {
+  const q = liveQuests().find(x => x.id === id);
+  if (q) startDraft({ ...copyDraft(q, active), stars: stars(q.id) }, 'Copy of: ' + q.n);
+}
+export function startBuiltin(id) {
+  const q = STARTER.find(x => x.id === id) || KID_STARTER.find(x => x.id === id);
+  if (!q) return;
+  const kid = KID_STARTER.includes(q);
+  const kidId = Object.keys(chars).find(c => chars[c]?.kid);
+  startDraft(
+    builtinDraft(q, { kid, kidId, stars: stars(q.id) }),
+    `Your copy of the built-in "${q.n}". The built-in is hidden once you create this.`,
+    q.id,
+  );
+}
+// "+ New" on the board: an empty form, already set to who it's for
+export function startNew(who) {
+  if (!grownUp()) return void (location.hash = 'creator');
+  stopEdit();
+  whoMenu();
+  if (who) $('cfScope').value = who;
+  if (!$('cfScope').value) $('cfScope').value = 'me';
+  preview();
+  document.querySelectorAll('#cf .cfold').forEach((x, n) => (x.open = n === 0));
+  location.hash = 'creator';
+  $('cfName').focus();
+}
 function stopEdit() {
   editId = '';
+  editWho = '';
+  copyNote = '';
+  copyOf = '';
   goalFrom = null;
   $('cf').reset();
   $('cfStars').value = 1;
@@ -184,11 +320,18 @@ async function saveEdit(n) {
   if (q.type !== 'chain') rows = [{ ...rows[0], i: liveSteps(q)[0]?.i }];
   const r = applyEdit(q.steps, rows);
   if (r.error) return toast(r.error);
+  // with the hero picker, who it's for is written only when it changed (an old quest may have no cid)
+  const who =
+    flag('questkit') && grownUp()
+      ? $('cfScope').value !== editWho
+        ? whoSave($('cfScope').value, active)
+        : {}
+      : { scope: $('cfScope').value };
   try {
     await updateDoc(doc(fs, 'quests', q.id), {
       n,
       prof: $('cfProf').value,
-      scope: $('cfScope').value,
+      ...who,
       party: $('cfParty').value ? 1 : 0,
       steps: r.steps,
       edited: Date.now(),
@@ -284,9 +427,16 @@ export function init() {
   feature('questedit', 'Quest Creator: edit a quest you made, and set its Stars');
   onRender(renderCreator);
   $('cfCancel').onclick = stopEdit;
+  scopeHtml = $('cfScope').innerHTML;
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-editq]');
     if (b) startEdit(b.dataset.editq);
+    const c = e.target.closest('[data-qkcopy]');
+    if (c) startCopy(c.dataset.qkcopy);
+    const bi = e.target.closest('[data-qkbuilt]');
+    if (bi) startBuiltin(bi.dataset.qkbuilt);
+    const nw = e.target.closest('[data-qknew]');
+    if (nw) startNew(nw.dataset.qknew);
     const t = e.target.closest('[data-tmpl]');
     if (t) startFromTemplate(t.dataset.tmpl);
   });
@@ -296,7 +446,7 @@ export function init() {
     .join('');
   setSteps([{}].map(() => ({ n: '', min: 20, diff: 5 })));
   $('cfAdd').onclick = () => {
-    $('cfSteps').insertAdjacentHTML('beforeend', stepLi());
+    $('cfSteps').insertAdjacentHTML('beforeend', stepHtml());
     preview();
   };
   $('cf').addEventListener('input', preview);
@@ -310,7 +460,12 @@ export function init() {
   $('cfSteps').addEventListener('click', e => {
     const li = e.target.closest('li');
     if (!li) return;
-    if (e.target.closest('[data-rm]') && $('cfSteps').children.length > 1) li.remove();
+    const [, min, diff] = li.querySelectorAll('input');
+    const mc = e.target.closest('[data-qkmin]'),
+      dc = e.target.closest('[data-qkdiff]');
+    if (mc) min.value = mc.dataset.qkmin;
+    else if (dc) diff.value = diffPresets(qkSkill().skill)[dc.dataset.qkdiff];
+    else if (e.target.closest('[data-rm]') && $('cfSteps').children.length > 1) li.remove();
     else if (e.target.closest('[data-up]') && li.previousElementSibling) li.previousElementSibling.before(li);
     else if (e.target.closest('[data-dn]') && li.nextElementSibling) li.nextElementSibling.after(li);
     else return;
@@ -346,10 +501,11 @@ export function init() {
     }
     if (editId) return saveEdit(n);
     if (!steps.length) steps.push({ n, min: 20, diff: 5, boss: false });
-    const scope = $('cfScope').value;
+    const who = flag('questkit') && grownUp() ? whoSave($('cfScope').value, active) : { scope: $('cfScope').value };
+    const scope = who.scope;
     const q = {
       uid: me.uid,
-      cid: active,
+      cid: who.cid || active,
       by: profile.name,
       prof: $('cfProf').value,
       type,
@@ -375,11 +531,18 @@ export function init() {
       }
       if (starsShown())
         await saveStars(ref.id, starsIn()).catch(() => toast('Quest made, but not its Stars. Set them in Admin.'));
+      // a copy of a built-in takes its place: the built-in is hidden (tick it again in Admin to bring it back)
+      const hid = copyOf;
+      if (hid && isOwner && !(settings.hideStarters || []).includes(hid)) {
+        setSettings({ ...settings, hideStarters: [...(settings.hideStarters || []), hid] });
+        await setDoc(doc(fs, 'meta', 'settings'), settings).catch(() => {});
+      }
+      copyNote = copyOf = '';
       $('cf').reset();
       $('cfStars').value = 1;
       setSteps(BLANK);
       formMode();
-      toast('Quest created: ' + n);
+      toast('Quest created: ' + n + (hid ? '. The built-in is hidden now.' : ''));
       location.hash = 'board';
     } catch (err) {
       toast('Could not create: ' + (err.code || 'error'));

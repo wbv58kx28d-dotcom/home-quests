@@ -39,6 +39,7 @@ import { init as lessons } from './lessons.js';
 import { init as thanks } from './thanks.js';
 import { init as print } from './print.js';
 import { init as kid } from './kid.js';
+import { init as questkit } from './questkit.js';
 
 core();
 board();
@@ -77,4 +78,5 @@ songbook();
 lessons();
 thanks();
 print();
+questkit();
 kid();

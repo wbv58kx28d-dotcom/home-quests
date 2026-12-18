@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="kid.css">
 <link rel="stylesheet" href="print.css">
 <link rel="stylesheet" href="lessons.css">
+<link rel="stylesheet" href="questkit.css">
 <link rel="icon" type="image/png" sizes="32x32" href="art/app/favicon-32.png">
 <link rel="apple-touch-icon" href="art/app/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
@@ -71,8 +72,8 @@
    </div>
    <div style="display:grid;gap:20px">
     <div class="card" id="treasureCard"><header><span class="hstar" aria-hidden="true">★</span><h2>Treasure Shop</h2></header><div class="body" id="treasureSum"></div></div>
-    <div class="card"><header><span id="icProf"></span><h2>Your quests</h2></header><div class="body" id="profq"></div></div>
-    <div class="card"><header><span id="icHouse"></span><h2>Household board</h2><span class="badge">Everyone</span></header><div class="body" id="house"></div></div>
+    <div class="card"><header><span id="icProf"></span><h2>Your quests</h2><button type="button" class="ghost mini qknewb" data-qknew="me" hidden>+ New</button></header><div class="body" id="profq"></div></div>
+    <div class="card"><header><span id="icHouse"></span><h2>Household board</h2><span class="badge">Everyone</span><button type="button" class="ghost mini qknewb" data-qknew="house" hidden>+ New</button></header><div class="body" id="house"></div></div>
     <div class="card"><header><h2>Quest offers</h2><span class="badge">Accept to start</span></header><div class="body" id="offers"></div></div>
    </div>
   </div>
@@ -138,8 +139,8 @@
     <div class="card"><header><h2>Stars</h2></header><div class="body">
      <p class="sub">Stars are the real-life currency: only real quests pay them, never battles, mini-games or the map. Set how many each built-in quest pays here, and each custom quest in the list below. 0 turns Stars off for that quest.</p>
      <div id="aStarsBuiltin" class="starset"></div></div></div>
-    <div class="card"><header><h2>Quests</h2></header><div class="body"><div id="aQuests"></div>
-     <div class="sect">Built-in quests</div><p class="sub">Untick to hide a starter quest from everyone.</p><div id="aStarters" style="display:grid;gap:6px"></div></div></div>
+    <div class="card" id="aQuestCard"><header><h2>Quests</h2><button type="button" class="ghost mini" data-qknew="" id="aQuestNew" hidden>+ New quest</button></header><div class="body"><div id="aQuick" class="qkquickbox" hidden></div><div id="aQuests"></div>
+     <div id="aStartersHead"><div class="sect">Built-in quests</div><p class="sub">Untick to hide a starter quest from everyone.</p></div><div id="aStarters" style="display:grid;gap:6px"></div></div></div>
    </div>
   </div>
   <div class="grid moregrid" id="aMore"></div>
@@ -296,6 +297,7 @@
  <section class="view" id="v-creator">
   <div class="grid">
    <div>
+    <div class="card qkquickcard" id="cQuickCard" hidden><header><h2>Quick chore</h2></header><div class="body"><div id="cQuick" class="qkquickbox"></div></div></div>
     <div class="cprev"><div class="cprevlbl">PREVIEW · how it shows on your board</div><div id="cfPrev"></div></div>
     <div class="cfedit" id="cfEditBar" hidden><b id="cfEditName"></b><button type="button" class="ghost mini" id="cfCancel">Cancel</button></div>
     <form id="cf" class="cform">
@@ -308,6 +310,7 @@
      </div></details>
      <details class="card cfold"><summary><h2>Steps</h2><span class="cfsum" id="cfSumSteps"></span></summary><div class="body cfbody">
       <p class="sub">Each step is one sitting. Minutes and difficulty (1 to 100) set the XP and skill gain. Tick Boss for the final milestone.</p>
+      <p class="sub" id="cfDiffFor" hidden></p>
       <ul class="planlist" id="cfSteps"></ul>
       <div class="row"><button type="button" class="qb ghost" id="cfAdd">+ Add step</button></div>
       <div id="planBox" hidden class="planbox">
@@ -327,7 +330,7 @@
      <button class="big" id="cfGo">Create quest</button>
     </form>
    </div>
-   <div class="card"><header><h2>Quests you made</h2></header><div class="body" id="mine"></div></div>
+   <div class="card"><header><h2 id="mineTitle">Quests you made</h2></header><div class="body"><div id="mine"></div></div></div>
   </div>
  </section>
  <section class="view" id="v-log"><div class="card"><header><h2>Adventure log</h2><span class="badge" id="logSum"></span></header><div class="body"><ul class="log" id="logList"></ul></div></div></section>

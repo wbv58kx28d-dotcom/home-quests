@@ -20,6 +20,7 @@ import {
   adminCard,
   allow,
   chars,
+  flag,
   fs,
   isOwner,
   lab,
@@ -41,6 +42,7 @@ import {
 } from './core.js';
 import { mo, ov } from './board.js';
 import { looksHtml, setDraft } from './creator.js';
+import { renderQkAdmin } from './questkit.js';
 
 // ---------- admin (owner only) ----------
 let aDraft = null,
@@ -80,6 +82,32 @@ function renderAdmin() {
         `<div class="q"><span></span><div class="nm">${esc(e)}${e === allow.owner ? ' (you)' : ''}</div>${e === allow.owner ? '' : `<button class="ghost mini" data-unallow="${esc(e)}">Remove</button>`}</div>`,
     )
     .join('');
+  if (flag('questkit')) renderQkAdmin();
+  else renderQuestsOld();
+  if (!document.activeElement?.closest('#aStarsBuiltin'))
+    $('aStarsBuiltin').innerHTML = STAR_BUILTIN.map(([k, l]) => `<label>${l}${starInput(k, l, 1)}</label>`).join('');
+  if (document.activeElement?.closest('#aSettings')) return;
+  $('aReset').value = settings.resetHour;
+  $('aRested').checked = settings.rested !== false;
+  const chk = Array.isArray(settings.checkProfs) ? settings.checkProfs : CHECK_PROFS;
+  $('aChecks').innerHTML = CHECK_PROFS.map(
+    k =>
+      `<label class="check"><input type="checkbox" data-acheck="${k}" ${chk.includes(k) ? 'checked' : ''}> ${esc(PROF[k]?.n || k)}</label>`,
+  ).join('');
+  $('aParty').value = settings.partyPct;
+  $('aUnlock').checked = !!settings.unlockAll;
+  $('aRoad').value = settings.roadAP ?? 5;
+  $('aApSteps').value = settings.apSteps || 1000;
+  $('aApMin').value = settings.apMin || 10;
+  $('aApDay').value = settings.apDay ?? 10;
+  $('aMapStyle').value = settings.mapStyle || 'pixel';
+  const rc = readCfg(settings);
+  $('aReadMin').value = rc.starMin;
+  $('aReadCh').value = rc.pages.chapter;
+  $('aReadGr').value = rc.pages.graphic;
+}
+// the quest list without the questkit switch (with it, questkit.js draws one list shared with the Quest Creator)
+function renderQuestsOld() {
   const all = Object.values(quests);
   setHTML(
     'aQuests',
@@ -112,27 +140,6 @@ function renderAdmin() {
           `<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q) ? 'checked' : ''}> <span>${esc(q.n)} <span class="sub">· ${q.type === 'repeat' ? 'her board' : 'her quest'}</span></span></label>${starInput(q.id, q.n)}${q.type === 'repeat' ? '' : `<label class="sub">Its boss step${starInput(q.id + '-boss', q.n + ' boss')}</label>`}`,
       ).join(''),
   );
-  if (!document.activeElement?.closest('#aStarsBuiltin'))
-    $('aStarsBuiltin').innerHTML = STAR_BUILTIN.map(([k, l]) => `<label>${l}${starInput(k, l, 1)}</label>`).join('');
-  if (document.activeElement?.closest('#aSettings')) return;
-  $('aReset').value = settings.resetHour;
-  $('aRested').checked = settings.rested !== false;
-  const chk = Array.isArray(settings.checkProfs) ? settings.checkProfs : CHECK_PROFS;
-  $('aChecks').innerHTML = CHECK_PROFS.map(
-    k =>
-      `<label class="check"><input type="checkbox" data-acheck="${k}" ${chk.includes(k) ? 'checked' : ''}> ${esc(PROF[k]?.n || k)}</label>`,
-  ).join('');
-  $('aParty').value = settings.partyPct;
-  $('aUnlock').checked = !!settings.unlockAll;
-  $('aRoad').value = settings.roadAP ?? 5;
-  $('aApSteps').value = settings.apSteps || 1000;
-  $('aApMin').value = settings.apMin || 10;
-  $('aApDay').value = settings.apDay ?? 10;
-  $('aMapStyle').value = settings.mapStyle || 'pixel';
-  const rc = readCfg(settings);
-  $('aReadMin').value = rc.starMin;
-  $('aReadCh').value = rc.pages.chapter;
-  $('aReadGr').value = rc.pages.graphic;
 }
 function adminEdit(id) {
   const c = chars[id];

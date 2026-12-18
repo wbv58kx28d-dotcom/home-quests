@@ -30,6 +30,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 24 | More real-life bridges: routines, songbook, thank-you tokens, printables (2.18, 2.19, 3.11) | [24-real-life-bridges.md](24-real-life-bridges.md) | Built, reviewed |
 | 25 | Reading by the minute: a timer, minutes or pages, Stars from banked reading time (switch `readtime`) | [25-reading-minutes.md](25-reading-minutes.md) | Built, reviewed |
 | 26 | Lessons: math by skill, with practice and a test that pays a Star (switch `lessons`); spelling and reading comprehension built in (2nd to 5th grade) | [26-lessons.md](26-lessons.md) | Math, spelling and reading built |
+| 27 | Easier quest and chore making on a phone: pick one hero, quick chore, labelled step chips, one list with Edit and Copy, built-in copies, Admin folded (switch `questkit`) | [27-easy-quest-editing.md](27-easy-quest-editing.md) | Built |
 
 ## Battles
 
