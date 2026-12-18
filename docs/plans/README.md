@@ -47,11 +47,11 @@ Three pieces the work list left for later, each with its own plan and switch.
 
 ## On the roadmap, not planned in detail yet
 
-Sketches that give an idea a place and a name. Each needs a planning pass before any build.
+Sketches that give an idea a place and a name. Each needs a planning pass before any build. (23 has had its planning pass and is ready to build.)
 
 | # | Item | Sketch | State |
 |---|---|---|---|
-| 23 | A home of her own: buy a house, furnish it, make it bigger (switch `home`) | [23-home.md](23-home.md) | Sketch; not started |
+| 23 | A home of her own: buy a cottage, furnish it, make it bigger (switch `home`) | [23-home.md](23-home.md) | Build plan (H0 done); not built |
 
 ## Leveling pace (Josh, 2026-12-17)
 
