@@ -132,3 +132,27 @@
 .lessonans {
   letter-spacing: 0.06em;
 }
+/* a reading passage: it stays on screen above each of its questions and scrolls on its own if it is long */
+.lessonread {
+  max-height: 38vh;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 12px;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.lessonread p {
+  margin: 6px 0 0;
+}
+.lessonpick.long {
+  grid-auto-flow: row;
+}
+.lessonpick.long button {
+  min-height: 52px;
+  padding: 8px 12px;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: normal;
+  text-align: left;
+}

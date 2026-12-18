@@ -7,6 +7,7 @@
 // With `choices` she taps one; without, she types a number on the keypad, or letters when kb is 'abc' (spelling,
 // where `say` is the word read aloud and `spell` is it letter by letter for the worked example).
 // Every generator takes r, a function that returns a number from 0 up to (not including) 1, so tests can seed it.
+import { READING } from './lessons-reading.js';
 import { SPELLING } from './lessons-spelling.js';
 
 const ri = (r, lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
@@ -240,6 +241,7 @@ export const MATH = [
 export const SUBJECTS = {
   math: { n: 'Math', icon: '🔢', ladder: MATH },
   spelling: { n: 'Spelling', icon: '🔤', ladder: SPELLING },
+  reading: { n: 'Reading', icon: '📜', ladder: READING },
 };
 export const LESSON_PRACTICE = 6; // practice questions (they never count against her)
 export const LESSON_TEST = 5; // test questions
