@@ -3,10 +3,20 @@
 import { stateDefaults } from './rules.js';
 import { $, esc } from './util.js';
 import { feature, flag, labAct, labCard, loaded, on, onRender, save, state } from './core.js';
-import { bestiaryDone, bestiaryFound, bestiaryRows, countWins } from './bestiary-rules.js';
+import { bestiaryDone, bestiaryFound, bestiaryRows, countWins, weakLine } from './bestiary-rules.js';
+import { ELEMENTS, MONSTER_ELEMENT, strongAgainst } from './class-rules.js';
 
 const on_ = () => flag('bestiary');
 const B = () => (state.bestiary && typeof state.bestiary === 'object' ? state.bestiary : (state.bestiary = {}));
+
+// what the book says a monster is weak to: its element and the one that beats it while class battles are on
+// (that is what a fight asks for then), the old "weak to steps" line otherwise
+const weakOf = m =>
+  weakLine({
+    el: flag('classes') ? ELEMENTS[MONSTER_ELEMENT[m.id]]?.n : '',
+    strong: flag('classes') ? ELEMENTS[strongAgainst(MONSTER_ELEMENT[m.id])]?.n : '',
+    weak: WEAK_TXT[m.weak] || m.weak,
+  });
 
 function renderBook() {
   const box = $('bestiaryBox');
@@ -26,7 +36,7 @@ function renderBook() {
         `<div class="bestr"><div class="sub">${esc(g.n)}</div><div class="bestg">${g.mons
           .map(
             m =>
-              `<div class="bestm${m.seen ? '' : ' unseen'}"><img class="pix" src="art/mon/${esc(m.id)}.png" alt="" width="48" height="48"><b>${esc(m.n)}</b><span class="sub">${m.seen ? `Beaten ${m.wins}× · weak to ${esc(WEAK_TXT[m.weak] || m.weak)}` : 'Not found yet'}</span></div>`,
+              `<div class="bestm${m.seen ? '' : ' unseen'}"><img class="pix" src="art/mon/${esc(m.id)}.png" alt="" width="48" height="48"><b>${esc(m.n)}</b><span class="sub">${m.seen ? `Beaten ${m.wins}× · ${esc(weakOf(m))}` : 'Not found yet'}</span></div>`,
           )
           .join('')}</div></div>`,
     )

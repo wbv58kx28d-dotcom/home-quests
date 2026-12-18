@@ -108,3 +108,25 @@ test("who's playing: own hero first, then kids, only heroes this sign-in may pla
   assert.equal(whoNeeded({ kidFlag: true, tiles: t, picked: true }), false);
   assert.equal(whoNeeded({ kidFlag: true, tiles: whoTiles({ a: chars.a }, 'j@x'), picked: false }), false);
 });
+
+test('kid board: a chore at its daily limit sits with the done tiles and says why', () => {
+  const repeats = [
+    { id: 'r1', prof: 'hearth', n: 'Dishes' },
+    { id: 'r2', prof: 'hearth', n: 'Tidy toys' },
+    { id: 'r3', prof: 'lore', n: 'Read aloud' },
+  ];
+  const tiles = kidTiles({ repeats, full: q => (q.id === 'r1' ? 'Done 2 of 2 today' : '') });
+  assert.deepEqual(
+    tiles.map(t => [t.id, t.full || '']),
+    [
+      ['r2', ''],
+      ['r3', ''],
+      ['r1', 'Done 2 of 2 today'],
+    ],
+  );
+  // with no limit set anywhere, nothing changes
+  assert.equal(
+    kidTiles({ repeats }).some(t => t.full),
+    false,
+  );
+});

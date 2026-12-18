@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadSite } from './load.js';
-import { bestiaryDone, bestiaryFound, bestiaryRows, countWin, countWins } from '../bestiary-rules.js';
+import { bestiaryDone, bestiaryFound, bestiaryRows, countWin, countWins, weakLine } from '../bestiary-rules.js';
 import {
   NO_CLUE,
   WORDS_MAX,
@@ -186,4 +186,11 @@ test('bestiary: every monster of a hunted pack is counted', () => {
   const b = { wolf: 1 };
   countWins(b, ['wolf'], M);
   assert.deepEqual(b, { wolf: 1 }, 'the old book is not changed');
+});
+
+test('bestiary: with class battles on the book names the element and what beats it', () => {
+  assert.equal(weakLine({ weak: 'steps' }), 'weak to steps');
+  assert.equal(weakLine({ el: 'Stone', strong: 'Leaf', weak: 'steps' }), 'Stone · weak to Leaf');
+  assert.equal(weakLine({ el: 'Light', weak: 'steps' }), 'Light');
+  assert.equal(weakLine(), '');
 });

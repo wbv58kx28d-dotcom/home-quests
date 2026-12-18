@@ -55,11 +55,13 @@ import {
   toast,
   views,
 } from './core.js';
-import { chainAvail, dailyList } from './board.js';
+import { chainAvail, dailyList, questBlocked } from './board.js';
 import { jar, kidGoalInfo, rewardPic } from './treasure.js';
 import { colourOf } from './family.js';
 // a namespace import: petBoardLine() is the pets stream's, and the line stays away until it exists
 import * as pets from './pets.js';
+// the same way for class battles: bountyBoardLine() is the combat stream's
+import * as combat from './combat.js';
 import { daysKid } from './days.js';
 
 // ---------- lock state ----------
@@ -415,13 +417,14 @@ function pic(icon, prof, qid) {
 const BTN = { daily: 'data-daily', rep: 'data-rep', step: 'data-step' };
 // a quest row (docs/UI-STYLE.md "Kid board"): picture, name, Star line and a big round button on the right.
 // waiting = done but its Stars wait for a grown-up's check
-const rowState = (t, waiting) => (t.done ? (t.check ? 'wait' : 'ok') : waiting.has(t.n) ? 'wait' : '');
+// a chore at its daily limit (t.full) counts as done for today: nobody can do it again
+const rowState = (t, waiting) => (t.full ? 'ok' : t.done ? (t.check ? 'wait' : 'ok') : waiting.has(t.n) ? 'wait' : '');
 function rowHtml(t, st) {
   const pic_ = pic(t.icon, t.prof, t.qid);
   if (st === 'wait')
     return `<div class="krow wait">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">A grown-up will check</span></span><span class="kbtn" aria-label="Waiting for a check"></span></div>`;
   if (st === 'ok')
-    return `<div class="krow done">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">Done${t.stars ? ` · ★ ${t.stars} earned` : ''}</span></span><span class="kbtn" aria-label="Done">✓</span></div>`;
+    return `<div class="krow done">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">${t.full ? esc(t.full) : `Done${t.stars ? ` · ★ ${t.stars} earned` : ''}`}</span></span><span class="kbtn" aria-label="Done">✓</span></div>`;
   const star = t.stars ? `★ ${t.stars}${t.check ? ' after a check' : ''}` : t.of ? esc(t.of) : 'Tap when done';
   return `<button type="button" class="krow" ${BTN[t.kind]}="${esc(t.id)}">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">${star}</span></span><span class="kbtn" aria-hidden="true">✓</span></button>`;
 }
@@ -448,6 +451,18 @@ function petLine() {
   }
   if (!l || !l.text) return '';
   return `<a class="krow kpet" href="#pets"><span class="kidpic">${l.sprite || ''}</span><span class="kt"><span class="kn">${esc(l.text)}</span><span class="km">Visit your pet</span></span></a>`;
+}
+// today's bounty (class battles), in the Play part of the board: it is a game thing, so it sits below her quests
+function bountyRow() {
+  if (!flag('classes') || typeof combat.bountyBoardLine !== 'function') return '';
+  let l = null;
+  try {
+    l = combat.bountyBoardLine();
+  } catch (e) {
+    console.warn('bounty line', e);
+  }
+  if (!l || !l.text) return '';
+  return `<a class="krow kpet kbounty" href="#map"><img class="pix kidpic" src="${esc(l.img)}" alt="" width="64" height="64"><span class="kt"><span class="kn">${esc(l.text)}</span><span class="km">${esc(l.sub)}</span></span></a>`;
 }
 function renderKid() {
   const box = $('kidBoard');
@@ -492,6 +507,7 @@ function renderKid() {
     done: state.daily.done,
     stars,
     check: prof => needsCheck(prof, isKid()),
+    full: questBlocked,
   });
   const waiting = new Set(kidGoalInfo().checkNames || []);
   const st = tiles.map(t => rowState(t, waiting));
@@ -512,6 +528,7 @@ function renderKid() {
  <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}</div>
  ${daysKid()}
  <h2 class="kidh">Play</h2>
+ ${bountyRow()}
  <div class="kplay">
   <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
   <a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>

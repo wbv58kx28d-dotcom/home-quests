@@ -69,3 +69,16 @@
   gap: 4px;
   margin-right: 6px;
 }
+/* the limit box and the chore's button share one cell of the quest row */
+.qtools {
+  align-items: center;
+  gap: 6px;
+}
+.qtools > label.hlim {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  margin-right: 0;
+}
+.qtools > .qb.ok {
+  font-size: 15px;
+}
