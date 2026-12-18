@@ -1278,8 +1278,8 @@ function renderAdmin(body) {
   }
   body.dataset.drawn = '1';
   body.innerHTML = `<p class="sub">Starting values for pets. Turn pets on in Features. Bond never goes down; these only change how fast it grows.</p>
-    <label class="row"><input type="checkbox" data-petstars ${settings.petStars === false ? '' : 'checked'}> Pets can give bonus Stars (a few abilities give +1 Star on a real-life quest)</label>
-    ${ADMIN_FIELDS.map(([k, t, lo, hi]) => `<label class="row">${esc(t)} <input type="number" min="${lo}" max="${hi}" step="1" data-petset="${k}" value="${num(k)}" style="width:70px"></label>`).join('')}`;
+    <label class="check"><input type="checkbox" data-petstars ${settings.petStars === false ? '' : 'checked'}> Pets can give bonus Stars (a few abilities give +1 Star on a real-life quest)</label>
+    ${ADMIN_FIELDS.map(([k, t, lo, hi]) => `<label class="row">${esc(t)} <input type="number" min="${lo}" max="${hi}" step="1" data-petset="${k}" value="${num(k)}"></label>`).join('')}`;
 }
 
 // ---------- Test lab ----------

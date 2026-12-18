@@ -1355,7 +1355,40 @@ label.check {
 label.check input {
   width: 22px;
   height: 22px;
+  flex: none;
   accent-color: var(--acc);
+}
+/* Admin number settings (Battles, Pets, Landmarks, Story): words on the left, the box on the right, one per line,
+   so the box never lands mid-sentence on a phone */
+label.row:has(> input[type='number']) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+}
+label.row > input[type='number'] {
+  width: 84px;
+}
+/* Built-in quests on Admin: name on the left, Stars on the right; headings, notes and boss lines take the full row */
+#aStarters > .sect,
+#aStarters > p {
+  grid-column: 1/-1;
+}
+#aStarters > label.sub {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: -2px;
+}
+#aStarters > label.check {
+  min-width: 0;
+}
+/* Features switches: a little air between long two-line labels */
+label.check:has(> input[data-flag]) {
+  padding: 4px 0;
 }
 .planbox {
   border: 1px dashed var(--line);

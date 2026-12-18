@@ -175,7 +175,7 @@ function renderAdmin(body) {
   }
   body.dataset.drawn = '1';
   body.innerHTML = `<p class="sub">Each landmark and camp offers one thing to do, once a day. Landmark XP is cut by the battle XP share, like battles.</p>
-    ${FIELDS.map(([k, t, lo, hi, st]) => `<label class="row">${esc(t)} <input type="number" min="${lo}" max="${hi}" step="${st}" data-placeset="${k}" value="${num(k)}" style="width:70px"></label>`).join('')}`;
+    ${FIELDS.map(([k, t, lo, hi, st]) => `<label class="row">${esc(t)} <input type="number" min="${lo}" max="${hi}" step="${st}" data-placeset="${k}" value="${num(k)}"></label>`).join('')}`;
 }
 
 // side effects (event listeners), run by app.js in order
