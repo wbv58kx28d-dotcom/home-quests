@@ -514,8 +514,10 @@ function kidGoalInfo() {
     item = it && it.active !== false ? it : null;
   const checks = allAsks().filter(a => a.cid === active && a.status === 'asked' && a.kind === 'check');
   const checkN = checks.reduce((s, a) => s + (+a.stars || 0), 0);
-  // the quests waiting for a check, by name (the kid board shows those rows as waiting)
-  const checkNames = checks.map(a => String(a.name || ''));
+  // the quests waiting for a check, by name (the kid board shows those rows as waiting).
+  // Today's only: a check nobody answered must not hold the same quest's tile on a later day.
+  const today = dayStartMs(gameDay());
+  const checkNames = checks.filter(a => (+a.at || 0) >= today).map(a => String(a.name || ''));
   return { stars: st, item, cost: item ? +item.cost || 0 : 0, checkN, checkNames, ...goalProgress(st, item?.cost) };
 }
 function renderTreasure() {
