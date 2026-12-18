@@ -19,7 +19,7 @@ import {
   whoNeeded,
   whoTiles,
 } from './kid-rules.js';
-import { chainDone, needsCheck, stepStarKey } from './rules.js';
+import { chainDone, stepStarKey } from './rules.js';
 import { readLine, readOn } from './reading.js';
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
@@ -34,6 +34,7 @@ import {
   fs,
   houseQuests,
   isKid,
+  checkFor,
   isOwner,
   lab,
   labAct,
@@ -522,7 +523,7 @@ function renderKid() {
     chains,
     done: state.daily.done,
     stars,
-    check: prof => needsCheck(prof, isKid()),
+    check: checkFor,
     full: questBlocked,
     note: q => (q.read && readOn() ? readLine() : ''),
   });

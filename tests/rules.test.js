@@ -204,10 +204,16 @@ test('savings goal progress', () => {
   assert.equal(R.fresh().goal, '');
 });
 
-test('chore checks: only Hearthkeeping by a kid needs one; approved pays, not done pays nothing', () => {
+test('grown-up checks: a kid real-life Stars wait by skill (all skills unless Admin picks); approved pays, not done pays nothing', () => {
   assert.equal(R.needsCheck('hearth', true), true);
   assert.equal(R.needsCheck('hearth', false), false);
-  assert.equal(R.needsCheck('lore', true), false);
+  assert.equal(R.needsCheck('lore', true), true);
+  assert.equal(R.needsCheck('lore', true, ['hearth']), false);
+  assert.equal(R.needsCheck('bard', true, ['hearth', 'bard']), true);
+  assert.equal(R.needsCheck('lore', true, []), false);
+  assert.equal(R.needsCheck(null, true), true);
+  assert.equal(R.needsCheck(null, true, []), false);
+  assert.equal(R.needsCheck('cook', false, R.CHECK_PROFS), false);
   const s = { stars: 0, asksDone: [] };
   R.settleAsks(
     s,
