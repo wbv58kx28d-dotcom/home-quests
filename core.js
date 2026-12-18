@@ -69,6 +69,7 @@ let settings = {
 //                                is loaded and when the game day changes, and returns true if it changed the save
 //   headerChip(chip, text)       a header chip (HTML) and its words in the long status line
 //   settingDefaults({...})       default values for the feature's keys in meta/settings
+//   questList(fn)                fn(list) narrows or orders myQuests() and houseQuests() (the board's lists)
 //   stateDefaults({...})         (rules.js) the feature's keys in a fresh save; raise STATE_V with it
 //   listen(name, ref, onSnap, {owner})  a Firestore listener from sign-in to sign-out; ref() builds the
 //                                query, onSnap(snapshot) handles it; name is used in "Lost connection to …"
@@ -308,19 +309,26 @@ const starTag = (k, prof) => {
   const n = stars(k);
   return n ? ` · ${n} ★${checkFor(prof) ? ' after a check' : ''}` : '';
 };
-const myQuests = () => [
-  ...(isKid() ? KID_MINE.filter(shown) : []),
-  ...STARTER_OFFER.filter(q => state.accepted.includes(q.id)),
-  ...liveQuests().filter(
-    q =>
-      (q.scope === 'me' && (q.cid ? q.cid === active : q.uid === me.uid && active === ownCid)) ||
-      (q.scope === 'offer' && state.accepted.includes(q.id)),
-  ),
-];
-const houseQuests = () => [
-  ...(isKid() ? KID_HOUSE : STARTER_HOUSE_ALL).filter(shown),
-  ...liveQuests().filter(q => q.scope === 'house'),
-];
+// questList(fn): a feature narrows or orders the board's quest lists; fn(list) returns the new list
+// (the chore library hides a chore on a day it isn't for, and puts favourites first)
+const listHooks = [];
+export const questList = fn => listHooks.push(fn);
+const hooked = list => listHooks.reduce((l, fn) => fn(l), list);
+const myQuests = () =>
+  hooked([
+    ...(isKid() ? KID_MINE.filter(shown) : []),
+    ...STARTER_OFFER.filter(q => state.accepted.includes(q.id)),
+    ...liveQuests().filter(
+      q =>
+        (q.scope === 'me' && (q.cid ? q.cid === active : q.uid === me.uid && active === ownCid)) ||
+        (q.scope === 'offer' && state.accepted.includes(q.id)),
+    ),
+  ]);
+const houseQuests = () =>
+  hooked([
+    ...(isKid() ? KID_HOUSE : STARTER_HOUSE_ALL).filter(shown),
+    ...liveQuests().filter(q => q.scope === 'house'),
+  ]);
 const offers = () =>
   [...(isKid() ? [] : STARTER_OFFER_ALL.filter(shown)), ...liveQuests().filter(q => q.scope === 'offer')].filter(
     q => !state.accepted.includes(q.id),

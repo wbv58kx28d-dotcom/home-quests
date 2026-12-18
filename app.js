@@ -41,6 +41,7 @@ import { init as print } from './print.js';
 import { init as kid } from './kid.js';
 import { init as questkit } from './questkit.js';
 import { init as paths } from './paths.js';
+import { init as chorelib } from './chorelib.js';
 
 core();
 board();
@@ -81,4 +82,5 @@ thanks();
 print();
 questkit();
 paths();
+chorelib();
 kid();

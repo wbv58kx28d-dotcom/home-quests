@@ -1,0 +1,121 @@
+/* The chore library and favourites (docs/plans/29-chore-library.md, switch `chorelib`). Phone first: rows wrap,
+   buttons keep their words on one line, nothing pushes past its box. */
+.cltop {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.clrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: end;
+}
+.clrow > label {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.clrow > label.qkst {
+  flex: 0 1 90px;
+}
+.clrow > label.clkid {
+  flex: 1 1 100%;
+}
+.clcat {
+  border-top: 1px solid var(--line);
+  padding: 4px 0;
+}
+.clcat > summary {
+  cursor: pointer;
+  padding: 8px 0;
+  min-height: 36px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  list-style: none;
+}
+.clcat > summary::-webkit-details-marker {
+  display: none;
+}
+.clcat > summary::after {
+  content: '▸';
+  margin-left: auto;
+  color: var(--dim);
+}
+.clcat[open] > summary::after {
+  content: '▾';
+}
+.clemo {
+  font-size: 20px;
+  width: 26px;
+  text-align: center;
+  flex: none;
+}
+.clitem {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+}
+.cltxt {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cltxt .nm {
+  overflow-wrap: anywhere;
+}
+.cltxt .mt,
+.clon {
+  font-size: 13px;
+  color: var(--dim);
+}
+.clon {
+  color: #62c96d;
+}
+.clitem > button {
+  flex: none;
+  white-space: nowrap;
+}
+/* the heart: a big enough tap target, red when on */
+.clfav {
+  flex: none;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.clfav.on {
+  color: #ff5a7a;
+}
+/* which days, on the Quest Creator form */
+.cldays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+.cldayslbl {
+  flex: 1 1 100%;
+  font-size: 13px;
+  color: var(--dim);
+}
+.clday {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--pan2);
+  color: var(--ink);
+  font-weight: 700;
+  flex: none;
+}
+.clday.on {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 28%, var(--pan2));
+}

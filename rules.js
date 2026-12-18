@@ -235,7 +235,8 @@ export function applyEdit(stored, rows) {
 // 11: state.read (reading by the minute): bank = reading minutes kept toward the next Star. Plan 25.
 // 12: state.lessons (lessons): where a hero is on each subject's ladder. Plan 26.
 // 13: state.paths (paths): { [class or profession]: { ch, done } }, the chapter and its sessions done. Plan 28.
-export const STATE_V = 13;
+// 14: state.favs (chore library): the hero's favourite quests and library chores. Plan 29.
+export const STATE_V = 14;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};

@@ -18,6 +18,7 @@ import {
   setDoc,
   updateDoc,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { DAY_LETTER, DAY_NAME, cleanDays } from './chorelib-rules.js';
 import { $, esc } from './util.js';
 import {
   active,
@@ -183,8 +184,29 @@ function whoMenu() {
   $('cfScope').value = v;
   if (!$('cfScope').value) $('cfScope').value = 'me';
 }
+// ---------- which days (chore library, switch `chorelib`): a daily or repeatable can show on set weekdays only
+let formDays = [];
+const daysOn = () => flag('chorelib') && ['daily', 'repeat'].includes($('cfType').value);
+function drawDays() {
+  const box = $('cfDays');
+  if (!box) return;
+  box.hidden = !daysOn();
+  if (box.hidden) return;
+  const key = formDays.join();
+  if (box.dataset.k === key && box.childElementCount) return;
+  box.dataset.k = key;
+  box.innerHTML = `<span class="cldayslbl">Which days</span>${DAY_LETTER.map(
+    (l, i) =>
+      `<button type="button" class="clday${formDays.includes(i) ? ' on' : ''}" data-cfday="${i}" aria-pressed="${formDays.includes(i)}" aria-label="${DAY_NAME[i]}">${l}</button>`,
+  ).join('')}<span class="sub">${formDays.length ? 'Shows on these days only' : 'Every day'}</span>`;
+}
+const setFormDays = d => {
+  formDays = cleanDays(d);
+  drawDays();
+};
 function formMode() {
   whoMenu();
+  drawDays();
   // the switch changed since the steps were drawn: draw them again in the other layout, keeping what's typed
   if (($('cfSteps').dataset.qk || '') !== (flag('questkit') ? '1' : '')) setSteps(formSteps());
   const q = editId && liveQuests().find(x => x.id === editId);
@@ -216,6 +238,7 @@ function startEdit(id) {
   $('cfScope').value = editWho;
   $('cfParty').value = q.party ? '1' : '';
   $('cfStars').value = stars(id);
+  formDays = cleanDays(q.days);
   formMode();
   setSteps(liveSteps(q).map(({ s, i }) => ({ ...s, i })));
   document.querySelectorAll('#cf .cfold').forEach((d, n) => (d.open = n === 1));
@@ -260,6 +283,7 @@ function startDraft(d, note, builtin = '') {
   if (!$('cfScope').value) $('cfScope').value = 'me';
   $('cfParty').value = d.party ? '1' : '';
   if (d.stars !== undefined) $('cfStars').value = d.stars;
+  formDays = cleanDays(d.days);
   setSteps(d.steps.length ? d.steps : BLANK);
   formMode();
   document.querySelectorAll('#cf .cfold').forEach(x => (x.open = true));
@@ -300,6 +324,7 @@ function stopEdit() {
   copyNote = '';
   copyOf = '';
   goalFrom = null;
+  formDays = [];
   $('cf').reset();
   $('cfStars').value = 1;
   formMode();
@@ -334,6 +359,7 @@ async function saveEdit(n) {
       ...who,
       party: $('cfParty').value ? 1 : 0,
       steps: r.steps,
+      ...(daysOn() ? { days: formDays } : {}),
       edited: Date.now(),
     });
   } catch (err) {
@@ -451,6 +477,13 @@ export function init() {
   };
   $('cf').addEventListener('input', preview);
   $('cf').addEventListener('change', preview);
+  $('cf').addEventListener('change', drawDays);
+  $('cf').addEventListener('click', e => {
+    const b = e.target.closest('[data-cfday]');
+    if (!b) return;
+    const i = +b.dataset.cfday;
+    setFormDays(formDays.includes(i) ? formDays.filter(x => x !== i) : [...formDays, i]);
+  });
   // one folding section open at a time
   document.querySelectorAll('.cfold').forEach(d =>
     d.addEventListener('toggle', () => {
@@ -513,6 +546,7 @@ export function init() {
       scope,
       steps: type === 'chain' ? steps : [steps[0]],
       party: $('cfParty').value ? 1 : 0,
+      ...(daysOn() && formDays.length ? { days: formDays } : {}),
       gone: false,
       at: Date.now(),
     };
@@ -538,6 +572,7 @@ export function init() {
         await setDoc(doc(fs, 'meta', 'settings'), settings).catch(() => {});
       }
       copyNote = copyOf = '';
+      formDays = [];
       $('cf').reset();
       $('cfStars').value = 1;
       setSteps(BLANK);
