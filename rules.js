@@ -122,6 +122,8 @@ export const STAR_DEFAULTS = {
   'song-done': 3,
   thanks: 1,
   trial: 3,
+  path: 2, // a Paths session (plan 28), like an Iron Path workout
+  'path-boss': 5,
   lesson: 1, // a passed lesson test, once a day per subject (plan 26)
   // the kid starter list (data.js KID_STARTER): Josh's numbers. A chain's boss step has its own key, <id>-boss.
   'k-dinner': 2,
@@ -232,7 +234,8 @@ export function applyEdit(stored, rows) {
 // 10: state.songs and state.songDay (songbook), state.thanked (thank-you tokens): plan 24.
 // 11: state.read (reading by the minute): bank = reading minutes kept toward the next Star. Plan 25.
 // 12: state.lessons (lessons): where a hero is on each subject's ladder. Plan 26.
-export const STATE_V = 12;
+// 13: state.paths (paths): { [class or profession]: { ch, done } }, the chapter and its sessions done. Plan 28.
+export const STATE_V = 13;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};

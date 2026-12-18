@@ -66,6 +66,9 @@ import * as pets from './pets.js';
 import * as combat from './combat.js';
 import { daysKid } from './days.js';
 import { songKid } from './songbook.js';
+import { pathsKid } from './paths.js';
+const pathsKidSection = () =>
+  (r => (r ? `<h2 class="kidh">Your paths</h2><div class="krows">${r}</div>` : ''))(pathsKid());
 import { lessonKid } from './lessons.js';
 import { thanksKid } from './thanks.js';
 
@@ -546,6 +549,7 @@ function renderKid() {
  ${tiles.length ? `<div class="segbar" aria-hidden="true">${st.map(x => `<i class="${x}"></i>`).join('')}</div>` : ''}
  <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}${lessonKid()}${songKid()}${thanksKid()}</div>
  ${daysKid()}
+ ${pathsKidSection()}
  <h2 class="kidh">Play</h2>
  ${bountyRow()}
  <div class="kplay">

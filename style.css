@@ -2045,3 +2045,8 @@ body[data-view='character'] #pgTitle {
   font-variant-numeric: tabular-nums;
   min-width: 3.2em;
 }
+/* Paths (plan 28): the trainer's line on a chapter card */
+.pathcard .pathsay {
+  font-style: italic;
+  margin: 0 0 6px;
+}

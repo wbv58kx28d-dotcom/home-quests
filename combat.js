@@ -13,6 +13,7 @@ import {
   flag,
   fs,
   gameDay,
+  isKid,
   isOwner,
   labAct,
   labCard,
@@ -29,6 +30,7 @@ import {
   toast,
 } from './core.js';
 import { apAtLeast, r1, showLv, stateDefaults } from './rules.js';
+import { classPath, gateLine } from './paths-rules.js';
 import { wornPieces } from './gear-rules.js';
 import {
   CLASSES,
@@ -569,7 +571,11 @@ function battleEnd(win, t, more = '') {
 const CLS_GAMES = () => ({ mgDuel, mgWord, mgPairs, mgPath, mgRhythm, mgRiddle, mgRune, mgCalm });
 const heroWeapon = () => ITEMS[wornPieces(state, ITEMS).weapon?.id] || null;
 const myClass = () => classOf(weaponType(heroWeapon()?.id));
-const myClassLv = (c = myClass()) => classLv(state.cls?.[c]).l;
+// a class's level as shown: with Paths on it holds under 10, 20 and 30 until that path chapter is done (plan 28)
+const clsPath = c =>
+  classPath(c, state.cls?.[c], { paths: state.paths, iron: profile.iron ? state.iron : null, kid: isKid() });
+const clsLvOf = c => (flag('paths') ? clsPath(c).lv : classLv(state.cls?.[c]));
+const myClassLv = (c = myClass()) => clsLvOf(c).l;
 const classPower = c => power(myClassLv(c), heroWeapon()?.tier || 1, statPts(CLASSES[c].stat));
 const clsLive = () => bt.foes.filter(f => f.hp > 0);
 const foeId = i => (i ? 'bFoe' + i : 'bFoe');
@@ -872,9 +878,10 @@ function clsWin() {
     bt.sure = b.m; // its part is a sure drop (addParts)
   }
   state.cls = { ...freshClasses(), ...state.cls };
-  const was = classLv(state.cls[c.c]).l;
+  const was = clsLvOf(c.c).l;
   state.cls[c.c] = Math.max(0, +state.cls[c.c] || 0) + xp;
-  const now = classLv(state.cls[c.c]).l;
+  const now = clsLvOf(c.c).l,
+    held = !!clsLvOf(c.c).held;
   const opened = [];
   for (let l = was + 1; l <= now; l++) opened.push(...opensAt(c.c, l));
   const more =
@@ -884,6 +891,9 @@ function clsWin() {
     `<p class="clsxp">+${xp} ${esc(C.n)} XP</p>` +
     (now > was
       ? `<p class="clsup"><b>${esc(C.n)} level ${now}!</b>${opened.length ? ` New: ${opened.map(esc).join(', ')}.` : ''}</p>`
+      : '') +
+    (held
+      ? `<p class="clsup">${esc(gateLine(c.c, isKid(), clsPath(c.c).useIron))}. Your ${esc(C.n)} XP is saved.</p>`
       : '');
   emit('classXp', { cls: c.c, xp, from: was, to: now });
   const t = bt.hunt ? huntWin(mul) : victory(bt.id, 'battle');
@@ -929,9 +939,9 @@ function renderClasses() {
     `<p class="sub">The weapon you hold is your class. Each class levels up by winning fights with its weapon.</p>` +
     CLASS_ORDER.map(k => {
       const C = CLASSES[k],
-        L = classLv(state.cls?.[k]),
+        L = clsLvOf(k),
         nx = nextOpen(k, L.l);
-      return `<div class="clsrow${k === mine ? ' on' : ''}"><div class="nm"><b>${C.n}</b> <span class="pill num">Level ${L.l}</span>${k === mine ? ' <span class="badge tg">In hand</span>' : ''}</div><div class="hp"><i style="width:${(100 * L.into) / L.need}%"></i></div><div class="mt">${L.cap ? 'Master' : `${L.into}/${L.need} XP`} · ${C.wt[0].toUpperCase() + C.wt.slice(1)} · ${esc(C.bonus)}${nx ? ` · Level ${nx}: ${opensAt(k, nx).map(esc).join(', ')}` : ''}</div></div>`;
+      return `<div class="clsrow${k === mine ? ' on' : ''}"><div class="nm"><b>${C.n}</b> <span class="pill num">Level ${L.l}</span>${k === mine ? ' <span class="badge tg">In hand</span>' : ''}</div><div class="hp"><i style="width:${(100 * L.into) / L.need}%"></i></div><div class="mt">${L.cap ? 'Master' : L.held ? esc(gateLine(k, isKid(), clsPath(k).useIron)) : `${L.into}/${L.need} XP`} · ${C.wt[0].toUpperCase() + C.wt.slice(1)} · ${esc(C.bonus)}${nx ? ` · Level ${nx}: ${opensAt(k, nx).map(esc).join(', ')}` : ''}</div></div>`;
     }).join('');
 }
 

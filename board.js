@@ -63,6 +63,7 @@ import {
 import { bookBlock, readOn, readQuest } from './reading.js';
 import { routineDailies, routineObjectives } from './routines.js';
 import { songBlock } from './songbook.js';
+import { pathsBlock } from './paths.js';
 import { lessonBlock } from './lessons.js';
 import { hourName } from './admin.js';
 import { AP, apf, earnAP } from './travel.js';
@@ -187,7 +188,7 @@ function renderBoard() {
   const reps = mq.filter(q => q.type === 'repeat');
   setHTML(
     'profq',
-    `${nextLine(chains, reps)}${chains.map(chainBlock).join('') || '<p class="empty">No open quest chains. Accept an offer below or make one in the Quest Creator.</p>'}
+    `${pathsBlock()}${nextLine(chains, reps)}${chains.map(chainBlock).join('') || '<p class="empty">No open quest chains. Accept an offer below or make one in the Quest Creator.</p>'}
   ${reps.length ? `<div class="sect">Repeatable</div>${reps.map(repRow).join('')}` : ''}
   <div class="sect">Lore: reading</div>${bookBlock()}${songBlock()}${lessonBlock()}${doneBlock(mq)}`,
   );
