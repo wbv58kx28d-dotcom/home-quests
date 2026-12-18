@@ -296,6 +296,119 @@ const STARTER = [
     steps: [S('Art project together', 45, 6)],
   },
 ];
+// Starter quests for a kid's hero (Josh's list, December 2026). A hero ticked "This is a kid" gets these in
+// place of the grown-up list above: the repeatables on her board, the chains as her own quests. Brushing teeth
+// and feeding the dog are tick boxes in her routines (routines-rules.js), not quests here.
+const KID_STARTER = [
+  { id: 'k-room', prof: 'hearth', type: 'repeat', n: 'Tidy your room', steps: [S('Tidy your room', 15, 3)] },
+  {
+    id: 'k-dish',
+    prof: 'hearth',
+    type: 'repeat',
+    n: 'Help with the dishes',
+    steps: [S('Help with the dishes', 10, 2)],
+  },
+  {
+    id: 'k-laundry',
+    prof: 'hearth',
+    type: 'repeat',
+    n: 'Put your laundry away',
+    steps: [S('Put your laundry away', 10, 2)],
+  },
+  { id: 'k-plants', prof: 'hearth', type: 'repeat', n: 'Water the plants', steps: [S('Water the plants', 5, 1)] },
+  { id: 'k-dinner', prof: 'cook', type: 'repeat', n: 'Help make dinner', steps: [S('Help make dinner', 20, 4)] },
+  { id: 'k-books', prof: 'hearth', type: 'repeat', n: 'Put all books away', steps: [S('Put all books away', 10, 2)] },
+  { id: 'k-lunch', prof: 'hearth', type: 'repeat', n: 'Pack lunch', steps: [S('Pack lunch', 15, 3)] },
+  {
+    id: 'k-backpack',
+    prof: 'hearth',
+    type: 'repeat',
+    n: 'Clean out backpack',
+    steps: [S('Clean out backpack', 10, 2)],
+  },
+  {
+    id: 'k-ready',
+    prof: 'hearth',
+    type: 'repeat',
+    n: 'Getting ready for school (no help)',
+    steps: [S('Getting ready for school (no help)', 15, 4)],
+  },
+  { id: 'k-floor', prof: 'hearth', type: 'repeat', n: 'Clean bedroom floor', steps: [S('Clean bedroom floor', 15, 3)] },
+  // read: with the `readtime` switch on this opens the reading session (timer, minutes or pages) and is called "Reading"
+  {
+    id: 'k-read',
+    prof: 'lore',
+    type: 'repeat',
+    read: 1,
+    n: 'Read for 15 minutes',
+    steps: [S('Read for 15 minutes', 15, 3)],
+  },
+  {
+    id: 'k-study',
+    prof: 'lore',
+    type: 'repeat',
+    n: 'Study (math, science, English)',
+    steps: [S('Study (math, science, English)', 15, 4)],
+  },
+  {
+    id: 'k-music',
+    prof: 'bard',
+    type: 'repeat',
+    n: 'Practise your instrument',
+    steps: [S('Practise your instrument', 10, 3)],
+  },
+  {
+    id: 'k-make',
+    prof: 'tink',
+    type: 'repeat',
+    n: 'Draw or build something',
+    steps: [S('Draw or build something', 20, 3)],
+  },
+  { id: 'k-outside', prof: 'fellow', type: 'repeat', party: 1, n: 'Play outside', steps: [S('Play outside', 30, 2)] },
+  {
+    id: 'k-game',
+    prof: 'fellow',
+    type: 'repeat',
+    party: 1,
+    n: 'Board game together',
+    steps: [S('Board game together', 30, 3)],
+  },
+  {
+    id: 'k-book',
+    prof: 'lore',
+    type: 'chain',
+    n: 'Finish a chapter book',
+    steps: [
+      S('Read the first part', 20, 3),
+      S('Read to the middle', 20, 5),
+      S('Read to the end', 20, 7),
+      S('Tell the family the story', 15, 8, 1),
+    ],
+  },
+  {
+    id: 'k-bake',
+    prof: 'cook',
+    type: 'chain',
+    n: 'Bake something for the family',
+    steps: [
+      S('Pick a recipe and check what you need', 10, 2),
+      S('Get everything ready', 15, 4),
+      S('Bake and serve it', 45, 6, 1),
+    ],
+  },
+  {
+    id: 'k-lego',
+    prof: 'tink',
+    type: 'chain',
+    n: 'Build a Lego set',
+    steps: [
+      S('Sort the pieces and open the book', 10, 2),
+      S('Build the first half', 20, 4),
+      S('Build the rest', 20, 6),
+      S('Show it off', 10, 7, 1),
+    ],
+  },
+];
 const DAILY = [
   { id: 'd-walk', prof: 'iron', st: 'END', n: 'Daily walk', min: 25, walk: 1 },
   { id: 'd-dish', prof: 'hearth', n: 'Dishes', min: 15, diff: 2 },
