@@ -61,7 +61,7 @@ test('every region has at least one monster', () => {
 
 test('starter quests are well formed', () => {
   const PROF = g('PROF');
-  for (const q of g('STARTER')) {
+  for (const q of [...g('STARTER'), ...g('KID_STARTER')]) {
     assert.ok(PROF[q.prof], `${q.id} prof`);
     assert.ok(Array.isArray(q.steps) && q.steps.length, `${q.id} steps`);
     for (const s of q.steps) assert.ok(typeof s.n === 'string' && s.min > 0 && s.diff >= 1, `${q.id} step ${s.n}`);
@@ -74,4 +74,9 @@ test('shop items have known slots and non-negative prices', () => {
   for (const it of items) {
     assert.ok(it.fx && typeof it.fx === 'object', `${it.id} fx`);
   }
+});
+
+test('grown-up checks cover every profession', async () => {
+  const { CHECK_PROFS } = await import('../rules.js');
+  assert.deepEqual([...CHECK_PROFS].sort(), Object.keys(g('PROF')).sort());
 });

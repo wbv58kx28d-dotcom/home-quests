@@ -12,16 +12,16 @@ const LOOK={
   ['bald','Bald',1,[]],
   ['long','Long',1,["....HHHH....","...HHHHHH...","..HH....HH..","..H......H..","..H......H..","..H......H..","..H......H.."]],
   ['spiky','Spiky',1,["...H.HH.H...","...HHHHHH...","..HH....HH.."]],
-  ['pony','Ponytail',3,["....HHHH....","...HHHHHHH..","...H....HHH.",".........HH.","..........H."]],
-  ['bun','Bun',3,[".....HH.....","....HHHH....","...HHHHHH...","...H....H..."]],
+  ['pony','Ponytail',1,["....HHHH....","...HHHHHHH..","...H....HHH.",".........HH.","..........H."]],
+  ['bun','Bun',1,[".....HH.....","....HHHH....","...HHHHHH...","...H....H..."]],
   ['curly','Curly',5,["...HHHHHH...","..HHHHHHHH..",".HHH....HHH.",".HH......HH.",".HH......HH."]],
   ['mohawk','Mohawk',8,[".....HH.....",".....HH.....",".....HH....."]],
-  ['braids','Braids',8,["....HHHH....","...HHHHHH...","..HH....HH..","..H......H..","..H......H..",".HH......HH.",".H........H.",".HH......HH."]]
+  ['braids','Braids',1,["....HHHH....","...HHHHHH...","..HH....HH..","..H......H..","..H......H..",".HH......HH.",".H........H.",".HH......HH."]]
  ],
- hairColor:[['black','Black',1,'#1f1a1c'],['dbrown','Dark brown',1,'#4a2c1a'],['brown','Brown',1,'#6b3e1f'],['blonde','Blonde',1,'#d9b05b'],['red','Red',3,'#a8432a'],['gray','Gray',3,'#8f8a8c'],['white','White',5,'#ece7df'],['blue','Blue',8,'#4f7bd9'],['pink','Pink',8,'#ff8fb1'],['green','Green',10,'#62c96d'],['purple','Purple',12,'#9b6bff'],['fire','Fire',15,'#ff8a2a']],
+ hairColor:[['black','Black',1,'#1f1a1c'],['dbrown','Dark brown',1,'#4a2c1a'],['brown','Brown',1,'#6b3e1f'],['blonde','Blonde',1,'#d9b05b'],['red','Red',3,'#a8432a'],['gray','Gray',3,'#8f8a8c'],['white','White',5,'#ece7df'],['blue','Blue',8,'#4f7bd9'],['pink','Pink',1,'#ff8fb1'],['green','Green',10,'#62c96d'],['purple','Purple',12,'#9b6bff'],['fire','Fire',15,'#ff8a2a'],['lilac','Lilac',17,'#c9a3ff'],['teal','Teal',20,'#3fb8b0'],['silver','Silver',23,'#c9ccd6'],['rose','Rose gold',26,'#e8a38f'],['midnight','Midnight',29,'#2a3a7a']],
  face:[['none','None',1,[]],['stubble','Stubble',1,["","","","","...h....h...","....hhhh...."]],['beard','Beard',3,["","","","","...HH..HH...","...HHHHHH...","....HHHH...."]],['mustache','Mustache',5,["","","","","....HHHH...."]]],
- tunic:[['orange','Orange',1,'#ff8a2a'],['teal','Teal',1,'#4fc1c6'],['violet','Violet',1,'#c58cff'],['green','Green',1,'#62c96d'],['pink','Pink',3,'#ff8fb1'],['blue','Blue',3,'#6fa8ff'],['red','Crimson',5,'#d94a4a'],['black','Shadow',8,'#2b2a30'],['gold','Gold',12,'#f4c34f']],
- pants:[['navy','Navy',1,'#3d3a52'],['brown','Brown',1,'#5a4030'],['gray','Gray',1,'#5c5a63'],['green','Forest',5,'#2f5a3a']],
+ tunic:[['orange','Orange',1,'#ff8a2a'],['teal','Teal',1,'#4fc1c6'],['violet','Violet',1,'#c58cff'],['green','Green',1,'#62c96d'],['pink','Pink',3,'#ff8fb1'],['blue','Blue',3,'#6fa8ff'],['red','Crimson',5,'#d94a4a'],['black','Shadow',8,'#2b2a30'],['gold','Gold',12,'#f4c34f'],['sky','Sky',16,'#8fd0ff'],['lavender','Lavender',19,'#b9a2e8'],['sun','Sunflower',22,'#ffd23f'],['ruby','Ruby',25,'#b0203a'],['royal','Royal blue',28,'#3b3fb0']],
+ pants:[['navy','Navy',1,'#3d3a52'],['brown','Brown',1,'#5a4030'],['gray','Gray',1,'#5c5a63'],['green','Forest',5,'#2f5a3a'],['plum','Plum',18,'#4a2c4a'],['denim','Denim',21,'#3f5f8f'],['cream','Cream',27,'#d8cfbf']],
  hat:[['none','None',1,[]],['band','Headband',3,["","","....RRRR...."]],['helm','Iron helm',5,["","....MMMM....","...MMMMMM...","...M....M..."]],['hood','Hood',8,["....DDDD....","...DDDDDD...","..DD....DD..","..D......D..","..D......D.."]],['wizard','Wizard hat',10,["......W.....",".....WW.....","....WWWW....","..WWWWWWWW.."]],['crown','Crown',15,["...G.GG.G...","...GGGGGG..."]]]
 };
 const LOOK_SLOTS=[['race','Race'],['build','Body'],['hair','Hair style'],['hairColor','Hair colour'],['face','Facial hair'],['skin','Skin tone'],['tunic','Tunic'],['pants','Pants'],['hat','Headgear']];

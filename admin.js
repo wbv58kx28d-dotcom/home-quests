@@ -1,5 +1,6 @@
 // Home Quests: Admin (owner only): family, settings, Stars per quest.
-import { fresh, STAR_MAX } from './rules.js';
+import { readCfg } from './reading-rules.js';
+import { CHECK_PROFS, fresh, STAR_MAX } from './rules.js';
 import {
   doc,
   setDoc,
@@ -103,13 +104,23 @@ function renderAdmin() {
     STARTER.map(
       q =>
         `<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q) ? 'checked' : ''}> ${esc(q.n)} <span class="sub">· ${q.type === 'repeat' ? 'household' : 'offer'}</span></label>${starInput(q.id, q.n)}`,
-    ).join(''),
+    ).join('') +
+      '<div class="sect">For a kid\'s hero</div><p class="sub">A hero ticked "This is a kid" gets these in place of the list above.</p>' +
+      KID_STARTER.map(
+        q =>
+          `<label class="check"><input type="checkbox" data-astarter="${q.id}" ${shown(q) ? 'checked' : ''}> ${esc(q.n)} <span class="sub">· ${q.type === 'repeat' ? 'her board' : 'her quest'}</span></label>${starInput(q.id, q.n)}${q.type === 'repeat' ? '' : `<label class="sub">Its boss step${starInput(q.id + '-boss', q.n + ' boss')}</label>`}`,
+      ).join(''),
   );
   if (!document.activeElement?.closest('#aStarsBuiltin'))
     $('aStarsBuiltin').innerHTML = STAR_BUILTIN.map(([k, l]) => `<label>${l}${starInput(k, l, 1)}</label>`).join('');
   if (document.activeElement?.closest('#aSettings')) return;
   $('aReset').value = settings.resetHour;
   $('aRested').checked = settings.rested !== false;
+  const chk = Array.isArray(settings.checkProfs) ? settings.checkProfs : CHECK_PROFS;
+  $('aChecks').innerHTML = CHECK_PROFS.map(
+    k =>
+      `<label class="check"><input type="checkbox" data-acheck="${k}" ${chk.includes(k) ? 'checked' : ''}> ${esc(PROF[k]?.n || k)}</label>`,
+  ).join('');
   $('aParty').value = settings.partyPct;
   $('aUnlock').checked = !!settings.unlockAll;
   $('aRoad').value = settings.roadAP ?? 5;
@@ -117,6 +128,10 @@ function renderAdmin() {
   $('aApMin').value = settings.apMin || 10;
   $('aApDay').value = settings.apDay ?? 10;
   $('aMapStyle').value = settings.mapStyle || 'pixel';
+  const rc = readCfg(settings);
+  $('aReadMin').value = rc.starMin;
+  $('aReadCh').value = rc.pages.chapter;
+  $('aReadGr').value = rc.pages.graphic;
 }
 function adminEdit(id) {
   const c = chars[id];
@@ -127,13 +142,20 @@ function adminEdit(id) {
   <label>Name<input id="aeName" maxlength="30" value="${esc(c.name)}"></label>
   <label>Login email (leave empty for a character without a login)<input id="aeEmail" type="email" value="${esc(c.email || '')}" ${c.email === myEmail ? 'disabled' : ''}></label>
   <label class="check"><input type="checkbox" id="aeIron" ${c.iron ? 'checked' : ''}> Iron Path workouts</label>
-  <label class="check"><input type="checkbox" id="aeKid" ${c.kid ? 'checked' : ''}> This is a kid: chores (Hearthkeeping) wait for a grown-up's check before their Stars land</label>
+  <label class="check"><input type="checkbox" id="aeKid" ${c.kid ? 'checked' : ''}> This is a kid: real-life Stars wait for a grown-up's check (pick which skills in Game settings)</label>
   <div class="row"><label>Give or take XP<input id="aeXP" type="number" value="0" step="10"></label><label style="flex:2 1 200px">Reason (shows in their log)<input id="aeWhy" placeholder="Bonus for helping out"></label></div>
   <div><div class="sect">Look</div><div class="lookgrid"><div class="lprev" id="aPrev">${heroSvg(aDraft, 96, false)}</div><div id="aOpts">${looksHtml(aDraft, 99, true)}</div></div></div>
   <div class="row"><button class="ghost" id="aeReset">Reset progress</button><button class="ghost danger" id="aeDel" ${id === ownCid ? 'disabled' : ''}>Delete character</button></div>
   <div class="err" id="aeErr"></div>
  </div><div class="foot"><span class="sub">Changes reach them right away.</span><button class="go" id="aeSave">Save changes</button></div>`;
   ov.classList.add('on');
+  // "This is a kid" clears the workout plan, so what is saved is what the form shows
+  const kidTick = () => {
+    if ($('aeKid').checked) $('aeIron').checked = false;
+    $('aeIron').disabled = $('aeKid').checked;
+  };
+  $('aeKid').onchange = kidTick;
+  kidTick();
   $('aeSave').onclick = async () => {
     // re-read: the dialog may have been open while they played
     const c = chars[id];
@@ -149,7 +171,8 @@ function adminEdit(id) {
     }
     const upd = {
       name: $('aeName').value.trim() || c.name,
-      iron: $('aeIron').checked,
+      // a kid's hero has no workout plan (the tick box is cleared when "This is a kid" is ticked)
+      iron: $('aeIron').checked && !$('aeKid').checked,
       kid: $('aeKid').checked,
       look: { ...aDraft },
       adminRev: increment(1),
@@ -310,6 +333,7 @@ export function init() {
       ...settings,
       resetHour: Math.max(0, Math.min(23, +$('aReset').value || 0)),
       rested: $('aRested').checked,
+      checkProfs: CHECK_PROFS.filter(k => document.querySelector(`[data-acheck="${k}"]`)?.checked),
       partyPct: Math.max(0, Math.min(100, +$('aParty').value || 0)),
       unlockAll: $('aUnlock').checked,
       roadAP: Math.max(0, Math.min(50, +$('aRoad').value || 0)),
@@ -317,7 +341,10 @@ export function init() {
       apMin: Math.max(1, Math.min(120, +$('aApMin').value || 10)),
       apDay: Math.max(0, Math.min(100, +$('aApDay').value || 0)),
       mapStyle: $('aMapStyle').value,
+      readStarMin: +$('aReadMin').value || 0,
+      readPages: { chapter: +$('aReadCh').value || 0, graphic: +$('aReadGr').value || 0 },
     };
+    Object.assign(ns, (c => ({ readStarMin: c.starMin, readPages: c.pages }))(readCfg(ns)));
     setDoc(doc(fs, 'meta', 'settings'), ns)
       .then(() => toast('Settings saved'))
       .catch(err => toast('Could not save: ' + (err.code || 'error')));
@@ -337,6 +364,7 @@ export function init() {
         email: em,
         look: { ...DEFAULT_LOOK },
         iron: false,
+        kid: $('anKid').checked,
         level: 1,
         xp: 0,
         state: fresh(),

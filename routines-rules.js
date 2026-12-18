@@ -24,8 +24,22 @@ const ITEM = Object.fromEntries(ROUTINE_ITEMS.map(i => [i[0], i]));
 export const ROUTINE_MAX = 6;
 // the two routines, in the order they show. `kid` is the starter list a kid's hero gets until a grown-up sets one
 export const ROUTINES = [
-  { k: 'morning', id: 'd-morning', n: 'Morning routine', icon: '🌅', min: 10, kid: ['bed', 'teeth', 'dress', 'bag'] },
-  { k: 'evening', id: 'd-evening', n: 'Evening routine', icon: '🌙', min: 10, kid: ['toys', 'table', 'pj', 'teeth'] },
+  {
+    k: 'morning',
+    id: 'd-morning',
+    n: 'Morning routine',
+    icon: '🌅',
+    min: 10,
+    kid: ['bed', 'teeth', 'dress', 'bag', 'pet'],
+  },
+  {
+    k: 'evening',
+    id: 'd-evening',
+    n: 'Evening routine',
+    icon: '🌙',
+    min: 10,
+    kid: ['toys', 'table', 'pj', 'teeth', 'pet'],
+  },
 ];
 // a saved list, cleaned: known items only, each once, six at most
 export const routineClean = list => [...new Set([].concat(list || []).filter(id => ITEM[id]))].slice(0, ROUTINE_MAX);

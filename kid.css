@@ -93,6 +93,12 @@ body.kid .xpline {
   display: none;
 }
 /* grown-up bits that live in shared views */
+/* a kid's Me tab: the workout tick box, signing out, the save import and "set treats for yourself" are for
+   grown-ups, so they wait for the PIN like the level reward form */
+body.kidlock #pfIronRow,
+body.kidlock #signOut,
+body.kidlock #importCard,
+body.kidlock .rwself,
 body.kidlock #rwForm {
   display: none;
 }

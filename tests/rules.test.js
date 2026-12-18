@@ -204,10 +204,16 @@ test('savings goal progress', () => {
   assert.equal(R.fresh().goal, '');
 });
 
-test('chore checks: only Hearthkeeping by a kid needs one; approved pays, not done pays nothing', () => {
+test('grown-up checks: a kid real-life Stars wait by skill (all skills unless Admin picks); approved pays, not done pays nothing', () => {
   assert.equal(R.needsCheck('hearth', true), true);
   assert.equal(R.needsCheck('hearth', false), false);
-  assert.equal(R.needsCheck('lore', true), false);
+  assert.equal(R.needsCheck('lore', true), true);
+  assert.equal(R.needsCheck('lore', true, ['hearth']), false);
+  assert.equal(R.needsCheck('bard', true, ['hearth', 'bard']), true);
+  assert.equal(R.needsCheck('lore', true, []), false);
+  assert.equal(R.needsCheck(null, true), true);
+  assert.equal(R.needsCheck(null, true, []), false);
+  assert.equal(R.needsCheck('cook', false, R.CHECK_PROFS), false);
   const s = { stars: 0, asksDone: [] };
   R.settleAsks(
     s,
@@ -683,4 +689,12 @@ test('my goal: a picked picture rides on the goal; every picture names a kind sh
   assert.equal(R.goalPicFile('bike'), 'g-bike');
   assert.equal(R.goalPicFile(''), 'mygoal');
   assert.equal(R.goalPicFile('<x>'), 'mygoal');
+});
+
+test('a chain boss pays its own Stars when a number is set for it', () => {
+  assert.equal(R.stepStarKey('k-book', true, {}), 'k-book-boss');
+  assert.equal(R.starsFor(R.stepStarKey('k-book', true, {}), {}), 10);
+  assert.equal(R.stepStarKey('k-book', false, {}), 'k-book');
+  assert.equal(R.stepStarKey('s-oca', true, {}), 's-oca'); // no boss number: what the other steps pay
+  assert.equal(R.stepStarKey('s-oca', true, { 's-oca-boss': 4 }), 's-oca-boss');
 });

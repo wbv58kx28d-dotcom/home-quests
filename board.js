@@ -1,5 +1,6 @@
 // Home Quests: The quest board and the other per-hero views, the quest modal, and quest actions.
-import { chainDone, color, firstStep, liveSteps, nextPick } from './rules.js';
+import { chainDone, color, firstStep, liveSteps, nextPick, stepStarKey } from './rules.js';
+import { BOOK_KINDS, READ_MAX, readSession, timerMin } from './reading-rules.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   doc,
@@ -50,14 +51,16 @@ import {
   setUnsubs,
   settings,
   starTag,
+  shown,
   stars,
+  stepStars,
   state,
   toast,
   unsubs,
   weekStart,
   withUndo,
 } from './core.js';
-import { bookBlock } from './reading.js';
+import { bookBlock, readOn, readQuest } from './reading.js';
 import { routineDailies, routineObjectives } from './routines.js';
 import { songBlock } from './songbook.js';
 import { hourName } from './admin.js';
@@ -89,7 +92,10 @@ function dailyList() {
   return [
     ...routineDailies(), // morning and evening tick lists (plan 24), set per hero by a grown-up
     ...road.filter(d => !off.includes(d.id)),
-    ...(profile.iron ? DAILY : DAILY.filter(d => !d.walk)).filter(d => !off.includes(d.id)),
+    // a kid's list has its own "Help with the dishes", so the built-in Dishes daily is left off her board
+    ...(profile.iron ? DAILY : DAILY.filter(d => !d.walk)).filter(
+      d => !off.includes(d.id) && !(d.id === 'd-dish' && isKid() && shown(findQuest('k-dish'))),
+    ),
     ...[...myQuests(), ...houseQuests()]
       .filter(q => q.type === 'daily')
       .map(q => ({
@@ -324,7 +330,7 @@ function chainBlock(q) {
      });
    })
    .join('')}
- ${boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + esc(boss.s.n), meta: nonBoss.length ? 'Unlocks when the other steps are done' : `${quote(boss.s.min, { boss: 1, party: q.party })} XP · ${boss.s.min} min${starTag(q.id)}`, cls: nonBoss.length ? 'lock' : '', btn: nonBoss.length ? '' : `<button class="qb" data-step="${esc(q.id)}:${boss.i}">Fight</button>` }) : ''}
+ ${boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + esc(boss.s.n), meta: nonBoss.length ? 'Unlocks when the other steps are done' : `${quote(boss.s.min, { boss: 1, party: q.party })} XP · ${boss.s.min} min${starTag(stepStarKey(q.id, true, settings.stars))}`, cls: nonBoss.length ? 'lock' : '', btn: nonBoss.length ? '' : `<button class="qb" data-step="${esc(q.id)}:${boss.i}">Fight</button>` }) : ''}
  </div></div>`;
 }
 // every step of a chain is done, counting steps the family did on the shared board
@@ -361,7 +367,62 @@ function doneBlock(mq) {
 const ov = $('ov'),
   mo = $('mo');
 // askPages: the most pages that can be logged (pages left in the book)
-function openQuest({ title, icon, col, sections, min, boss, onDone, party, askMiles, askPages, askMin, noAP }) {
+// The reading session's own fields (plan 25): which book, a timer, minutes, pages and the kind of book.
+// askRead: {books: [{id, t, left, kind}], pick: a book's id or '', cfg}. The timer's start time is kept on the
+// device (hq-readtimer), so closing the box, or the app, leaves it running.
+const READ_KEY = 'hq-readtimer';
+const readT0 = () => {
+  try {
+    const t = JSON.parse(localStorage.getItem(READ_KEY) || 'null');
+    return t && t.who === active && +t.t0 > 0 ? +t.t0 : 0;
+  } catch (e) {
+    return 0;
+  }
+};
+const readT0Set = t0 => {
+  try {
+    if (t0) localStorage.setItem(READ_KEY, JSON.stringify({ t0, who: active }));
+    else localStorage.removeItem(READ_KEY);
+  } catch (e) {}
+};
+let readTick = 0;
+function readHtml(a) {
+  const opt = a.books.map(
+    b => `<option value="${esc(b.id)}"${b.id === a.pick ? ' selected' : ''}>${esc(b.t)}</option>`,
+  );
+  return `<label style="margin-top:12px">Which book?<select id="moBook">${opt.join('')}<option value=""${a.pick ? '' : ' selected'}>Another book</option></select></label>
+  <label id="moKindRow">What kind of book?<select id="moKind">${Object.entries(BOOK_KINDS)
+    .map(([k, v]) => `<option value="${k}">${v[0]}</option>`)
+    .join('')}</select></label>
+  <div class="readtimer"><span id="moClock" aria-live="off">0:00</span><button type="button" class="ghost" id="moTimer">Start the timer</button></div>
+  <div class="row"><label>Minutes read<input id="moMin" type="number" min="0" max="${READ_MAX}" step="1" value="0" inputmode="numeric"></label><label>Pages read<input id="moPages" type="number" min="0" step="1" value="0" inputmode="numeric"></label></div>
+  <p class="sub" id="moReadHint"></p>`;
+}
+function openQuest({
+  title,
+  icon,
+  col,
+  sections,
+  min,
+  boss,
+  onDone,
+  party,
+  askMiles,
+  askPages,
+  askMin,
+  askRead,
+  noAP,
+}) {
+  const readBook = () => askRead.books.find(b => b.id === $('moBook').value) || null;
+  // the session as typed: a running timer counts as its minutes so far
+  const readNow = () => {
+    const b = readBook(),
+      t0 = readT0();
+    const pages = Math.max(0, Math.min(b ? b.left : 2000, Math.round(+$('moPages').value || 0)));
+    const typed = t0 ? timerMin(t0, Date.now()) : Math.max(0, Math.round(+$('moMin').value || 0));
+    const kind = b ? b.kind : $('moKind').value;
+    return { ...readSession({ min: typed, pages, kind }, askRead.cfg), pages, kind, book: b ? b.id : '' };
+  };
   // askMin: {lo, hi, start}: she says how many minutes it took (a practice session), and `min` follows it
   const minIn = () => Math.min(askMin.hi, Math.max(askMin.lo, Math.round(+($('moMin')?.value || 0)) || askMin.start));
   const pagesIn = () => Math.min(askPages, Math.max(1, Math.round(+($('moPages').value || 0))));
@@ -369,6 +430,7 @@ function openQuest({ title, icon, col, sections, min, boss, onDone, party, askMi
   ${sections.map(([h, list]) => `<div class="sect">${esc(h)}</div>${list.map(o => `<label class="obj"><input type="checkbox" data-o><div><div><b>${esc(o[0])}</b> <span class="rx">${esc(o[1] || '')}</span></div>${o[2] ? `<div class="cue">${esc(o[2])}</div>` : ''}</div></label>`).join('')}`).join('')}
   ${askMiles ? `<label style="margin-top:12px">Miles walked<input id="moMiles" type="number" step="0.1" min="0" value="${state.walkGoal}"></label>` : ''}
   ${askMin ? `<label style="margin-top:12px">Minutes (${askMin.lo} to ${askMin.hi})<input id="moMin" type="number" min="${askMin.lo}" max="${askMin.hi}" step="5" value="${askMin.start}"></label>` : ''}
+  ${askRead ? readHtml(askRead) : ''}
   ${askPages ? `<label style="margin-top:12px">Pages read this session (${askPages} left)<input id="moPages" type="number" min="1" max="${askPages}" value="${Math.min(20, askPages)}"></label>` : ''}
   <label style="margin-top:12px">Who joined you? (${party ? 'party quest' : 'optional'}, +${Math.round((partyMul() - 1) * 100)}% XP)<select id="moParty"><option value="">Just me</option>${others()
     .map(([, m]) => `<option>${esc(m.name)}</option>`)
@@ -379,20 +441,63 @@ function openQuest({ title, icon, col, sections, min, boss, onDone, party, askMi
     const all = [...mo.querySelectorAll('[data-o]')].every(c => c.checked);
     const p = $('moParty').value;
     if (askMin) min = minIn();
+    let rd = null;
+    if (askRead) {
+      rd = readNow();
+      min = rd.min;
+      const b = readBook();
+      $('moKindRow').hidden = !!b;
+      $('moPages').max = b ? b.left : 2000;
+      $('moMin').disabled = !!readT0();
+      $('moTimer').textContent = readT0() ? 'Stop the timer' : 'Start the timer';
+      $('moReadHint').textContent = rd.min
+        ? rd.by === 'pages'
+          ? `${rd.pages} pages count as ${rd.min} reading minutes.`
+          : rd.pages
+            ? 'The minutes count. The pages move your bookmark.'
+            : ''
+        : 'Use the timer, or type the minutes or the pages you read.';
+      $('moDone').disabled = !rd.min;
+    }
     const xp = askPages
       ? Math.round(pagesIn() * 3 * (rested() ? 2 : 1) * (p ? partyMul() : 1))
-      : quote(min, { allObj: all, boss, party: p });
+      : Math.round(quote(min, { allObj: askRead ? false : all, boss, party: p }));
     const ap = noAP ? 0 : askPages ? pagesIn() / AP.pages : min / AP.min() + (boss ? AP.boss : 0);
     $('moGain').textContent =
       `+${xp} XP${rested() ? ' (rested 2×)' : ''}${ap ? ` · +${apf(Math.min(ap, AP.questLeft()))} AP` : ''}`;
-    return { xp, all, p, ap, pages: askPages ? pagesIn() : 0, min };
+    return { xp, all, p, ap, pages: askPages ? pagesIn() : rd ? rd.pages : 0, min, read: rd };
   };
   mo.oninput = upd;
+  if (askRead) {
+    const clock = () => {
+      const c = $('moClock');
+      if (!c || !c.isConnected) return clearInterval(readTick);
+      const t0 = readT0(),
+        s = t0 ? Math.max(0, Math.floor((Date.now() - t0) / 1000)) : 0;
+      c.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      if (t0) upd();
+    };
+    $('moTimer').onclick = () => {
+      const t0 = readT0();
+      if (t0) $('moMin').value = timerMin(t0, Date.now()); // stopped: its minutes land in the box, to fix if wrong
+      readT0Set(t0 ? 0 : Date.now());
+      clock();
+      upd();
+    };
+    clearInterval(readTick);
+    readTick = setInterval(clock, 1000);
+    clock();
+  }
   upd();
   ov.classList.add('on');
   $('moDone').focus();
   $('moDone').onclick = () => {
     const r = upd();
+    if (askRead) {
+      if (!r.read.min) return;
+      readT0Set(0);
+      clearInterval(readTick);
+    }
     ov.classList.remove('on');
     withUndo(() => {
       onDone(r);
@@ -541,6 +646,7 @@ export function init() {
     } else if (D.rep) {
       const q = findQuest(D.rep);
       if (guardOf(q)) return toast(guardOf(q));
+      if (q.read && readOn()) return readQuest('', q); // the reading quest: timer, minutes or pages
       const st = firstStep(q);
       openQuest({
         title: q.n,
@@ -580,7 +686,7 @@ export function init() {
             txt: (st.boss ? 'Boss defeated: ' : '') + st.n + (fin ? ` (${q.n} complete)` : ''),
             party: r.p,
             boss: !!st.boss,
-            stars: stars(q.id),
+            stars: stepStars(q.id, st.boss),
           });
           emit('questDone', { id, step: +ix, kind: 'step' });
         },

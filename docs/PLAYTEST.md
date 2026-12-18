@@ -24,6 +24,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `kid` | Kid board, picture sign-in, grown-up PIN | Sign in as her with the pictures; grown-up screens ask for the PIN | |
 | `questedit` | Edit a quest, set its Stars in the Quest Creator | Edit a step on a live chain; her progress stays | |
 | `dailyoff` | Built-in dailies off per hero (Admin) | Untick Dishes for her | |
+| `stylist` | Looks are tried on anywhere and kept at a town's Outfitter for 15 gold | Try a new hair style on the Me tab, walk to a town, keep it at the Outfitter; the gold goes down by 15 | |
 | `nextquest` | "Good next quest" on the board | It picks an orange step in her lowest skill | |
 | `templates` | "Make one like it" on finished quests | Copy a finished chain; steps start at her skill | |
 | `activedays` | Days played, best week (never a broken streak for a kid) | | |
@@ -44,6 +45,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | Switch | What it does | Try | Needs |
 |---|---|---|---|
 | `library` | Library card, stamps, shelf, reviews | Finish a book | |
+| `readtime` | Reading by the minute: a timer, minutes or pages, and a Star for every 15 reading minutes | Time 10 minutes, then log 4 chapter-book pages: the Star lands on the second session | |
 | `recipes` | The family recipe book | Cook a dish | |
 | `cookmode` | One step per screen, timers, read-aloud | | `recipes` |
 | `shoplist` | A shopping list from picked dishes | | `recipes` |
@@ -80,6 +82,17 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 |---|---|---|---|
 | `houseboard` | The Household board is shared: who did each chore today, a daily limit per chore, house chains shared | Do a chore as Mum; her board says "Last done today by Mum" | |
 | `reactions` | Cheer, strong, heart on the feed | React from another hero's device | |
+
+## Her hero
+
+Make her hero in **Admin > New character** with "This is a kid" ticked. That one tick gives her:
+
+- the kid board and picture tab bar (with `kid` on), with the grown-up parts of her Me tab behind the PIN;
+- no workout plan;
+- a morning and an evening routine (with `routines` on), teeth and feeding the dog included;
+- the kid starter quests in place of the grown-up ones (`KID_STARTER` in `data.js`): chores that wait for a check, reading, study, practice, two together quests and three chains with a boss. Hide any of them, or change their Stars, under **Admin > Built-in quests > For a kid's hero**. A chain's boss step has its own Stars number.
+
+Still by hand: the grown-up PIN and her three pictures (Admin, Kid mode), her routine items if the starter ones don't fit, and the Treasure Shop prices.
 
 ## Real devices
 

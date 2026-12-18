@@ -17,7 +17,7 @@ A family RPG quest board: daily quests, quest chains with bosses, professions wi
   - `creator.js`: Quest Creator and the character creator
   - `admin.js`: Admin (owner only), including the Features card
   - `travel.js`: the world map, camera, travel and Action Points
-  - `treasure.js`: Stars, the Treasure Shop, the grown-ups' inbox, chore checks and the savings goal
+  - `treasure.js`: Stars, the Treasure Shop, the grown-ups' inbox, grown-up checks (a kid's real-life Stars wait for Approve; Admin > Game settings picks the skills, all by default) and the savings goal
   - `nav.js`: routing between views and the phone tab bar
   - `town.js`: towns and shops
   - `combat.js`: monsters and battles
