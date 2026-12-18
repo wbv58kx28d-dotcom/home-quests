@@ -61,6 +61,7 @@ const STAR_BUILTIN = [
   ['song-done', 'Performing a song (the boss)'],
   ['thanks', "A grown-up's thank-you"],
   ['trial', 'Rank trial'],
+  ['lesson', 'Passing a lesson test (once a day per subject)'],
 ];
 const starInput = (k, label, bare) =>
   `<span class="starin${bare ? ' bare' : ''}">★<input type="number" min="0" max="${STAR_MAX}" step="1" data-astars="${esc(k)}" value="${stars(k)}" aria-label="Stars for ${esc(label)}"></span>`;

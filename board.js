@@ -63,6 +63,7 @@ import {
 import { bookBlock, readOn, readQuest } from './reading.js';
 import { routineDailies, routineObjectives } from './routines.js';
 import { songBlock } from './songbook.js';
+import { lessonBlock } from './lessons.js';
 import { hourName } from './admin.js';
 import { AP, apf, earnAP } from './travel.js';
 import { buyReward } from './treasure.js';
@@ -188,7 +189,7 @@ function renderBoard() {
     'profq',
     `${nextLine(chains, reps)}${chains.map(chainBlock).join('') || '<p class="empty">No open quest chains. Accept an offer below or make one in the Quest Creator.</p>'}
   ${reps.length ? `<div class="sect">Repeatable</div>${reps.map(repRow).join('')}` : ''}
-  <div class="sect">Lore: reading</div>${bookBlock()}${songBlock()}${doneBlock(mq)}`,
+  <div class="sect">Lore: reading</div>${bookBlock()}${songBlock()}${lessonBlock()}${doneBlock(mq)}`,
   );
   // a house chain with no step left (hers, or the family's on the shared board) goes on a shelf, not an empty card
   const hq = houseQuests().filter(q => q.type !== 'daily'),

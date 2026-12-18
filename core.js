@@ -1018,7 +1018,8 @@ const quote = (min, o = {}) =>
     bossMin: settings.bossXP ?? 150,
     bossPerMin: settings.bossXPMin ?? 2,
   });
-function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofeed, stars: sr }) {
+// nocheck: these Stars never wait for a grown-up's check (a lesson's test is its own check)
+function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofeed, nocheck, stars: sr }) {
   const reg = REGION[PLACE[state.map.at]?.r];
   let rb = '';
   if (reg && prof && reg.bonus === prof && xp > 0) {
@@ -1038,7 +1039,21 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
     }
   }
   sr = Math.max(0, Math.round(+sr || 0));
-  const ctx = { xp, prof, st, diff, txt, party, boss, stars: sr, nohit, quiet, real: !!real, notes: [] };
+  const ctx = {
+    xp,
+    prof,
+    st,
+    diff,
+    txt,
+    party,
+    boss,
+    stars: sr,
+    nohit,
+    quiet,
+    real: !!real,
+    nocheck: !!nocheck,
+    notes: [],
+  };
   beforeHooks.forEach(f => f(ctx));
   xp = Math.round(+ctx.xp || 0);
   sr = Math.max(0, Math.round(+ctx.stars || 0));

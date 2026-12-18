@@ -1,0 +1,285 @@
+// Home Quests: lessons (docs/plans/26-lessons.md). Behind flag('lessons').
+// A lesson runs in the quest box: watch one worked example, practise with hints, then take a short test. The
+// test pays XP, and a Star the first time it is passed that day. board.js draws lessonBlock() under the
+// songbook and kid.js puts lessonKid() rows on the kid board. Which heroes have lessons, and the rung each is
+// on, is set on the Admin card and kept on the hero's chars document (lessons: {math: {id, at, off}}).
+import { doc, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { stateDefaults } from './rules.js';
+import { $, esc } from './util.js';
+import {
+  active,
+  adminCard,
+  award,
+  chars,
+  feature,
+  flag,
+  fs,
+  gameDay,
+  isOwner,
+  loaded,
+  render,
+  save,
+  setSettings,
+  settings,
+  stars,
+  state,
+  toast,
+} from './core.js';
+import { AP, earnAP } from './travel.js';
+import {
+  LESSON_MIN,
+  LESSON_PRACTICE,
+  LESSON_RUNS,
+  LESSON_TEST,
+  SUBJECTS,
+  lessonAt,
+  lessonCfg,
+  lessonLine,
+  lessonOn,
+  lessonQuestions,
+  lessonResult,
+  lessonRight,
+} from './lessons-rules.js';
+
+const cfg = () => lessonCfg(settings);
+const mine = () => (flag('lessons') ? Object.keys(SUBJECTS).filter(k => lessonOn(chars[active], k)) : []);
+const at = k => lessonAt(k, state.lessons?.[k], chars[active]?.lessons?.[k]);
+const starToday = k => at(k).day === gameDay();
+const meta = k => {
+  const a = at(k),
+    st = stars('lesson');
+  return `${a.rung.n} · ${starToday(k) ? 'Passed today. Practise again any time' : st ? `★ ${st} for passing the test` : lessonLine(a, cfg())}`;
+};
+
+// the block on the board's "Your quests" card; '' while the switch is off or the hero has no lessons
+export function lessonBlock() {
+  const ks = mine();
+  if (!ks.length) return '';
+  return `<div class="sect">Lore: lessons</div>${ks
+    .map(
+      k =>
+        `<div class="q"><span class="songic" aria-hidden="true">${SUBJECTS[k].icon}</span><div><div class="nm">${SUBJECTS[k].n} lesson</div><div class="mt">${esc(meta(k))} · ${esc(lessonLine(at(k), cfg()))}</div></div><button class="qb" data-lesson="${k}">Start</button></div>`,
+    )
+    .join('')}`;
+}
+// rows for the kid board: one per subject
+export function lessonKid() {
+  return mine()
+    .map(
+      k =>
+        `<button type="button" class="krow${starToday(k) ? ' lessondone' : ''}" data-lesson="${k}"><span class="kidpic kemo" aria-hidden="true">${SUBJECTS[k].icon}</span><span class="kt"><span class="kn">${SUBJECTS[k].n} lesson</span><span class="km">${esc(meta(k))}</span></span><span class="kbtn" aria-hidden="true">${starToday(k) ? '✓' : '▶'}</span></button>`,
+    )
+    .join('');
+}
+
+// ---------- the lesson box ----------
+// L: the lesson that is open. step: 'show' | 'practice' | 'test' | 'result'.
+let L = null;
+const mo = () => $('mo');
+const head = sub =>
+  `<header><span class="songic" aria-hidden="true">${SUBJECTS[L.k].icon}</span><h2>${esc(L.rung.n)}</h2><button class="ghost" data-close>Close</button></header><div class="body lesson"><div class="lessonstep">${esc(sub)}</div>`;
+const steps = q => `<ol class="lessonhow">${q.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>`;
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0'];
+// the answer area: big buttons to choose from, or a number pad (no tablet keyboard over the question)
+const answerHtml = q =>
+  q.choices
+    ? `<div class="lessonpick">${q.choices.map(c => `<button type="button" data-lpick="${esc(c)}">${esc(c)}</button>`).join('')}</div>`
+    : `<div class="lessonans" id="lsAns" aria-live="polite" aria-label="Your answer"></div><div class="lessonpad">${KEYS.map(
+        k => `<button type="button" data-lkey="${k}"${k === '⌫' ? ' aria-label="Rub out"' : ''}>${k}</button>`,
+      ).join('')}<button type="button" class="go" data-lcheck>OK</button></div>`;
+
+function start(k) {
+  const a = at(k);
+  L = { k, rung: a.rung, step: 'show', shown: a.rung.gen(Math.random), right: 0 };
+  draw();
+  $('ov').classList.add('on');
+}
+function begin(step) {
+  const n = step === 'test' ? LESSON_TEST : LESSON_PRACTICE;
+  Object.assign(L, { step, qs: lessonQuestions(L.rung, n), i: 0, typed: '', tries: 0, hint: '', got: [] });
+  if (step === 'practice') L.right = 0;
+  draw();
+}
+function draw() {
+  if (!L) return;
+  const m = mo();
+  if (L.step === 'show') {
+    const q = L.shown;
+    m.innerHTML = `${head("Watch how it's done")}<div class="lessonq">${esc(q.q)}</div>${steps(q)}<p class="lessonso">So the answer is <b>${esc(q.a)}</b>.</p></div><div class="foot"><button type="button" class="ghost" data-lagain>Show me another</button><button type="button" class="go" data-lgo="practice">I'm ready to practise</button></div>`;
+  } else if (L.step === 'practice' || L.step === 'test') {
+    const q = L.qs[L.i],
+      test = L.step === 'test';
+    m.innerHTML = `${head(`${test ? 'Test' : 'Practice'} ${L.i + 1} of ${L.qs.length}`)}<div class="lessonq">${esc(q.q)}</div>${L.hint}${L.next ? '' : answerHtml(q)}</div><div class="foot"><span class="sub">${test ? `${cfg().pass} of ${LESSON_TEST} right passes the test.` : "Practice doesn't count against you."}</span>${L.next ? `<button type="button" class="go" data-lnext>${L.i + 1 < L.qs.length ? 'Next' : test ? 'See how you did' : 'Take the test'}</button>` : ''}</div>`;
+    if ($('lsAns')) $('lsAns').textContent = L.typed || ' ';
+    m.querySelector('[data-lnext]')?.focus();
+  } else {
+    const R = L.res,
+      c = cfg();
+    const review = L.got
+      .map(
+        (g, i) =>
+          `<li class="${g.ok ? 'ok' : 'no'}">${esc(L.qs[i].q)} <b>${esc(g.given || 'no answer')}</b>${g.ok ? ' ✓' : ` ✗ The answer is ${esc(L.qs[i].a)}.`}</li>`,
+      )
+      .join('');
+    const pay = [R.xpMsg, R.star ? `+${R.star} ★` : '', R.up ? `New skill unlocked: ${esc(R.next)}!` : '']
+      .filter(Boolean)
+      .join(' · ');
+    m.innerHTML = `${head('Your test')}<div class="lessonscore ${R.passed ? 'ok' : 'no'}">${L.score} of ${LESSON_TEST}</div><p class="lessonso">${
+      R.passed
+        ? R.star
+          ? 'You passed! Your Star is earned.'
+          : 'You passed! Today’s Star for this lesson is already yours.'
+        : `You need ${c.pass} right to pass. Have another go: the questions will be new.`
+    }</p>${pay ? `<p class="sub">${pay}</p>` : ''}<ol class="lessonreview">${review}</ol></div><div class="foot">${
+      R.passed
+        ? '<button type="button" class="go" data-close>Done</button>'
+        : '<button type="button" class="ghost" data-lgo="show">Start the lesson over</button><button type="button" class="go" data-lgo="test">Try the test again</button>'
+    }</div>`;
+  }
+}
+// an answer given to the question showing
+function answer(given) {
+  const q = L.qs[L.i],
+    ok = lessonRight(q, given);
+  if (L.step === 'test') {
+    L.got.push({ given, ok });
+    return next();
+  }
+  L.tries++;
+  if (ok) {
+    if (L.tries === 1) L.right++;
+    L.hint = `<p class="lessonyes">Yes! ${esc(q.a)} is right.</p>`;
+    L.next = true;
+  } else if (L.tries === 1) {
+    L.hint = `<p class="lessonno">Not quite. Here is a way to do it, then try again:</p>${steps(q)}`;
+    L.typed = '';
+  } else {
+    L.hint = `<p class="lessonno">The answer is <b>${esc(q.a)}</b>. Here is how:</p>${steps(q)}`;
+    L.next = true;
+  }
+  draw();
+}
+function next() {
+  Object.assign(L, { typed: '', tries: 0, hint: '', next: false });
+  if (++L.i < L.qs.length) return draw();
+  if (L.step === 'practice') return begin('test');
+  finish();
+}
+// the test is over: pay it, save where she is, show the result
+function finish() {
+  const k = L.k,
+    before = at(k);
+  L.score = L.got.filter(g => g.ok).length;
+  const R = lessonResult(k, before, { practice: L.right, test: L.score }, cfg(), gameDay());
+  state.lessons = { ...(state.lessons || {}), [k]: R.save };
+  const star = R.star ? stars('lesson') : 0;
+  let xpMsg = '';
+  if (R.xp || star) {
+    // nocheck: the test is the check, so a kid's Star for it doesn't wait for a grown-up
+    award({
+      xp: R.xp,
+      prof: 'lore',
+      diff: R.passed ? Math.round(state.skill.lore) + 3 : undefined,
+      txt: `${SUBJECTS[k].n} lesson: ${before.rung.n} (${L.score} of ${LESSON_TEST})`,
+      stars: star,
+      nocheck: true,
+    });
+    xpMsg = R.xp ? `+${R.xp} XP` : '';
+    if (R.passed && R.paid) earnAP(LESSON_MIN / AP.min(), 'quest', true);
+  } else {
+    save();
+    render();
+  }
+  if (!R.paid) xpMsg = `XP is paid for ${LESSON_RUNS} tests a day`;
+  L.res = { ...R, star, xpMsg, next: at(k).rung.n };
+  L.step = 'result';
+  draw();
+}
+
+// ---------- Admin ----------
+function lessonAdmin(body) {
+  if (!flag('lessons')) {
+    body.innerHTML = '<p class="sub">Turn on "Lessons" under Features to give a hero lessons.</p>';
+    return;
+  }
+  if (body.contains(document.activeElement)) return;
+  const c = cfg();
+  body.innerHTML =
+    `<p class="sub">A lesson is a worked example, ${LESSON_PRACTICE} practice questions and a test of ${LESSON_TEST}. Passing pays its Star once a day for each subject. A kid's hero has lessons unless you untick them.</p>
+ <div class="row"><label>Right answers to pass (of ${LESSON_TEST})<input type="number" min="1" max="${LESSON_TEST}" data-lset="lessonPass" value="${c.pass}"></label><label>Passed tests to move up a skill<input type="number" min="1" max="10" data-lset="lessonUp" value="${c.up}"></label></div>` +
+    Object.entries(chars)
+      .map(([id, ch]) =>
+        Object.entries(SUBJECTS)
+          .map(([k, S]) => {
+            // her own game keeps her place; Admin sees the rung it last set, or the first
+            const set = ch.lessons?.[k] || {},
+              on = lessonOn(ch, k);
+            return `<div class="q"><span class="songic" aria-hidden="true">${S.icon}</span><div><div class="nm">${esc(ch.name || id)}: ${S.n}</div><label class="check"><input type="checkbox" data-lon="${esc(id)}:${k}" ${on ? 'checked' : ''}> Lessons on</label></div><label>Move to skill<select data-lrung="${esc(id)}:${k}"><option value="">Leave where it is</option>${S.ladder.map((r, i) => `<option value="${r.id}"${set.id === r.id ? ' data-last' : ''}>${i + 1}. ${esc(r.n)} (grade ${r.grade})</option>`).join('')}</select></label></div>`;
+          })
+          .join(''),
+      )
+      .join('');
+}
+function lessonSet(id, k, patch) {
+  const ch = chars[id];
+  if (!ch || !isOwner) return;
+  const next = { ...(ch.lessons || {}), [k]: { ...(ch.lessons?.[k] || {}), ...patch } };
+  ch.lessons = next; // drawn at once; the chars listener brings the saved copy back
+  render();
+  updateDoc(doc(fs, 'chars', id), { lessons: next })
+    .then(() => toast('Saved'))
+    .catch(err => toast('Could not save: ' + (err.code || 'error')));
+}
+
+export function init() {
+  stateDefaults({ lessons: {} });
+  feature('lessons', 'Lessons: math by skill, with practice and a test that pays a Star once a day');
+  adminCard('aLessons', 'Lessons', lessonAdmin);
+  document.addEventListener('click', e => {
+    const t = e.target.closest('button');
+    if (!t || !loaded || !flag('lessons')) return;
+    const D = t.dataset;
+    if (D.lesson && SUBJECTS[D.lesson]) return start(D.lesson);
+    if (!L || !mo().contains(t)) return;
+    if (D.lagain !== undefined) {
+      L.shown = L.rung.gen(Math.random);
+      draw();
+    } else if (D.lgo === 'show') {
+      Object.assign(L, { step: 'show', shown: L.rung.gen(Math.random) });
+      draw();
+    } else if (D.lgo) begin(D.lgo);
+    else if (D.lnext !== undefined) next();
+    else if (D.lpick) answer(D.lpick);
+    else if (D.lkey) {
+      L.typed = D.lkey === '⌫' ? L.typed.slice(0, -1) : (L.typed + D.lkey).slice(0, 5);
+      $('lsAns').textContent = L.typed || ' ';
+    } else if (D.lcheck !== undefined && L.typed) answer(L.typed);
+  });
+  // a real keyboard works too: digits, Backspace, Enter
+  document.addEventListener('keydown', e => {
+    if (!L || !$('lsAns') || !$('ov').classList.contains('on')) return;
+    if (/^\d$/.test(e.key)) L.typed = (L.typed + e.key).slice(0, 5);
+    else if (e.key === 'Backspace') L.typed = L.typed.slice(0, -1);
+    else if (e.key === 'Enter' && L.typed) return (e.preventDefault(), answer(L.typed));
+    else return;
+    $('lsAns').textContent = L.typed || ' ';
+  });
+  document.addEventListener('change', e => {
+    const D = e.target.dataset || {};
+    if (!isOwner) return;
+    if (D.lon) {
+      const [id, k] = D.lon.split(':');
+      lessonSet(id, k, { off: !e.target.checked });
+    } else if (D.lrung && e.target.value) {
+      const [id, k] = D.lrung.split(':');
+      lessonSet(id, k, { id: e.target.value, at: Date.now() });
+    } else if (D.lset) {
+      const ns = { ...settings, [D.lset]: +e.target.value || 0 };
+      Object.assign(ns, (c => ({ lessonPass: c.pass, lessonUp: c.up }))(lessonCfg(ns)));
+      setSettings(ns);
+      setDoc(doc(fs, 'meta', 'settings'), ns)
+        .then(() => toast('Saved'))
+        .catch(err => toast('Could not save: ' + (err.code || 'error')));
+    }
+  });
+}

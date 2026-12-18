@@ -66,6 +66,7 @@ import * as pets from './pets.js';
 import * as combat from './combat.js';
 import { daysKid } from './days.js';
 import { songKid } from './songbook.js';
+import { lessonKid } from './lessons.js';
 import { thanksKid } from './thanks.js';
 
 // ---------- lock state ----------
@@ -543,7 +544,7 @@ function renderKid() {
   box.innerHTML = `${savingsHtml()}${petLine()}
  <div class="khead"><h2 class="kidh">Today</h2><span class="kcount">${doneN + waitN} of ${tiles.length}</span></div>
  ${tiles.length ? `<div class="segbar" aria-hidden="true">${st.map(x => `<i class="${x}"></i>`).join('')}</div>` : ''}
- <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}${songKid()}${thanksKid()}</div>
+ <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}${lessonKid()}${songKid()}${thanksKid()}</div>
  ${daysKid()}
  <h2 class="kidh">Play</h2>
  ${bountyRow()}
