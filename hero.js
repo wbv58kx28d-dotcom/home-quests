@@ -1,4 +1,5 @@
 // Home Quests: the hero's own views: Professions, Character and My quests.
+import { renderQkMine } from './questkit.js';
 import { lvlFrom, lvlLine, showLv, color, liveSteps, stepsLeft } from './rules.js';
 import { $, esc } from './util.js';
 import {
@@ -237,6 +238,8 @@ function renderChar() {
   $('importCard').hidden = state.xp > 0 && !isOwner;
 }
 function renderMine() {
+  $('planBox').hidden = !isOwner;
+  if (flag('questkit')) return renderQkMine();
   // your own quests; with quest editing on, a grown-up sees (and can edit) everyone's
   const m = liveQuests().filter(q => q.uid === me.uid || canEditQuest(q));
   $('mine').innerHTML = m.length

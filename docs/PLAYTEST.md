@@ -47,6 +47,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `library` | Library card, stamps, shelf, reviews | Finish a book | |
 | `lessons` | Math, spelling and reading lessons by skill: a worked example, practice with hints, then a test of 5. Passing pays a Star once a day | Do a lesson as her and pass the test; fail one on purpose and retest; do a spelling lesson with the sound on and check the word is read aloud; do a reading lesson on her tablet and check the passage and answers fit the screen; move her skill in Admin > Lessons | |
 | `readtime` | Reading by the minute: a timer, minutes or pages, and a Star for every 15 reading minutes | Time 10 minutes, then log 4 chapter-book pages: the Star lands on the second session | |
+| `questkit` | Easier quest making, phone first: pick one hero in "Who it's for", a quick chore form, labelled step chips (minutes, Easy/Medium/Hard), one quest list with Edit and Copy in Admin and the Quest Creator, built-in quests folded with search and Copy, "+ New" on the board, Admin cards folded on a phone | On your phone: add a quick chore for her and check it is on her board only; edit it and move it to the household board; copy a built-in and check the built-in hides; open Admin and use the jump buttons | |
 | `recipes` | The family recipe book | Cook a dish | |
 | `cookmode` | One step per screen, timers, read-aloud | | `recipes` |
 | `shoplist` | A shopping list from picked dishes | | `recipes` |
