@@ -1,0 +1,42 @@
+{
+"room_main_pro": [
+"create_image_pro",
+"7c7624dd-cd3a-413d-a09a-40656ca7599b"
+],
+"room_main_room": [
+"create_room",
+"2d99bd0c-b067-40c6-9279-5fb0402c1f48"
+],
+"bed_plain_pro": [
+"create_image_pro",
+"474f5d2e-7a3f-437a-a7d5-9ea03bdee108"
+],
+"bed_plain_pixflux": [
+"create_image_pixflux",
+"12f26bdd-8469-429d-ad17-6f00e55002f3"
+],
+"table_plain_pro": [
+"create_image_pro",
+"d6a51136-e634-4169-a447-518486e1a05d"
+],
+"table_plain_pixflux": [
+"create_image_pixflux",
+"5d11d2fa-4658-49e7-8dae-8965123a9fe5"
+],
+"chair_plain_pro": [
+"create_image_pro",
+"1331bcbf-6254-4788-8995-d55be4e49572"
+],
+"chair_plain_pixflux": [
+"create_image_pixflux",
+"dd489002-9491-43f1-9cf6-69bbcbe88452"
+],
+"wall_picture_pro": [
+"create_image_pro",
+"20fcefae-8ec6-4ed3-88a2-8cf87d396445"
+],
+"wall_picture_pixflux": [
+"create_image_pixflux",
+"b8bd2d48-aa31-434d-8bfc-b3a13c1c562a"
+]
+}

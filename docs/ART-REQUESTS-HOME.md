@@ -44,6 +44,8 @@ Files go in `art/home/`. Names are final: the code will look for exactly these.
 
 ## First check (do this before the rest)
 
+**Also make the isometric trial, then stop (Josh, 2026-12-17):** after these five, make the five in `docs/ART-REQUESTS-HOME-ISO-TRIAL.md` and its comparison picture. Don't carry on to the other 74 until Josh has picked a view from that comparison. Nothing in this file has changed: the names and sizes below stand. *(2026-12-18: the trial request arrived after the straight-on set of 79 was already made, so both exist. The trial and `compare.png` are in `art-src/home/iso-trial/`. If Josh picks isometric, this file is rewritten and the 79 are remade.)*
+
 Make `room_main.png`, `bed_plain.png`, `table_plain.png`, `chair_plain.png` and `wall_picture.png`. Lay the four pieces on the room (bed and table on the floor line, the chair beside the table, the picture on the wall) next to one hero frame. If they look like one picture (same outline, same light, the chair fits the hero), carry on. If not, fix the brief here before making the other 74.
 
 ## 1. The first room and the plain furniture (phase H1: needed first)
