@@ -47,7 +47,7 @@ Each phase is its own PR behind the `home` switch, off by default.
 
 | Phase | What | Needs |
 |---|---|---|
-| **H0** | Planning pass: this sketch into a build plan, the prices and levels, the room layouts, the full art request (`docs/ART-REQUESTS-HOME.md`). Josh's answers to the open questions. | Nothing |
+| **H0** | Planning pass: this sketch into a build plan, the prices and levels, the room layouts and spots, from the catalogue in `docs/ART-REQUESTS-HOME.md` (written 2026-12-17). Josh's answers to the open questions. | Nothing |
 | **H1** | Buy the cottage; one room with spots; a starter set of plain furniture for gold; the "My home" screen; a Test lab control. Stand-in pictures until the art lands. | B wires the module and the view; a `SHOPS` entry for the Land office (a few lines in E's `shop.js`, as the Stable did) |
 | **H2** | Crafted furniture: recipes added to `CRAFT` at start from `home-rules.js` (the way `sets-rules.js` adds the armour sets), shown on the workshop sheets. | `craft` on; H1 |
 | **H3** | Expansions: more rooms and the garden, by gold and level. | H1; the pacing table |
@@ -63,12 +63,14 @@ Each phase is its own PR behind the `home` switch, off by default.
 
 ## Art needed
 
-The home is art-heavy, more than any item since pets. All of it is asked of Pixel Lab through an art request doc (`docs/ART-REQUESTS-HOME.md`, written in H0 and listed in `docs/ART-REQUESTS-INDEX.md`); a coding thread only post-processes and wires it. A rough count, to size the ask:
+The home is art-heavy, more than any item since pets. **The request is written: `docs/ART-REQUESTS-HOME.md`** (79 images, listed in `docs/ART-REQUESTS-INDEX.md`), ahead of the build at Josh's ask on 2026-12-17, so Pixel Lab can work while other things are built. A coding thread only post-processes and wires it.
 
-- The Land office building for Hearthstead and its shop scene.
-- Room backdrops: about 5 (cottage room, kitchen, bedroom, study, tower room) and the garden.
-- Furniture and decorations: about 40 to 60 small sprites to start (plain, crafted, region decorations, trophies, keepsakes, pet things).
-- Home exterior at each size, for the buy and expand cards.
+The request fixes a few things the build plan now has to keep:
+
+- **Rooms are seen straight on** (a doll's house with the front off): a flat back wall, a 48 px floor band, the floor line at y = 168 of a 384×216 backdrop. Backdrops are empty.
+- **Pieces are floor, wall or top pieces** on 32, 48 or 64 px canvases at the hero sprite's scale. A top piece sits on a table or shelf, so a table or shelf is itself a spot holder.
+- **The catalogue:** 12 plain, 24 crafted (by craft), 7 region decorations, a trophy plaque and an armour stand the game draws icons onto, 11 keepsakes (books in three amounts, the family dish, a goal ribbon, a frame for a claimed reward, a windowsill plant in four stages for active days, a Star shelf), 8 garden pieces, 3 pet things.
+- **Five rooms and a garden; four sizes of home** seen from outside.
 
 H1 can be built and smoke-tested with stand-ins (existing icons on a plain room), so the art does not block the code.
 

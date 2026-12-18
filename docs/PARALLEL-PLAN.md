@@ -333,7 +333,7 @@ Sketch: `docs/plans/23-home.md`. Asked for by Josh on 2026-12-17. Everything beh
 - **Will own:** `home.js`, `home.css`, `home-rules.js`, `tests/home.test.js`, `art/home/`.
 - **What it is:** a hero buys a cottage in Hearthstead with gold, fills the spots in its rooms with furniture and decorations, and makes it bigger over the year. Furniture is bought for gold, crafted at the workshops from gathered materials, or earned as a keepsake from real life (a finished book, a cooked recipe, a finished goal).
 - **Queue:**
-  1. **H0, planning pass:** the sketch into a build plan with prices and levels, and the full art request in `docs/ART-REQUESTS-HOME.md`. Josh's answers to the sketch's open questions come first.
+  1. **H0, planning pass:** the sketch into a build plan with prices, levels and spots. The art request is already written (`docs/ART-REQUESTS-HOME.md`, 79 images, 2026-12-17) and sets the room view, piece sizes and catalogue. Josh's answers to the sketch's open questions come first.
   2. **H1, the cottage:** buy it at a Land office in Hearthstead (an entry in `SHOPS`, a few lines in E's `shop.js`), one room with spots, plain furniture for gold, the "My home" screen. Stand-in pictures until the art lands.
   3. **H2, crafted furniture:** recipes added to `CRAFT` at start from `home-rules.js`, the way `sets-rules.js` adds the armour sets. Needs `craft`.
   4. **H3, expansions:** rooms and a garden by gold and level, paced over the year against plan 10's table.
