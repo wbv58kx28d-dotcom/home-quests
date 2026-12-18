@@ -54,6 +54,11 @@ const STAR_BUILTIN = [
   ['book-done', 'Finishing a book (extra)'],
   ['recipe', 'Cooking a recipe from the book'],
   ['recipe-help', 'Helping cook a recipe (the kitchen helper)'],
+  ['d-morning', 'Morning routine'],
+  ['d-evening', 'Evening routine'],
+  ['song', "Song practice (the day's first)"],
+  ['song-done', 'Performing a song (the boss)'],
+  ['thanks', "A grown-up's thank-you"],
   ['trial', 'Rank trial'],
 ];
 const starInput = (k, label, bare) =>

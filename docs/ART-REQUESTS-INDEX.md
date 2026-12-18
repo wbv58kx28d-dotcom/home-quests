@@ -2,7 +2,7 @@
 
 One list of every piece of art the game is waiting for, so a Pixel Lab session can find it all in one place. Each row points to the doc that holds the full request (sizes, file names, prompts, style). Pixel Lab makes the art; Claude threads only post-process it (masks, palettes, atlases) and wire it into the code.
 
-**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** What is still to make is section 2: 44 images, none of them blocking a build, plus the class battle art added later the same day (`docs/ART-REQUESTS-COMBAT.md`, also not blocking) and the home's 79 (`docs/ART-REQUESTS-HOME.md`, made ahead of its build). When you deliver something, tick it in its own doc and change its row here.
+**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** What is still to make is section 2: 44 images, none of them blocking a build, plus the class battle art added later the same day (`docs/ART-REQUESTS-COMBAT.md`, also not blocking) and the home's 79 (`docs/ART-REQUESTS-HOME.md`, made ahead of its build), and the 36 for the real-life bridges added 2026-12-18 (`docs/ART-REQUESTS-REALLIFE.md` section 7, also not blocking). When you deliver something, tick it in its own doc and change its row here.
 
 ## Style for everything
 
@@ -26,6 +26,7 @@ Nothing. The section 1 and 1b lists of 2026-12-17 were delivered the same day (t
 | Class battles: 8 element icons, 6 bow and staff icons, 3 class badges, 16 monster part icons, 5 small pieces | 38 at 48×48 (pips 24×24) | `docs/ART-REQUESTS-COMBAT.md` sections 1, 2, 3, 6 | Plan C1 (switch `classes`): tiles are words and borrowed icons today |
 | Class battles: 7 element hit effects, 3 class moves, a block flash | 11 strips of 6 frames at 80×80 | `docs/ART-REQUESTS-COMBAT.md` section 4 | Plan C1: a hit is a number today |
 | Class battles: the hero's battle loop holding a bow and a staff (3 tiers each, 6 body types) | 6 weapon layers | `docs/ART-REQUESTS-COMBAT.md` section 5 | Plan C1: Rangers and Mages show the sword strip today |
+| Real-life bridges: 18 routine pictures, 5 songbook pictures, 7 thank-you pictures, 6 printable pieces | 36: mostly 64×64 (printables up to 256×64, for white paper) | `docs/ART-REQUESTS-REALLIFE.md` section 7 | Plan 24 (switches `routines`, `songbook`, `thanks`, `printables`): emoji and plain borders stand in today |
 | The home: 6 empty room backdrops, 64 furniture, decoration, keepsake and garden pieces, 3 pet things, 4 pictures of the home from outside, the Land office scene and sign. **Make section 1 first and check it** (the doc says how) | 79: backdrops 384×216, pieces 32 to 64 px, scenes 256×144 | `docs/ART-REQUESTS-HOME.md` | Player housing (plan `docs/plans/23-home.md`, stream J). No code yet; made ahead of the build at Josh's ask (2026-12-17) |
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
