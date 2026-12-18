@@ -4,7 +4,7 @@
 // P3: finds from the world, the Stable in every town (swap, colours, letting go), treats.
 // P4a: built-in traits, the three-offer ability pick, plain bonuses and the bonus Star. Behind flag('pets').
 // The rules (hearts, limits, hatching) are in pets-rules.js; this file draws them and wires them in.
-import { lvlFrom, needsCheck, showLv, stateDefaults } from './rules.js';
+import { lvlFrom, showLv, stateDefaults } from './rules.js';
 import {
   KINDS,
   KIND_IDS,
@@ -1458,12 +1458,13 @@ export function init() {
     away = on_() && settings.rested !== false && awayLong(state.last, now(), Math.max(1, num('petAwayDays')));
     wasReady = growReady();
     // the bonus Star (Bookworm's friend, Muse, Good company): real-life quests only, capped a day, Admin switch.
-    // A kid's Hearthkeeping Stars wait for a grown-up's check (treasure.js), so no bonus Star rides on those.
-    if (!on_() || settings.petStars === false || needsCheck(ctx.prof, isKid())) return;
-    const a = bonusStar(P(), ctx, gameDay(), num('petStarCap'));
+    // A kid's quest that waits for a grown-up's check (treasure.js set ctx.check): the bonus Star waits in it too.
+    if (!on_() || settings.petStars === false) return;
+    const a = bonusStar(P(), ctx.check ? { ...ctx, stars: ctx.check.stars } : ctx, gameDay(), num('petStarCap'));
     if (a) {
-      ctx.stars = (+ctx.stars || 0) + 1;
-      ctx.notes.push(`${petName(companion(P()))}'s ${a.n} +1 ★`);
+      if (ctx.check) ctx.check.stars += 1;
+      else ctx.stars = (+ctx.stars || 0) + 1;
+      ctx.notes.push(`${petName(companion(P()))}'s ${a.n} +1 ★${ctx.check ? ' (after the check)' : ''}`);
     }
   });
   afterAward(ctx => {

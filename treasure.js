@@ -19,7 +19,6 @@ import {
   grownToSeed,
   settleAsks,
   goalProgress,
-  needsCheck,
   lvlFrom,
 } from './rules.js';
 import {
@@ -36,6 +35,7 @@ import {
 import { $, esc } from './util.js';
 import {
   active,
+  afterAward,
   beforeAward,
   chars,
   feature,
@@ -45,6 +45,7 @@ import {
   gameDay,
   headerChip,
   isKid,
+  checkFor,
   onTick,
   isOwner,
   lab,
@@ -179,7 +180,7 @@ function processAsks() {
       .join(' '),
   );
   for (const a of ok)
-    state.log.unshift({ t: 'Checked: ' + a.name, xp: 0, prof: 'hearth', ts: now(), stars: +a.stars || 0 });
+    state.log.unshift({ t: 'Checked: ' + a.name, xp: 0, prof: a.prof || 'hearth', ts: now(), stars: +a.stars || 0 });
   save();
   render();
 }
@@ -233,16 +234,18 @@ function buyReward(id) {
     toast('Could not send the request: ' + (err.code || 'error') + '. Your Stars are back.');
   });
 }
-// a kid's chore: its Stars wait in a check request until a grown-up approves it
-function fileCheck(txt, n) {
+// a kid's real-life quest: its Stars wait in a check request until a grown-up approves it
+const CHECK_ICON = { hearth: '🧹', lore: '📚', bard: '🎵', cook: '🍳', tink: '🔧', fellow: '🤝', iron: '💪' };
+function fileCheck(txt, n, prof) {
   const a = {
     uid: me.uid,
     cid: active,
     by: profile.name,
     kind: 'check',
     ref: '',
+    prof: PROF[prof] ? prof : '',
     name: String(txt).slice(0, 80),
-    icon: '🧹',
+    icon: CHECK_ICON[prof] || '⭐',
     stars: n,
     status: 'asked',
     at: lab ? now() : Date.now(),
@@ -544,7 +547,7 @@ function renderTreasure() {
     )
     .join('');
   $('treasureSum').innerHTML =
-    `<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${[held.length ? `${heldN} ★ held for ${held.length} request${held.length > 1 ? 's' : ''}` : '', chk.length ? `${chkN} ★ coming after ${chk.length} chore check${chk.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Stars to spend on real rewards'}${pend.length ? ` · <b>${pend.length} request${pend.length > 1 ? 's' : ''} for you</b>` : ''}</span></div>${goalBlock(st)}<a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
+    `<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${[held.length ? `${heldN} ★ held for ${held.length} request${held.length > 1 ? 's' : ''}` : '', chk.length ? `${chkN} ★ coming after ${chk.length} grown-up check${chk.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Stars to spend on real rewards'}${pend.length ? ` · <b>${pend.length} request${pend.length > 1 ? 's' : ''} for you</b>` : ''}</span></div>${goalBlock(st)}<a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
   $('shopGoal').innerHTML = goalCard(st);
   setHTML('wishBox', wishCard() + goalFormCard());
   $('shopStars').textContent = `★ ${st.toLocaleString()}`;
@@ -588,7 +591,7 @@ function renderTreasure() {
             .join('') +
             (n =>
               n > 1
-                ? `<div class="row" style="margin-top:8px"><button class="go mini" data-askall>Approve all ${n} chores</button></div>`
+                ? `<div class="row" style="margin-top:8px"><button class="go mini" data-askall>Approve all ${n} checks</button></div>`
                 : '')(pend.filter(a => a.kind === 'check').length)
         : '<p class="empty">No requests waiting.</p>',
     );
@@ -696,13 +699,19 @@ export function init() {
     seedGrown();
   });
   onRender(renderTreasure);
-  // a kid's chore Stars wait for a grown-up's check
+  // a kid's real-life Stars (the skills Admin picked) wait for a grown-up's check. Quiet awards are skipped:
+  // a thank-you or a kitchen-helper note was sent by a grown-up already. The check is filed after the award,
+  // so a pet's bonus Star (pets.js, a later hook) rides along in it.
   beforeAward(ctx => {
-    if (!ctx.stars || !needsCheck(ctx.prof, isKid())) return;
-    const { txt, stars } = ctx;
-    later(() => fileCheck(txt, stars));
-    ctx.notes.push(`${stars} ★ after a grown-up checks`);
+    if (!ctx.stars || ctx.quiet || !checkFor(ctx.prof)) return;
+    ctx.check = { txt: ctx.txt, prof: ctx.prof, stars: ctx.stars };
     ctx.stars = 0;
+  });
+  afterAward(ctx => {
+    const c = ctx.check;
+    if (!c?.stars) return;
+    later(() => fileCheck(c.txt, c.stars, c.prof));
+    ctx.notes.push(`${c.stars} ★ after a grown-up checks`);
   });
   listen(
     'the Treasure Shop',

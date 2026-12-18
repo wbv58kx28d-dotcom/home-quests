@@ -69,7 +69,7 @@ Each day has **two halves of 5 hearts**:
 
 | Half | Earned by | Limit |
 |---|---|---|
-| Real life | 1 heart for each real-life quest, meaning anything that pays Stars (including a kid's chore still waiting for a grown-up's check) | 5 a day |
+| Real life | 1 heart for each real-life quest, meaning anything that pays Stars (including a kid's quest still waiting for a grown-up's check) | 5 a day |
 | Adventure | 1 heart for each battle won, place reached, place discovered, or game of "play with your pet" (one of the existing mini-games) | 5 a day |
 
 So the most a pet can gain in a day is 10, and neither half can make up for the other. The pet screen shows the two halves as two rows of hearts, so it's plain which half is still empty.
@@ -188,7 +188,7 @@ Each kind also has one trait from Baby onward, outside the slots:
 ### Rules
 
 - Only the companion's abilities and trait are active.
-- Bonus Stars from pets are capped at **1 a day in total** and sit behind an Admin switch ("Pets can give bonus Stars", on by default), because Stars buy real things. Decided with Josh. A kid's Hearthkeeping Stars still wait for the grown-up's check.
+- Bonus Stars from pets are capped at **1 a day in total** and sit behind an Admin switch ("Pets can give bonus Stars", on by default), because Stars buy real things. Decided with Josh. A kid's real-life Stars (the skills picked in Admin > Game settings) still wait for the grown-up's check, and a pet's bonus Star on those quests waits in the same check.
 - Limits so abilities add flavour without breaking the economy: a trip never costs less than 1 AP; extra materials from abilities stop at 3 a day; discounts don't stack past 20%. AP amounts are kept to the nearest tenth, so travel abilities can be percentages (see `docs/ECONOMY.md`).
 - An ability that needs a feature that isn't switched on (forging needs `flag('craft')`) isn't offered.
 - Abilities are data in `pets-rules.js`: `{id, from: 'stat:STR' | 'prof:cook' | 'kind:dragon', fx: {...}}`. Most are plain bonuses on keys `fxSum()` already understands (`ap`, `party`, a profession id). The rest listen for events.

@@ -590,8 +590,15 @@ export function settleAsks(state, asks, cid) {
   if (out.length) state.asksDone = [...done].slice(-200);
   return out;
 }
-// Chores (Hearthkeeping) done by a kid's character wait for a grown-up's check before their Stars land
-export const needsCheck = (prof, kid) => !!kid && prof === 'hearth';
+// Real-life quests done by a kid's character wait for a grown-up's check before their Stars land.
+// checks = the skills that need one (Admin > Settings, settings.checkProfs); every skill when unset.
+// A quest with no skill needs one when any skill does.
+export const CHECK_PROFS = ['hearth', 'lore', 'bard', 'cook', 'tink', 'fellow', 'iron'];
+export const needsCheck = (prof, kid, checks) => {
+  if (!kid) return false;
+  const l = Array.isArray(checks) ? checks : CHECK_PROFS;
+  return prof ? l.includes(prof) : l.length > 0;
+};
 // Savings goal: how far the Stars go toward one reward's price
 export function goalProgress(stars, cost) {
   cost = Math.max(0, Math.round(+cost || 0));

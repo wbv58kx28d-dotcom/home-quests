@@ -296,9 +296,11 @@ const liveQuests = () => Object.values(quests).filter(q => !q.gone && !q.bad);
 const questOk = q => questShape(q, PROF);
 const stars = k => starsFor(k, settings.stars); // Stars a real-life quest pays (Admin sets them)
 const isKid = () => !!chars[active]?.kid;
+// does this skill's Stars wait for a grown-up's check for the hero playing now (Admin picks the skills)
+const checkFor = prof => needsCheck(prof, isKid(), settings.checkProfs);
 const starTag = (k, prof) => {
   const n = stars(k);
-  return n ? ` · ${n} ★${needsCheck(prof, isKid()) ? ' after a check' : ''}` : '';
+  return n ? ` · ${n} ★${checkFor(prof) ? ' after a check' : ''}` : '';
 };
 const myQuests = () => [
   ...STARTER_OFFER.filter(q => state.accepted.includes(q.id)),
@@ -1189,6 +1191,7 @@ export {
   ironObj,
   ironSeq,
   isKid,
+  checkFor,
   isOwner,
   lab,
   labClock,

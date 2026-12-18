@@ -19,7 +19,7 @@ import {
   whoNeeded,
   whoTiles,
 } from './kid-rules.js';
-import { chainDone, needsCheck } from './rules.js';
+import { chainDone } from './rules.js';
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import { $, esc } from './util.js';
@@ -33,6 +33,7 @@ import {
   fs,
   houseQuests,
   isKid,
+  checkFor,
   isOwner,
   lab,
   labAct,
@@ -511,7 +512,7 @@ function renderKid() {
     chains,
     done: state.daily.done,
     stars,
-    check: prof => needsCheck(prof, isKid()),
+    check: checkFor,
     full: questBlocked,
   });
   const waiting = new Set(kidGoalInfo().checkNames || []);

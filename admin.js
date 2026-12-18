@@ -1,5 +1,5 @@
 // Home Quests: Admin (owner only): family, settings, Stars per quest.
-import { fresh, STAR_MAX } from './rules.js';
+import { CHECK_PROFS, fresh, STAR_MAX } from './rules.js';
 import {
   doc,
   setDoc,
@@ -110,6 +110,11 @@ function renderAdmin() {
   if (document.activeElement?.closest('#aSettings')) return;
   $('aReset').value = settings.resetHour;
   $('aRested').checked = settings.rested !== false;
+  const chk = Array.isArray(settings.checkProfs) ? settings.checkProfs : CHECK_PROFS;
+  $('aChecks').innerHTML = CHECK_PROFS.map(
+    k =>
+      `<label class="check"><input type="checkbox" data-acheck="${k}" ${chk.includes(k) ? 'checked' : ''}> ${esc(PROF[k]?.n || k)}</label>`,
+  ).join('');
   $('aParty').value = settings.partyPct;
   $('aUnlock').checked = !!settings.unlockAll;
   $('aRoad').value = settings.roadAP ?? 5;
@@ -127,7 +132,7 @@ function adminEdit(id) {
   <label>Name<input id="aeName" maxlength="30" value="${esc(c.name)}"></label>
   <label>Login email (leave empty for a character without a login)<input id="aeEmail" type="email" value="${esc(c.email || '')}" ${c.email === myEmail ? 'disabled' : ''}></label>
   <label class="check"><input type="checkbox" id="aeIron" ${c.iron ? 'checked' : ''}> Iron Path workouts</label>
-  <label class="check"><input type="checkbox" id="aeKid" ${c.kid ? 'checked' : ''}> This is a kid: chores (Hearthkeeping) wait for a grown-up's check before their Stars land</label>
+  <label class="check"><input type="checkbox" id="aeKid" ${c.kid ? 'checked' : ''}> This is a kid: real-life Stars wait for a grown-up's check (pick which skills in Game settings)</label>
   <div class="row"><label>Give or take XP<input id="aeXP" type="number" value="0" step="10"></label><label style="flex:2 1 200px">Reason (shows in their log)<input id="aeWhy" placeholder="Bonus for helping out"></label></div>
   <div><div class="sect">Look</div><div class="lookgrid"><div class="lprev" id="aPrev">${heroSvg(aDraft, 96, false)}</div><div id="aOpts">${looksHtml(aDraft, 99, true)}</div></div></div>
   <div class="row"><button class="ghost" id="aeReset">Reset progress</button><button class="ghost danger" id="aeDel" ${id === ownCid ? 'disabled' : ''}>Delete character</button></div>
@@ -310,6 +315,7 @@ export function init() {
       ...settings,
       resetHour: Math.max(0, Math.min(23, +$('aReset').value || 0)),
       rested: $('aRested').checked,
+      checkProfs: CHECK_PROFS.filter(k => document.querySelector(`[data-acheck="${k}"]`)?.checked),
       partyPct: Math.max(0, Math.min(100, +$('aParty').value || 0)),
       unlockAll: $('aUnlock').checked,
       roadAP: Math.max(0, Math.min(50, +$('aRoad').value || 0)),

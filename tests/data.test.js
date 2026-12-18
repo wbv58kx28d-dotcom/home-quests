@@ -75,3 +75,8 @@ test('shop items have known slots and non-negative prices', () => {
     assert.ok(it.fx && typeof it.fx === 'object', `${it.id} fx`);
   }
 });
+
+test('grown-up checks cover every profession', async () => {
+  const { CHECK_PROFS } = await import('../rules.js');
+  assert.deepEqual([...CHECK_PROFS].sort(), Object.keys(g('PROF')).sort());
+});
