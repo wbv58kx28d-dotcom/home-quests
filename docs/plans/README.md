@@ -31,6 +31,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 25 | Reading by the minute: a timer, minutes or pages, Stars from banked reading time (switch `readtime`) | [25-reading-minutes.md](25-reading-minutes.md) | Built, reviewed |
 | 26 | Lessons: math by skill, with practice and a test that pays a Star (switch `lessons`); spelling and reading comprehension built in (2nd to 5th grade) | [26-lessons.md](26-lessons.md) | Math, spelling and reading built |
 | 27 | Easier quest and chore making on a phone: pick one hero, quick chore, labelled step chips, one list with Edit and Copy, built-in copies, Admin folded (switch `questkit`) | [27-easy-quest-editing.md](27-easy-quest-editing.md) | Built |
+| 28 | Paths: Iron Path-style story chapters for every class and profession; a class chapter is the key to its next tier (switch `paths`) | [28-paths.md](28-paths.md) | Planned, not built |
 
 ## Battles
 
