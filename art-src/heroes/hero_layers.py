@@ -21,12 +21,34 @@ P={
  'hat_hood':'a dark purple cloth hood over the head',
  'hat_wizard':'a tall pointed dark blue wizard hat with a wide brim',
  'hat_crown':'a small golden crown',
+ 'hair_pigtails':'medium brown hair in two high pigtails, one on each side of the head',
+ 'hair_bob':'a short rounded medium brown bob cut at the chin, with a straight fringe',
+ 'hair_spacebuns':'medium brown hair in two small round buns on top of the head, one on each side',
+ 'hair_sidepony':'medium brown hair in a ponytail tied on one side, falling over the shoulder',
+ 'hair_wavy':'long wavy medium brown hair falling past the shoulders',
+ 'hair_puffs':'medium brown hair in two big round afro puffs, one on each side of the head',
+ 'hair_curls':'very long medium brown ringlet curls falling to the middle of the back',
+ 'hair_halfup':'long medium brown hair, the top half tied back in a small knot and the rest falling loose',
+ 'hair_fishtail':'medium brown hair in one long thick fishtail braid over the shoulder',
+ 'hat_bow':'a big pink ribbon bow on top of the head',
+ 'hat_flowers':'a crown of small white, pink and yellow flowers around the head',
+ 'hat_tiara':'a small sparkling silver tiara with a blue gem',
+ 'hat_pirate':'a black pirate tricorn hat with a gold trim',
+ 'hat_catears':'a headband with two soft pointed cat ears',
+ 'hat_horns':'two small curved dragon horns, pale gold, growing from the head',
+ 'hat_stars':'a ring of small glowing golden stars floating above the head',
+ 'face_freckles':'a few light brown freckles across the nose and cheeks',
+ 'face_cheeks':'soft rosy pink blush on both cheeks',
+ 'face_glasses':'round thin gold-rimmed glasses',
+ 'face_stars':'fun star-shaped pink sunglasses',
 }
 jobs=json.load(open('layerjobs.json')) if os.path.exists('layerjobs.json') else {}
 seed=int(sys.argv[1]) if len(sys.argv)>1 else 1
+ONLY=sys.argv[2:]   # part names to queue (default all)
 for k in B:
     img=base64.b64encode(open(f'bases/bald_{k}.png','rb').read()).decode()
     for part,d in P.items():
+        if ONLY and part not in ONLY: continue
         key=f'{part}__{k}__{seed}'
         if key in jobs: continue
         while True:

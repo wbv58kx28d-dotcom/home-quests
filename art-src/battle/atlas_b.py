@@ -7,7 +7,7 @@ from scipy import ndimage
 from fixpants import fix
 B=['human_heroic','orc_heroic','elf_heroic','human_chibi','orc_chibi','elf_chibi']
 PARTS=['hair_short','hair_long','hair_spiky','hair_pony','hair_bun','hair_curly','hair_mohawk','hair_braids','face_stubble','face_beard','face_mustache','hat_band','hat_helm','hat_hood','hat_wizard','hat_crown']
-WEAP=['sword','longsword','greatsword']
+WEAP=['sword','longsword','greatsword','bow','longbow','starbow','staff','oakstaff','runestaff']
 F=8;C=80
 PICK=json.load(open('pick.json'));META=json.load(open('out/meta.json'))
 from eyes_b import SPEC
@@ -33,6 +33,20 @@ def flowmask(fr,ref,cl,r=2):
     return M
 def shift(a,dx,dy):
     o=np.zeros_like(a);o[max(0,dy):C+min(0,dy),max(0,dx):C+min(0,dx)]=a[max(0,-dy):C-max(0,dy),max(0,-dx):C-max(0,dx)];return o
+BOWS=('bow','longbow','starbow')
+def grip_bow(out,hand,cl):
+    """Cut the bow layer where the front hand's skin is, so the fingers close over it (the cut follows the hands
+    in every frame, since the weapon moves with the hand offset). The bows are drawn in the fist (s7_bowswap.py)."""
+    o=out.copy()
+    hx,hy=int(hand[0]),int(hand[1]);box=np.zeros((C,C),bool);box[hy-5:hy+5,hx-6:hx+6]=True
+    o[box&(cl==1)]=0;return o
+    a=out[...,3]>0;ys,xs=np.nonzero(a);my=(ys.min()+ys.max())//2
+    band=a[max(0,my-3):my+4];cx=np.nonzero(band.any(0))[0];rx=int(cx.max())  # riser: right-most column at mid-height
+    dx=int(hand[0])-rx+2;dy=int(hand[1])-my
+    dy=max(-ys.min(),min(C-1-ys.max(),dy));dx=max(-xs.min(),min(C-1-xs.max(),dx))
+    o=np.zeros_like(out);o[max(0,dy):C+min(0,dy),max(0,dx):C+min(0,dx)]=out[max(0,-dy):C-max(0,dy),max(0,-dx):C-max(0,dx)]
+    hx,hy=int(hand[0]),int(hand[1]);box=np.zeros((C,C),bool);box[hy-5:hy+5,hx-6:hx+6]=True
+    o[box&(cl==1)]=0;return o
 cols=2*F+len(PARTS)+1+len(WEAP);headbox={}
 atlas=np.zeros((len(B)*C,cols*C,4),np.uint8);off={};heads={};hands={}
 for r,k in enumerate(B):
@@ -70,8 +84,46 @@ for r,k in enumerate(B):
         E=load(f'weap/{w}__{k}/00.png');ch=(E[...,3]>0)&((orig[...,3]==0)|(np.abs(E[...,:3]-orig[...,:3]).sum(-1)>45))&~(face&(cl==1))
         lab,n=ndimage.label(ch,structure=np.ones((3,3)))
         if n: sz=ndimage.sum(ch,lab,range(1,n+1));ch=np.isin(lab,[q+1 for q,v in enumerate(sz) if v>=6])
-        out=np.zeros_like(E);out[ch]=E[ch];atlas[r*C:(r+1)*C,(2*F+len(PARTS)+1+j)*C:(2*F+len(PARTS)+2+j)*C]=out
+        out=np.zeros_like(E);out[ch]=E[ch]
+        if w in BOWS: out=grip_bow(out,(wx[i_],wy[i_]),cl)
+        atlas[r*C:(r+1)*C,(2*F+len(PARTS)+1+j)*C:(2*F+len(PARTS)+2+j)*C]=out
+
+# Archer rows (s8_archer.py): each body in a drawn-bow stance with its own 8-frame idle, used for the three bows.
+# Parts and eyes are the guard ones moved by how far the head sits from the guard head; the bow tiers are what each
+# pose edit changed against the bow-less archer body. JSON: arch[base] = {row, off, head}.
+from s8_archer import APICK,PPICK,TPICK
+from arch_masks import masks
+arch={};rows=[]
+for i,k in enumerate(B):
+    plain=load(f'archer_plain/{k}_{PPICK[k]}/00.png');guard=load(f'out/{k}/body.png');hb=headbox[k]
+    x0,y0,x1,y1=hb;p=guard[y0:y1,x0:x1];best=None
+    for dy in range(-8,9):
+        for dx in range(-8,9):
+            if y0+dy<0 or x0+dx<0 or y1+dy>C or x1+dx>C: continue
+            e=np.abs(plain[y0+dy:y1+dy,x0+dx:x1+dx]-p).sum()
+            if best is None or e<best[0]: best=(e,dx,dy)
+    hx0,hy0=best[1],best[2];hbA=[hb[0]+hx0,hb[1]+hy0,hb[2]+hx0,hb[3]+hy0]
+    sk,tu,pa=masks(plain,k);cl=np.zeros((C,C),int);cl[sk]=1;cl[tu]=2;cl[pa]=3
+    # front fist: the right-most body pixels above the belt
+    A_=plain[...,3]>0;ys,xs=np.nonzero(A_[:hbA[3]+14]);j=np.argmax(xs);fx,fy=xs[j],ys[j];ab=(fx-7,fy-4,fx+1,fy+5)
+    row=np.zeros((C,cols*C,4),np.uint8);o=[]
+    for f in range(F):
+        fr=plain if f==0 else load(f'archer_idle/{k}/{f:02d}.png')
+        hdx,hdy=track(fr,plain,hbA);adx,ady=track(fr,plain,ab)
+        M=cl if f==0 else flowmask(fr,plain,cl)
+        m=np.zeros((C,C,4),int);m[...,3]=np.where(fr[...,3]>0,255,0);m[M==1,0]=255;m[M==2,1]=255;m[M==3,2]=255
+        row[:,f*C:(f+1)*C]=fr;row[:,(F+f)*C:(F+f+1)*C]=m;o.append([hdx,hdy,adx,ady])
+    for j_,pn in enumerate(PARTS): row[:,(2*F+j_)*C:(2*F+j_+1)*C]=shift(load(f'out/{k}/{pn}.png'),hx0,hy0)
+    row[:,(2*F+len(PARTS))*C:(2*F+len(PARTS)+1)*C]=shift(load(f'eyes/eyes_{k}.png'),hx0,hy0)
+    for w in BOWS:
+        src=f'archer/{k}_{APICK[k]}/00.png' if w=='bow' else f'archer_tier/{w}__{k}_{TPICK[w][k]}/00.png'
+        E=load(src);ch=(E[...,3]>0)&((plain[...,3]==0)|(np.abs(E[...,:3]-plain[...,:3]).sum(-1)>45))
+        lab,n=ndimage.label(ch,structure=np.ones((3,3)))
+        if n: sz=ndimage.sum(ch,lab,range(1,n+1));ch=np.isin(lab,[q+1 for q,v in enumerate(sz) if v>=6])
+        out=np.zeros_like(E);out[ch]=E[ch];c_=2*F+len(PARTS)+1+WEAP.index(w);row[:,c_*C:(c_+1)*C]=out
+    rows.append(row);arch[k]={'row':len(B)+i,'off':o,'head':[int(v) for v in hbA]};print('archer',k,(hx0,hy0),o,flush=True)
+atlas=np.vstack([atlas]+rows)
 Image.fromarray(atlas).save('../../art/heroes_battle.png')
 ref={k:META[k]['ref'] for k in B};hair={k:META[k]['layers'] for k in B}
-json.dump({'w':C,'h':C,'frames':F,'bases':B,'parts':PARTS,'weapons':WEAP,'off':off,'head':headbox,'ref':ref,'hair':hair},open('out/battleart.json','w'),separators=(',',':'))
+json.dump({'w':C,'h':C,'frames':F,'bases':B,'parts':PARTS,'weapons':WEAP,'off':off,'head':headbox,'ref':ref,'hair':hair,'arch':arch},open('out/battleart.json','w'),separators=(',',':'))
 print('atlas',atlas.shape)

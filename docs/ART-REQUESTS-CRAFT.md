@@ -21,9 +21,13 @@ Today each is a copy of another icon (in brackets).
 
 ## 2. Workshop sign and scenes (nice to have)
 
+**Delivered 2026-12-18 (seventh Pixel Lab pass, `art-src/requests/later7.py`):** the six scenes are `art/town/ws_sawmill.png`, `ws_market`, `ws_glassworks`, `ws_herbalist`, `ws_tailor`, `ws_tannery`. Not wired.
+
 The Workshops sheet uses `art/town/smithy.png` for its banner and `art/icons/gear.png` for its town sign. Later, one scene per workshop (`ECONOMY.md` "Art needed"): sawmill, great kitchen, market, glassworks, herbalist, tailor, tannery at 256×144, `art/town/ws_<id>.png`. Not wired yet; say when they exist and the sheet will show the right banner per workshop. **Status 2026-12-17:** the great kitchen is delivered as `art/town/kitchen.png` (made for the recipe book, `docs/ART-REQUESTS-REALLIFE.md` section 5), so six are left: sawmill, market, glassworks, herbalist, tailor, tannery.
 
 ## 3. Later: tool icons (economy G5)
+
+**Delivered 2026-12-18 (seventh Pixel Lab pass, `later7.py`):** all four are in `art/icons/`. Not wired.
 
 48×48, matching `art/icons/`. One of each; tiers are recoloured by the game. Not wired yet.
 

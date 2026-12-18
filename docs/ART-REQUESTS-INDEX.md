@@ -2,7 +2,7 @@
 
 One list of every piece of art the game is waiting for, so a Pixel Lab session can find it all in one place. Each row points to the doc that holds the full request (sizes, file names, prompts, style). Pixel Lab makes the art; Claude threads only post-process it (masks, palettes, atlases) and wire it into the code.
 
-**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** What is still to make is section 2: 44 images, none of them blocking a build, plus the hero's bow and staff battle loop (`docs/ART-REQUESTS-COMBAT.md` section 5, not blocking). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
+**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** What is still to make is section 2: the five lesson pictures (`docs/ART-REQUESTS-REALLIFE.md` section 8). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
 
 ## Style for everything
 
@@ -12,20 +12,13 @@ Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparen
 
 Nothing. The section 1 and 1b lists of 2026-12-17 were delivered the same day (third Pixel Lab pass, `art-src/requests/pick3.py`) and are listed in section 3.
 
-## 2. Open: later (no code uses them yet)
+## 2. Open: later
+
+The other "later" rows and the new hero looks were made on 2026-12-18 (seventh Pixel Lab pass) and are in section 3.
 
 | What | Count | Full request | Needed for |
 |---|---|---|---|
-| Workshop scenes: sawmill, market, glassworks, herbalist, tailor, tannery (the great kitchen is delivered as `art/town/kitchen.png`) | 6 at 256×144 | `docs/ART-REQUESTS-CRAFT.md` section 2 | Crafting polish (the sheet uses `smithy.png`) |
-| Tool icons: axe, pick, rod, sickle | 4 at 48×48 | `docs/ART-REQUESTS-CRAFT.md` section 3 | Economy G5 (tools) |
-| Gathering-spot map sprites: grove, fishing pier, field, obsidian field, crystal outcrop | 5 landmarks | `docs/ART-REQUESTS-GATHER.md` section 3 | When the spots move to the new places |
-| Pet trick animations: hop, spin, bow, roll over, dance, backflip for the Grown dragon, wolf and cat (optional) | 18 strips of 6 frames at 80×80 | `art-src/pets/README.md` Step 10 | Replaces the CSS moves; nothing waits on it |
-| Armour on the hero: metal chest and helm, standing and the 8 battle frames | 1 trial | `docs/ART-REQUESTS-GEAR.md` section 4 | Before gear G3c |
-| Cook mode and shopping list button icons: timer, read-aloud, basket | 3 at 32×32 | `docs/ART-REQUESTS-REALLIFE.md` section 5 | Polish for plan L2 (the buttons are words today) |
 | Lessons: math, spelling and reading pictures, a pass medal, a try-again owl | 5 at 64×64 | `docs/ART-REQUESTS-REALLIFE.md` section 8 | Plan 26 (switch `lessons`): emoji stand in |
-| Story pictures: one per region's story | 7 at 96×96 | `docs/ART-REQUESTS.md` "Story pictures" | Polish for story quests (plan 15; the landmark's activity picture stands in) |
-| Class battles: the hero's battle loop holding a bow and a staff (3 tiers each, 6 body types) | 6 weapon layers | `docs/ART-REQUESTS-COMBAT.md` section 5 | Plan C1: Rangers and Mages show the sword strip today |
-| Hero looks: 9 hair styles (pigtails, bob, space buns, side ponytail, wavy, puffs, long curls, half-up, fishtail), 7 headgear (bow, flower crown, tiara, pirate hat, cat ears, dragon horns, star ring), 4 face extras (freckles, blush, glasses, star sunglasses). Added 2026-12-18 | 20 parts × 6 bodies × standing + battle = 240 layers | `docs/ART-REQUESTS-HEROES.md` | More looks to unlock through the year (Josh, 2026-12-18). No code uses them yet |
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 
@@ -39,6 +32,15 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 | The home, isometric: 6 room backdrops, 64 furniture, decoration, keepsake and garden pieces, 3 pet things, 4 outside pictures, the Land office scene and the `home.png` icon (2026-12-18, fifth Pixel Lab pass) | `art/home/`, `art/town/landoffice.png`, `art/icons/home.png` | No code yet (plan `docs/plans/23-home.md`). Notes for wiring are at the top of `docs/ART-REQUESTS-HOME.md`; check sheet `art-src/home/check-1.png`. The old straight-on set is in `art-src/home/straight/` as a record |
 | Real-life bridges: 18 routine pictures, 5 songbook, 7 thank-you, 6 printables | `art/kid/d-*`, `rt-*`, `song-*`, `thank-*`; `art/print/*` | Plan 24: swap the emoji and plain borders for these (switches `routines`, `songbook`, `thanks`, `printables`) |
 | Class battles: 38 icons (8 elements, 6 bows and staffs, 3 class badges, 16 monster parts, focus pips, windup, hunt, bounty) and 11 effect strips (7 element hits, 3 moves, block) | `art/icons/<name>.png`, `art/battle/<name>.png` | Plan C1 (switch `classes`): swap the word tiles, borrowed icons and number pops; the moves animate in place, so the code moves them (notes at the top of `docs/ART-REQUESTS-COMBAT.md`) |
+| Workshop scenes: sawmill, market, glassworks, herbalist, tailor, tannery | `art/town/ws_<id>.png` | The Workshops sheet still uses `smithy.png` for every workshop |
+| Tool icons (axe, pick, rod, sickle) and `meal.png` | `art/icons/` | Economy G5 / G2 not built |
+| Gathering-spot map sprites: grove, pier, field, obsidian, crystal | `art-src/sprites/gather_*_1.png` | Not placed by `build.py` |
+| Cook mode buttons: timer, read-aloud, basket | `art/kid/timer.png`, `readaloud.png`, `basket.png` | The buttons are words (plan L2) |
+| Story pictures, one per region | `art/story/<region>.png` | The ending shows the landmark's activity picture (plan 15) |
+| Pet trick strips, Grown dragon, wolf and cat (8 frames each) | `art-src/pets/<kind>_3_<trick>.png` | Tricks are CSS moves; needs masking into the pet atlas |
+| Armour on the hero (trial) | `art-src/battle/armour-trial/` | Trial only: G3c decides whether to make the real layers this way |
+| Hero battle loop with bow and staff | `art/heroes_battle.png`, `BATTLE_ART` | **In use** when one of the six is equipped |
+| Hero looks: 9 hair styles, 7 headgear, 4 face extras (20 parts × 6 bodies, standing and battle) | `art-src/heroes/layers/`, `art-src/battle/parts/` | Not in `HERO_ART`/`BATTLE_ART` yet: add to the part lists, rebuild both atlases, add to `LOOK` (steps at the end of `docs/ART-REQUESTS-HEROES.md`) |
 | Workshop banners for the other six workshops | (still to draw: section 2) | The Workshops sheet shows the kitchen where a town's first workshop is the kitchen (Port Brine) and the smithy elsewhere; each new scene is one line in `WORKSHOP_SCENE` in `shop.js` |
 
 ## 4. Done and in use

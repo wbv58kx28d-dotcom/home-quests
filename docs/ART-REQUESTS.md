@@ -122,7 +122,7 @@ Each landmark and camp has one thing to do, once a day (`docs/plans/05-landmark-
 
 ## Story pictures (3.2, built behind the `story` switch)
 
-Open, later. One picture per region's story, shown on the Story card and over its ending. Until they land the ending shows the landmark's activity picture (`art/place/<place>.png`) and the card shows the book icon. 96×96, the same style and view as the place activity pictures above, each a single moment from the story.
+**Delivered 2026-12-18 (seventh Pixel Lab pass, `art-src/requests/later7.py`):** all seven are in `art/story/`, not wired. One picture per region's story, shown on the Story card and over its ending. Until they land the ending shows the landmark's activity picture (`art/place/<place>.png`) and the card shows the book icon. 96×96, the same style and view as the place activity pictures above, each a single moment from the story.
 
 | File | Story | What |
 |---|---|---|

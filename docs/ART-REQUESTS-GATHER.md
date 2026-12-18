@@ -30,6 +30,8 @@ Today both are recoloured copies of `pouch.png`. Every hero starts with a satche
 
 ## 3. Later (G2 and when the spots move to the new places)
 
+**Delivered 2026-12-18 (seventh Pixel Lab pass, `art-src/requests/later7.py`):** `art/icons/meal.png` (the other four refined goods were already there) and the five spot sprites as `art-src/sprites/gather_grove_1.png`, `gather_pier_1`, `gather_field_1`, `gather_obsidian_1`, `gather_crystal_1` (48×48 like `mine_11`). Not placed on the map yet (`build.py`).
+
 Not needed yet; listed so one Pixel Lab session can plan for them.
 
 | What | Count | Size |
