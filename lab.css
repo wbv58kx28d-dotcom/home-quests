@@ -97,6 +97,17 @@ body.labon #scene {
   justify-content: flex-end;
   max-width: 260px;
 }
+/* phones: a monster's four buttons go under its name instead of squeezing the words to one per line */
+@media (max-width: 600px) {
+  .q.mon {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .q.mon .labbtns {
+    grid-column: 1/-1;
+    max-width: none;
+    justify-content: flex-start;
+  }
+}
 .arctally {
   display: flex;
   flex-wrap: wrap;

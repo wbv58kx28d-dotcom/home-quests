@@ -54,13 +54,23 @@
   padding: 4px 6px;
   text-align: center;
 }
+.dofft input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--acc);
+}
 .dofft td:first-child,
 .dofft th:first-child {
   text-align: left;
 }
+.lvin {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
 .lvin input {
-  width: 4em;
-  margin-left: 4px;
+  width: 4.5em;
 }
 .hlim {
   font-size: 0.8rem;
