@@ -9,3 +9,11 @@ for w, s in SEED.items():
         s_ = OVER.get((w, k), s); os.makedirs(f'weap/{w}__{k}', exist_ok=True)
         shutil.copy(f'weapc/{w}__{k}_s{s_}/00.png', f'weap/{w}__{k}/00.png')
 print('ok')
+
+# Try 3 (s7_bowswap.py): bows swapped in for the sword in the sword edit, so they sit in the fist. These replace the above.
+SWAP = {'bow': {'human_heroic': 1, 'elf_heroic': 1, 'human_chibi': 1, 'orc_chibi': 2, 'elf_chibi': 1, 'orc_heroic': 2},
+        'longbow': {'human_heroic': 1, 'elf_heroic': 1, 'human_chibi': 1, 'orc_chibi': 2, 'elf_chibi': 2, 'orc_heroic': 1},
+        'starbow': {'human_heroic': 1, 'elf_heroic': 1, 'human_chibi': 2, 'orc_chibi': 1, 'elf_chibi': 1, 'orc_heroic': 1}}
+for w, d in SWAP.items():
+    for k, s_ in d.items(): shutil.copy(f'weapc/swap_{w}__{k}_s{s_}/00.png', f'weap/{w}__{k}/00.png')
+print('swapped')

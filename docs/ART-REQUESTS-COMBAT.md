@@ -70,7 +70,7 @@ Strips of 80×80 frames, laid out like `art/pets/fx_ember.png` (one row, 6 frame
 
 ## 5. The hero with a bow and with a staff
 
-**Delivered 2026-12-18 (`art-src/battle/s5_bowstaff.py`, `pick_weap.py`).** The six weapons are layers in `art/heroes_battle.png` and in `BATTLE_ART.weapons` in `look.js`, so a hero with one of them equipped already shows it in battle (`battleHero` in `combat.js`). Bows are held at rest in the guard hands: a drawn bow moves the arm, and that sleeve would not recolour.
+**Delivered 2026-12-18 (`art-src/battle/s5_bowstaff.py`, `pick_weap.py`).** The six weapons are layers in `art/heroes_battle.png` and in `BATTLE_ART.weapons` in `look.js`, so a hero with one of them equipped already shows it in battle (`battleHero` in `combat.js`). Bows (try 3, after Josh saw the first ones floating): `s7_bowswap.py` swaps the bow in for the sword in the sword edit, so the bow sits in the same fist, and `atlas_b.py` (`grip_bow`) cuts the bow where the front hand's skin is so the fingers close over it. A drawn-bow stance would need its own battle bodies (arm moves, sleeve would not recolour).
 
 The battle atlas (`art-src/hero`, `BATTLE_ART` in `look.js`) has the 8-frame idle loop for the six body types holding `sword`, `longsword` and `greatsword`. The same loop is wanted holding a bow and holding a staff, three tiers each, as weapon layers in the same layout: `bow`, `longbow`, `starbow`, `staff`, `oakstaff`, `runestaff`. Until then a Ranger and a Mage are drawn with the sword strip.
 

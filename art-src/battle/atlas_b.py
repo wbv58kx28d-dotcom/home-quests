@@ -33,6 +33,20 @@ def flowmask(fr,ref,cl,r=2):
     return M
 def shift(a,dx,dy):
     o=np.zeros_like(a);o[max(0,dy):C+min(0,dy),max(0,dx):C+min(0,dx)]=a[max(0,-dy):C-max(0,dy),max(0,-dx):C-max(0,dx)];return o
+BOWS=('bow','longbow','starbow')
+def grip_bow(out,hand,cl):
+    """Cut the bow layer where the front hand's skin is, so the fingers close over it (the cut follows the hands
+    in every frame, since the weapon moves with the hand offset). The bows are drawn in the fist (s7_bowswap.py)."""
+    o=out.copy()
+    hx,hy=int(hand[0]),int(hand[1]);box=np.zeros((C,C),bool);box[hy-5:hy+5,hx-6:hx+6]=True
+    o[box&(cl==1)]=0;return o
+    a=out[...,3]>0;ys,xs=np.nonzero(a);my=(ys.min()+ys.max())//2
+    band=a[max(0,my-3):my+4];cx=np.nonzero(band.any(0))[0];rx=int(cx.max())  # riser: right-most column at mid-height
+    dx=int(hand[0])-rx+2;dy=int(hand[1])-my
+    dy=max(-ys.min(),min(C-1-ys.max(),dy));dx=max(-xs.min(),min(C-1-xs.max(),dx))
+    o=np.zeros_like(out);o[max(0,dy):C+min(0,dy),max(0,dx):C+min(0,dx)]=out[max(0,-dy):C-max(0,dy),max(0,-dx):C-max(0,dx)]
+    hx,hy=int(hand[0]),int(hand[1]);box=np.zeros((C,C),bool);box[hy-5:hy+5,hx-6:hx+6]=True
+    o[box&(cl==1)]=0;return o
 cols=2*F+len(PARTS)+1+len(WEAP);headbox={}
 atlas=np.zeros((len(B)*C,cols*C,4),np.uint8);off={};heads={};hands={}
 for r,k in enumerate(B):
@@ -70,7 +84,9 @@ for r,k in enumerate(B):
         E=load(f'weap/{w}__{k}/00.png');ch=(E[...,3]>0)&((orig[...,3]==0)|(np.abs(E[...,:3]-orig[...,:3]).sum(-1)>45))&~(face&(cl==1))
         lab,n=ndimage.label(ch,structure=np.ones((3,3)))
         if n: sz=ndimage.sum(ch,lab,range(1,n+1));ch=np.isin(lab,[q+1 for q,v in enumerate(sz) if v>=6])
-        out=np.zeros_like(E);out[ch]=E[ch];atlas[r*C:(r+1)*C,(2*F+len(PARTS)+1+j)*C:(2*F+len(PARTS)+2+j)*C]=out
+        out=np.zeros_like(E);out[ch]=E[ch]
+        if w in BOWS: out=grip_bow(out,(wx[i_],wy[i_]),cl)
+        atlas[r*C:(r+1)*C,(2*F+len(PARTS)+1+j)*C:(2*F+len(PARTS)+2+j)*C]=out
 Image.fromarray(atlas).save('../../art/heroes_battle.png')
 ref={k:META[k]['ref'] for k in B};hair={k:META[k]['layers'] for k in B}
 json.dump({'w':C,'h':C,'frames':F,'bases':B,'parts':PARTS,'weapons':WEAP,'off':off,'head':headbox,'ref':ref,'hair':hair},open('out/battleart.json','w'),separators=(',',':'))
