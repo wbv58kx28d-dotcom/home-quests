@@ -618,28 +618,38 @@ export const needsCheck = (prof, kid, checks) => {
 // Daily pace (switch `pace`, docs/plans/30-daily-pace.md): a kid's daily quests (dailies, routines, repeatable
 // chores, lessons, reading) pay full XP up to a daily amount and then a trickle, and Stars up to a daily count.
 // Chain steps, one-off quests, bosses, trials and battles are never counted or cut.
-export const PACE = { xp: 100, stars: 5, trickle: 0.1 };
+export const PACE = { xp: 200, stars: 8, pct: 50 };
 export const paceCfg = s => ({
   xp: Math.max(0, Math.round(+(s?.paceXP ?? PACE.xp)) || 0),
   stars: Math.max(0, Math.round(+(s?.paceStars ?? PACE.stars)) || 0),
-  trickle: PACE.trickle,
+  pct: Math.max(0, Math.min(100, Math.round(+(s?.pacePct ?? PACE.pct)) || 0)),
 });
-// what today's counted quests have paid so far: log entries marked d, on or after `since` (ms).
-// ds = the Stars the quest paid, kept apart because Stars that wait for a check are not in the entry's stars
+// what today's counted quests were worth so far, before any cut: log entries marked d, on or after `since` (ms).
+// dx / ds = the XP and Stars the quest was worth (the entry's own xp and stars are what was paid, and Stars
+// that wait for a grown-up's check are not in it at all)
 export const paceUsed = (log, since) =>
   (log || []).reduce(
-    (u, e) => (e.d && e.ts >= since ? { xp: u.xp + (+e.xp || 0), stars: u.stars + (+e.ds || 0) } : u),
+    (u, e) => (e.d && e.ts >= since ? { xp: u.xp + (+e.dx || 0), stars: u.stars + (+e.ds || 0) } : u),
     { xp: 0, stars: 0 },
   );
-// one counted award against the day so far. 0 in cfg.xp or cfg.stars means no limit on that side.
+// one counted award against the day so far. The part under the daily amount pays in full, the part over it pays
+// cfg.pct percent: XP rounded (never under 1), Stars as whole Stars (at 50%, every second Star over the line).
+// 0 in cfg.xp or cfg.stars means no limit on that side.
 export function paceAward(xp, stars, used, cfg) {
+  const part = (n, u, cap) => {
+    const full = Math.min(n, Math.max(0, cap - u));
+    return [full, n - full, Math.max(0, u - cap)]; // under the line, over it, already over before this one
+  };
   let outXP = xp,
     outStars = stars;
   if (cfg.xp > 0 && xp > 0) {
-    const full = Math.min(xp, Math.max(0, cfg.xp - used.xp));
-    outXP = full + (xp > full ? Math.max(1, Math.round((xp - full) * cfg.trickle)) : 0);
+    const [full, over] = part(xp, used.xp, cfg.xp);
+    outXP = full + (over ? Math.max(1, Math.round((over * cfg.pct) / 100)) : 0);
   }
-  if (cfg.stars > 0 && stars > 0) outStars = Math.min(stars, Math.max(0, cfg.stars - used.stars));
+  if (cfg.stars > 0 && stars > 0) {
+    const [full, over, was] = part(stars, used.stars, cfg.stars);
+    outStars = full + Math.floor(((was + over) * cfg.pct) / 100) - Math.floor((was * cfg.pct) / 100);
+  }
   return { xp: outXP, stars: outStars, slowed: outXP < xp, starsCut: outStars < stars };
 }
 // Savings goal: how far the Stars go toward one reward's price

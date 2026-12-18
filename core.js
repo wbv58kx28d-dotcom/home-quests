@@ -1062,15 +1062,16 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
     }
   }
   sr = Math.max(0, Math.round(+sr || 0));
-  const pace = day && !boss ? paceNow() : null;
+  const pace = day && !boss ? paceNow() : null,
+    dayXP = xp,
+    dayStars = sr; // what the quest was worth, before the pace cut and a grown-up's check
   if (pace) {
     const p = paceAward(xp, sr, pace.used, pace.cfg);
-    if (p.slowed) rb += " · small XP: today's goal is met";
-    if (p.starsCut) rb += ' · Stars are full for today';
+    if (p.slowed) rb += ' · bonus-time XP';
+    if (p.starsCut) rb += p.stars ? ' · bonus-time Stars' : ' · part of a Star saved up';
     xp = p.xp;
     sr = p.stars;
   }
-  const dayStars = sr; // before a grown-up's check takes them out of this award
   const ctx = {
     xp,
     prof,
@@ -1121,7 +1122,7 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
     party: party || '',
     gold,
     ...(sr ? { stars: sr } : {}),
-    ...(day && !boss ? { d: 1, ...(dayStars ? { ds: dayStars } : {}) } : {}),
+    ...(day && !boss ? { d: 1, dx: Math.max(0, dayXP), ...(dayStars ? { ds: dayStars } : {}) } : {}),
   });
   state.log = state.log.slice(0, 300);
   state.days[gameDay()] = (state.days[gameDay()] || 0) + 1;

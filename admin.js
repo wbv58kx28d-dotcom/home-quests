@@ -99,6 +99,7 @@ function renderAdmin() {
   $('aParty').value = settings.partyPct;
   $('aPaceXP').value = paceCfg(settings).xp;
   $('aPaceStars').value = paceCfg(settings).stars;
+  $('aPacePct').value = paceCfg(settings).pct;
   $('aUnlock').checked = !!settings.unlockAll;
   $('aRoad').value = settings.roadAP ?? 5;
   $('aApSteps').value = settings.apSteps || 1000;
@@ -349,6 +350,7 @@ export function init() {
       partyPct: Math.max(0, Math.min(100, +$('aParty').value || 0)),
       paceXP: Math.max(0, Math.min(2000, Math.round(+$('aPaceXP').value || 0))),
       paceStars: Math.max(0, Math.min(50, Math.round(+$('aPaceStars').value || 0))),
+      pacePct: Math.max(0, Math.min(100, Math.round(+$('aPacePct').value || 0))),
       unlockAll: $('aUnlock').checked,
       roadAP: Math.max(0, Math.min(50, +$('aRoad').value || 0)),
       apSteps: Math.max(100, Math.min(10000, +$('aApSteps').value || 1000)),

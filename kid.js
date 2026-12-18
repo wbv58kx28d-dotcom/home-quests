@@ -423,12 +423,12 @@ function pic(icon, prof, qid) {
   if (ICON[icon]) return `<img class="pix kidpic" src="art/icons/${ICON[icon]}.png" alt="" width="64" height="64">`;
   return `<span class="kidpic">${spr(ART[icon] ? icon : 'board', 56, PROF[prof]?.c)}</span>`;
 }
-// daily pace: tell her when today's Stars or XP are full, so a 0 ★ quest is no surprise
+// daily pace: tell her when today's Stars or XP are past the daily amount, so a smaller reward is no surprise
 function paceLine() {
   const p = paceNow();
   if (!p || (!p.starsFull && !p.xpFull)) return '';
-  const what = p.starsFull && p.xpFull ? 'Stars and big XP are' : p.starsFull ? 'Stars are' : 'Big XP is';
-  return `<p class="kpace">${what} full for today. Great work! Story quests and adventures still pay.</p>`;
+  const what = p.starsFull && p.xpFull ? 'XP and Stars' : p.starsFull ? 'Stars' : 'XP';
+  return `<p class="kpace">Daily goal smashed! More daily quests pay bonus-time ${what} (smaller). Story quests and adventures pay in full.</p>`;
 }
 const BTN = { daily: 'data-daily', rep: 'data-rep', step: 'data-step' };
 // a quest row (docs/UI-STYLE.md "Kid board"): picture, name, Star line and a big round button on the right.
