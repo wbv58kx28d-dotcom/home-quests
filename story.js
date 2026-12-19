@@ -46,6 +46,8 @@ import {
 } from './story-rules.js';
 
 const on_ = () => flag('story');
+// regions with a story picture (art/story/<region>.png, docs/ART-REQUESTS.md); a new region shows none until drawn
+const STORY_PICS = new Set(['vale', 'wood', 'plains', 'coast', 'crag', 'peaks', 'ash']);
 const num = k => (+settings[k] >= 0 && settings[k] !== '' && settings[k] != null ? +settings[k] : STORY_DEFAULTS[k]);
 const lv = () => lvlFrom(state.xp).c;
 // the saved record, tidied once per load (a save from before the switch has none)
@@ -158,6 +160,8 @@ export function storyCard() {
     syncHere(st);
     const p = storyPos(s, st),
       step = p.step;
+    if (STORY_PICS.has(st.id))
+      h += `<img class="pix spic" src="art/story/${st.id}.png" alt="" width="96" height="96" onerror="this.remove()">`;
     if (p.i === 0 && !p.n) h += `<p class="sintro">${esc(st.intro)}</p>`;
     h += `${dots(st, p)}<div class="sstep">${ico(STEP_IC[step.k] || 'star', 28)}<div><b>${esc(step.t)}</b>`;
     if (step.n > 1)
@@ -185,9 +189,11 @@ function ending(st, pay) {
     ov.setAttribute('aria-modal', 'true');
     document.body.append(ov);
   }
+  // the story's own picture (art/story/<region>.png); the landmark's activity picture if a region has none
   const mark = st.steps[st.steps.length - 1]?.at;
+  const pic = STORY_PICS.has(st.id) ? `art/story/${st.id}.png` : mark ? `art/place/${esc(mark)}.png` : '';
   ov.innerHTML = `<div class="sw"><div class="triplabel">${esc(REGION[st.id].n)}</div><h1>${esc(st.n)}</h1>
-    ${mark ? `<img class="pix send" src="art/place/${esc(mark)}.png" alt="" onerror="this.remove()">` : ''}
+    ${pic ? `<img class="pix send" src="${pic}" alt="" onerror="this.remove()">` : ''}
     <p class="sendtxt">${esc(st.end)}</p>
     <p class="spay">${esc(pay.msg || '')}${pay.gold ? ` · +${pay.gold} bonus gold` : ''}</p>
     ${pay.recipe ? `<p class="spay">New recipe: <b>${esc(pay.recipe)}</b></p>` : ''}

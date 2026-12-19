@@ -156,3 +156,11 @@
   white-space: normal;
   text-align: left;
 }
+/* the test result: the medal for a pass, the owl for "have another go" */
+.lessonres {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 4px auto 0;
+  image-rendering: pixelated;
+}

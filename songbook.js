@@ -20,7 +20,10 @@ import {
 } from './songbook-rules.js';
 
 const on_ = () => flag('songbook') && Array.isArray(state.songs);
-const ICON = { learn: '🎵', can: '🎶', perf: '🏅' };
+// pictures (art/kid/song-<name>.png, docs/ART-REQUESTS-REALLIFE.md section 7): one per status, the book, practise
+const PIC = { learn: 'song-learn', can: 'song-can', perf: 'song-perf' };
+const pic = (name, cls = 'songic', px = 28) =>
+  `<img class="pix ${cls}" src="art/kid/${name}.png" alt="" width="${px}" height="${px}">`;
 const find = id => state.songs.find(s => s.id === id);
 const hours = m => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
 
@@ -38,7 +41,7 @@ function row(s) {
       : next === 'perf'
         ? `<button class="go" data-songperf="${esc(s.id)}">Perform it</button>`
         : '';
-  return `<div class="q"><span class="songic" aria-hidden="true">${ICON[s.st]}</span><div><div class="nm"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(s.t)}</div><div class="mt">${meta}</div></div><div style="display:grid;gap:6px"><button data-song="${esc(s.id)}">Practise</button>${step}${armBtn('songdel:' + s.id, 'Remove', 'Tap again to remove')}</div></div>`;
+  return `<div class="q">${pic(PIC[s.st] || PIC.learn)}<div><div class="nm"><span class="dot c-${c}" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(s.t)}</div><div class="mt">${meta}</div></div><div style="display:grid;gap:6px"><button data-song="${esc(s.id)}">Practise</button>${step}${armBtn('songdel:' + s.id, 'Remove', 'Tap again to remove')}</div></div>`;
 }
 // the block on the board's "Your quests" card; '' while the switch is off
 export function songBlock() {
@@ -48,7 +51,7 @@ export function songBlock() {
     ? `<details class="shelf"><summary>Performed: ${B.done.length} song${B.done.length === 1 ? '' : 's'}</summary>${B.done
         .map(
           s =>
-            `<div class="mt" style="padding:4px 0">${ICON.perf} ${esc(s.t)} · ${esc(s.inst)} · ${hours(+s.min || 0)} of practice</div>`,
+            `<div class="mt songdone">${pic(PIC.perf, 'songsm', 20)} ${esc(s.t)} · ${esc(s.inst)} · ${hours(+s.min || 0)} of practice</div>`,
         )
         .join('')}</details>`
     : '';
@@ -59,7 +62,7 @@ export function songBlock() {
       )
         .map(([k, l]) => `<option value="${k}"${k === 'right' ? ' selected' : ''}>${l}</option>`)
         .join('')}</select></label><button>Add song</button></form>`;
-  return `<div class="sect">Bardcraft: songbook${B.minutes ? ` · ${hours(B.minutes)} practised` : ''}</div>${B.open.map(row).join('') || '<p class="sub">Add a song you are learning, then log your practice on it.</p>'}${shelf}${form}`;
+  return `<div class="sect songsect">${pic('song-book', 'songsm', 24)}Bardcraft: songbook${B.minutes ? ` · ${hours(B.minutes)} practised` : ''}</div>${B.open.map(row).join('') || '<p class="sub">Add a song you are learning, then log your practice on it.</p>'}${shelf}${form}`;
 }
 // rows for the kid board: the songs she is learning (two at most), each opens Practise
 export function songKid() {
@@ -68,7 +71,7 @@ export function songKid() {
     .open.slice(0, 2)
     .map(
       s =>
-        `<button type="button" class="krow" data-song="${esc(s.id)}"><span class="kidpic kemo" aria-hidden="true">${ICON[s.st]}</span><span class="kt"><span class="kn">Practise ${esc(s.t)}</span><span class="km">${esc(s.inst)}${songNext(s) === 'perf' ? ' · ready to perform!' : ''}</span></span><span class="kbtn" aria-hidden="true">♪</span></button>`,
+        `<button type="button" class="krow" data-song="${esc(s.id)}">${pic('song-practise', 'kidpic', 64)}<span class="kt"><span class="kn">Practise ${esc(s.t)}</span><span class="km">${esc(s.inst)}${songNext(s) === 'perf' ? ' · ready to perform!' : ''}</span></span><span class="kbtn" aria-hidden="true">♪</span></button>`,
     )
     .join('');
 }

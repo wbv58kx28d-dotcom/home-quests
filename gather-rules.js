@@ -5,18 +5,20 @@ import { r1 } from './rules.js';
 // Material tiers (ECONOMY.md "Materials"). Fang and hide come from monsters only, so they have no spot.
 export const MAT_TIER = { herb: 1, wood: 1, fish: 1, grain: 1, ore: 2, crystal: 2, obsidian: 3, star: 3 };
 
-// The first spots use places that already exist (ECONOMY.md "Gathering"). A place's own `gather` field,
-// set in the Map editor, wins over this list; `gather: {mat: ''}` there turns a spot off.
-// An id that is no longer on the map is simply never asked for.
+// The gathering spots (ECONOMY.md "Gathering"), on the 28 places: each material where it belongs. Grain is at
+// the Old Mill and at Windmill Row, so the starter vale keeps a tier 1 grain spot. A place's own `gather` field,
+// set in the Map editor, wins over this list; `gather: {mat: ''}` there turns a spot off. An id that is no longer
+// on the map is simply never asked for. art-src/build.py reads this list to draw each spot's sprite.
 export const SPOTS = {
   mill: { mat: 'grain' },
+  windmillro: { mat: 'grain' },
   bramble: { mat: 'herb' },
   moss: { mat: 'wood' },
-  tide: { mat: 'fish' },
+  gullwingsa: { mat: 'fish' },
   moon: { mat: 'crystal' },
-  tooth: { mat: 'ore' },
-  rift: { mat: 'obsidian' },
-  sky: { mat: 'star' },
+  deepveinmi: { mat: 'ore' },
+  glasswalk: { mat: 'obsidian' },
+  stargazers: { mat: 'star' },
 };
 
 const tenths = n => Math.round((+n || 0) * 10);

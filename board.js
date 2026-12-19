@@ -63,6 +63,7 @@ import {
 } from './core.js';
 import { bookBlock, readOn, readQuest } from './reading.js';
 import { routineDailies, routineObjectives } from './routines.js';
+import { routinePic } from './routines-rules.js';
 import { songBlock } from './songbook.js';
 import { pathsBlock } from './paths.js';
 import { lessonBlock } from './lessons.js';
@@ -72,8 +73,9 @@ import { buyReward } from './treasure.js';
 
 // ---------- render ----------
 
-const qRow = ({ icon, col, nm, meta, btn, cls = '' }) =>
-  `<div class="q ${cls}">${spr(icon, 28, col)}<div><div class="nm">${nm}</div><div class="mt">${meta}</div></div>${btn}</div>`;
+// pic: a picture file in place of the drawn sprite (a routine's own picture)
+const qRow = ({ icon, col, nm, meta, btn, cls = '', pic = '' }) =>
+  `<div class="q ${cls}">${pic ? `<img class="pix songic" src="${pic}" alt="" width="28" height="28">` : spr(icon, 28, col)}<div><div class="nm">${nm}</div><div class="mt">${meta}</div></div>${btn}</div>`;
 // today's dailies (the road quest first when travelling); kid mode draws the same list as tiles
 function dailyList() {
   const day = gameDay();
@@ -155,7 +157,8 @@ function renderBoard() {
           return qRow({
             icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
             col: PROF[d.prof].c,
-            nm: esc(d.routine ? `${d.emoji} ${d.n}` : d.n),
+            nm: esc(d.n),
+            pic: d.routine ? routinePic(d.id) : '',
             meta: meta + sm,
             cls: done ? 'done' : '',
             btn: done
@@ -430,7 +433,7 @@ function openQuest({
   const minIn = () => Math.min(askMin.hi, Math.max(askMin.lo, Math.round(+($('moMin')?.value || 0)) || askMin.start));
   const pagesIn = () => Math.min(askPages, Math.max(1, Math.round(+($('moPages').value || 0))));
   mo.innerHTML = `<header>${spr(icon, 32, col)}<h2>${esc(title)}</h2><button class="ghost" data-close>Close</button></header><div class="body">
-  ${sections.map(([h, list]) => `<div class="sect">${esc(h)}</div>${list.map(o => `<label class="obj"><input type="checkbox" data-o><div><div><b>${esc(o[0])}</b> <span class="rx">${esc(o[1] || '')}</span></div>${o[2] ? `<div class="cue">${esc(o[2])}</div>` : ''}</div></label>`).join('')}`).join('')}
+  ${sections.map(([h, list]) => `<div class="sect">${esc(h)}</div>${list.map(o => `<label class="obj${o[3] ? ' objpic' : ''}"><input type="checkbox" data-o>${o[3] ? `<img class="pix" src="${o[3]}" alt="" width="40" height="40">` : ''}<div><div><b>${esc(o[0])}</b> <span class="rx">${esc(o[1] || '')}</span></div>${o[2] ? `<div class="cue">${esc(o[2])}</div>` : ''}</div></label>`).join('')}`).join('')}
   ${askMiles ? `<label style="margin-top:12px">Miles walked<input id="moMiles" type="number" step="0.1" min="0" value="${state.walkGoal}"></label>` : ''}
   ${askMin ? `<label style="margin-top:12px">Minutes (${askMin.lo} to ${askMin.hi})<input id="moMin" type="number" min="${askMin.lo}" max="${askMin.hi}" step="5" value="${askMin.start}"></label>` : ''}
   ${askRead ? readHtml(askRead) : ''}

@@ -127,7 +127,7 @@
 }
 .pcert {
   text-align: center;
-  padding: 36px 24px;
+  padding: 40px 28px;
   border-width: 8px;
   border-color: #8a4a00;
 }
@@ -203,6 +203,81 @@
   font-weight: 800;
   font-size: 20px;
   white-space: nowrap;
+}
+/* the sheets' pictures (art/print/) */
+.phead .pscroll {
+  margin-left: auto;
+  flex: none;
+}
+.pchic {
+  width: 28px;
+  height: 28px;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.pcert {
+  position: relative;
+}
+.pcorner {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+}
+.pcorner.tl {
+  top: 4px;
+  left: 4px;
+}
+.pcorner.tr {
+  top: 4px;
+  right: 4px;
+  transform: scaleX(-1);
+}
+.pcorner.bl {
+  bottom: 4px;
+  left: 4px;
+  transform: scaleY(-1);
+}
+.pcorner.br {
+  bottom: 4px;
+  right: 4px;
+  transform: scale(-1, -1);
+}
+.pcbanner {
+  position: relative;
+  width: min(100%, 384px);
+  aspect-ratio: 4 / 1;
+  margin: 8px auto 0;
+  display: grid;
+  place-items: center;
+}
+.pcbannerimg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: none;
+}
+.pcbanner h2 {
+  position: relative;
+  font-size: clamp(18px, 5vw, 26px);
+  margin-top: -4px;
+}
+.psubtitle {
+  font-size: 18px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.pseal {
+  display: block;
+  width: 80px;
+  height: 80px;
+  margin: 20px auto -24px;
+}
+.pcstar {
+  width: 24px;
+  height: 24px;
+  vertical-align: -4px;
+  margin-right: 4px;
 }
 @media (max-width: 560px) {
   .pcoupons {
@@ -302,4 +377,12 @@
 .thankwhy button {
   min-height: 48px;
   text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.thankwhy .thankpic {
+  width: 40px;
+  height: 40px;
+  flex: none;
 }

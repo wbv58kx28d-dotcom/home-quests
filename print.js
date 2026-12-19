@@ -20,6 +20,10 @@ import { kidLocked } from './kid.js';
 import { feedItems } from './family.js';
 import { rewardPic, shopFor } from './treasure.js';
 import { PRINT_DAYS, certPicks, certificate, coupons, questCard, routineChart } from './print-rules.js';
+import { routinePic } from './routines-rules.js';
+// the sheets' own pictures (art/print/<name>.png, docs/ART-REQUESTS-REALLIFE.md section 7), drawn for white paper
+const art = (name, cls, w, h = w) =>
+  `<img class="pix ${cls}" src="art/print/${name}.png" alt="" width="${w}" height="${h}">`;
 
 const on_ = () => flag('printables');
 const SHEETS = [
@@ -54,7 +58,7 @@ function questSheet() {
   if (!card) return [ctl, '<p class="pempty">No quests to print yet. Make one in the Quest Creator.</p>'];
   return [
     ctl,
-    `<div class="pcard"><div class="phead">${who()}<div><div class="pkick">${esc(PROF[card.prof]?.n || 'Quest')} quest</div><h2>${esc(card.title)}</h2></div></div>
+    `<div class="pcard"><div class="phead">${who()}<div><div class="pkick">${esc(PROF[card.prof]?.n || 'Quest')} quest</div><h2>${esc(card.title)}</h2></div>${art('quest-scroll', 'pscroll', 96)}</div>
   <ol class="psteps">${card.steps.map(s => `<li>${box}<span>${s.boss ? '<b>Boss:</b> ' : ''}${esc(s.n)}</span></li>`).join('')}</ol>
   <div class="pprize">${card.prize ? `<b>The prize:</b> ${card.prize}` : 'Tick every box to finish the quest!'}</div></div>`,
   ];
@@ -64,14 +68,14 @@ function chartSheet() {
   const rows = routineChart(c);
   return [
     heroSel(),
-    `<div class="pcard"><div class="phead">${who()}<div><div class="pkick">My week</div><h2>${esc(c.name || 'My')}${c.name ? "'s" : ''} routines</h2></div></div>
+    `<div class="pcard"><div class="phead">${who()}<div><div class="pkick">My week</div><h2>${esc(c.name || 'My')}${c.name ? "'s" : ''} routines</h2></div>${art('chart-sun-moon', 'pscroll', 96, 48)}</div>
   ${rows
     .map(
       r =>
-        `<table class="pchart"><thead><tr><th>${r.icon} ${esc(r.n)}</th>${PRINT_DAYS.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>${r.items
+        `<table class="pchart"><thead><tr><th><img class="pix pchic" src="${routinePic(r.id)}" alt="" width="28" height="28">${esc(r.n)}</th>${PRINT_DAYS.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>${r.items
           .map(
-            ([, words, emoji]) =>
-              `<tr><td>${emoji} ${esc(words)}</td>${PRINT_DAYS.map(() => `<td>${box}</td>`).join('')}</tr>`,
+            ([id, words]) =>
+              `<tr><td><img class="pix pchic" src="${routinePic(id)}" alt="" width="28" height="28">${esc(words)}</td>${PRINT_DAYS.map(() => `<td>${box}</td>`).join('')}</tr>`,
           )
           .join('')}</tbody></table>`,
     )
@@ -94,9 +98,9 @@ function certSheet() {
   if (!cert) return [ctl, '<p class="pempty">Type what they did and the certificate appears here.</p>'];
   return [
     ctl,
-    `<div class="pcard pcert"><div class="pkick">Home Quests</div><h2>Certificate of a quest well done</h2>
+    `<div class="pcard pcert">${['tl', 'tr', 'bl', 'br'].map(k => art('cert-corner', 'pcorner ' + k, 96)).join('')}<div class="pkick">Home Quests</div><div class="pcbanner">${art('cert-banner', 'pcbannerimg', 256, 64)}<h2>Certificate</h2></div><div class="psubtitle">of a quest well done</div>
   <p>This certifies that</p><div class="pcname">${esc(cert.name)}</div><p class="pdeed">${esc(cert.deed)}</p>
-  <div class="psign"><span>${date(cert.ts)}</span><span class="pline">Signed</span></div></div>`,
+  ${art('cert-seal', 'pseal', 96)}<div class="psign"><span>${date(cert.ts)}</span><span class="pline">Signed</span></div></div>`,
   ];
 }
 function couponSheet() {
@@ -115,7 +119,7 @@ function couponSheet() {
     `<div class="pcoupons">${list
       .map(
         c =>
-          `<div class="pcoupon">${rewardPic(c, { cls: 'pcpic' })}<div><div class="pkick">Reward coupon</div><b>${esc(c.name)}</b><div class="pcfor">For: <i></i></div></div><span class="pcost">${c.cost ? `★ ${c.cost}` : ''}</span></div>`,
+          `<div class="pcoupon">${rewardPic(c, { cls: 'pcpic' })}<div><div class="pkick">Reward coupon</div><b>${esc(c.name)}</b><div class="pcfor">For: <i></i></div></div><span class="pcost">${c.cost ? `${art('coupon-star', 'pcstar', 24)}${c.cost}` : ''}</span></div>`,
       )
       .join('')}</div>`,
   ];

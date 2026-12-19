@@ -5,12 +5,21 @@
 import { doc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { esc } from './util.js';
 import { active, adminCard, chars, feature, flag, fs, isOwner, render, toast } from './core.js';
-import { ROUTINES, ROUTINE_ITEMS, ROUTINE_MAX, routineIds, routineSave, routinesFor } from './routines-rules.js';
+import {
+  ROUTINES,
+  ROUTINE_ITEMS,
+  ROUTINE_MAX,
+  routineIds,
+  routinePic,
+  routineSave,
+  routinesFor,
+} from './routines-rules.js';
 
 // today's routines for the hero being played, as dailies; none while the switch is off
 export const routineDailies = () => (flag('routines') ? routinesFor(chars[active]) : []);
-// the tick boxes of one routine, as the quest box's objectives: "🛏️ Make your bed"
-export const routineObjectives = d => d.routine.map(([, words, emoji]) => [`${emoji} ${words}`]);
+// the tick boxes of one routine, as the quest box's objectives: words, and the item's picture (openQuest o[3])
+export const routineObjectives = d => d.routine.map(([id, words]) => [words, '', '', routinePic(id)]);
+const pic = (id, px = 20) => `<img class="pix songsm" src="${routinePic(id)}" alt="" width="${px}" height="${px}">`;
 
 // the heroes whose lists are open on the Admin card, so a save (which redraws) doesn't fold them shut
 const openFor = new Set();
@@ -30,9 +39,9 @@ function routineAdmin(body) {
           r => {
             const has = routineIds(c, r.k);
             const full = has.length >= ROUTINE_MAX;
-            return `<div class="sect">${r.icon} ${esc(r.n)}</div><div class="rtpick">${ROUTINE_ITEMS.map(
-              ([item, words, emoji]) =>
-                `<label><input type="checkbox" data-rtset="${esc(id)}:${r.k}:${item}" ${has.includes(item) ? 'checked' : full ? 'disabled' : ''}> ${emoji} ${esc(words)}</label>`,
+            return `<div class="sect">${pic(r.id, 24)}${esc(r.n)}</div><div class="rtpick">${ROUTINE_ITEMS.map(
+              ([item, words]) =>
+                `<label><input type="checkbox" data-rtset="${esc(id)}:${r.k}:${item}" ${has.includes(item) ? 'checked' : full ? 'disabled' : ''}> ${pic(item)}${esc(words)}</label>`,
             ).join('')}</div>`;
           },
         ).join('')}</details>`;
