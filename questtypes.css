@@ -1,0 +1,77 @@
+/* Quest types as folding cards (docs/plans/35-quest-types.md, switch `questtypes`). Built on .card.cfold. */
+#qtWrap {
+  max-width: 760px;
+  margin-bottom: 20px;
+}
+#qtBoard {
+  display: grid;
+  gap: 10px;
+}
+.qtnew {
+  margin-top: 10px;
+}
+/* with the switch on, the cards the types replace step aside; My days, Monsters nearby and the Treasure Shop stay */
+#v-board.qt .grid .card:not(#daysCard):not(#monCard):not(#treasureCard) {
+  display: none;
+}
+.qtbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.qtcard > summary {
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.qtcard > summary .qthead {
+  flex: 1;
+}
+.qtcard > summary h2 {
+  font-size: 21px;
+}
+.qtcard > summary .sub {
+  font-size: 13px;
+}
+.qtcard > summary .badge {
+  flex: none;
+  white-space: nowrap;
+}
+.qtcard .badge.qtdue {
+  color: var(--gold);
+  border-color: #6b5a2a;
+  background: #2b2618;
+}
+.qtcard[open] > summary {
+  border-bottom: 1px solid var(--line);
+  background: var(--pan2);
+}
+.qtcard > .body {
+  padding: 6px 14px 12px;
+}
+.qtcard.qtkid > .body {
+  padding: 10px;
+}
+/* a block's own heading says what the card's header already says */
+.qtcard:not([data-qt='path']) > .body > .sect:first-child {
+  display: none;
+}
+.qtcard .chaincard:first-child {
+  margin-top: 6px;
+}
+.qtlink {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+/* the kid board: the type cards sit in the board's own column */
+#kidBoard .qtbar {
+  margin-top: 6px;
+}
+#kidBoard .qtcard {
+  margin-top: 8px;
+}
+/* a kid's own board has its own type cards (kid.js); the grown-up ones show only on "the whole board" */
+body.kid:not(.kidfull) #qtWrap {
+  display: none;
+}

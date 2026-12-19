@@ -78,6 +78,23 @@ export function festKid() {
     .join('')}</div>`;
 }
 // the grown-up board's card, above Today
+// The festival's quests for its quest type card (plan 35): {body, status, due}, or null when no festival is on.
+export function festBoard() {
+  const f = festNow();
+  if (!f) return null;
+  const done = festDone(state, f.key);
+  const left = f.quests.length - done.length;
+  return {
+    body: `<div class="festcard"><p class="sub">${esc(f.n)} · ${endsLine(f)} · ${progLine(f)}</p>${f.quests
+      .map(q => {
+        const ok = done.includes(q[0]);
+        return `<div class="qrow${ok ? ' done' : ''}"><span>${ok ? '✓ ' : ''}${esc(q[1])}<span class="sub">${ok ? '' : starTag('fest', q[2])}</span></span>${ok ? '' : `<button class="qb" data-fest="${q[0]}">Done</button>`}</div>`;
+      })
+      .join('')}</div>`,
+    status: left > 0 ? `${left} of ${f.quests.length} left` : 'All done',
+    due: left > 0,
+  };
+}
 function drawCard() {
   const f = festNow();
   let c = $('festCard');

@@ -1301,6 +1301,8 @@ function settleReleases() {
 }
 
 // For kid mode's board: one line about the companion, or null (kid.js reads it).
+// the same line as the board's pet card, for the Pet quest type card (plan 35)
+export const petBoardHtml = () => (on_() ? boardLine(P()) : '');
 export function petBoardLine() {
   if (!on_()) return null;
   const p = P();
