@@ -48,7 +48,7 @@ The whole remaining list, in the order suggested (Josh sets the order; see Decis
 
 | # | What | Plan | Notes |
 |---|---|---|---|
-| 1 | **The home, H1 to H5** | `docs/plans/23-home.md` | Art is in `art/home/`. `STATE_V` goes to 15 (the plan says "10 today"). See finding 4 before H4 |
+| 1 | **The home, H1 to H5** | `docs/plans/23-home.md` | Art is in `art/home/`. `STATE_V` goes up by one from whatever `main` has at build time (14 at this pass; other open builds may take 15 first). See finding 4 before H4 |
 | 2 | **Wire the delivered art** | plan 32 (its own PR) | The rows of `ART-REQUESTS-INDEX.md` section 3: six workshop scenes, class battle icons and hit strips, 20 hero look parts, lesson pictures, story pictures, cook mode buttons, pet trick strips, the rest of the real-life pictures. Code and atlas work only |
 | 3 | **Gathering spots move to the new places**, with their map sprites | none yet | Was waiting on the place list and on art; both are in. `SPOTS` in `gather-rules.js` still names the first eight places. The five `gather_*` sprites are not placed by `build.py` |
 | 4 | **M7: fog lifts per place** | `MAP-REVIEW.md` | Was waiting on the place list; it is final enough. `build.py` fog step and `travel.js` |
@@ -175,7 +175,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `state.favs`, flag `chorelib`, `chorelib*.js` | State key (v14), switch, modules | C (plan 29) | Favourite quests and library chores |
 | `checkProfs` | Key in `meta/settings` | A | The skills whose Stars wait for a grown-up's check for a kid hero (`needsCheck()` in `rules.js`); every skill when unset |
 | `questkit`, `pace`, `kidsplit`, `stylist`, `weeksum`, `cookmode`, `shoplist`, `offline`, `installable`, `levelgifts`, `dailyoff`, `templates`, `nextquest`, `tour`, `houseboard` | Switches | plans 27, 30, 18 to 20, 22, L1, L2 and the kid board | What each does is in `docs/PLAYTEST.md` |
-| `home` at v15 | Next `STATE_V` | J | The home's H1 PR takes 15 unless another key lands first |
+| `state.home` | Next free `STATE_V` | J | The home's H1 PR takes the next number after whatever is on `main` when it merges (14 at this pass; other open builds may take 15 first) |
 | `raid` (switch), `raids` (collection), `state.raid`, `raid-rules.js`, `raid.js`, `raid.css` | Reserved | F (plan 34) | Family boss raids. Not built |
 
 ## Ground rules
