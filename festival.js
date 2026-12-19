@@ -7,6 +7,7 @@ import { stateDefaults } from './rules.js';
 import { $, esc } from './util.js';
 import {
   award,
+  checkFor,
   feature,
   flag,
   loaded,
