@@ -10,8 +10,10 @@ import {
   chars,
   feature,
   flag,
+  fs,
   gameDay,
   isOwner,
+  lab,
   loaded,
   onRender,
   onTick,
@@ -19,7 +21,9 @@ import {
   save,
   shift,
   state,
+  toast,
 } from './core.js';
+import { doc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { showDraft, weekFacts, weeksToSeal, worthIt, writeChapter } from './book-rules.js';
 
 const on_ = () => loaded && flag('storybook');
@@ -49,6 +53,14 @@ const levelOf = xp => {
   setLevelCurve(flag('levels'));
   return lvlFrom(xp).l;
 };
+// a grown-up's note for a week: on the hero's own document (chars/<id>.bookNotes), so the owner can write it from
+// any device without touching the save; the hero's game copies it into the chapter when it seals the week
+const noteKey = ws => 'w' + String(ws).replace(/-/g, '');
+const noteFor = (id, ws) => {
+  const n = chars[id]?.bookNotes?.[noteKey(ws)];
+  return n && String(n.t || '').trim() ? { t: String(n.t).slice(0, 240), by: String(n.by || '').slice(0, 40) } : null;
+};
+const canNote = () => isOwner && !document.body.classList.contains('kidlock');
 const facts = (s, ws) => weekFacts(s, ws, gameDay(), dayOf, { places: placeNames(), levelOf });
 const range = ws => {
   const f = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
@@ -73,7 +85,16 @@ function seal() {
     const f = facts(state, ws);
     if (!worthIt(f)) continue;
     const c = writeChapter(f, nameOf(active), b.ch.length + 1, `${active}:${ws}`);
-    b.ch.push({ ws, n: b.ch.length + 1, title: c.title, lines: c.lines, ep: c.ep, pic: c.pic });
+    const note = noteFor(active, ws);
+    b.ch.push({
+      ws,
+      n: b.ch.length + 1,
+      title: c.title,
+      lines: c.lines,
+      ep: c.ep,
+      pic: c.pic,
+      ...(note ? { note } : {}),
+    });
     changed = true;
   }
   return changed;
@@ -88,7 +109,8 @@ function draft(id) {
   const f = facts(s, ws);
   if (!worthIt(f)) return null;
   const n = bookOf(s).ch.length + 1;
-  return { ws, n, draft: true, ...writeChapter(f, nameOf(id), n, `${id}:${ws}`) };
+  const note = noteFor(id, ws);
+  return { ws, n, draft: true, ...writeChapter(f, nameOf(id), n, `${id}:${ws}`), ...(note ? { note } : {}) };
 }
 
 const newCount = () => {
@@ -107,7 +129,14 @@ const pageHtml = c => `<article class="bkpage${c.draft ? ' draft' : ''}">
   <div class="bkdates">${esc(range(c.ws))}${c.draft ? ' · still being written' : ''}</div>
   <h2>${esc(c.title)}</h2>
   ${c.lines.map(l => `<p>${esc(l)}</p>`).join('')}
+  ${c.note ? `<p class="bknote">“${esc(c.note.t)}”${c.note.by ? `<span>A note from ${esc(c.note.by)}</span>` : ''}</p>` : ''}
 </article>`;
+// on Sunday's draft a grown-up can add a note; it is sealed into the chapter on Monday
+const noteBox = c => `<div class="bknotebox">
+  <label>A note for the chapter<textarea data-bk="note" maxlength="240" rows="2" placeholder="So proud of you this week!">${esc(c.note?.t || '')}</textarea></label>
+  <div class="row"><label>From<input data-bk="by" maxlength="40" value="${esc(c.note?.by || localStorage.getItem('hq-booknoteby') || '')}" placeholder="Dad"></label>
+  <button type="button" data-bknote>Save the note</button></div>
+  <p class="sub">It goes into the chapter when the week ends on Monday, and prints with it.</p></div>`;
 const coverHtml = (id, n) => `<div class="bkcover">
   <div class="bkfig">${typeof heroSvg === 'function' ? heroSvg(chars[id]?.look, 96, false) : ''}</div>
   <div><div class="bkkick">The storybook of</div><h2>${esc(nameOf(id))}</h2>
@@ -155,7 +184,7 @@ function renderBook() {
     }`;
   else {
     const c = all[ui.at];
-    body = `${pageHtml(c)}
+    body = `${pageHtml(c)}${c.draft && canNote() ? noteBox(c) : ''}
     <div class="row bknav">
       <button type="button" class="ghost" data-bkgo="${ui.at - 1}">${ui.at ? 'Back' : 'Contents'}</button>
       ${'speechSynthesis' in window ? '<button type="button" data-bkread>Read to me</button>' : ''}
@@ -184,6 +213,29 @@ function printBook(which) {
   setTimeout(done, 1000);
 }
 
+async function saveNote() {
+  const id = heroId();
+  const ws = weekOf(gameDay());
+  const t = (view.querySelector('[data-bk="note"]')?.value || '').trim().slice(0, 240),
+    by = (view.querySelector('[data-bk="by"]')?.value || '').trim().slice(0, 40);
+  if (by) localStorage.setItem('hq-booknoteby', by);
+  // keep the last few weeks' notes only: a note is copied into its chapter when the week is sealed
+  const keep = Object.fromEntries(
+    Object.entries(chars[id]?.bookNotes || {}).filter(([k]) => k >= noteKey(dayAdd(ws, -28))),
+  );
+  if (t) keep[noteKey(ws)] = { t, by, ts: Date.now() };
+  else delete keep[noteKey(ws)];
+  try {
+    if (!lab) await updateDoc(doc(fs, 'chars', id), { bookNotes: keep });
+    if (chars[id]) chars[id].bookNotes = keep;
+    toast(t ? 'Note saved. It goes into the chapter on Monday.' : 'Note removed.');
+    render();
+  } catch (e) {
+    console.error(e);
+    toast('The note could not be saved. Try again in a moment.');
+  }
+}
+
 function readAloud() {
   const id = heroId();
   const b = bookOf(saveOf(id));
@@ -191,9 +243,9 @@ function readAloud() {
   const c = (dr ? [...b.ch, dr] : b.ch)[ui.at];
   if (!c || !('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
-  const u = new window.SpeechSynthesisUtterance(
-    [c.title.replace(/^Chapter (\d+):/, 'Chapter $1.'), ...c.lines].join(' '),
-  );
+  const words = [c.title.replace(/^Chapter (\d+):/, 'Chapter $1.'), ...c.lines];
+  if (c.note) words.push(c.note.by ? `A note from ${c.note.by}: ${c.note.t}` : c.note.t);
+  const u = new window.SpeechSynthesisUtterance(words.join(' '));
   u.rate = 0.9;
   window.speechSynthesis.speak(u);
 }
@@ -219,6 +271,7 @@ export function init() {
       return view.scrollIntoView?.({ block: 'start' });
     }
     if (e.target.closest('[data-bkread]')) return readAloud();
+    if (e.target.closest('[data-bknote]') && canNote()) return saveNote();
     const p = e.target.closest('[data-bkprint]');
     if (p) printBook(p.dataset.bkprint);
   });

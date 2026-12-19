@@ -149,3 +149,29 @@
     justify-content: center;
   }
 }
+
+/* a grown-up's note at the end of a chapter */
+.bknote {
+  margin-top: 16px !important;
+  padding: 10px 14px;
+  border-left: 4px solid #c9a25a;
+  background: #f7efdc;
+  font-style: italic;
+}
+.bknote span {
+  display: block;
+  font-style: normal;
+  font-size: 15px;
+  color: #6b5a44;
+  margin-top: 4px;
+}
+.bknotebox {
+  margin-top: 12px;
+  max-width: 720px;
+}
+.bknotebox textarea {
+  width: 100%;
+}
+.bknotebox .row {
+  align-items: flex-end;
+}

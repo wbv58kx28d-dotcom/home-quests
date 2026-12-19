@@ -20,7 +20,7 @@ Behind a new switch, `storybook` (off).
 
 A week runs Monday to Sunday by game day (the reset hour applies), like "Our week".
 
-- **Sunday draft (recommended, asked):** from Sunday the book shows "This week's chapter (still being written)", worked out live, so it can be read at bedtime. At the first load on or after Monday's reset, the chapter is **sealed**: its words are worked out one last time and stored in the save. A sealed chapter never changes.
+- **Sunday draft (Josh's pick, 2026-12-19):** from Sunday the book shows "This week's chapter (still being written)", worked out live, so it can be read at bedtime. At the first load on or after Monday's reset, the chapter is **sealed**: its words are worked out one last time and stored in the save. A sealed chapter never changes.
 - A week with nothing done gets no chapter (no empty pages, no "you missed a week").
 - Missed Mondays are caught up: any finished week since the last sealed one, still inside the log, is sealed on the next load. A hero who comes back after a long gap only loses weeks the log no longer covers, and those had nothing to tell anyway if they were empty.
 - The first week sealed is the first week the switch was on and she played; nothing is written backwards past that week (the log is too thin to trust).
@@ -45,6 +45,12 @@ Short sentences a 7-year-old can read, or have read to her. No pronouns: the her
 - **Kid board:** a "My storybook" card in the Play row, beside Adventure and Treasure. A small "New chapter!" ribbon shows on the card until the new chapter has been opened.
 - **The book screen** (`#book`, a view, in More for grown-ups): the cover with the hero's figure and name, the list of chapters, and one chapter at a time with Back / Next. A **Read to me** button uses the device's voice where it has one (as cook mode does).
 - Every hero has their own book. A grown-up can pick any hero's book to read or print.
+
+### 3b. A grown-up's note (Josh's pick, 2026-12-19)
+
+- On Sunday's draft, the owner sees a note box under the chapter: the note ("So proud of you this week!") and who it is from ("Dad", remembered on the device). It shows at the end of the draft straight away.
+- The note is kept on the hero's document (`chars/<id>.bookNotes`, keyed by week, the last four weeks only), not in the save, so it can be written from any device without clashing with her game. The owner may already write that document, so no Firestore rules change.
+- When her game seals the week on Monday, the note is copied into the chapter (`note: {t, by}`) and never changes after. Read to me reads it too, and it prints with the chapter.
 
 ### 4. Printing
 
@@ -77,7 +83,6 @@ Requested in `docs/ART-REQUESTS-STORYBOOK.md` for Josh's Pixel Lab pass (12 pict
 
 ## Left for later
 
-- A grown-up's note at the end of a chapter ("Dad says: so proud of you this week!") before it seals.
 - Family moments: quests done together named with who joined.
 - Pet moments (hatched, grew up) once pets emit an event for them.
 - Season lines ("The first snow fell on the Vale") once the seasons plan is built.
