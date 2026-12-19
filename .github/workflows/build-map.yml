@@ -65,7 +65,7 @@ jobs:
         run: |
           git config user.name "Map editor"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add world.js roads.js art/world.webp art/fog-*.png art-src/fogmask art-src/grounded
+          git add world.js roads.js art/world.webp art/world-fx.png art/fog-*.png art-src/fogmask art-src/grounded
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           if [ "$GITHUB_REF" = refs/heads/map-publish ]; then msg="$(git log -1 --format=%s origin/map-publish)"
           elif [ "${{ inputs.list }}" = true ]; then msg="Map: place list from docs/MAP-PLACES.md added and painted"

@@ -102,7 +102,8 @@ let settings = {
 //                                discover {place} from travel.js, after arrive, the first visit only
 //                                levelUp {from, to} from award(), after the reward is paid (quiet ones too)
 //                                gather {mat, n, place} from gather.js, units gathered at a spot
-//                                craft {id, ws, mats, item} from craft.js, after something is made
+//                                craft {id, ws, mats, item, home} from craft.js, after something is made (home:
+//                                the piece a home recipe made, plan 23)
 //                                cook {id, n} from recipes.js, after a real recipe is cooked (n: times so far)
 //                                storyDone {region} from story.js, when a region's story is finished
 //                                questDone {id, step, kind: 'rep'|'step'} from board.js, after a repeatable or chain

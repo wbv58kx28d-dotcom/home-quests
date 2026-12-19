@@ -45,7 +45,16 @@ const ownedFor = r =>
     : owned();
 // recipes behind a switch that is off are not shown, taught or made. A Fine recipe (`up`) makes a piece with its
 // own rarity, which only the Armoury can show and put on: without it the weapon would be made and never seen.
-const recipes = () => Object.values(CRAFT).filter(r => (!r.sw || flag(r.sw)) && (!r.up || flag('gearstats')));
+// Home recipes (kind 'home', plan 23) only while the home is on and she owns the cottage.
+const homeOk = () => flag('home') && +state.home?.t > 0;
+const recipes = () =>
+  Object.values(CRAFT).filter(
+    r => (!r.sw || flag(r.sw)) && (!r.up || flag('gearstats')) && (r.kind !== 'home' || homeOk()),
+  );
+// a home piece: how many she owns, and its picture (art/home/), half size like the shop's
+const HOME_MAX = 4;
+const homeHas = id => Math.max(0, Math.floor(+state.home?.own?.[id] || 0));
+const homeIco = id => `<img class="pix chome" src="art/home/${id}.png" alt="" width="44" height="44">`;
 const recipeBook = () => Object.fromEntries(recipes().map(r => [r.id, r]));
 // an item recipe is shown only while its slot exists: head and hands with the Armoury, packs with gathering
 const itemOk = id => {
@@ -82,7 +91,7 @@ function why(r, miss) {
     case 'gold':
       return 'Not enough gold';
     case 'owned':
-      return 'You have one';
+      return r.kind === 'home' ? `You have ${HOME_MAX}, the most you can keep` : 'You have one';
     case 'room':
       return 'Your pack is full';
     default:
@@ -105,36 +114,40 @@ function recipeRow(r, tierHere) {
     owned: ownedFor(r),
     itemOk,
     room: packRoom(),
+    homeFull: r.kind === 'home' && homeHas(r.out) >= HOME_MAX,
   });
   const known = knows(r, C().known);
   const x = r.item ? ITEMS[r.item] : null;
-  const icon = x ? x.ic : matIc(r.out);
+  const icon = x ? x.ic : matIc(r.out),
+    home = r.kind === 'home';
   const needs = Object.entries(r.mats)
     .map(
       ([k, n]) =>
         `<span class="${have(k) >= n ? 'ok' : 'no'}">${ico(matIc(k), 18)}${Math.min(have(k), n)}/${n} ${esc(matN(k))}</span>`,
     )
     .join('');
-  const what = x
-    ? [
-        itemStatHtml(x.id),
-        esc(fxText(x.fx) || (x.pack ? `Holds ${x.pack} units` : '')),
-        x.lv > 1 ? `level ${showLv(x.lv)}` : '',
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : MEALS[r.out]
-      ? MEALS[r.out].ap
-        ? `Eat for +${MEALS[r.out].ap} AP`
-        : `+${MEALS[r.out].hp}% HP in your next battle`
-      : `Makes ${r.cnt} ${esc(matN(r.out))}`;
+  const what = home
+    ? `For your home${homeHas(r.out) ? ` · you have ${homeHas(r.out)}` : ''}`
+    : x
+      ? [
+          itemStatHtml(x.id),
+          esc(fxText(x.fx) || (x.pack ? `Holds ${x.pack} units` : '')),
+          x.lv > 1 ? `level ${showLv(x.lv)}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : MEALS[r.out]
+        ? MEALS[r.out].ap
+          ? `Eat for +${MEALS[r.out].ap} AP`
+          : `+${MEALS[r.out].hp}% HP in your next battle`
+        : `Makes ${r.cnt} ${esc(matN(r.out))}`;
   const lp = learnPrice(r);
   const btn = !known
     ? `<button class="buy" data-learn="${r.id}" ${state.gold < lp ? 'disabled' : ''}>Learn · ${coin(lp)}</button>`
     : miss.length
       ? `<button disabled>${coin(r.gold)}</button>`
       : `<button class="buy" data-craft="${r.id}">Make · ${coin(r.gold)}</button>`;
-  return `<div class="srow crow${known ? '' : ' locked'}">${ico(icon)}<div class="si"><b>${esc(r.n)}${r.tier > 1 ? ` <i class="ctier" style="--rc:${RARITY[r.tier - 1 + (r.up || 0)].c}">${RARITY[r.tier - 1 + (r.up || 0)].n}</i>` : ''}</b><span>${what}</span><span class="cneeds">${needs}</span>${miss.length ? `<span class="cwhy">${esc(why(r, miss))}</span>` : ''}</div>${btn}</div>`;
+  return `<div class="srow crow${known ? '' : ' locked'}">${home ? homeIco(r.out) : ico(icon)}<div class="si"><b>${esc(r.n)}${r.tier > 1 ? ` <i class="ctier" style="--rc:${RARITY[r.tier - 1 + (r.up || 0)].c}">${RARITY[r.tier - 1 + (r.up || 0)].n}</i>` : ''}</b><span>${what}</span><span class="cneeds">${needs}</span>${miss.length ? `<span class="cwhy">${esc(why(r, miss))}</span>` : ''}</div>${btn}</div>`;
 }
 function sheet({ town }) {
   if (!on_()) return '';
@@ -147,7 +160,8 @@ function sheet({ town }) {
     const W = WORKSHOPS[ws];
     // a story's recipes (armour sets) show once they are known; they are never sold
     const list = recipes().filter(
-      r => r.ws === ws && (!r.item || itemOk(r.item)) && (r.how !== 'story' || knows(r, C().known)),
+      r =>
+        r.ws === ws && r.kind !== 'home' && (!r.item || itemOk(r.item)) && (r.how !== 'story' || knows(r, C().known)),
     );
     // each workshop's scene over its list, unless it is already the sheet's banner
     const scene = WORKSHOP_SCENE[ws] !== banner && WORKSHOP_SCENE[ws];
@@ -156,6 +170,12 @@ function sheet({ town }) {
       `<div class="sect">${esc(W.n)} · ${esc(PROF[W.prof]?.n || '')}${here[ws] < 3 ? ' · basics only' : ''}</div>` +
       list.map(r => recipeRow(r, here[ws])).join('');
   }
+  // furniture for her home (plan 23), from the workshops in this town, under its own heading
+  const homeList = recipes().filter(r => r.kind === 'home' && here[r.ws]);
+  if (homeList.length)
+    h +=
+      `<div class="sect">For your home</div><p class="sub">Furniture goes straight to your home. Place it from My home on the Me tab.</p>` +
+      homeList.map(r => recipeRow(r, here[r.ws])).join('');
   if (town === MARKET_AT) h += market();
   return h;
 }
@@ -214,6 +234,7 @@ function make(id) {
     owned: ownedFor(r),
     itemOk,
     room: packRoom(),
+    homeFull: r.kind === 'home' && homeHas(r.out) >= HOME_MAX,
   });
   if (miss.length) return toast(why(r, miss) || 'Not yet');
   withUndo(() => {
@@ -221,13 +242,16 @@ function make(id) {
     state.mats = out.mats;
     state.gold = out.gold;
     if (out.item) state.inv.push(r.up ? newPiece(out.item, ITEMS[out.item].r + r.up, ITEMS[out.item].lv) : out.item);
-    emit('craft', { id: r.id, ws: r.ws, mats: { ...r.mats }, item: out.item });
+    // a home piece (out.home) is added to the home by home.js, which listens for this
+    emit('craft', { id: r.id, ws: r.ws, mats: { ...r.mats }, item: out.item, home: out.home });
     state.log.unshift({ t: `Crafted ${r.n}`, xp: 0, prof: null, ts: Date.now(), gold: -r.gold });
     const x = out.item && ITEMS[out.item];
     toast(
-      x
-        ? `Made ${r.up ? r.n : x.n}. ${wearLock(x.id) ? `It ${wearLock(x.id)} to wear. ` : ''}Wear it from ${flag('gearstats') ? 'the Armoury' : 'the Character tab'}.`
-        : `Made ${r.cnt} ${matN(r.out)}`,
+      out.home
+        ? `Made a ${r.n.toLowerCase()}. Place it from My home on the Me tab.`
+        : x
+          ? `Made ${r.up ? r.n : x.n}. ${wearLock(x.id) ? `It ${wearLock(x.id)} to wear. ` : ''}Wear it from ${flag('gearstats') ? 'the Armoury' : 'the Character tab'}.`
+          : `Made ${r.cnt} ${matN(r.out)}`,
     );
     save();
     render();

@@ -92,6 +92,8 @@ import { AP, apf, canEnter, mapDragged, myLevel } from './travel.js';
 import { closeTown, ico } from './town.js';
 import { lootToPack } from './gather.js';
 import { petBattleHelp } from './pets.js';
+import { todaySky } from './livemap.js';
+import { WEATHER_NAME, weatherElement, weatherMul } from './sky-rules.js';
 import { DISTRACT_MS, QUICK_MUL, canAssist, freeHit } from './pets-rules.js';
 
 // ---------- monsters and battles ----------
@@ -668,6 +670,23 @@ function clsTurn() {
 const elIc = (k, px = 36) => `<img class="pix elic" src="art/icons/el_${k}.png" alt="" width="${px}" height="${px}">`;
 const clsIc = (k, px = 24) =>
   `<img class="pix elic" src="art/icons/class_${k}.png" alt="" width="${px}" height="${px}">`;
+// today's weather helps one element by 15% (plan 31, switch `seasons`)
+const wxEl = () => {
+  if (!flag('seasons')) return '';
+  const s = todaySky();
+  return weatherElement(s.weather, s.night);
+};
+const wxMul = el => {
+  if (!flag('seasons')) return 1;
+  const s = todaySky();
+  return weatherMul(el, s.weather, s.night);
+};
+function wxLine() {
+  const el = wxEl();
+  if (!el) return '';
+  const s = todaySky();
+  return `<p class="sub wxline">${WEATHER_NAME[s.weather]}${s.weather === 'clear' ? (s.night ? ' night' : ' sky') : ''}: ${ELEMENTS[el].n} hits a little harder today.</p>`;
+}
 const TIER_TXT = { 1: 'One monster. Earns Focus.', 2: 'One monster, twice as hard.', 3: 'Every monster.' };
 function clsDraw() {
   const c = bt.cls,
@@ -698,11 +717,11 @@ function clsDraw() {
       const E = ELEMENTS[k],
         has = tierOf(k, c.lv) > 0,
         mu = matchUp(k, mel);
-      return `<button type="button" class="clsel${mu > 0 ? ' up' : mu < 0 ? ' down' : ''}" style="--ec:${E.c}" data-bel="${k}" ${has ? '' : 'disabled'}>${elIc(k)}<b>${E.n}</b><span>${has ? E.does : `Level ${tierAt(k, 1)}`}</span>${has && mu ? `<em>${mu > 0 ? '▲ Strong' : '▼ Weak'}</em>` : ''}</button>`;
+      return `<button type="button" class="clsel${mu > 0 ? ' up' : mu < 0 ? ' down' : ''}" style="--ec:${E.c}" data-bel="${k}" ${has ? '' : 'disabled'}>${elIc(k)}<b>${E.n}${wxEl() === k ? ' ✦' : ''}</b><span>${has ? E.does : `Level ${tierAt(k, 1)}`}</span>${has && mu ? `<em>${mu > 0 ? '▲ Strong' : '▼ Weak'}</em>` : ''}</button>`;
     },
   ).join(
     '',
-  )}</div><div class="row">${c.mended ? '' : `<button type="button" class="ghost" data-bmend ${bt.hp < bt.max ? '' : 'disabled'}>${elIc('mend', 24)}Mend: heal instead</button>`}</div>`;
+  )}</div>${wxLine()}<div class="row">${c.mended ? '' : `<button type="button" class="ghost" data-bmend ${bt.hp < bt.max ? '' : 'disabled'}>${elIc('mend', 24)}Mend: heal instead</button>`}</div>`;
 }
 function clsPick(el) {
   const c = bt?.cls;
@@ -767,7 +786,10 @@ function clsHit(g) {
   for (const i of hits) {
     const f = bt.foes[i];
     const d = landed(
-      damage({ pow: c.pow, tier: c.tier, g, cls: c.c, att: c.el, monEl: foeEl(f), lv: c.lv, monLv: foeLv(f) }),
+      Math.round(
+        damage({ pow: c.pow, tier: c.tier, g, cls: c.c, att: c.el, monEl: foeEl(f), lv: c.lv, monLv: foeLv(f) }) *
+          wxMul(c.el),
+      ),
       f.hp,
       g,
       clsLive().length === 1,
