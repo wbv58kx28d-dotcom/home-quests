@@ -67,6 +67,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | Switch | What it does | Try | Needs |
 |---|---|---|---|
 | `routines` | A morning and an evening routine with picture tick boxes, set per hero (Admin) | Tick her morning routine on the kid board; the Star waits for a check | |
+| `goodday` | Good-day dailies (plan 36): tick lists for a baseline good day. A kid's hero gets Healthy body (water, move, fruit and veggie) and Mind and heart (read, kind act, best and hardest part of the day); a grown-up's gets Take care of you, Family time and Home and head. Each is one daily ticked a few boxes at a time: every tick pays its share of XP, the Star lands with the last tick (Admin > Routines and good-day dailies to change what is in each). Also turns on parts for the morning and evening routines | As her: tick 2 of 3 in Healthy body, check the row shows 2/3 and its pips, no Star yet; tick the last one later and check it is done and the Star lands (or waits for a check). As a grown-up: check your three lists, and untick an item for her in Admin | |
 | `songbook` | Songs she is learning, practice in minutes, performing as the boss | Add a song, practise twice (one Star a day), mark it, perform it | |
 | `thanks` | One thank-you a day to give to someone in the family | Thank her from your hero, then play hers: 1 Star and Bond XP. Hers to you pays XP only | |
 | `printables` | Quest cards, a routine chart, certificates and reward coupons to print (grown-ups' tab) | Print her routine chart for the fridge | |

@@ -123,6 +123,12 @@ export const STAR_DEFAULTS = {
   'recipe-help': 1,
   'd-morning': 1,
   'd-evening': 1,
+  // the good-day lists (plan 36): one Star when every box is ticked
+  'd-body': 1,
+  'd-mind': 1,
+  'd-self': 1,
+  'd-family': 1,
+  'd-home': 1,
   song: 1,
   'song-done': 3,
   thanks: 1,

@@ -52,6 +52,7 @@ export function kidTiles({
       qid: d.id,
       icon: d.road ? 'road' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
       ...(d.emoji ? { emoji: d.emoji } : {}), // a routine's own picture until its art is drawn
+      ...(d.note ? { note: d.note } : {}), // a part-done list: "2 of 3 done · keep going!"
     });
     if (isDone.has(d.id)) shut.push({ ...t, done: true });
     else open.push(t);

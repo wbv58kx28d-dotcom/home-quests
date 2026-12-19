@@ -63,7 +63,7 @@ import {
 } from './core.js';
 import { bookBlock, readOn, readQuest } from './reading.js';
 import { routineDailies, routineObjectives } from './routines.js';
-import { routinePic } from './routines-rules.js';
+import { partXP, partsOf, routinePic } from './routines-rules.js';
 import { songBlock } from './songbook.js';
 import { pathsBlock } from './paths.js';
 import { lessonBlock } from './lessons.js';
@@ -99,7 +99,9 @@ function dailyList() {
   // a grown-up can switch built-in dailies off for one hero (plan 18), kept on the hero's chars document
   const off = flag('dailyoff') ? [].concat(chars[active]?.dailyOff || []) : [];
   return [
-    ...routineDailies(), // morning and evening tick lists (plan 24), set per hero by a grown-up
+    // morning and evening tick lists (plan 24) and the good-day lists (plan 36), set per hero by a grown-up;
+    // with parts on, each carries what is ticked so far today
+    ...routineDailies().map(withParts),
     ...road.filter(d => !off.includes(d.id)),
     // a kid's list has its own "Help with the dishes", so the built-in Dishes daily is left off her board
     ...(profile.iron ? DAILY : DAILY.filter(d => !d.walk)).filter(
@@ -117,6 +119,14 @@ function dailyList() {
         q,
       })),
   ];
+}
+// A daily with parts (plan 35 step 2, built in plan 36): a tick list ticked a few at a time, Stars when all are
+// ticked. On with the good-day dailies or the quest types board.
+const partsOn = () => flag('goodday') || flag('questtypes');
+function withParts(d) {
+  if (!partsOn() || !d.routine) return d;
+  const parts = partsOf(d, state.daily.part);
+  return { ...d, parts, ...(parts.n && !parts.all ? { note: `${parts.n} of ${parts.of} done · keep going!` } : {}) };
 }
 // A quest made in the Quest Creator can be edited by its maker or a grown-up (docs/plans/02-edit-quest-stars.md)
 export const canEditQuest = q =>
@@ -136,6 +146,41 @@ function noteFinished() {
     }
   if (added) save(); // a chain finished before state.fin existed, or finished by an edit that removed its last steps
 }
+// Tick some of a list now and the rest later: each new tick pays its share of the list's XP; the Stars land
+// with the last tick, when the daily counts as done.
+function partsQuest(d) {
+  const before = d.parts.ticked;
+  openQuest({
+    title: d.n,
+    icon: d.prof,
+    col: PROF[d.prof].c,
+    sections: [['Tick what you have done. Come back later for the rest', routineObjectives(d)]],
+    min: d.min,
+    party: d.q?.party,
+    parts: d.routine.map(i => before.includes(i[0])),
+    onDone: r => {
+      const now = d.routine.filter((_, i) => r.ticks[i]).map(i => i[0]);
+      const fresh = now.filter(id => !before.includes(id));
+      if (!fresh.length) return;
+      const ticked = [...before, ...fresh];
+      state.daily.part = { ...(state.daily.part || {}), [d.id]: ticked };
+      const all = ticked.length >= d.routine.length;
+      if (all) state.daily.done.push(d.id);
+      award({
+        xp: partXP(r.xp, fresh.length, before.length, d.routine.length),
+        prof: d.prof,
+        diff: d.diff,
+        txt: all ? d.n : `${d.n}: ${ticked.length} of ${d.routine.length}`,
+        party: r.p,
+        day: true,
+        stars: all ? stars(d.id) : 0,
+      });
+    },
+  });
+}
+// a part-done list's pips, like a chain's steps
+const pips = p =>
+  `<span class="steps partpips" aria-hidden="true">${Array.from({ length: p.of }, (_, i) => `<i class="${i < p.n ? 'f' : ''}"></i>`).join('')}</span>`;
 function renderBoard() {
   const dl = dailyList();
   const doneN = dl.filter(d => state.daily.done.includes(d.id)).length;
@@ -153,9 +198,11 @@ function renderBoard() {
           ? `+${apf(AP.road())} AP on the road · ${quote(d.min, { allObj: 1 })} XP`
           : d.walk
             ? `Walk ${state.walkGoal} miles · ${d.min * 2}+ XP · Endurance`
-            : d.routine
-              ? `${d.routine.length} to tick · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`
-              : `${d.min} min · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
+            : d.parts?.n
+              ? `${d.parts.n} of ${d.parts.of} ticked · Stars when all are done${pips(d.parts)}`
+              : d.routine
+                ? `${d.routine.length} to tick${d.parts ? ', any time today' : ''} · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`
+                : `${d.min} min · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
         const sm = starTag(d.id, d.prof);
         return qRow({
           icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
@@ -166,7 +213,7 @@ function renderBoard() {
           cls: done ? 'done' : '',
           btn: done
             ? '<span class="qb ok" role="img" aria-label="Done today">✓</span>'
-            : `<button class="qb" data-daily="${esc(d.id)}">Done</button>`,
+            : `<button class="qb" data-daily="${esc(d.id)}">${d.parts?.n ? `${d.parts.n}/${d.parts.of}` : d.parts ? 'Tick' : 'Done'}</button>`,
         });
       })
       .join('') +
@@ -505,6 +552,7 @@ function openQuest({
   askMin,
   askRead,
   noAP,
+  parts, // a daily with parts: one flag per objective, true = ticked earlier today (shown ticked, locked)
 }) {
   const readBook = () => askRead.books.find(b => b.id === $('moBook').value) || null;
   // the session as typed: a running timer counts as its minutes so far
@@ -520,7 +568,7 @@ function openQuest({
   const minIn = () => Math.min(askMin.hi, Math.max(askMin.lo, Math.round(+($('moMin')?.value || 0)) || askMin.start));
   const pagesIn = () => Math.min(askPages, Math.max(1, Math.round(+($('moPages').value || 0))));
   mo.innerHTML = `<header>${spr(icon, 32, col)}<h2>${esc(title)}</h2><button class="ghost" data-close>Close</button></header><div class="body">
-  ${sections.map(([h, list]) => `<div class="sect">${esc(h)}</div>${list.map(o => `<label class="obj${o[3] ? ' objpic' : ''}"><input type="checkbox" data-o>${o[3] ? `<img class="pix" src="${o[3]}" alt="" width="40" height="40">` : ''}<div><div><b>${esc(o[0])}</b> <span class="rx">${esc(o[1] || '')}</span></div>${o[2] ? `<div class="cue">${esc(o[2])}</div>` : ''}</div></label>`).join('')}`).join('')}
+  ${sections.map(([h, list]) => `<div class="sect">${esc(h)}</div>${list.map((o, oi) => `<label class="obj${o[3] ? ' objpic' : ''}"><input type="checkbox" data-o${parts?.[oi] ? ' checked disabled' : ''}>${o[3] ? `<img class="pix" src="${o[3]}" alt="" width="40" height="40">` : ''}<div><div><b>${esc(o[0])}</b> <span class="rx">${esc(o[1] || '')}</span></div>${o[2] ? `<div class="cue">${esc(o[2])}</div>` : ''}</div></label>`).join('')}`).join('')}
   ${askMiles ? `<label style="margin-top:12px">Miles walked<input id="moMiles" type="number" step="0.1" min="0" value="${state.walkGoal}"></label>` : ''}
   ${askMin ? `<label style="margin-top:12px">Minutes (${askMin.lo} to ${askMin.hi})<input id="moMin" type="number" min="${askMin.lo}" max="${askMin.hi}" step="5" value="${askMin.start}"></label>` : ''}
   ${askRead ? readHtml(askRead) : ''}
@@ -552,13 +600,27 @@ function openQuest({
         : 'Use the timer, or type the minutes or the pages you read.';
       $('moDone').disabled = !rd.min;
     }
-    const xp = askPages
+    let xp = askPages
       ? Math.round(pagesIn() * 3 * (rested() ? 2 : 1) * (p ? partyMul() : 1))
       : Math.round(quote(min, { allObj: askRead ? false : all, boss, party: p }));
-    const ap = noAP ? 0 : askPages ? pagesIn() / AP.pages : min / AP.min() + (boss ? AP.boss : 0);
+    let ap = noAP ? 0 : askPages ? pagesIn() / AP.pages : min / AP.min() + (boss ? AP.boss : 0);
+    const ticks = [...mo.querySelectorAll('[data-o]')].map(c => c.checked);
+    if (parts) {
+      // the whole list's XP (every box counts) is shared out over its boxes: this time pays the new ticks' share
+      const before = parts.filter(Boolean).length,
+        fresh = ticks.filter((t, i) => t && !parts[i]).length;
+      xp = Math.round(quote(min, { allObj: true, party: p }));
+      ap = (ap * fresh) / parts.length;
+      $('moDone').disabled = !fresh;
+      $('moDone').textContent = all ? 'Complete quest' : 'Save ticks';
+      $('moGain').textContent = fresh
+        ? `+${partXP(xp, fresh, before, parts.length)} XP${rested() ? ' (rested 2×)' : ''}${ap ? ` · +${apf(Math.min(ap, AP.questLeft()))} AP` : ''}${all ? '' : ' · Stars when all are ticked'}`
+        : 'Tick a box you have done';
+      return { xp, all, p, ap, ticks, pages: 0, min, read: null };
+    }
     $('moGain').textContent =
       `+${xp} XP${rested() ? ' (rested 2×)' : ''}${ap ? ` · +${apf(Math.min(ap, AP.questLeft()))} AP` : ''}`;
-    return { xp, all, p, ap, pages: askPages ? pagesIn() : rd ? rd.pages : 0, min, read: rd };
+    return { xp, all, p, ap, ticks, pages: askPages ? pagesIn() : rd ? rd.pages : 0, min, read: rd };
   };
   mo.oninput = upd;
   if (askRead) {
@@ -715,10 +777,15 @@ export function init() {
         },
       });
     } else if (D.daily) {
-      const base = DAILY.find(x => x.id === D.daily) || routineDailies().find(x => x.id === D.daily);
+      const base =
+        DAILY.find(x => x.id === D.daily) ||
+        routineDailies()
+          .map(withParts)
+          .find(x => x.id === D.daily);
       const q = base ? null : findQuest(D.daily);
       if (!base && !q) return;
       const d = base || { id: q.id, prof: q.prof, n: q.n, min: firstStep(q).min, diff: firstStep(q).diff };
+      if (d.parts) return partsQuest(d);
       openQuest({
         title: d.n,
         icon: d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
