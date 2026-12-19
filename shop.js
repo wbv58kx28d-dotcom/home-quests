@@ -36,14 +36,13 @@ const ITEMS = Object.fromEntries(
     ['sword', 'Iron short sword', 'weapon', 'sword', 120, 1, 1, { iron: 5 }],
     ['longsword', 'Steel longsword', 'weapon', 'longsword', 420, 6, 2, { iron: 10 }],
     ['greatsword', 'Runed greatsword', 'weapon', 'greatsword', 1200, 12, 3, { iron: 15 }],
-    // bows and staffs (class battles, switch `classes`): the weapon's type is the class. Their icons borrow
-    // the feather and the scroll until the bow and staff pictures arrive (docs/ART-REQUESTS-COMBAT.md).
-    ['bow', 'Ash short bow', 'weapon', 'feather', 120, 1, 1, { hearth: 5 }],
-    ['longbow', 'Yew longbow', 'weapon', 'feather', 420, 6, 2, { hearth: 10 }],
-    ['starbow', 'Star-string bow', 'weapon', 'feather', 1200, 12, 3, { hearth: 15 }],
-    ['staff', 'Apprentice staff', 'weapon', 'scroll', 120, 1, 1, { lore: 5 }],
-    ['oakstaff', 'Carved oak staff', 'weapon', 'scroll', 420, 6, 2, { lore: 10 }],
-    ['runestaff', 'Runed staff', 'weapon', 'scroll', 1200, 12, 3, { lore: 15 }],
+    // bows and staffs (class battles, switch `classes`): the weapon's type is the class
+    ['bow', 'Ash short bow', 'weapon', 'bow', 120, 1, 1, { hearth: 5 }],
+    ['longbow', 'Yew longbow', 'weapon', 'longbow', 420, 6, 2, { hearth: 10 }],
+    ['starbow', 'Star-string bow', 'weapon', 'starbow', 1200, 12, 3, { hearth: 15 }],
+    ['staff', 'Apprentice staff', 'weapon', 'staff', 120, 1, 1, { lore: 5 }],
+    ['oakstaff', 'Carved oak staff', 'weapon', 'oakstaff', 420, 6, 2, { lore: 10 }],
+    ['runestaff', 'Runed staff', 'weapon', 'runestaff', 1200, 12, 3, { lore: 15 }],
     ['shield', 'Oak round shield', 'offhand', 'shield', 90, 1, 1, { boss: 10 }],
     ['kite', 'Lion kite shield', 'offhand', 'kite', 360, 6, 2, { boss: 20 }],
     ['tower', 'Iron tower shield', 'offhand', 'tower', 1000, 12, 3, { boss: 30 }],

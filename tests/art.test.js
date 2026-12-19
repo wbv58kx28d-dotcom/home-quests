@@ -147,3 +147,14 @@ test('every picture wired by plan 32 has its file', async () => {
   assert.equal(scenes.length, 7);
   for (const n of [...scenes, 'ws_market']) assert.ok(has(`art/town/${n}.png`), `no scene ${n}`);
 });
+
+test('every class battle picture has its file', async () => {
+  const { ELEMENTS, CLASSES } = await import('../class-rules.js');
+  for (const k of [...Object.keys(ELEMENTS), 'mend']) assert.ok(has(`art/icons/el_${k}.png`), `no el_${k}`);
+  for (const k of Object.keys(ELEMENTS)) assert.ok(has(`art/battle/fx_${k}.png`), `no fx_${k}`);
+  for (const k of Object.keys(CLASSES)) assert.ok(has(`art/icons/class_${k}.png`), `no class_${k}`);
+  const move = read('combat.js').match(/const MOVE = \{([^}]+)\}/)[1];
+  for (const m of move.matchAll(/'([a-z]+)'/g)) assert.ok(has(`art/battle/mv_${m[1]}.png`), `no mv_${m[1]}`);
+  for (const n of ['focus_on', 'focus_off', 'windup', 'hunt', 'bounty']) assert.ok(has(`art/icons/${n}.png`), n);
+  assert.ok(has('art/battle/fx_block.png'));
+});

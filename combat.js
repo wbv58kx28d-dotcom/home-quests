@@ -371,6 +371,32 @@ function petFx(kind) {
   setTimeout(() => f.remove(), 1500);
   sc.append(f);
 }
+// Class battle effects (art/battle/*.png, strips of 80x80 frames, docs/ART-REQUESTS-COMBAT.md section 4): the
+// class's move in plain white tinted with the element's colour (the slash plays at the monster, the arrow and the
+// bolt fly from the hero to it), then the element's hit on each monster struck. fx_block flashes over the hero.
+const MOVE = { knight: 'slash', ranger: 'arrow', mage: 'bolt' };
+function clsFx(file, at, { from = null, tint = '', delay = 0, n = 6 } = {}) {
+  if (delay) return void setTimeout(() => clsFx(file, at, { from, tint, n }), delay);
+  const sc = document.querySelector('#battle .bscene');
+  const to = at && $(at);
+  if (!sc || !to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = sc.getBoundingClientRect(),
+    mid = el => {
+      const r = el.getBoundingClientRect();
+      return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];
+    };
+  const [x1, y1] = mid(to),
+    [x0, y0] = from && $(from) ? mid($(from)) : [x1, y1];
+  const f = document.createElement('i');
+  f.className = 'cfx' + (tint ? ' tint' : '') + (from ? ' fly' : '');
+  const url = `url(art/battle/${file}.png)`;
+  f.style.cssText = `--x0:${x0}px;--y0:${y0}px;--dx:${x1 - x0}px;--dy:${y1 - y0}px;--n:${n}`;
+  if (tint) f.style.cssText += `;background-color:${tint};-webkit-mask-image:${url};mask-image:${url}`;
+  else f.style.backgroundImage = url;
+  f.addEventListener('animationend', e => e.animationName === 'cfxplay' && f.remove());
+  setTimeout(() => f.remove(), 2000);
+  sc.append(f);
+}
 function useAssist(kind) {
   if (!bt || bt.over || !canAssist(bt.help, bt.used, kind, assistNow())) return;
   const e = btEnc();
@@ -621,7 +647,8 @@ function clsBars() {
   const spent = c.phase === 'game' ? TIERS[c.tier].cost : 0;
   $('bPips').innerHTML = Array.from(
     { length: PIP_MAX },
-    (_, i) => `<i class="${i < c.pips - spent ? 'on' : ''}"></i>`,
+    (_, i) =>
+      `<img class="pix" src="art/icons/focus_${i < c.pips - spent ? 'on' : 'off'}.png" alt="" width="18" height="18">`,
   ).join('');
   $('bPips').setAttribute('aria-label', `${c.pips - spent} of ${PIP_MAX}`);
 }
@@ -637,6 +664,10 @@ function clsTurn() {
   bars();
   assistBar();
 }
+// class battle pictures (docs/ART-REQUESTS-COMBAT.md): an element's icon (el_<id>.png, el_mend.png), a class badge
+const elIc = (k, px = 36) => `<img class="pix elic" src="art/icons/el_${k}.png" alt="" width="${px}" height="${px}">`;
+const clsIc = (k, px = 24) =>
+  `<img class="pix elic" src="art/icons/class_${k}.png" alt="" width="${px}" height="${px}">`;
 const TIER_TXT = { 1: 'One monster. Earns Focus.', 2: 'One monster, twice as hard.', 3: 'Every monster.' };
 function clsDraw() {
   const c = bt.cls,
@@ -646,11 +677,11 @@ function clsDraw() {
   if (!box || !t) return;
   const lead = clsLive()[0];
   const warn = windsUp(c.turn + 1)
-    ? `<p class="clswarn">The ${esc(MONSTERS[lead.m].n)} is winding up a big hit! Get ready to block.</p>`
+    ? `<p class="clswarn"><img class="pix" src="art/icons/windup.png" alt="" width="32" height="32">The ${esc(MONSTERS[lead.m].n)} is winding up a big hit! Get ready to block.</p>`
     : '';
   if (c.el) {
     const top = tierOf(c.el, c.lv);
-    box.innerHTML = `${warn}<div class="mghead"><b>${ELEMENTS[c.el].n}</b><span>Pick how hard to hit</span></div><div class="clstiers">${[
+    box.innerHTML = `${warn}<div class="mghead"><b>${elIc(c.el, 24)}${ELEMENTS[c.el].n}</b><span>Pick how hard to hit</span></div><div class="clstiers">${[
       1, 2, 3,
     ]
       .filter(n => n <= top)
@@ -662,16 +693,16 @@ function clsDraw() {
     return;
   }
   const mel = foeEl(t);
-  box.innerHTML = `${warn}<div class="mghead"><b>${esc(C.n)}, level ${c.lv}</b><span>Pick an element</span></div><div class="clsels">${ELEMENT_ORDER.map(
+  box.innerHTML = `${warn}<div class="mghead"><b>${clsIc(c.c)}${esc(C.n)}, level ${c.lv}</b><span>Pick an element</span></div><div class="clsels">${ELEMENT_ORDER.map(
     k => {
       const E = ELEMENTS[k],
         has = tierOf(k, c.lv) > 0,
         mu = matchUp(k, mel);
-      return `<button type="button" class="clsel${mu > 0 ? ' up' : mu < 0 ? ' down' : ''}" style="--ec:${E.c}" data-bel="${k}" ${has ? '' : 'disabled'}><b>${E.n}</b><span>${has ? E.does : `Level ${tierAt(k, 1)}`}</span>${has && mu ? `<em>${mu > 0 ? '▲ Strong' : '▼ Weak'}</em>` : ''}</button>`;
+      return `<button type="button" class="clsel${mu > 0 ? ' up' : mu < 0 ? ' down' : ''}" style="--ec:${E.c}" data-bel="${k}" ${has ? '' : 'disabled'}>${elIc(k)}<b>${E.n}</b><span>${has ? E.does : `Level ${tierAt(k, 1)}`}</span>${has && mu ? `<em>${mu > 0 ? '▲ Strong' : '▼ Weak'}</em>` : ''}</button>`;
     },
   ).join(
     '',
-  )}</div><div class="row">${c.mended ? '' : `<button type="button" class="ghost" data-bmend ${bt.hp < bt.max ? '' : 'disabled'}>Mend: heal instead</button>`}</div>`;
+  )}</div><div class="row">${c.mended ? '' : `<button type="button" class="ghost" data-bmend ${bt.hp < bt.max ? '' : 'disabled'}>${elIc('mend', 24)}Mend: heal instead</button>`}</div>`;
 }
 function clsPick(el) {
   const c = bt?.cls;
@@ -746,6 +777,9 @@ function clsHit(g) {
     mu = mu || matchUp(c.el, foeEl(f));
     pop(foeId(i), `−${d}`, g === CRIT || matchUp(c.el, foeEl(f)) > 0 ? 'crit' : '');
   }
+  const mv = MOVE[c.c];
+  if (mv) clsFx('mv_' + mv, foeId(hits[0]), { from: mv === 'slash' ? null : 'bHero', tint: ELEMENTS[c.el].c });
+  hits.forEach((i, k) => clsFx('fx_' + c.el, foeId(i), { delay: (mv === 'slash' ? 250 : 450) + k * 80 }));
   const who = hits.length > 1 ? 'every monster' : `the ${MONSTERS[bt.foes[hits[0]].m].n}`;
   clsNote(
     g,
@@ -785,7 +819,10 @@ function clsMend() {
 }
 // one hit on the hero; a pet's Guard blocks the first of the fight, whatever its size
 function clsTake(d, f) {
-  if (d <= 0) return pop('hero', 'Blocked!', 'heal');
+  if (d <= 0) {
+    clsFx('fx_block', 'bHero');
+    return pop('hero', 'Blocked!', 'heal');
+  }
   if (canAssist(bt.help, bt.used, 'guard')) {
     bt.used.guard = true;
     petFx('guard');
@@ -942,7 +979,7 @@ function renderClasses() {
       const C = CLASSES[k],
         L = clsLvOf(k),
         nx = nextOpen(k, L.l);
-      return `<div class="clsrow${k === mine ? ' on' : ''}"><div class="nm"><b>${C.n}</b> <span class="pill num">Level ${L.l}</span>${k === mine ? ' <span class="badge tg">In hand</span>' : ''}</div><div class="hp"><i style="width:${(100 * L.into) / L.need}%"></i></div><div class="mt">${L.cap ? 'Master' : L.held ? esc(gateLine(k, isKid(), clsPath(k).useIron)) : `${L.into}/${L.need} XP`} · ${C.wt[0].toUpperCase() + C.wt.slice(1)} · ${esc(C.bonus)}${nx ? ` · Level ${nx}: ${opensAt(k, nx).map(esc).join(', ')}` : ''}</div></div>`;
+      return `<div class="clsrow${k === mine ? ' on' : ''}"><div class="nm">${clsIc(k, 28)}<b>${C.n}</b> <span class="pill num">Level ${L.l}</span>${k === mine ? ' <span class="badge tg">In hand</span>' : ''}</div><div class="hp"><i style="width:${(100 * L.into) / L.need}%"></i></div><div class="mt">${L.cap ? 'Master' : L.held ? esc(gateLine(k, isKid(), clsPath(k).useIron)) : `${L.into}/${L.need} XP`} · ${C.wt[0].toUpperCase() + C.wt.slice(1)} · ${esc(C.bonus)}${nx ? ` · Level ${nx}: ${opensAt(k, nx).map(esc).join(', ')}` : ''}</div></div>`;
     }).join('');
 }
 
@@ -1013,13 +1050,13 @@ function huntCard() {
             `<button class="qb${n > 1 ? ' ghost' : ''}" data-hunt="${M.id}" data-hn="${n}">${n === 1 ? `Hunt${cost ? ` · ${apf(cost)} AP` : ''}` : `Pack of ${n}`}</button>`,
         )
         .join('');
-      return `<div class="q mon"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${bn ? ' <span class="badge tg">Bounty</span>' : ''}</div><div class="mt">${el.n} · ${strong.n} is strong against it</div></div><div class="mbtn">${btns}</div></div>`;
+      return `<div class="q mon"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${bn ? ' <span class="badge tg"><img class="pix" src="art/icons/bounty.png" alt="" width="16" height="16">Bounty</span>' : ''}</div><div class="mt">${elIc(el.id, 18)}${el.n} · ${elIc(strong.id, 18)}${strong.n} is strong against it</div></div><div class="mbtn">${btns}</div></div>`;
     })
     .join('');
   if (!rows) return '';
   const R = REGION[here.r],
     low = (R.lv || 1) - lv;
-  return `<div class="card huntcard"><header>${ico('fang', 22)}<h2>Hunting ground</h2><span class="badge">${esc(CLASSES[cls].n)} ${lv}</span></header><div class="body"><p class="sub">Pick a monster to hunt. A hunt pays ${esc(CLASSES[cls].n)} XP, gold and loot.${low > 0 ? ` These monsters are level ${R.lv}, so your level ${lv} ${esc(CLASSES[cls].n)} hits softer here.` : ''}</p>${rows}</div></div>`;
+  return `<div class="card huntcard"><header>${ico('hunt', 22)}<h2>Hunting ground</h2><span class="badge">${clsIc(cls, 16)}${esc(CLASSES[cls].n)} ${lv}</span></header><div class="body"><p class="sub">Pick a monster to hunt. A hunt pays ${esc(CLASSES[cls].n)} XP, gold and loot.${low > 0 ? ` These monsters are level ${R.lv}, so your level ${lv} ${esc(CLASSES[cls].n)} hits softer here.` : ''}</p>${rows}</div></div>`;
 }
 function openHunt(mid, n) {
   const here = huntHere(),
