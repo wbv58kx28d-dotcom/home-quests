@@ -1,0 +1,224 @@
+/* The plant shelf (plan 39): a pot with its plant, the shelf's sheet, the My plants strip, the plant book. */
+/* A pot and the plant over it. The box is 32 wide and 58 tall in art pixels: the pot (32x24) at the bottom,
+   the plant (32x40) standing 6 px into the pot's mouth. A stand-in picture has a pot of its own (.fb). */
+.plpic {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 32 / 58;
+}
+.plpic img {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  image-rendering: pixelated;
+}
+.plpic .plpot {
+  bottom: 0;
+  height: 41.379%;
+}
+.plpic .plpl {
+  bottom: 31.034%;
+  height: 68.966%;
+  transform-origin: 50% 100%;
+}
+.plpic.fb {
+  aspect-ratio: 1;
+}
+.plpic.fb .plpl {
+  bottom: 0;
+  height: 100%;
+}
+/* thirsty: yellowed and leaning over. sick: pale and sunk. (art-src/plants/droop.py replaces this bend with
+   drawn copies once the plant art lands.) */
+.plpic.thirsty .plpl {
+  filter: sepia(0.55) saturate(0.85) hue-rotate(-12deg);
+  transform: skewX(-9deg) scaleY(0.88);
+}
+.plpic.sick .plpl {
+  filter: grayscale(0.65) brightness(1.12) sepia(0.25);
+  transform: skewX(-15deg) scaleY(0.74);
+}
+.plbub {
+  position: absolute;
+  right: -18%;
+  top: 6%;
+  font-style: normal;
+  font-size: 12px;
+  line-height: 1;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+}
+.plpic.big .plbub {
+  font-size: 18px;
+  right: 0;
+}
+/* in the room picture */
+.plin {
+  position: absolute;
+  pointer-events: none;
+}
+.plin .plbub {
+  font-size: clamp(7px, 2.2vw, 13px);
+  right: -45%;
+  top: 0;
+}
+/* the sheet on a shelf */
+.plrow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.plcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 6px;
+  text-align: center;
+  background: var(--pan);
+  border: 2px solid var(--line);
+  border-radius: var(--rad);
+  font-size: 14px;
+  line-height: 1.25;
+}
+.plcard .plpic {
+  width: 56px;
+}
+.plcard .sub {
+  font-size: 12px;
+  min-height: 2.5em;
+}
+.plcard button {
+  margin-top: 4px;
+  min-height: 44px;
+}
+.plcard.empty {
+  border-style: dashed;
+}
+.plhole {
+  display: block;
+  width: 56px;
+  aspect-ratio: 32 / 58;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 82%, rgba(255, 245, 220, 0.16) 0 34%, transparent 36%);
+}
+.plneed {
+  margin-top: 10px;
+}
+.plpots {
+  margin: 8px 0 0;
+}
+.plact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.plact .go,
+.plact .plgo {
+  min-height: 48px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+}
+.plok {
+  color: var(--d-gr);
+  font-weight: 700;
+}
+.plcatch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: var(--rad);
+  font-size: 14px;
+}
+.plcatch span {
+  flex: 1 1 200px;
+}
+.plcatch button {
+  min-height: 44px;
+}
+/* on the My home card */
+.plhome {
+  margin-top: 14px;
+}
+.plstrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.plchip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 84px;
+  min-height: 44px;
+  padding: 8px 4px 6px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.plchip .plpic {
+  width: 40px;
+}
+.plbook {
+  margin-top: 12px;
+}
+.plbook summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+}
+.plbk {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+.plbk > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.2;
+  border: 1px solid var(--line);
+  border-radius: var(--rad);
+  opacity: 0.55;
+}
+.plbk > span.got {
+  opacity: 1;
+  border-color: var(--gold);
+}
+.plbk i {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-style: normal;
+  font-size: 22px;
+  color: var(--dim);
+}
+.plbk small {
+  color: var(--dim);
+}
+.plseed {
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+.plic {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 26px;
+}

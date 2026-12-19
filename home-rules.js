@@ -9,6 +9,9 @@
 // stand in the garden (pet things). step: the step that must be bought first (garden pieces need the garden).
 // sw: a switch that must be on (pet things need pets). tp: a holder's top spot, px down from the picture's top.
 // craft: [workshop, tier, materials, gold fee] for the pieces made at the workshops (H2).
+// art: a delivered picture that stands in until this piece's own is drawn. per: 'room' = one in each indoor room.
+// ps: where the pots of a plant shelf stand (plan 39), px from the top middle of its picture, back to front.
+// sw: 'nursery' pieces are sold only while that switch is on.
 const P = (n, k, w, h, o = {}) => ({ n, k, w, h, ...o });
 export const PIECES = {
   // bought, the plain set (H1)
@@ -23,6 +26,19 @@ export const PIECES = {
   plant_pot: P('Potted plant', 'top', 32, 32, { gold: 10 }),
   wall_picture: P('Hill painting', 'wall', 48, 48, { gold: 25 }),
   wall_shelf: P('Wall shelf', 'wall', 48, 48, { gold: 25, tp: 14 }),
+  // the plant shelf (docs/plans/39-plant-nursery.md): holds three pots; plants.js draws and tends them
+  plant_shelf: P('Plant shelf', 'floor', 64, 96, {
+    sz: 'side',
+    gold: 40,
+    sw: 'nursery',
+    per: 'room',
+    art: 'shelf_plain',
+    ps: [
+      [13, 26],
+      [0, 32],
+      [-13, 38],
+    ],
+  }),
   // bought once she has the garden (H3)
   g_flowers: P('Flower bed', 'garden', 64, 64, { sz: 'side', gold: 25, step: 4 }),
   g_veg: P('Vegetable patch', 'garden', 64, 64, { sz: 'side', gold: 30, step: 4 }),
@@ -103,6 +119,8 @@ export const PIECES = {
 };
 export const OWN_MAX = 4; // of any bought or crafted piece
 export const isHolder = id => !!PIECES[id]?.tp;
+// the picture file a piece is drawn with (its own, or a stand-in until its art lands)
+export const artOf = id => PIECES[id]?.art || id;
 
 // the words for where a piece goes, for the shop, the workshops and the picker
 export const pieceWhere = id => {
@@ -113,6 +131,7 @@ export const pieceWhere = id => {
   if (p.k === 'rug') return 'A rug for the middle of the floor';
   if (p.k === 'pond') return 'For the middle of the garden';
   if (p.k === 'garden') return 'Grows or stands in the garden';
+  if (p.ps) return 'Holds three plant pots. One for each room, against a wall';
   const big = { bed: 'Needs the back corner', mid: 'Needs a big spot', side: 'Stands against a wall' }[p.sz];
   return [big || 'Fits any floor spot', p.garden ? 'or in the garden' : ''].filter(Boolean).join(', ');
 };
@@ -205,6 +224,11 @@ export function homeOf(s) {
   if (s) s.home = h;
   return h;
 }
+// plants growing on a plant shelf at this spot (state.home.pl.at, plan 39): it can't be taken away until they move
+export const plantsOn = (h, spotId) => Object.keys(h?.pl?.at || {}).filter(k => k.startsWith(spotId + '.p')).length;
+const indoor = h => roomsOf(h).filter(r => !ROOMS[r].garden);
+// how many of a piece she may own: 4, or one for each indoor room for a per-room piece
+export const maxOwn = (h, id) => (PIECES[id]?.per === 'room' ? Math.max(1, indoor(h).length) : OWN_MAX);
 export const roomsOf = h => ROOM_ORDER.slice(0, Math.max(0, Math.min(STEPS.length, +h?.t || 0)));
 const base = v => String(v || '').split(':')[0];
 export const placedCount = (h, id) => Object.values(h?.put || {}).filter(v => base(v) === id).length;
@@ -239,8 +263,14 @@ export function fits(id, spot) {
 }
 
 // Take away what is on a spot; a holder's top piece comes off with it. Returns the spot ids emptied.
-export function takeAway(h, spotId) {
+// A plant shelf with plants growing on it stays where it is ("Move the plants first"), unless force is set
+// (tidy, after a room or a piece was cleared in the Test lab: its plants go with it).
+export function takeAway(h, spotId, force) {
   const gone = [];
+  if (plantsOn(h, spotId)) {
+    if (!force) return gone;
+    for (const k of Object.keys(h.pl.at)) if (k.startsWith(spotId + '.p')) delete h.pl.at[k];
+  }
   if (h.put[spotId + '.t'] !== undefined) {
     delete h.put[spotId + '.t'];
     gone.push(spotId + '.t');
@@ -257,7 +287,13 @@ export function place(h, spotId, id) {
   if (!spot || !fits(id, spot)) return false;
   const was = base(h.put[spotId]);
   if (was === id) return true;
-  if (freeCount(h, id) < 1) return false;
+  if (freeCount(h, id) < 1 || plantsOn(h, spotId)) return false;
+  // a per-room piece: not a second one in the same room
+  if (
+    PIECES[id].per === 'room' &&
+    Object.keys(h.put).some(k => k !== spotId && k.split('.')[0] === spot.room && base(h.put[k]) === id)
+  )
+    return false;
   // a holder swapped for another holder keeps what was on top of it
   const top = isHolder(was) && isHolder(id) ? h.put[spotId + '.t'] : undefined;
   takeAway(h, spotId);
@@ -272,7 +308,7 @@ export function tidy(h) {
   let n = 0;
   for (const k of Object.keys(h.put))
     if (h.put[k] !== undefined && (!ok[k] || !fits(base(h.put[k]), ok[k]))) {
-      takeAway(h, k);
+      takeAway(h, k, true);
       n++;
     }
   for (const id of Object.keys(h.own))
@@ -280,7 +316,7 @@ export function tidy(h) {
       const k = Object.keys(h.put)
         .reverse()
         .find(s => base(h.put[s]) === id);
-      takeAway(h, k);
+      takeAway(h, k, true);
       n++;
     }
   return n;
@@ -314,7 +350,7 @@ export function buyStep(h) {
 export const shopPieces = (h, o = {}) =>
   Object.keys(PIECES).filter(id => {
     const p = PIECES[id];
-    return p.gold && (!p.step || (+h?.t || 0) >= p.step) && (!p.sw || (p.sw === 'pets' && o.pets));
+    return p.gold && (!p.step || (+h?.t || 0) >= p.step) && (!p.sw || !!o[p.sw]);
   });
 export const priceOf = (id, pct = 100) =>
   Math.max(1, Math.round(((PIECES[id]?.gold || 0) * (Number.isFinite(+pct) ? +pct : 100)) / 100));
@@ -324,7 +360,7 @@ export function buyPieceWhy(h, id, gold, price) {
   if (!p || !p.gold) return 'unknown';
   if (!(+h?.t > 0)) return 'cottage';
   if (p.step && h.t < p.step) return 'step';
-  if (ownCount(h, id) >= OWN_MAX) return 'max';
+  if (ownCount(h, id) >= maxOwn(h, id)) return 'max';
   if ((+gold || 0) < price) return 'gold';
   return '';
 }

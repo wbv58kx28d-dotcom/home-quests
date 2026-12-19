@@ -1,0 +1,556 @@
+// Home Quests: the plant shelf (docs/plans/39-plant-nursery.md, phase N1). A shelf for the home that holds three
+// pots; seeds grow a day for each day they are watered, through four sizes. A plant nobody waters droops, then is
+// sick, then shrinks back a size; it never dies. Days on which nobody in the family played don't count as dry.
+// Behind flag('nursery'), which needs the home. Rules and data in plants-rules.js; the save is state.home.pl.
+// No Stars or XP come from plants. The one exception is a grown-up's choice: a hero ticked "Waters real plants
+// too" in Admin gets a real-life daily, which pays like any other and waters the shelf when it is done.
+import { r1 } from './rules.js';
+import { doc, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { $, esc } from './util.js';
+import {
+  active,
+  adminCard,
+  chars,
+  feature,
+  flag,
+  fs,
+  gameDay,
+  isKid,
+  isOwner,
+  labAct,
+  labCard,
+  loaded,
+  onRender,
+  render,
+  save,
+  setSettings,
+  settingDefaults,
+  settings,
+  state,
+  toast,
+  withUndo,
+} from './core.js';
+import { apf } from './travel.js';
+import { coin } from './town.js';
+import { dailySource } from './board.js';
+import { homeHook, homePick, homeSpot } from './home.js';
+import { PIECES, addPiece, buyStep, homeOf, ownCount, place, placedCount, spotsOf } from './home-rules.js';
+import {
+  PLANTS,
+  PLANT_DEFAULTS,
+  POTS,
+  POT_MAX,
+  RARITY,
+  SEED_MAX,
+  SHELF,
+  anyToWater,
+  bookOf,
+  catchUp,
+  clearSlot,
+  daysToNext,
+  doCatchUp,
+  dryDay,
+  gift,
+  health,
+  needsWater,
+  plOf,
+  plant,
+  playedDays,
+  priceOf,
+  seedShop,
+  settle,
+  shelfOf,
+  slotsOf,
+  stageName,
+  stageOf,
+  tidyPlants,
+  waterAll,
+} from './plants-rules.js';
+
+const on_ = () => flag('nursery') && flag('home');
+const H = () => homeOf(state);
+const PL = () => plOf(H());
+const cfg = () => Object.fromEntries(Object.keys(PLANT_DEFAULTS).map(k => [k, settings[k]]));
+const price = g => priceOf(g, settings.plantPricePct ?? 100);
+const inHearth = () => state.map?.at === 'hearth' && !state.map?.to;
+const real = () => !!chars[active]?.plantsReal; // a grown-up's tick: her watering daily is a real-life quest
+const DAILY_ID = 'd-plants',
+  REAL_ID = 'd-plants-real';
+const low = s => String(s).toLowerCase();
+
+// ---------- pictures ----------
+// A pot, and the plant over it (art/plants/, docs/ART-REQUESTS-NURSERY.md). Until that art lands a missing file
+// falls back to the windowsill plant of the same size, which has a pot of its own. A file that failed once is
+// remembered, so it is asked for only once.
+const missing = new Set();
+const potSrc = pot => `art/plants/pot_${pot}.png`;
+const plantSrc = p => `art/plants/${stageOf(p) === 1 ? 'sprout' : `${p.k}_${stageOf(p)}`}.png`;
+const standIn = st => `art/home/sill_plant_${st}.png`;
+const BUBBLE = { thirsty: '💧', sick: '🩹' };
+function plantPic(p, cls = '') {
+  const st = stageOf(p),
+    hp = health(p),
+    src = plantSrc(p),
+    fb = missing.has(src);
+  const pot = fb || missing.has(potSrc(p.p)) ? '' : `<img class="pix plpot" src="${potSrc(p.p)}" data-plfb="" alt="">`;
+  return `<span class="plpic ${hp}${fb ? ' fb' : ''} ${cls}">${pot}<img class="pix plpl" src="${fb ? standIn(st) : src}" ${fb ? '' : `data-plfb="${standIn(st)}"`} alt="">${BUBBLE[hp] ? `<i class="plbub" aria-hidden="true">${BUBBLE[hp]}</i>` : ''}</span>`;
+}
+const seedPic = (k, sz = 40) => {
+  const src = `art/plants/${k}_4.png`,
+    fb = missing.has(src);
+  return `<img class="pix plseed" src="${fb ? standIn(4) : src}" ${fb ? '' : `data-plfb="${standIn(4)}"`} alt="" width="${sz}" height="${sz}">`;
+};
+function artMissing(e) {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || img.dataset.plfb === undefined) return;
+  missing.add(img.getAttribute('src'));
+  const fb = img.dataset.plfb;
+  delete img.dataset.plfb;
+  if (!fb) return (img.hidden = true);
+  img.src = fb;
+  const box = img.closest('.plpic');
+  if (box) {
+    box.classList.add('fb');
+    box.querySelector('.plpot')?.setAttribute('hidden', '');
+  }
+}
+
+// ---------- the days ----------
+// everybody's played days: mine, and the other heroes' as the family list already has them
+const played = () =>
+  playedDays([
+    state,
+    ...Object.entries(chars)
+      .filter(([id]) => id !== active)
+      .map(([, c]) => c?.state),
+  ]);
+const names = (pl, slots) => [...new Set(slots.map(s => low(PLANTS[pl.at[s]?.k]?.n || 'plant')))].join(', ');
+// Before each draw: count the dry days since she last looked, and hand over the first shelf's free pot and seed.
+function look() {
+  if (!loaded || !on_()) return;
+  const h = H();
+  if (!h.t) return;
+  const pl = PL();
+  let dirty = tidyPlants(pl, h.put) > 0;
+  if (ownCount(h, SHELF) > 0 && gift(pl)) {
+    dirty = true;
+    setTimeout(
+      () => toast('Your plant shelf came with a clay pot and a daisy seed. Place the shelf, then tap it.'),
+      900,
+    );
+  }
+  const was = pl.day,
+    r = settle(pl, gameDay(), played(), cfg());
+  if (pl.day !== was) dirty = true;
+  if (r.shrunk.length)
+    setTimeout(() => toast(`Your ${names(pl, r.shrunk)} went too long without water and shrank a size.`), 1200);
+  else if (r.sick.length)
+    setTimeout(() => toast(`Your ${names(pl, r.sick)} is sick. Water it ${num('plantMendDays')} days in a row.`), 1200);
+  if (dirty) save();
+}
+const num = k => {
+  const v = +settings[k];
+  return Number.isFinite(v) ? v : PLANT_DEFAULTS[k];
+};
+
+// ---------- watering ----------
+function waterNow() {
+  if (!on_()) return;
+  const pl = PL(),
+    today = gameDay();
+  const r = waterAll(pl, today, cfg());
+  if (state.daily?.day === today) {
+    for (const id of [DAILY_ID]) if (!state.daily.done.includes(id)) state.daily.done.push(id);
+  }
+  if (!r.n) return toast('Your plants are already watered today');
+  const bits = [`Watered ${r.n} plant${r.n > 1 ? 's' : ''}`];
+  if (r.best.length) bits.push(`your ${names(pl, r.best)} is at its best! It is in your plant book`);
+  else if (r.grew.length) bits.push(`your ${names(pl, r.grew)} grew a size`);
+  if (r.mended.length) bits.push(`your ${names(pl, r.mended)} is well again`);
+  save();
+  render();
+  toast(bits.join(' · '));
+}
+function payCatchUp(how) {
+  const pl = PL(),
+    c = catchUp(pl, cfg());
+  if (!on_() || !c.days) return;
+  if (how === 'ap' ? !(+state.map?.ap >= c.ap) : !(+state.gold >= c.gold))
+    return toast(how === 'ap' ? 'Not enough AP' : 'Not enough gold');
+  withUndo(() => {
+    const p2 = PL();
+    if (how === 'ap') state.map.ap = r1(Math.max(0, state.map.ap - c.ap));
+    else state.gold -= c.gold;
+    const r = doCatchUp(p2, gameDay(), cfg());
+    state.log.unshift({
+      t: `Watered ${r.n} plant${r.n > 1 ? 's' : ''} for the days missed`,
+      xp: 0,
+      prof: null,
+      ts: Date.now(),
+      ...(how === 'gold' ? { gold: -c.gold } : {}),
+    });
+    toast(
+      `Made up the missed days${r.best.length ? ` · your ${r.best.map(k => low(PLANTS[k].n)).join(', ')} is at its best!` : ''}`,
+    );
+    save();
+    render();
+  });
+}
+const waterBtn = pl =>
+  !Object.keys(pl.at).length
+    ? ''
+    : real()
+      ? state.daily?.done?.includes(REAL_ID) && !anyToWater(pl, gameDay())
+        ? '<span class="plok">✓ Watered today</span>'
+        : state.daily?.done?.includes(REAL_ID)
+          ? '<button class="go" data-plwater>💧 Water the new one</button>'
+          : '<a class="ghost plgo" href="#board">Do “Water the real plants” on your quest board</a>'
+      : anyToWater(pl, gameDay())
+        ? '<button class="go" data-plwater>💧 Water your plants</button>'
+        : '<span class="plok">✓ Watered today</span>';
+function catchHtml(pl) {
+  const c = catchUp(pl, cfg());
+  if (!c.days) return '';
+  const ap = +state.map?.ap || 0;
+  return `<div class="plcatch"><span>${c.n} plant${c.n > 1 ? 's' : ''} missed ${c.days > c.n ? 'some days' : 'a day'}. Water for the days you missed:</span>
+    <button class="ghost" data-plcatch="ap" ${ap >= c.ap ? '' : 'disabled'}>${apf(c.ap)} AP</button>
+    <button class="ghost" data-plcatch="gold" ${state.gold >= c.gold ? '' : 'disabled'}>${coin(c.gold)}</button></div>`;
+}
+
+// ---------- on the home ----------
+// the pots and plants drawn on a placed shelf in the room picture
+function overlay(h, d, box) {
+  if (!on_() || d.id !== SHELF) return '';
+  const pl = PL(),
+    ps = PIECES[SHELF].ps;
+  return ps
+    .map(([dx, dy], i) => {
+      const p = pl.at[`${d.spot}.p${i + 1}`];
+      if (!p) return '';
+      const cx = d.x + d.w / 2 + (d.m ? -dx : dx);
+      // a stand-in picture is square, with a pot of its own
+      const tall = missing.has(plantSrc(p)) ? 20 : 36.25;
+      return `<div class="plin" style="${box(cx - 10, d.y + dy - tall, 20, tall)}">${plantPic(p)}</div>`;
+    })
+    .join('');
+}
+const statusLine = (p, today) => {
+  const hp = health(p);
+  if (hp === 'sick') {
+    const left = Math.max(1, num('plantMendDays') - (+p.m || 0));
+    return `Sick. Water it ${left} more day${left > 1 ? 's' : ''} in a row`;
+  }
+  if (hp === 'thirsty') return 'Thirsty! It needs water';
+  const n = daysToNext(p);
+  const next = n ? `Bigger in ${n} watered day${n > 1 ? 's' : ''}` : 'As big as it gets';
+  return needsWater(p, today) ? next : `Watered today · ${low(next)}`;
+};
+let planting = ''; // the slot whose seed list is open
+// the sheet on a shelf's spot: its three pots
+function sheet(h, spotId, pieceId) {
+  if (!on_() || pieceId !== SHELF) return '';
+  const pl = PL(),
+    today = gameDay(),
+    slots = slotsOf(h.put).filter(s => shelfOf(s) === spotId);
+  if (planting && shelfOf(planting) !== spotId) planting = '';
+  const cards = slots
+    .map((s, i) => {
+      const p = pl.at[s];
+      return p
+        ? `<div class="plcard">${plantPic(p, 'big')}<b>${esc(PLANTS[p.k].n)}</b><span class="sub">${esc(stageName(p))} · ${esc(statusLine(p, today))}</span><button type="button" class="ghost mini" data-plclear="${s}">Clear the pot</button></div>`
+        : `<div class="plcard empty"><span class="plhole" aria-hidden="true"></span><b>Place ${i + 1}</b><span class="sub">Empty</span><button type="button" class="${planting === s ? 'ghost' : 'go'} mini" data-plslot="${s}">${planting === s ? 'Not now' : 'Plant a seed'}</button></div>`;
+    })
+    .join('');
+  return `<div class="sect">Your plants</div><div class="plrow">${cards}</div>
+    ${planting ? seedList(pl) : ''}
+    <div class="plact">${waterBtn(pl)}</div>${catchHtml(pl)}
+    <p class="sub">Water them every day and they grow. Seeds and pots are sold at the Land office in Hearthstead.</p>`;
+}
+let potPick = 'clay',
+  bookOpen = false; // the plant book stays open across redraws
+function seedList(pl) {
+  const seeds = Object.keys(pl.seeds).filter(k => PLANTS[k] && pl.seeds[k] > 0),
+    pots = Object.keys(pl.pots).filter(k => POTS[k] && pl.pots[k] > 0);
+  if (!pots.length) return '<p class="sub plneed">You need a pot first. The Land office in Hearthstead sells them.</p>';
+  if (!seeds.length) return '<p class="sub plneed">You have no seeds. The Land office in Hearthstead sells them.</p>';
+  if (!pots.includes(potPick)) potPick = pots[0];
+  const potRow =
+    pots.length > 1
+      ? `<div class="segtabs plpots" role="tablist" aria-label="Which pot">${pots.map(k => `<button type="button" role="tab" class="${k === potPick ? 'on' : ''}" aria-selected="${k === potPick}" data-plpot="${k}">${esc(POTS[k].n)} (${pl.pots[k]})</button>`).join('')}</div>`
+      : `<p class="sub">It goes in your ${esc(low(POTS[potPick].n))}.</p>`;
+  return `<div class="sect">Which seed?</div>${potRow}<div class="hpick">${seeds.map(k => `<button type="button" data-plseed="${k}">${seedPic(k, 48)}<b>${esc(PLANTS[k].n)}</b><span class="sub">${pl.seeds[k]} seed${pl.seeds[k] > 1 ? 's' : ''} · ${PLANTS[k].days} days</span></button>`).join('')}</div>`;
+}
+// on the My home card: every plant at a glance, the watering can, the plant book
+function body(h) {
+  if (!on_() || !placedCount(h, SHELF)) return '';
+  const pl = PL(),
+    today = gameDay(),
+    list = Object.entries(pl.at);
+  const book = bookOf(pl),
+    got = book.filter(b => b.got).length;
+  const row = list.length
+    ? `<div class="plstrip">${list.map(([s, p]) => `<button type="button" class="plchip" data-homespot="${shelfOf(s)}" title="${esc(PLANTS[p.k].n)}: ${esc(statusLine(p, today))}">${plantPic(p)}<span>${esc(PLANTS[p.k].n)}</span></button>`).join('')}</div>`
+    : '<p class="sub">Your shelf is empty. Tap it in the room to plant a seed.</p>';
+  return `<div class="plhome"><div class="sect">My plants</div>${row}
+    <div class="plact">${waterBtn(pl)}</div>${catchHtml(pl)}
+    <details class="plbook"${bookOpen ? ' open' : ''}><summary>Plant book: ${got} of ${book.length}</summary><div class="plbk">${book
+      .map(
+        b =>
+          `<span class="${b.got ? 'got' : ''}" title="${esc(b.got ? `First grown ${b.d}` : 'Not grown yet')}">${b.got ? seedPic(b.k, 40) : '<i aria-hidden="true">?</i>'}<b>${esc(b.n)}</b><small>${RARITY[PLANTS[b.k].r]}${b.times > 1 ? ` · ${b.times} grown` : ''}</small></span>`,
+      )
+      .join(
+        '',
+      )}</div><p class="sub">A plant is written in when it first reaches its best size. More kinds of seed are on their way.</p></details></div>`;
+}
+// at the Land office: pots and seeds, once she has a shelf
+function office(h) {
+  if (!on_() || !ownCount(h, SHELF)) return '';
+  const pl = PL(),
+    g = state.gold;
+  const potsHeld = k => (+pl.pots[k] || 0) + Object.values(pl.at).filter(p => p.p === k).length;
+  const allPots = Object.keys(POTS).reduce((a, k) => a + potsHeld(k), 0);
+  let out = '<div class="sect">Pots and seeds</div><p class="sub">For your plant shelf. A seed needs a pot.</p>';
+  out += Object.entries(POTS)
+    .map(([k, p]) => {
+      const pr = price(p.gold);
+      return `<div class="srow"><span class="plic" aria-hidden="true">🪴</span><div class="si"><b>${esc(p.n)}</b><span>You have ${potsHeld(k)}</span></div>${
+        allPots >= POT_MAX
+          ? '<button disabled>Enough</button>'
+          : `<button class="buy" data-plbuy="pot:${k}" ${g >= pr ? '' : 'disabled'}>${coin(pr)}</button>`
+      }</div>`;
+    })
+    .join('');
+  out += seedShop()
+    .map(k => {
+      const p = PLANTS[k],
+        pr = price(p.gold),
+        n = +pl.seeds[k] || 0;
+      return `<div class="srow">${seedPic(k, 44)}<div class="si"><b>${esc(p.n)} seed</b><span>${p.days} watered days to its best${pl.book[k] ? ' · in your plant book' : ''}${n ? ` · you have ${n}` : ''}</span></div>${
+        n >= SEED_MAX
+          ? `<button disabled>Have ${SEED_MAX}</button>`
+          : `<button class="buy" data-plbuy="seed:${k}" ${g >= pr ? '' : 'disabled'}>${coin(pr)}</button>`
+      }</div>`;
+    })
+    .join('');
+  return out;
+}
+function buy(what) {
+  const [kind, k] = String(what).split(':');
+  const item = kind === 'pot' ? POTS[k] : PLANTS[k];
+  if (!on_() || !inHearth() || !item?.gold || (kind === 'seed' && item.later)) return;
+  const pr = price(item.gold);
+  if (state.gold < pr) return toast('Not enough gold yet');
+  const label = kind === 'pot' ? low(item.n) : `${low(item.n)} seed`;
+  withUndo(() => {
+    const pl = PL();
+    state.gold -= pr;
+    const bag = kind === 'pot' ? pl.pots : pl.seeds;
+    bag[k] = (+bag[k] || 0) + 1;
+    state.log.unshift({ t: `Bought a ${label} for your plant shelf`, xp: 0, prof: null, ts: Date.now(), gold: -pr });
+    toast(`Bought a ${label}. Plant it from your shelf in My home.`);
+    save();
+    render();
+  });
+}
+function plantSeed(kind) {
+  const h = H(),
+    pl = PL();
+  if (!planting || !plant(pl, h.put, planting, kind, potPick, gameDay())) return toast('That can’t be planted there');
+  planting = '';
+  save();
+  render();
+  toast(`Planted! Water your ${low(PLANTS[kind].n)} every day and watch it grow.`);
+}
+function clearPot(slot) {
+  const pl = PL(),
+    p = pl.at[slot];
+  if (!p) return;
+  withUndo(() => {
+    clearSlot(PL(), slot);
+    toast(`The ${low(PLANTS[p.k].n)} is gone and the pot is back in your things.`);
+    save();
+    render();
+  });
+}
+
+// ---------- the daily ----------
+// "Water your plants": on the board of a hero with something growing. It pays nothing but growth. With a
+// grown-up's tick it is "Water the real plants, then yours", a real-life quest, and finishing it waters the shelf.
+function dailies() {
+  if (!loaded || !on_() || !H().t) return [];
+  const pl = PL();
+  if (!Object.keys(pl.at).length) return [];
+  const pic = 'art/home/plant_pot.png';
+  if (real())
+    return [
+      {
+        id: REAL_ID,
+        prof: 'hearth',
+        n: 'Water the real plants, then yours',
+        min: 5,
+        diff: 1,
+        emoji: '🪴',
+        pic,
+        onDone: () => {
+          waterAll(PL(), gameDay(), cfg());
+          save();
+        },
+      },
+    ];
+  return [
+    {
+      id: DAILY_ID,
+      prof: 'hearth',
+      n: 'Water your plants',
+      min: 0,
+      emoji: '🪴',
+      pic,
+      meta: 'One tap waters every plant, and each grows a day',
+      open: waterNow,
+    },
+  ];
+}
+
+// ---------- Admin and Test lab ----------
+const ADMIN_FIELDS = [
+  ['plantSickDays', 'Dry days in a row before a plant is sick', 2, 30, 1],
+  ['plantMendDays', 'Watered days in a row that cure a sick plant', 1, 30, 1],
+  ['plantShrinkDays', 'Dry days in a row before a plant shrinks a size', 3, 90, 1],
+  ['plantShrinkEvery', 'Then another size every this many dry days', 1, 90, 1],
+  ['plantCatchDays', 'Missed days that can be made up', 0, 10, 1],
+  ['plantCatchAP', 'Making up a day: AP a plant', 0, 10, 0.1],
+  ['plantCatchGold', 'Making up a day: gold a plant', 0, 100, 1],
+  ['plantPricePct', 'Seed and pot prices (% of the list price)', 10, 500, 1],
+];
+function renderAdmin(body) {
+  if (body.contains(document.activeElement)) return;
+  body.innerHTML = `<p class="sub">Turn on "Plant shelf" under Features (it needs My home). Plants never pay Stars or XP. A day only counts as dry if somebody in the family played that day.</p>
+    ${ADMIN_FIELDS.map(([k, t, lo, hi, st]) => `<label class="row">${esc(t)} <input type="number" min="${lo}" max="${hi}" step="${st}" data-plset="${k}" value="${num(k)}"></label>`).join('')}
+    <div class="sect">Waters real plants too</div><p class="sub">Tick a hero who waters real plants at home. Their daily becomes "Water the real plants, then yours": a real-life quest that pays like any daily (its Stars are under Stars, and a grown-up's check applies as for Hearthkeeping), and finishing it waters the shelf.</p>
+    ${Object.entries(chars)
+      .map(
+        ([id, c]) =>
+          `<label class="row"><input type="checkbox" data-plreal="${esc(id)}" ${c.plantsReal ? 'checked' : ''}> ${esc(c.name || id)}</label>`,
+      )
+      .join('')}`;
+}
+function setField(t) {
+  const f = ADMIN_FIELDS.find(x => x[0] === t.dataset.plset);
+  if (!f || !isOwner) return;
+  const raw = Math.max(f[2], Math.min(f[3], +t.value || 0));
+  const v = f[4] < 1 ? Math.round(raw * 10) / 10 : Math.round(raw);
+  t.value = v;
+  setSettings({ ...settings, [f[0]]: v });
+  setDoc(doc(fs, 'meta', 'settings'), settings)
+    .then(() => toast('Saved'))
+    .catch(err => toast('Could not save: ' + (err.code || 'error')));
+}
+function setReal(t) {
+  const id = t.dataset.plreal,
+    c = chars[id];
+  if (!c || !isOwner) return;
+  c.plantsReal = !!t.checked; // drawn at once; the chars listener brings the saved copy back
+  render();
+  updateDoc(doc(fs, 'chars', id), { plantsReal: !!t.checked })
+    .then(() => toast('Saved'))
+    .catch(err => toast('Could not save: ' + (err.code || 'error')));
+}
+function labActs() {
+  labAct('plKit', labDo =>
+    labDo(() => {
+      const h = H();
+      if (!h.t) buyStep(h);
+      if (!ownCount(h, SHELF)) addPiece(h, SHELF);
+      if (!placedCount(h, SHELF)) {
+        const free = spotsOf(h).find(s => s.k === 'floor' && s.max === 'side' && !h.put[s.id]);
+        if (free) place(h, free.id, SHELF);
+      }
+      const pl = PL();
+      gift(pl);
+      pl.pots.clay = Math.max(3, +pl.pots.clay || 0);
+      pl.pots.painted = Math.max(1, +pl.pots.painted || 0);
+      for (const k of seedShop()) pl.seeds[k] = Math.max(1, +pl.seeds[k] || 0);
+    }, 'A plant shelf in the main room, pots and one of each common seed'),
+  );
+  labAct('plWet', labDo =>
+    labDo(
+      () => {
+        const pl = PL();
+        for (const p of Object.values(pl.at)) p.w = '';
+        waterAll(pl, gameDay(), cfg());
+      },
+      () => `A watered day went by (${Object.keys(PL().at).length} plants)`,
+    ),
+  );
+  labAct('plDry', labDo =>
+    labDo(
+      () => {
+        for (const p of Object.values(PL().at)) dryDay(p, cfg());
+      },
+      () =>
+        `A dry day went by. Dry days: ${
+          Object.values(PL().at)
+            .map(p => p.d)
+            .join(', ') || 'no plants'
+        }`,
+    ),
+  );
+  labAct('plClear', labDo =>
+    labDo(() => {
+      delete H().pl;
+    }, 'Plants, seeds and pots cleared'),
+  );
+}
+function helpCard() {
+  const sec = $('v-help');
+  if (!sec || !on_() || isKid() || sec.querySelector('.plhelp')) return;
+  sec.insertAdjacentHTML(
+    'beforeend',
+    `<div class="card plhelp"><header><h2>The plant shelf</h2></header><div class="body"><p>A hero with a cottage can buy a plant shelf at the Land office, then pots and seeds. Each day the plants are watered they grow a day: about a week for a common plant. “Water your plants” shows on the quest board while something is growing; one tap waters everything.</p><p>A plant nobody waters droops after two days, is sick after ${num('plantSickDays')} and shrinks a size after ${num('plantShrinkDays')}. It never dies. A day only counts as dry if somebody in the family played that day, so a week away costs nothing.</p><p class="sub">Plants pay no Stars and no XP. In Admin, under The plant shelf, a grown-up can tick a hero who waters real plants at home, which turns the daily into a real-life quest.</p></div></div>`,
+  );
+}
+
+export function init() {
+  feature('nursery', 'Plant shelf: pots, seeds and plants that grow with each watered day (needs My home; no Stars)');
+  settingDefaults({ ...PLANT_DEFAULTS });
+  homeHook({ overlay, sheet, body, office });
+  dailySource(dailies);
+  onRender(look, 'before');
+  onRender(helpCard, { view: 'help' });
+  document.addEventListener('error', artMissing, true);
+  document.addEventListener(
+    'toggle',
+    e => {
+      if (e.target.classList?.contains('plbook')) bookOpen = e.target.open;
+    },
+    true,
+  );
+  document.addEventListener('click', e => {
+    if (!loaded || !on_()) return;
+    let b;
+    if (e.target.closest('[data-plwater]')) return waterNow();
+    if ((b = e.target.closest('[data-plcatch]')) && !b.disabled) return payCatchUp(b.dataset.plcatch);
+    if ((b = e.target.closest('[data-plslot]'))) {
+      planting = planting === b.dataset.plslot ? '' : b.dataset.plslot;
+      return homeSpot(homePick());
+    }
+    if ((b = e.target.closest('[data-plpot]'))) {
+      potPick = b.dataset.plpot;
+      return homeSpot(homePick());
+    }
+    if ((b = e.target.closest('[data-plseed]'))) return plantSeed(b.dataset.plseed);
+    if ((b = e.target.closest('[data-plclear]'))) return clearPot(b.dataset.plclear);
+    if ((b = e.target.closest('[data-plbuy]')) && !b.disabled) return buy(b.dataset.plbuy);
+  });
+  adminCard('plantAdmin', 'The plant shelf', renderAdmin);
+  document.addEventListener('change', e => {
+    if (e.target.dataset?.plset) return setField(e.target);
+    if (e.target.dataset?.plreal) return setReal(e.target);
+  });
+  labCard(
+    'The plant shelf',
+    `<p class="sub">Turn on "Plant shelf" and "My home" under Features first. The shelf, pots and seeds are sold at the Land office in Hearthstead.</p>
+    <div class="row"><button class="ghost" data-labact="plKit">Give a shelf, pots and seeds</button><button class="ghost" data-labact="plWet">A watered day goes by</button><button class="ghost" data-labact="plDry">A dry day goes by</button><button class="ghost" data-labact="plClear">Clear the plants</button></div>`,
+  );
+  labActs();
+}
