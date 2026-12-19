@@ -27,12 +27,12 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 | Reef tile set | `art-src/tiles/ocean_reef.*` | Wired in `build.py` but off (`REEF=1` to look). The set has one full reef tile, so a patch reads as a slab of the same tile; it wants a few more interior tiles or a reef texture before it goes on the map (`docs/plans/13-map-build-catchup.md`) |
 | The home, isometric: 6 room backdrops, 64 furniture, decoration, keepsake and garden pieces, 3 pet things, 4 outside pictures, the Land office scene and the `home.png` icon (2026-12-18, fifth Pixel Lab pass) | `art/home/`, `art/town/landoffice.png`, `art/icons/home.png` | No code yet (plan `docs/plans/23-home.md`). Notes for wiring are at the top of `docs/ART-REQUESTS-HOME.md`; check sheet `art-src/home/check-1.png`. The old straight-on set is in `art-src/home/straight/` as a record |
 | Tool icons (axe, pick, rod, sickle) and `meal.png` | `art/icons/` | Economy G5 / G2 not built |
-| Gathering-spot map sprites: grove, pier, field, obsidian, crystal | `art-src/sprites/gather_*_1.png` | Not placed by `build.py` |
 | Armour on the hero (trial) | `art-src/battle/armour-trial/` | Trial only: G3c decides whether to make the real layers this way |
 | Hero battle loop with bow and staff | `art/heroes_battle.png`, `BATTLE_ART` | **In use** when one of the six is equipped |
 
 ## 4. Done and in use
 
+- Gathering-spot sprites (grove, pier, field, obsidian, crystal): drawn by `build.py` beside each spot in `SPOTS` (`docs/plans/33-map-spots-fog.md`), on the map at the next build. The pier's baked sea and sand square is keyed out at build time.
 - Wired 2026-12-19 (`docs/plans/32-wire-delivered-art-3.md`):
   - Real-life bridges (routines, songbook, thank-yous, printables), lesson pictures, cook mode buttons and the shopping basket.
   - Story pictures on the Story card and the ending; the six workshop scenes on the Workshops sheet (`WORKSHOP_SCENE`).

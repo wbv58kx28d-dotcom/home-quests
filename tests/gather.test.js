@@ -6,8 +6,8 @@ import { loadSite } from './load.js';
 
 test('spotAt: default spots, costs by tier, the Map editor wins', () => {
   assert.deepEqual(spotAt({ id: 'mill' }), { mat: 'grain', ap: 2, tier: 1, own: false });
-  assert.equal(spotAt({ id: 'tooth' }).ap, 3);
-  assert.equal(spotAt({ id: 'rift' }, [2, 3, 4.5]).ap, 4.5);
+  assert.equal(spotAt({ id: 'deepveinmi' }).ap, 3);
+  assert.equal(spotAt({ id: 'glasswalk' }, [2, 3, 4.5]).ap, 4.5);
   assert.equal(spotAt({ id: 'hearth' }), null);
   assert.equal(spotAt(null), null);
   // set in the editor: a new spot, a cheaper unit, a spot turned off, an unknown material

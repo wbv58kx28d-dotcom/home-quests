@@ -1374,7 +1374,7 @@ def can_place(kind, im, x0, y0, margin=2, maxov=.18):
     if x0 < 2 or y0 < 2 or x0 + im.width > W - 2 or y0 + im.height > H - 2: return False
     a = np.array(im)[:, :, 3] > 0
     sl = (slice(y0, y0 + im.height), slice(x0, x0 + im.width))
-    if (a & wet_px[sl]).any(): return False
+    if (a & wet_px[sl]).any() and kind != 'gather_pier': return False      # a pier stands with its foot in the sea
     if (a & road_mask[sl]).any(): return False
     big = ndimage.binary_dilation(a, iterations=margin) if margin else a
     if kind in MOUNTAIN:
@@ -1413,6 +1413,41 @@ for pr in WORLD.get('props', []):
     if pr.get('flip'): im = im.transpose(Image.FLIP_LEFT_RIGHT)
     x0, y0 = int(pr['x'] * S - im.width / 2), int(pr['y'] * S - im.height)
     if 0 <= x0 and 0 <= y0 and x0 + im.width <= W and y0 + im.height <= H: commit(pr['k'], im, x0, y0, 3)
+# gathering spots: a small sprite beside each place that is a spot (SPOTS in ../gather-rules.js, or a place's own
+# `gather` field from the Map editor), so the map shows where each material comes from. Ore needs none: its spot
+# is the mine itself. A spot with no sprite for its material, or no room, is only logged.
+GATHER_ART = {'wood': 'grove', 'fish': 'pier', 'grain': 'field', 'obsidian': 'obsidian', 'crystal': 'crystal', 'star': 'crystal'}
+STAND.update(gather_grove={G, F}, gather_pier={O}, gather_field={G, M}, gather_obsidian={A, R}, gather_crystal={R, N, G, F})
+def gather_spots():
+    js = open('../gather-rules.js').read()
+    body = re.search(r'export const SPOTS = \{(.*?)\n\};', js, re.S).group(1)
+    spots = {m[0]: m[1] for m in re.findall(r"(\w+): \{ mat: '(\w+)'", body)}
+    for pid, p in PL.items():
+        g = p.get('gather')
+        if isinstance(g, dict): spots[pid] = g.get('mat', '')
+    return {pid: mat for pid, mat in spots.items() if pid in PL and mat}
+for pid, mat in sorted(gather_spots().items()):
+    k = GATHER_ART.get(mat)
+    if not k or not have(f'gather_{k}_1'): continue
+    im = load(f'gather_{k}_1')
+    if k == 'pier':      # the pier was drawn on its own square of sea and sand: keep only the boards, posts and rod
+        q = np.array(im).astype(int); r_, g_, b_ = q[..., 0], q[..., 1], q[..., 2]
+        lum = (np.maximum(np.maximum(r_, g_), b_) + np.minimum(np.minimum(r_, g_), b_)) / 510
+        keep = (q[..., 3] > 0) & ~((b_ > r_ + 15) & (b_ >= g_)) & ~((g_ > r_ + 8) & (g_ > b_)) & ~((lum > .62) & (r_ >= g_) & (g_ > b_))
+        lab, n = ndimage.label(keep, structure=np.ones((3, 3)))
+        keep = np.isin(lab, [i + 1 for i, v in enumerate(ndimage.sum(keep, lab, range(1, n + 1))) if v >= 6])
+        q[~keep] = 0; im = Image.fromarray(q.astype(np.uint8), 'RGBA')
+    DECO['gather_' + k] = [epx(trim(im))]      # drawn at 48 px; doubled to sit with the landmarks
+    rng.seed('gather-' + pid)
+    p = PL[pid]; px, py = p['x'] * S, p['y'] * S; half = LMIMG[pid].width / 2
+    for tries in range(900):
+        ang = rng.uniform(0, 2 * math.pi); rad = rng.uniform(half + 10 * K, half + (40 + tries / 12) * K)
+        x, y = px + math.cos(ang) * rad, py + 14 + math.sin(ang) * rad * .8
+        if k == 'pier':      # its foot in the sea and its head on the sand
+            xi = int(min(W - 1, max(0, x)))
+            if not (wet_px[int(min(H - 1, y - 6)), xi] and not wet_px[int(max(0, y - 48)), xi]): continue
+        if place('gather_' + k, x, y, 3): log.append(f'gather {k} by {pid}'); break
+    else: log.append(f'no room for the {k} spot by {pid}')
 # each random step below draws from its own seed, so an edit in one spot doesn't reshuffle the rest of the world
 # settlements spread out a little: fewer, deliberate outskirts
 SPRAWL = {
@@ -1602,7 +1637,7 @@ bad = 0
 for k1, (y1, im1, x1, yy1, kind1) in enumerate(items):
     a1 = np.array(im1)[:, :, 3] > 0
     if kind1.startswith('landmark') or kind1 in ('seastack', 'jetty'): continue
-    if (a1 & wet_px[yy1:yy1 + im1.height, x1:x1 + im1.width]).any(): bad += 1; print('AUDIT on water:', kind1, x1, yy1)
+    if kind1 != 'gather_pier' and (a1 & wet_px[yy1:yy1 + im1.height, x1:x1 + im1.width]).any(): bad += 1; print('AUDIT on water:', kind1, x1, yy1)
     if (a1 & road_mask[yy1:yy1 + im1.height, x1:x1 + im1.width]).any(): bad += 1; print('AUDIT on road:', kind1, x1, yy1)
 print('AUDIT object problems:', bad)
 # deeper water further from shore, in two flat steps

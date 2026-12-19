@@ -11,6 +11,7 @@ on:
       - world.js
       - map.js
       - mapart.js
+      - gather-rules.js
       - art-src/*.py
       - art-src/tilesets.json
       - art-src/water-*.json
