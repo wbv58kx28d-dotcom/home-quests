@@ -22,8 +22,7 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 | What | Where it is | What the code still does |
 |---|---|---|
-| Storybook: the book, the New chapter ribbon, the printed frame and 9 chapter vignettes (2026-12-19, eighth pass) | `art/kid/storybook.png`, `art/kid/newchapter.png`, `art/print/book-frame.png`, `art/book/<id>.png` | Emoji and CSS stand in; the switch is in "Wiring" in `docs/ART-REQUESTS-STORYBOOK.md` |
-| Quest types: 7 reward symbols and 7 type pictures (2026-12-19, eighth pass) | `art/icons/rw_*.png`, `art/kid/qt-*.png` | Existing icons stand in (plan 35) |
+| Quest types: 7 reward symbols and the Battle button picture (2026-12-19, eighth pass) | `art/icons/rw_*.png`, `art/kid/qt-battle.png` | Nothing to show them on yet: the header symbols and "I need" filter are plan 35 step 3, the Battle screen step 4. The six type pictures are in use (section 4) |
 | More home keepsakes: medal boards (3), class path banners (3), music stand, routine chart, reading lamp (2026-12-19, eighth pass) | `art/home/` | The home is not built yet (H4) |
 | Armour base icons with colour masks (cloth, leather, metal × head, chest, hands, feet) | `art/icons/armour/` | **In use** (plan 16): `art-src/armour/sets.py` recolours them into the 84 set icons, `art/icons/set_<region>_<type>_<slot>.png` |
 | Cobble ground texture | `art-src/vary/raw/tex_cobble_1.png` | Not used: it is for main roads, which is map pass V8 (a change to what a road is) |
@@ -34,6 +33,10 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 | Hero battle loop with bow and staff | `art/heroes_battle.png`, `BATTLE_ART` | **In use** when one of the six is equipped |
 
 ## 4. Done and in use
+
+- Wired 2026-12-19 (eighth pass art):
+  - Storybook: the book on the kid board's Play card, the New chapter ribbon, a vignette per chapter (page and contents; the emoji shows if a file is missing), and the vine frame round the printed cover.
+  - Quest types: `qt-daily`, `qt-fest`, `qt-rep`, `qt-chain`, `qt-path`, `qt-offer` on the type card headers (`TYPES` in `questtypes-rules.js`).
 
 - Gathering-spot sprites (grove, pier, field, obsidian, crystal): drawn by `build.py` beside each spot in `SPOTS` (`docs/plans/33-map-spots-fog.md`), on the map at the next build. The pier's baked sea and sand square is keyed out at build time.
 - Wired 2026-12-19 (`docs/plans/32-wire-delivered-art-3.md`):

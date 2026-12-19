@@ -4,21 +4,25 @@
   position: relative;
 }
 .bkpic {
-  font-size: 44px;
-  line-height: 56px;
-  text-align: center;
+  image-rendering: pixelated;
 }
+/* the yellow paper ribbon (art/kid/newchapter.png, 64x24, stretched to fit the words: they sit in the band's
+   middle 60% and upper third); the words stay text */
 .bknew {
   position: absolute;
-  top: -8px;
-  right: -6px;
-  background: var(--acc);
-  color: #1b1a1e;
+  top: -26px;
+  right: -8px;
+  height: 42px;
+  padding: 0 28px 13px;
+  display: grid;
+  place-items: center;
+  background: url('art/kid/newchapter.png') center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  color: #3a2a10;
   font-weight: 900;
-  font-size: 13px;
-  padding: 3px 8px;
-  border-radius: 10px;
-  transform: rotate(4deg);
+  font-size: 12px;
+  white-space: nowrap;
+  transform: rotate(3deg);
 }
 .bkcardwrap header {
   display: flex;
@@ -101,6 +105,13 @@
   font-size: 40px;
   line-height: 1;
 }
+.bkimg {
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+.bktoc .bkimg {
+  margin: -4px 4px -4px 0;
+}
 .bkdates {
   font-size: 14px;
   color: #6b5a44;
@@ -144,9 +155,16 @@
     max-width: none;
     font-size: 22px;
   }
+  /* the printed cover sits in the vine frame (art/print/book-frame.png, 512 px, 48 px corners, 9-slice) */
   #bookPrint .bkcover {
-    margin-top: 30vh;
+    margin-top: 20vh;
     justify-content: center;
+    min-height: 40vh;
+    background: none;
+    border: 48px solid transparent;
+    border-image: url('art/print/book-frame.png') 48 round;
+    border-radius: 0;
+    padding: 24px;
   }
 }
 

@@ -171,3 +171,10 @@ test('the pet trick sheet matches pets.json and the tricks the game knows', asyn
   assert.deepEqual(pngSize(T.src), [2 * T.frames * meta.w, meta.kinds.length * T.ids.length * meta.h]);
   for (const k of meta.kinds) for (const t of T.ids) assert.ok(T.ref[k][t].body, `${k} ${t} has no body colour`);
 });
+
+// storybook (plan B1): every epithet has its vignette, and the book's own pictures are on disk
+test('every storybook epithet has a vignette', async () => {
+  const { EPITHETS } = await import('../book-rules.js');
+  for (const id of Object.keys(EPITHETS)) assert.ok(has(`art/book/${id}.png`), `no art/book/${id}.png`);
+  for (const f of ['art/kid/storybook.png', 'art/kid/newchapter.png', 'art/print/book-frame.png']) assert.ok(has(f), f);
+});

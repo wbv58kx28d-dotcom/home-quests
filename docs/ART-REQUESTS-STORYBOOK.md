@@ -2,7 +2,7 @@
 
 For the Pixel Lab session. The storybook (`docs/plans/B1-storybook.md`, switch `storybook`) writes a short chapter about each real week and keeps them in a book she rereads and prints. Nothing here blocks the build: each row says what shows until the art lands.
 
-**Delivered 2026-12-19 (eighth Pixel Lab pass): all 12.** Made with `art-src/requests/pass8.py` (group `book`), picked with `pick8.py`. The vignettes were drawn in light colours for the cream page. `book-frame.png` was drawn at 256 and doubled to 512, so its corners (the stars) sit in the outer 48 px. `newchapter.png` is an empty ribbon about 52 by 17 px in its 64x24 canvas. Not wired yet (see Wiring below).
+**Delivered 2026-12-19 (eighth Pixel Lab pass): all 12.** Made with `art-src/requests/pass8.py` (group `book`), picked with `pick8.py`. The vignettes were drawn in light colours for the cream page. `book-frame.png` was drawn at 256 and doubled to 512, so its corners (the stars) sit in the outer 48 px. `newchapter.png` is an empty ribbon about 52 by 17 px in its 64x24 canvas. Wired 2026-12-19 (see Wiring below).
 
 ## Style
 
@@ -38,6 +38,6 @@ Shown at the top of each chapter and beside it in the contents. The chapter's ti
 | 8 | `clever` | tinkering and building | A small toolbox with a gear and a pencil | 🔧 |
 | 9 | `busy` | a bit of everything | A shooting star over a small hill | ⭐ |
 
-## Wiring (code, after delivery)
+## Wiring (done 2026-12-19)
 
-`book.js`: the `EMOJI` map becomes `<img class="pix" src="art/book/<id>.png">` (keep the emoji as the fallback for a missing file), the Play card's 📕 becomes `art/kid/storybook.png`, and `book.css` gives `.bknew` and the printed cover their pictures.
+`book.js`: the `EMOJI` map becomes `<img class="pix" src="art/book/<id>.png">` (keep the emoji as the fallback for a missing file), the Play card's 📕 becomes `art/kid/storybook.png`, and `book.css` gives `.bknew` and the printed cover their pictures. Done: `vig()` in `book.js` draws the vignette and swaps in the emoji if the file fails; the ribbon is stretched to fit the words; the printed cover uses the frame as a 48 px `border-image`. `tests/art.test.js` checks every epithet has its file.
