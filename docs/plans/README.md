@@ -33,6 +33,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 27 | Easier quest and chore making on a phone: pick one hero, quick chore, labelled step chips, one list with Edit and Copy, built-in copies, Admin folded (switch `questkit`) | [27-easy-quest-editing.md](27-easy-quest-editing.md) | Built |
 | 28 | Paths: Iron Path-style story chapters for every class and profession; a class chapter is the key to its next tier (switch `paths`) | [28-paths.md](28-paths.md) | Built |
 | 29 | Chore library: about 120 common chores in categories to add in one tap, hearts for favourites, chores on set weekdays (switch `chorelib`) | [29-chore-library.md](29-chore-library.md) | Built |
+| 30 | Daily pace: a kid's daily quests pay full XP and Stars up to a daily amount (switch `pace`) | [30-daily-pace.md](30-daily-pace.md) | Built |
 
 ## Battles
 

@@ -616,6 +616,7 @@ export function init() {
             st: 'END',
             txt: 'Road quest: marched toward ' + dest.n,
             party: r.p,
+            day: true,
             stars: stars('d-road'),
           });
           earnAP(AP.road(), 'road', true);
@@ -639,7 +640,7 @@ export function init() {
         onDone: r => {
           state.daily.done.push(d.id);
           const txt = d.walk ? `Daily walk: ${+($('moMiles')?.value || 0)} mi` : d.n;
-          award({ xp: r.xp, prof: d.prof, st: d.st, diff: d.diff, txt, party: r.p, stars: stars(d.id) });
+          award({ xp: r.xp, prof: d.prof, st: d.st, diff: d.diff, txt, party: r.p, day: true, stars: stars(d.id) });
         },
       });
     } else if (D.cache !== undefined) {
@@ -659,7 +660,7 @@ export function init() {
         party: q.party,
         onDone: r => {
           state.reps[q.id] = (state.reps[q.id] || 0) + 1;
-          award({ xp: r.xp, prof: q.prof, diff: st.diff, txt: q.n, party: r.p, stars: stars(q.id) });
+          award({ xp: r.xp, prof: q.prof, diff: st.diff, txt: q.n, party: r.p, day: true, stars: stars(q.id) });
           emit('questDone', { id: q.id, kind: 'rep' });
         },
       });

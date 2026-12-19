@@ -240,6 +240,7 @@ function finish() {
       txt: `${SUBJECTS[k].n} lesson: ${before.rung.n} (${L.score} of ${LESSON_TEST})`,
       stars: star,
       nocheck: true,
+      day: true,
     });
     xpMsg = R.xp ? `+${R.xp} XP` : '';
     if (R.passed && R.paid) earnAP(LESSON_MIN / AP.min(), 'quest', true);

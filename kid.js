@@ -35,6 +35,7 @@ import {
   houseQuests,
   isKid,
   checkFor,
+  paceNow,
   isOwner,
   lab,
   labAct,
@@ -422,6 +423,13 @@ function pic(icon, prof, qid) {
   if (ICON[icon]) return `<img class="pix kidpic" src="art/icons/${ICON[icon]}.png" alt="" width="64" height="64">`;
   return `<span class="kidpic">${spr(ART[icon] ? icon : 'board', 56, PROF[prof]?.c)}</span>`;
 }
+// daily pace: tell her when today's Stars or XP are past the daily amount, so a smaller reward is no surprise
+function paceLine() {
+  const p = paceNow();
+  if (!p || (!p.starsFull && !p.xpFull)) return '';
+  const what = p.starsFull && p.xpFull ? 'XP and Stars' : p.starsFull ? 'Stars' : 'XP';
+  return `<p class="kpace">Daily goal smashed! More daily quests pay bonus-time ${what} (smaller). Story quests and adventures pay in full.</p>`;
+}
 const BTN = { daily: 'data-daily', rep: 'data-rep', step: 'data-step' };
 // a quest row (docs/UI-STYLE.md "Kid board"): picture, name, Star line and a big round button on the right.
 // waiting = done but its Stars wait for a grown-up's check
@@ -546,6 +554,7 @@ function renderKid() {
         : 'All done today! Time for an adventure?');
   box.innerHTML = `${savingsHtml()}${petLine()}
  <div class="khead"><h2 class="kidh">Today</h2><span class="kcount">${doneN + waitN} of ${tiles.length}</span></div>
+ ${paceLine()}
  ${tiles.length ? `<div class="segbar" aria-hidden="true">${st.map(x => `<i class="${x}"></i>`).join('')}</div>` : ''}
  <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}${lessonKid()}${songKid()}${thanksKid()}</div>
  ${daysKid()}
@@ -672,6 +681,10 @@ function saveSet(o, msg) {
 
 // side effects (event listeners, first draw), run by app.js in order
 export function init() {
+  feature(
+    'pace',
+    "Daily pace: a kid's daily quests pay full XP and Stars up to a daily amount (Admin > Game settings)",
+  );
   feature('kid', 'Kid mode: a simple board for kids and a PIN on grown-up screens');
   settingDefaults({ kidPin: '', kidUnlockMin: 30, kidPics: {} });
   const box = document.createElement('div');

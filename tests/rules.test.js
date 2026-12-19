@@ -698,3 +698,38 @@ test('a chain boss pays its own Stars when a number is set for it', () => {
   assert.equal(R.stepStarKey('s-oca', true, {}), 's-oca'); // no boss number: what the other steps pay
   assert.equal(R.stepStarKey('s-oca', true, { 's-oca-boss': 4 }), 's-oca-boss');
 });
+
+test('daily pace: full pay up to the daily amount, then half', () => {
+  const cfg = R.paceCfg({});
+  assert.deepEqual(cfg, { xp: 200, stars: 8, pct: 50 });
+  assert.deepEqual(R.paceAward(40, 1, { xp: 0, stars: 0 }, cfg), { xp: 40, stars: 1, slowed: false, starsCut: false });
+  // straddles the line: 20 in full, 20 at half
+  assert.deepEqual(R.paceAward(40, 1, { xp: 180, stars: 7 }, cfg), { xp: 30, stars: 1, slowed: true, starsCut: false });
+  assert.equal(R.paceAward(40, 0, { xp: 200, stars: 0 }, cfg).xp, 20);
+  assert.equal(R.paceAward(1, 0, { xp: 900, stars: 0 }, cfg).xp, 1);
+  // Stars over the line: every second one pays
+  assert.deepEqual(
+    [8, 9, 10, 11, 12].map(u => R.paceAward(10, 1, { xp: 0, stars: u }, cfg).stars),
+    [0, 1, 0, 1, 0],
+  );
+  assert.equal(R.paceAward(10, 3, { xp: 0, stars: 7 }, cfg).stars, 2); // 1 in full, 2 over = 1 more
+  // 0 switches a side off; the percent comes from Admin
+  const off = R.paceCfg({ paceXP: 0, paceStars: 0, pacePct: 10 });
+  assert.deepEqual(R.paceAward(40, 3, { xp: 900, stars: 90 }, off), {
+    xp: 40,
+    stars: 3,
+    slowed: false,
+    starsCut: false,
+  });
+  assert.equal(R.paceAward(40, 0, { xp: 500, stars: 0 }, R.paceCfg({ pacePct: 10 })).xp, 4);
+});
+test('daily pace: only marked log entries from today count, at what they were worth', () => {
+  const log = [
+    { xp: 30, dx: 30, ds: 1, d: 1, ts: 2000 }, // its Star waits for a check: ds only
+    { xp: 90, stars: 3, ts: 2000 }, // a chain step: not marked
+    { xp: 10, dx: 20, d: 1, ts: 1500 }, // paid half
+    { xp: 50, dx: 50, stars: 2, ds: 2, d: 1, ts: 500 }, // yesterday
+  ];
+  assert.deepEqual(R.paceUsed(log, 1000), { xp: 50, stars: 1 });
+  assert.deepEqual(R.paceUsed(undefined, 0), { xp: 0, stars: 0 });
+});

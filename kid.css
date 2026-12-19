@@ -652,3 +652,12 @@ body.whoon {
 .kgoal .jar {
   margin-left: auto;
 }
+/* daily pace: today's Stars or XP are full */
+.kpace {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 2px solid #ffd95a;
+  border-radius: 10px;
+  color: #ffd95a;
+  font-size: 16px;
+}

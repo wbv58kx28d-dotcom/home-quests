@@ -1,6 +1,6 @@
 // Home Quests: Admin (owner only): family, settings, Stars per quest.
 import { readCfg } from './reading-rules.js';
-import { CHECK_PROFS, fresh, STAR_MAX } from './rules.js';
+import { CHECK_PROFS, fresh, paceCfg, STAR_MAX } from './rules.js';
 import {
   doc,
   setDoc,
@@ -97,6 +97,9 @@ function renderAdmin() {
       `<label class="check"><input type="checkbox" data-acheck="${k}" ${chk.includes(k) ? 'checked' : ''}> ${esc(PROF[k]?.n || k)}</label>`,
   ).join('');
   $('aParty').value = settings.partyPct;
+  $('aPaceXP').value = paceCfg(settings).xp;
+  $('aPaceStars').value = paceCfg(settings).stars;
+  $('aPacePct').value = paceCfg(settings).pct;
   $('aUnlock').checked = !!settings.unlockAll;
   $('aRoad').value = settings.roadAP ?? 5;
   $('aApSteps').value = settings.apSteps || 1000;
@@ -345,6 +348,9 @@ export function init() {
       rested: $('aRested').checked,
       checkProfs: CHECK_PROFS.filter(k => document.querySelector(`[data-acheck="${k}"]`)?.checked),
       partyPct: Math.max(0, Math.min(100, +$('aParty').value || 0)),
+      paceXP: Math.max(0, Math.min(2000, Math.round(+$('aPaceXP').value || 0))),
+      paceStars: Math.max(0, Math.min(50, Math.round(+$('aPaceStars').value || 0))),
+      pacePct: Math.max(0, Math.min(100, Math.round(+$('aPacePct').value || 0))),
       unlockAll: $('aUnlock').checked,
       roadAP: Math.max(0, Math.min(50, +$('aRoad').value || 0)),
       apSteps: Math.max(100, Math.min(10000, +$('aApSteps').value || 1000)),
