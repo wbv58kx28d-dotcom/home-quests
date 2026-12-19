@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { canBuy, giftLevel, giftsUnlocked, nextPick, templateFrom } from '../rules.js';
-import { TOUR_GROWN, TOUR_KID, tourFor, tourKey } from '../tour-rules.js';
+import { TOUR_TABS, tourKey, tourSteps } from '../tour-rules.js';
 import { existsSync } from 'node:fs';
 
 const since = { day: 0, week: 0 };
@@ -117,11 +117,25 @@ test('good next quest: best colour, then the lowest skill, the region nudge, the
   assert.equal(nextPick([], skills), null);
 });
 
-test('tour: kid and grown-up cards, pictures that exist, a key per hero', () => {
-  assert.equal(tourFor(true), TOUR_KID);
-  assert.equal(tourFor(false), TOUR_GROWN);
-  assert.equal(TOUR_GROWN.length, TOUR_KID.length + 1);
-  for (const [pic, t, line, more] of [...TOUR_KID, ...TOUR_GROWN]) {
+test('tour: welcome, one step per tab in menu order, Stars after Quests, ends on the first quest', () => {
+  const kid = tourSteps(true, ['board', 'map', 'pets', 'treasure', 'character']);
+  assert.deepEqual(
+    kid.map(s => s[4]),
+    ['', 'board', 'stars', 'map', 'pets', 'treasure', 'character', 'first'],
+  );
+  const grown = tourSteps(false, ['board', 'map', 'family', 'character', 'more']);
+  assert.deepEqual(
+    grown.map(s => s[4]),
+    ['', 'board', 'stars', 'map', 'family', 'character', 'more', 'first'],
+  );
+  // a tab the tour has no words for is left out; kids have no More
+  assert.deepEqual(
+    tourSteps(true, ['board', 'nope', 'more']).map(s => s[4]),
+    ['', 'board', 'stars', 'first'],
+  );
+  assert.notEqual(kid[0][2], grown[0][2]);
+  for (const t of TOUR_TABS) assert.equal(tourSteps(false, [t]).length, t === 'board' ? 4 : 3, t);
+  for (const [pic, t, line, more] of [...tourSteps(true, TOUR_TABS), ...tourSteps(false, TOUR_TABS)]) {
     assert.ok(existsSync(new URL('../art/' + pic, import.meta.url)), pic);
     assert.ok(t && line && more);
   }

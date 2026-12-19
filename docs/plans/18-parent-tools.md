@@ -52,6 +52,7 @@ Five small pieces from the roadmap and stream A/C queues: 2.10 (level rewards in
 **Build:**
 
 - The first time a hero is played on a device, a short tour in the dialog box: five cards, one line and one picture each (quests, Stars and the Treasure Shop, the map and AP, battles, the family). "Next", "Back", "Skip". A kid's hero gets the kid wording; a grown-up's hero gets one more card about Admin and the Quest Creator.
+- **Changed (2026-12-19): a spotlight tour of the real menu.** The screen dims and lights up one thing at a time with a short bubble beside it: a welcome card, the Quests tab, the Star count at the top, then each other tab in the order the menu shows them (Map, Pets or Family, Treasure for kids, Me, More for grown-ups; on a wide screen the whole text row stands in for More), and last the first quest on the board ("Try one now! Do this job for real, then tap the tick"). Steps come from `tourSteps(kid, tabs)` in `tour-rules.js`; the tabs are read from the phone tab bar's hidden flags, so switched-off features are skipped. The tour waits while the Who's playing picker, a dialog, the town, a battle or cook mode is open, and is only marked seen once it actually shows.
 - Seen is remembered on the device (`localStorage`, `hq-tour-<hero id>`), not in the save.
 - A "How it works" tab (`addView`) with the same cards in full, plus a "Show the tour again" button.
 - Pictures are existing art (prof icons, the Star, map and monster icons); no art request.
