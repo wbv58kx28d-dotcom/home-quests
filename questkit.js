@@ -165,7 +165,7 @@ function quickHtml(box) {
       ? `<label class="qkst">Stars<input name="stars" type="number" min="0" max="${STAR_MAX}" step="1" value="1"></label>`
       : ''
   }<button class="go">Add</button></div>
-  <p class="sub">A repeatable Housekeeping chore, 15 minutes, easy for who it's for. <button type="button" class="linkish" data-qkfull="${box}">Use the full form</button> for steps or another skill.</p></form>`;
+  <p class="sub">A repeatable ${esc(PROF.hearth.n)} chore, 15 minutes, easy for who it's for. <button type="button" class="linkish" data-qkfull="${box}">Use the full form</button> for steps or another skill.</p></form>`;
 }
 // draw the quick form only when nobody is typing in it, and only when its "For" list changed
 function drawQuick(box) {

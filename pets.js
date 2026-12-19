@@ -118,6 +118,7 @@ import {
   now,
   on,
   onLoadChar,
+  onLeave,
   onRender,
   render,
   save,
@@ -1406,6 +1407,7 @@ function labActs() {
 
 // side effects (event listeners, first draw), run by app.js in order
 export function init() {
+  onLeave(() => ov && !ov.hidden && closeOverlay());
   stateDefaults({ pets: freshPets() });
   settingDefaults({ ...PET_SETTINGS, petStars: true });
   feature('pets', 'Pets: starter quest, hatching, bond hearts, growing up and the Stable');

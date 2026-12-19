@@ -10,6 +10,7 @@ import {
   fxSum,
   gameDay,
   loaded,
+  onLeave,
   onRender,
   render,
   save,
@@ -213,6 +214,7 @@ function buy(spec) {
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  onLeave(() => !$('town').hidden && closeTown());
   onRender(() => {
     if (townId) queueMicrotask(renderTown);
   }, 'before');
