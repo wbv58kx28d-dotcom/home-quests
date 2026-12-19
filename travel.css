@@ -345,3 +345,55 @@
   color: #f6ecd8;
   border: 1px solid rgba(255, 255, 255, 0.25);
 }
+
+/* the gold arrow over your hero's head: bobs gently so she can spot herself */
+#worldMap .youmk {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #worldMap .youmk {
+    animation: youbob 1.6s ease-in-out infinite;
+  }
+}
+@keyframes youbob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(calc(-5px * var(--inv, 1)));
+  }
+}
+
+/* full-screen map (the corner button in .mapctl): the map card fills the window over everything but popups */
+.mapctl button.full {
+  display: grid;
+  place-items: center;
+}
+.mapctl button.full.on {
+  color: #f4c34f;
+}
+body.mapfull {
+  overflow: hidden;
+}
+body.mapfull .mapcard {
+  position: fixed;
+  inset: 0;
+  z-index: 19; /* over the tab bars (12-13), under #ov popups (20) and toasts (30) */
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+body.mapfull .mapcard > header {
+  display: none;
+}
+body.mapfull .mapview {
+  height: 100vh;
+  height: 100dvh;
+  border-radius: 0;
+}
+body.mapfull .mapctl {
+  top: calc(10px + env(safe-area-inset-top));
+  right: calc(10px + env(safe-area-inset-right));
+  bottom: auto;
+}
