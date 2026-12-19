@@ -2285,3 +2285,8 @@ details.fgroup[open] {
   display: grid;
   gap: 2px;
 }
+/* stylist on: a look tried on in the Me tab is not kept until it's kept at an Outfitter */
+#lkNext.lkwarn {
+  color: var(--gold);
+  font-weight: 700;
+}
