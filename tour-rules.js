@@ -8,7 +8,7 @@ export const TOUR_KID = [
     'Your quests are on the Quests tab. Each one you finish gives XP, gold and Stars. A grown-up may check a chore before its Stars arrive.',
   ],
   [
-    'icons/rank_1.png',
+    'icons/star.png',
     'Stars',
     'Stars only come from real life. Spend them in the Treasure Shop.',
     'Battles and games never give Stars. Save your Stars for a real reward, or pick one to save for and watch the jar fill.',

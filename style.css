@@ -1612,8 +1612,8 @@ body[data-view='character'] #pgTitle {
 }
 .lvring {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 76px;
+  height: 76px;
   flex: none;
 }
 .lvring svg {
@@ -1630,13 +1630,13 @@ body[data-view='character'] #pgTitle {
 }
 .lvring b {
   font:
-    400 26px 'HQ Digits',
+    400 30px 'HQ Digits',
     'Pixelify Sans',
     monospace;
-  color: #ffd95a;
+  color: var(--lv, #ffd95a);
 }
 .lvring small {
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 900;
   letter-spacing: 0.08em;
   color: var(--dim);
@@ -1977,12 +1977,6 @@ body[data-view='character'] #pgTitle {
     0 1px 0 rgba(255, 255, 255, 0.55),
     0 -1px 0 rgba(255, 255, 255, 0.35);
 }
-.lvring.ranked {
-  width: 76px;
-  height: 76px;
-  display: grid;
-  place-items: center;
-}
 /* a level gained: the badge and a burst of stars, for a moment, over everything */
 #lvlUp {
   position: fixed;
@@ -1999,11 +1993,84 @@ body[data-view='character'] #pgTitle {
   justify-items: center;
   gap: 6px;
 }
+/* the new level in a full ring, big */
+.lvbig {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  border: 10px solid var(--lv, #62c96d);
+  background: #1c1a20;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 0.9;
+}
+.lvbig b {
+  font:
+    400 52px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: var(--lv, #ffd95a);
+}
+.lvbig small {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+/* level 60: the ring is a slowly turning rainbow and the number shines in the same colours */
+.lvtop {
+  --rainbow: conic-gradient(#ff4b4b, #ff8a2a, #ffd95a, #4fc85a, #4a9bf0, #b77cf2, #ff4b4b);
+}
+.lvring.lvtop svg {
+  display: none;
+}
+.lvring.lvtop::before,
+.lvbig.lvtop::before {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: var(--rainbow);
+  animation: lvspin 6s linear infinite;
+}
+.lvring.lvtop::before {
+  inset: 2px;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 7px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 7px));
+}
+.lvbig.lvtop {
+  border-color: transparent;
+}
+.lvbig.lvtop::before {
+  inset: -10px;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 10px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 10px));
+}
+.lvtop b {
+  position: relative;
+  background: linear-gradient(90deg, #ff4b4b, #ff8a2a, #ffd95a, #4fc85a, #4a9bf0, #b77cf2);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@keyframes lvspin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lvring.lvtop::before,
+  .lvbig.lvtop::before {
+    animation: none;
+  }
+}
 .lvlup p {
   margin: 0;
+  /* a plain heavy sans: the pixel font makes "5" read as "S" at this size */
   font:
-    700 30px 'Pixelify Sans',
-    monospace;
+    900 30px 'Nunito Sans',
+    sans-serif;
   color: #ffd95a;
   text-shadow: 0 2px 0 #1b1a1e;
   position: relative;
