@@ -391,7 +391,7 @@ Build plan: `docs/plans/23-home.md` (H0 done 2026-12-17: one home per hero with 
 
 **Done:** Stage 0; waves 1, 2, 2b and 3; the platform items except 1.13; and the first "Later" items (story quests, armour sets, pets P5 and P6). Josh's order of 2026-12-16 (game depth, then the real-life half, then playtesting) has been followed to its last step.
 
-**What remains** is the list in "What's left", in this suggested order:
+**What remains** is the list in "What's left", in this order (Josh, 2026-12-19):
 
 1. **The home, H1 to H3** (cottage, crafted furniture, rooms). The largest piece left, fully planned, art delivered.
 2. **Wire the delivered art**, alongside: it touches different files (atlases, `shop.js` scenes, `combat.js`, `look.js`, `lessons.js`) and can run as its own thread.
@@ -434,7 +434,6 @@ Done since the last review: the 28 places are on the map, the bridge art is deli
 
 Ask these one at a time; record the answer under Decided.
 
-1. **Order of what's left:** is the suggested order in "Order" right (the home first, art wiring and the map trio alongside)?
 2. **Keepsakes for the home (H4):** should lessons, paths, the songbook, routines and reading time also give keepsakes? They were built after plan 23 and give nothing for the home today.
 3. **The never-started ideas** (family pot, seasons, chore monsters, Quest together, art pipeline, canvas map styles): keep or drop, one by one.
 4. **Raids:** plan it now, or after the family has played?
@@ -442,6 +441,7 @@ Ask these one at a time; record the answer under Decided.
 
 ### Decided
 
+- **Order of what's left** (2026-12-19): the home first (H1 to H3); a second thread alongside wires the delivered art, then moves the gathering spots and does fog per place. The rest follows as in "Order".
 - **The home's planning questions** (2026-12-17, stream J): one home per hero, the family visits read-only; fixed spots, no free grid; rooms are isometric (picked from a side-by-side trial); a kid opens "My home" from the Me tab and buys the cottage and rooms at the Land office in Hearthstead; build now, behind the `home` switch; the cottage can be bought from level 20, so its art is not urgent. Plan: `docs/plans/23-home.md`.
 - **The home and real life** (2026-12-17, stream J): gold builds it, real life fills it. The cottage, rooms and furniture cost gold and crafting; keepsakes (a finished book, a cooked dish, a finished goal, a story trophy) come only from real-life quests. No real-life goal is required for an expansion. Sketch: `docs/plans/23-home.md`.
 - **Wave 3's real-life content** (2026-12-16): the library card and the recipe book are built at the same time, as two threads in stream H. They don't share files (`reading.js`; `recipes.js`, `recipes.css`), so each claims its own line in H's Status row.
