@@ -92,7 +92,8 @@ let settings = {
 //   labCard(title, html)         a card of buttons on the Test lab tab (pair with labAct)
 //   labAct(name, labDo => …)     what a Test lab <button data-labact="name"> does
 //   feature(name, label), flag(name)  a feature switch: Admin turns it on for everyone (meta/settings
-//                                flags), the Test lab for this tab only; flag() says if it is on
+//                                flags), the Test lab for this tab only; flag() says if it is on.
+//                                Add the name to a group in feature-groups.js (a test checks)
 //   on(event, fn), emit(event, data)  game events; on() returns a function that removes the listener.
 //                                battleWin {monster, region, at, how: 'battle'|'passive', gold} from combat.js;
 //                                a won hunt (class battles) is one 'battle' with hunt: the pack's size and

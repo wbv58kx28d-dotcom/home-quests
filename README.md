@@ -46,7 +46,7 @@ Put a feature in the module it belongs to, or a new one imported from `app.js`. 
 - `addView(id, label, {owner})`: a new tab (section, nav link, route)
 - `adminCard(id, title, fn)`, `labCard(title, html)`: a card on Admin or the Test lab
 - `labAct(name, labDo => ...)`: what a Test lab `<button data-labact="name">` does
-- `feature(name, label)` and `flag(name)`: a switch on the Admin Features card (and per tab in the Test lab)
+- `feature(name, label)` and `flag(name)`: a switch on the Admin Features card (and per tab in the Test lab); give each new one a group in `feature-groups.js`, where the card folds them with a whole-group switch
 - `shopExtra(shopKey, fn)` (`town.js`): extra HTML at the end of one shop's sheet
 - `armAction(kind, fn)` (`board.js`): what a confirmed two-tap `data-arm="kind:id"` button does
 - `on(event, fn)`, `emit(event, data)`: game events (`battleWin`, `arrive`, `discover`, `levelUp`); the Test lab's Game events card shows them

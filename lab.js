@@ -1,6 +1,7 @@
 // Home Quests: Test lab (owner only).
 import { fresh, lvlFrom, showLv, xpForLevel } from './rules.js';
 import { $, esc } from './util.js';
+import { featureGroupsHtml, groupFlagNames, markHalfOn, trackOpen } from './feature-groups.js';
 import {
   FEATURES,
   LAB_ACTS,
@@ -47,6 +48,7 @@ import { bt, closeBattle, encTarget, spawnEncounters } from './combat.js';
 // Test mode swaps in a throwaway copy of a hero. The whole game works as usual, but saves go to this
 // browser only, nothing posts to the family feed, and the clock can jump ahead to test daily resets.
 const LAB_KEY = 'hq-lab';
+const openLabGroups = new Set(); // feature groups folded open in the lab card
 const MG_NAMES = {
   mgDuel: 'Number duel',
   mgRune: 'Rune lock',
@@ -311,17 +313,20 @@ export function init() {
     const box = $('labFlags');
     if (!box) return;
     box.innerHTML = FEATURES.length
-      ? `<p class="sub">${lab ? 'On or off in this tab only, whatever Admin says.' : 'Start test mode to try a feature here.'}</p>` +
-        FEATURES.map(
-          f =>
-            `<label class="check"><input type="checkbox" data-flag="${esc(f.name)}" ${flag(f.name) ? 'checked' : ''} ${lab ? '' : 'disabled'}> ${esc(f.label)}</label>`,
-        ).join('')
+      ? `<p class="sub">${lab ? "On or off in this tab only, whatever Admin says. A group's own box turns the whole group." : 'Start test mode to try a feature here.'}</p>` +
+        featureGroupsHtml(FEATURES, { isOn: flag, open: openLabGroups, disabled: !lab, esc })
       : '<p class="sub">No feature switches yet.</p>';
+    markHalfOn(box);
   });
+  trackOpen('#labFlags', openLabGroups);
   document.addEventListener('change', e => {
+    if (!lab || !e.target.closest('#v-lab')) return;
     const k = e.target.dataset?.flag;
-    if (!k || !lab || !e.target.closest('#v-lab')) return;
-    setLabFlags({ ...labFlags, [k]: e.target.checked });
+    const g = e.target.dataset?.fgroup;
+    if (k) setLabFlags({ ...labFlags, [k]: e.target.checked });
+    else if (g)
+      setLabFlags({ ...labFlags, ...Object.fromEntries(groupFlagNames(FEATURES, g).map(n => [n, e.target.checked])) });
+    else return;
     render();
   });
   onRender(renderLab);
