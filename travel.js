@@ -331,6 +331,15 @@ function takePending() {
 const pxg = (svgStr, x, y) => `<g transform="translate(${x},${y})">${svgStr}</g>`;
 // the SVG layer over the map art: fog, route, labels, tap areas and heroes (redrawn when the zoom changes)
 const placeBox = p => (typeof LMBOX !== 'undefined' && LMBOX[p.id]) || [p.x - 24, p.y - 28, p.x + 24, p.y + 12];
+// her name in a gold tag over her hero, the tag's pointer tip at (x, tip); w = the tag's base size in map units
+function youTag(x, tip, w, name, inv) {
+  const fs = Math.max(w * 0.55, 13 * inv),
+    tw = Math.max(fs * 2.2, name.length * fs * 0.62 + fs * 0.9),
+    th = fs * 1.45,
+    by = tip - fs * 0.35 - th,
+    sw = fs * 0.1;
+  return `<g class="youmk" aria-hidden="true"><path d="M${x - fs * 0.35},${by + th - inv} L${x},${tip} L${x + fs * 0.35},${by + th - inv} Z" fill="#f4c34f" stroke="#2a1a08" stroke-width="${sw}" stroke-linejoin="round"/><rect x="${x - tw / 2}" y="${by}" width="${tw}" height="${th}" rx="${th * 0.35}" fill="#f4c34f" stroke="#2a1a08" stroke-width="${sw}"/><text x="${x}" y="${by + th * 0.72}" text-anchor="middle" class="youname" style="font-size:${fs}px">${esc(name)}</text></g>`;
+}
 function mapLayer(art, cstyle) {
   if (!loaded) return;
   if (art === undefined) {
@@ -486,6 +495,8 @@ function mapLayer(art, cstyle) {
     pal = mapActors(pw);
   if (pal) s += shd(px, yy, pw * 0.8) + pxg(pal, px - pw / 2, yy - pw * 0.97);
   s += shd(yx, yy, hw) + pxg(heroSvg(profile.look, hw, false), yx - hw / 2, yy - (hw * 76) / 48);
+  // her name in a gold tag over her head so she can find herself at any zoom (never smaller than ~13 px text)
+  s += youTag(yx, yy - (hw * 76) / 48 + hw * 0.3 - 3 * inv, Math.max(hw * 0.95, 22 * inv), profile.name || 'You', inv);
   $('worldMap').innerHTML = s;
 }
 const setOutBtn = (id, len) =>
@@ -705,6 +716,42 @@ function heroXY() {
   }
   return [A.x, A.y];
 }
+// full-screen map: the map card fills the window (and the screen, where the browser allows it)
+let fullApi = false,
+  fullY = 0;
+const fsIcon = d =>
+  `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const FULL_ON = fsIcon('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'),
+  FULL_OFF = fsIcon('M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5');
+function mapFull(on) {
+  const b = document.body;
+  if (b.classList.contains('mapfull') === on) return;
+  if (on) fullY = scrollY;
+  b.classList.toggle('mapfull', on);
+  document.querySelectorAll('[data-mapzoom=full]').forEach(x => {
+    x.classList.toggle('on', on);
+    x.setAttribute('aria-pressed', on);
+    x.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen map');
+    x.innerHTML = on ? FULL_OFF : FULL_ON;
+  });
+  try {
+    if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      fullApi = true;
+      document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => (fullApi = false));
+    } else if (!on && fullApi && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  } catch (_) {
+    fullApi = false;
+  }
+  if (!on) fullApi = false;
+  // keep the same spot in the middle as the box changes size
+  const v = $('mapView'),
+    mx = (v.clientWidth / 2 - cam.x) / cam.s,
+    my = (v.clientHeight / 2 - cam.y) / cam.s;
+  requestAnimationFrame(() => {
+    camCenter(mx, my);
+    if (!on) scrollTo(0, fullY);
+  });
+}
 function camInit() {
   if (cam.ready || !loaded || !$('mapView').clientWidth) return;
   cam.ready = true;
@@ -834,6 +881,7 @@ export function init() {
   );
   onRender(renderMap, { view: 'map' });
   addEventListener('hashchange', () => {
+    if (location.hash !== '#map') mapFull(false);
     if (location.hash === '#map')
       requestAnimationFrame(() => {
         camInit();
@@ -852,6 +900,7 @@ export function init() {
     if (k === 'in') camZoomAt(1.6, v.clientWidth / 2, v.clientHeight / 2);
     else if (k === 'out') camZoomAt(1 / 1.6, v.clientWidth / 2, v.clientHeight / 2);
     else if (k === 'me') centerOnHero();
+    else if (k === 'full') mapFull(!document.body.classList.contains('mapfull'));
     else {
       try {
         localStorage.setItem('hq-mapzoom', k);
@@ -951,6 +1000,7 @@ export function init() {
         if (tap && e.type === 'pointerup') {
           const hit = document.elementFromPoint(e.clientX, e.clientY),
             en = hit?.closest('[data-enc]');
+          if (hit?.closest('[data-enc],[data-qm],[data-place]')) mapFull(false);
           if (en) {
             openBattle(en.dataset.enc);
             return;
@@ -983,6 +1033,12 @@ export function init() {
     // Safari's own pinch gesture would zoom the whole page
     ['gesturestart', 'gesturechange'].forEach(t => v.addEventListener(t, e => e.preventDefault()));
   })();
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.body.classList.contains('mapfull')) mapFull(false);
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && fullApi) mapFull(false);
+  });
   document.addEventListener(
     'click',
     e => {
