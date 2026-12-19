@@ -745,3 +745,11 @@ test('daily pace: only marked log entries from today count, at what they were wo
   assert.deepEqual(R.paceUsed(log, 1000), { xp: 50, stars: 1 });
   assert.deepEqual(R.paceUsed(undefined, 0), { xp: 0, stars: 0 });
 });
+
+test('feed words: a quest is "finished", a line that says what happened stands alone', () => {
+  assert.equal(R.feedWords('Dishes', 20), 'finished Dishes');
+  assert.equal(R.feedWords('Defeated Gray Wolf', 22), 'defeated Gray Wolf');
+  assert.equal(R.feedWords('Boss defeated: Deep clean', 150), 'boss defeated: Deep clean');
+  assert.equal(R.feedWords('Reading', 30), 'finished Reading', 'a quest name that only starts like a verb');
+  assert.equal(R.feedWords('reached level 4', 0), 'reached level 4');
+});

@@ -35,6 +35,7 @@ import {
   loaded,
   me,
   onProfile,
+  leave,
   onRender,
   profile,
   render,
@@ -680,6 +681,7 @@ export function init() {
   };
   $('switchSel').onchange = e => {
     if (lab) return;
+    leave(); // nothing of the last hero's (a town, a battle, a dialog) stays open
     loadChar(e.target.value);
     draft = null;
     toast('Now playing as ' + profile.name);

@@ -17,6 +17,7 @@ import {
   isOwner,
   labAct,
   labCard,
+  onLeave,
   onRender,
   profile,
   render,
@@ -1075,6 +1076,7 @@ function huntWin(mul) {
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  onLeave(() => bt && closeBattle());
   settingDefaults({ ...BATTLE_DEFAULTS, ...CLASS_DEFAULTS });
   feature('classes', 'Battles: classes, elements and abilities (docs/plans/C1-battle-classes.md)');
   // class XP by class, and the day's bounty (STATE_V 9)

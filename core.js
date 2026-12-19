@@ -187,6 +187,19 @@ const beforeHooks = [],
   afterHooks = [];
 export const beforeAward = fn => beforeHooks.push(fn);
 export const afterAward = fn => afterHooks.push(fn);
+// onLeave(fn): fn runs when the player leaves the screen they were on (another tab, the Back button) or the
+// hero changes. Full-screen layers (town, battle, dialogs) close themselves there, so none is left over a
+// screen it doesn't belong to.
+const leaveHooks = [];
+export const onLeave = fn => leaveHooks.push(fn);
+export const leave = () =>
+  leaveHooks.forEach(fn => {
+    try {
+      fn();
+    } catch (e) {
+      console.error(e);
+    }
+  });
 const views = [];
 export function addView(id, label, o = {}) {
   const sec = document.createElement('section');

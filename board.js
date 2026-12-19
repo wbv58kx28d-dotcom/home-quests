@@ -38,6 +38,7 @@ import {
   merge,
   myQuests,
   offers,
+  onLeave,
   onRender,
   others,
   partyMul,
@@ -536,6 +537,7 @@ export function init() {
       render();
     }
   });
+  onLeave(() => ov.classList.remove('on'));
   ov.addEventListener('click', e => {
     if (e.target === ov || e.target.closest('[data-close]')) ov.classList.remove('on');
   });

@@ -1,7 +1,7 @@
 // Home Quests: the family views: Party, the family feed and the adventure log.
 import { collection, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, dkey, esc } from './util.js';
-import { contentLv } from './rules.js';
+import { contentLv, feedWords } from './rules.js';
 import {
   active,
   chars,
@@ -101,7 +101,7 @@ function renderFeed(items) {
     ? items
         .map(f => {
           const d = new Date(f.ts);
-          return `<li style="--mc:${colourByName(f.name)}"><span class="favatar">${heroSvg(f.look, 28)}</span><div><div class="nm"><b class="fname">${esc(f.name)}</b> ${f.xp ? 'finished' : ''} ${esc(f.t)}</div><div class="mt">${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div>${feedExtras.map(fn => fn(f)).join('')}</div><span class="xp">${f.xp ? '+' + Number(f.xp) : ''}</span></li>`;
+          return `<li style="--mc:${colourByName(f.name)}"><span class="favatar">${heroSvg(f.look, 28)}</span><div><div class="nm"><b class="fname">${esc(f.name)}</b> ${esc(feedWords(f.t, f.xp))}</div><div class="mt">${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div>${feedExtras.map(fn => fn(f)).join('')}</div><span class="xp">${f.xp ? '+' + Number(f.xp) : ''}</span></li>`;
         })
         .join('')
     : '<li><span></span><div class="empty">Family quests will show up here.</div><span></span></li>';

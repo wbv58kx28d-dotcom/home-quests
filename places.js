@@ -5,6 +5,7 @@
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, esc } from './util.js';
 import {
+  onLeave,
   adminCard,
   award,
   emit,
@@ -180,6 +181,7 @@ function renderAdmin(body) {
 
 // side effects (event listeners), run by app.js in order
 export function init() {
+  onLeave(() => ov && !ov.hidden && closeOv());
   feature('places', 'Things to do at landmarks and camps');
   settingDefaults({ ...PLACE_DEFAULTS });
   adminCard('aPlaces', 'Landmarks and camps', renderAdmin);

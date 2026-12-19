@@ -1,7 +1,7 @@
 // Home Quests: Routing between views and the phone tab bar.
 import { editorShown } from './editor.js';
 import { $, esc } from './util.js';
-import { feature, flag, isKid, isOwner, loaded, onReady, onRender, render, views } from './core.js';
+import { leave, feature, flag, isKid, isOwner, loaded, onReady, onRender, render, views } from './core.js';
 import { mapSeen, renderMap, takePending } from './travel.js';
 
 // ---------- routing ----------
@@ -93,6 +93,7 @@ function route() {
   });
   const was = cur;
   cur = v;
+  if (v !== was) leave(); // town, battle and dialogs belong to the screen they opened on
   document.body.dataset.view = v;
   syncTabs();
   moreOpen(false);

@@ -5,6 +5,7 @@
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { esc } from './util.js';
 import {
+  onLeave,
   adminCard,
   afterAward,
   award,
@@ -220,6 +221,7 @@ function renderAdmin(body) {
 
 // side effects (event listeners), run by app.js in order
 export function init() {
+  onLeave(() => ov && !ov.hidden && closeOv());
   feature('story', 'Story quests: a tale for every region');
   settingDefaults({ ...STORY_DEFAULTS });
   adminCard('aStory', 'Story quests', renderAdmin);

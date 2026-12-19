@@ -669,6 +669,15 @@ export function settleAsks(state, asks, cid) {
   if (out.length) state.asksDone = [...done].slice(-200);
   return out;
 }
+// A family feed line's words after the name. A quest name reads "finished Dishes"; a line that already starts
+// with what happened ("Defeated Gray Wolf", "Cooked pancakes", "Walked 2,000 steps") stands by itself, lower case.
+const FEED_VERB =
+  /^(Defeated|Discovered|Arrived at|Boss defeated|Cooked|Walked|Marched|Reached|Opened|Read|Practised|Performed)\b/;
+export const feedWords = (t, xp) => {
+  t = String(t || '');
+  if (!xp) return t;
+  return FEED_VERB.test(t) ? t[0].toLowerCase() + t.slice(1) : 'finished ' + t;
+};
 // Real-life quests done by a kid's character wait for a grown-up's check before their Stars land.
 // checks = the skills that need one (Admin > Settings, settings.checkProfs); every skill when unset.
 // A quest with no skill needs one when any skill does.
