@@ -59,7 +59,25 @@ Sketches that give an idea a place and a name. Each needs a planning pass before
 
 | # | Item | Sketch | State |
 |---|---|---|---|
-| 23 | A home of her own: buy a cottage, furnish it, make it bigger (switch `home`) | [23-home.md](23-home.md) | Build plan (H0 done); not built |
+| 23 | A home of her own: buy a cottage, furnish it, make it bigger (switch `home`) | [23-home.md](23-home.md) | H1 to H3 built (PR 133); H4 and H5 open |
+
+## What's left (2026-12-19)
+
+Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.md` ("What's left", "Order", "Decisions").
+
+| Item | Plan | State |
+|---|---|---|
+| The home, H4 and H5 (keepsakes, trophies, pet, visits) | [23-home.md](23-home.md) | Ready; H1 to H3 are built |
+| Wire the delivered art (`docs/ART-REQUESTS-INDEX.md` section 3) | 32 (its own PR) | Being built |
+| Gathering spots to the new places, with their map sprites; fog per place | 33 (its own PR) | Being planned |
+| Map M7: fog lifts per place | `docs/MAP-REVIEW.md`; build plan to write | Ready |
+| Economy G4 requirements, then G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready; tool icons delivered |
+| Family boss raids (3.1) | [34-family-raids.md](34-family-raids.md) | Draft plan; two calls open; build after the home |
+| Elites, then Epic and Legendary gear | to write | Needs a planning pass |
+| Armour drawn on the hero | trial art only | Waits for Josh's look at the trial |
+| Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
+| Family pot (2.17), chore monsters (3.9), Quest together, art pipeline (3.7), canvas map styles (3.8) | to write | Kept by Josh (2026-12-19); each needs a plan |
+| Slim the character document (1.13) | none | Parked by Josh |
 
 ## Leveling pace (Josh, 2026-12-17)
 

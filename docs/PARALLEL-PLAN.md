@@ -2,7 +2,7 @@
 
 How work on Home Quests is split so several Claude sessions can work at once with few merge conflicts. Read this before starting a feature. Update your own row in the Status table when your stream starts, opens a PR or finishes.
 
-Last updated: 2026-12-16 (evening), whole-project review against `main` at `5f3c359` (PR 51). Wave 1 is merged; "Order" below sets the next waves. Reconciled with the feature plans:
+Last updated: 2026-12-19 (evening), roadmap pass against `main` at `1c6b63f` (PR 133). Everything in waves 1 to 3 and the platform items is built behind switches; "What's left" below is the whole remaining list. Reconciled with the feature plans:
 
 | Doc | What it holds | Streams |
 |---|---|---|
@@ -19,36 +19,70 @@ Where this file and a feature plan disagree on *who* or *when*, this file wins. 
 
 ## Where things stand
 
+Checked against `main` at `418b7d2` on 2026-12-19, and again at `1c6b63f` that evening after the storybook (PR 130), seasons (PR 131) and the home's H1 to H3 (PR 133) merged. `STATE_V` is 17. The game has 50 switches, all off by default; `docs/PLAYTEST.md` lists them with what each needs.
+
 | Area | State |
 |---|---|
-| Phase 0 quick fixes; 1.1 to 1.6, 1.8, 1.9, 1.11, 1.14 | Done |
-| 1.12 quest and book management | First part done; editing your own quests is open (C) |
-| 1.7 | Built behind `fastdraw` (plan `docs/plans/06-render-per-view.md`) |
-| 1.10, 1.13, 2.11 | Open (B). The Firebase SDK is still 10.12.2 |
-| Kid rewards steps 1 to 4 (Stars, Treasure Shop, savings goal, chore checks) | Done |
-| Stage 0 (S1, S2, S3) | Done (PRs 29, 30, 36) |
-| Kid mode (A step 5) | Merged (PR 37), flag `kid`, **off** |
-| Gathering G0 (D's part, M1) and G1 | Merged (PR 40), flag `gather`, **off** |
-| Gear model and Armoury G3a | Merged (PR 38), flag `gearstats`, **off** |
-| Pets P0, P1, P2 | Merged (PRs 39, 43, 52), flag `pets`, **off** |
-| Map art V1 to V7, V11; seeded generator stage 1; seed 2 live | Done (PRs 41, 44, 47, 48, 49) |
-| Map places M2 to M6 | List written (`MAP-PLACES.md`); the live map still has the first 14 places. Waiting on Josh's paste in the Map editor |
-| UI style | Reviewed (`UI-STYLE.md`, PR 45) and applied to every screen (PR 51); the picture sign-in and the kids' Treasure tab built by A |
-| Pixel Lab art | Everything asked for is delivered (PR 43) except the bridges (`ART-REQUESTS.md` "Bridges") |
-| Decided but not built | A fight costs 1 AP; the balance pass (see Decisions). Until these land, battles are free and pay as before |
-| Streams C, F, H | Not started |
-| Firestore rules publish (`rules.yml`) | Has never run: no rules change has reached `main` since it was added, so the `FIREBASE_SERVICE_ACCOUNT` secret is untested |
+| Phase 0; Phase 1 except 1.13 | Done. 1.7 behind `fastdraw`, 1.10 behind `offline` (SDK 13.5.1), 1.12's editing half behind `questedit` |
+| 1.13 slim the character document | **Parked by Josh** (2026-12-17). See finding 5 below |
+| Phase 2 | Built, each behind its switch, except **2.17 family pot** (never started). 2.1 was replaced by `ECONOMY.md` |
+| Phase 3 | Built: 3.2 story, 3.10 (as the kid Knight path in plan 28), 3.11 thank-yous. Built on 2026-12-19: 3.3 seasons (plan 31, `livemap` and `seasons`). Not built: 3.1 raids, 3.7 art pipeline, 3.8 canvas map styles, 3.9 chore monsters. Parked: 3.4, 3.5 (Cloud Functions). 3.6 closed by the balance pass. 3.12 the home: planned, not built |
+| Economy (`ECONOMY.md`) | G0 to G3c built (`gather`, `craft`, `gearstats`, `sets`). **G4 requirements and G5 tools, ferry, gems not built** |
+| Pets (`PETS.md`) | P0 to P6 all built (`pets`) |
+| Class battles (plan C1) | Built (`classes`). Its 38 icons and 11 effect strips are delivered but not wired |
+| Map | 28 places are on the live map (the `MAP-PLACES.md` list, added by the build's Run button). Art V1 to V7 and V11, bridges, seed 2 done. Open: M7 fog per place, V8 to V10, the gathering spots still sit on the first eight places |
+| Real-life half | Built: Treasure Shop, goals, wishes, grown-up rewards, level gifts, library card, reading by the minute, recipe book with cook mode and shopping list, lessons (math, spelling, reading), routines, songbook, thank-yous, printables, chore library, grown-up checks per skill, daily pace, kid board in parts |
+| Parents | Built: quest editing, easy quest making on a phone, parent tools, shared household board, weekly summary, Admin reset with toggles, intro tour (rebuilt in PR 128) |
+| The home (stream J, plan 23) | **H1 to H3 built** behind `home` (PR 133): the Land office, the cottage and six rooms, furniture on fixed spots, crafted pieces. H4 (keepsakes, trophies) and H5 (pet, visits) are open |
+| Pixel Lab art | Open: nine more home keepsakes (asked 2026-12-19, needed for H4 only). A list of delivered art is not wired in yet (`ART-REQUESTS-INDEX.md` section 3) |
+| Firestore rules publish (`rules.yml`) | Works: every run since 2026-12-17 is green |
+| Played by the family | Not yet. Checked only by tests, the all-switches smoke test and a simulated playthrough |
 
 Flags are listed as shipped (off by default). Josh may have switched some on in Admin; the repo can't see that.
 
-### What the review found (2026-12-16)
+## What's left
 
-1. **Nothing built this week has been played.** Four features sit behind four flags. Every number in them is a guess (trap 6). Josh has chosen to finish the game's depth and the real-life half before live play, so this stays true for a while; see "Order" for how to work without it.
-2. **The work so far leans in-game.** Wave 1 was pets, gear, gathering and the map. The real-life half of the 50/50 goal (goals she sets herself, the wish list, recipes, reading, streaks; streams A, H, F, C) has not started. It is wave 3.
-3. **The guards on screen play are decided but missing.** The 1 AP fight cost and the balance pass are not built. Map quest markers pay XP and gold (up to 2,000 each, set in the Map editor) for standing at a place and tapping, with no real task behind them. None are on the live map yet; see Decisions, Open.
-4. **The kid's path has gaps.** No login of her own; no Treasure tab on her tab bar; her pet is on the banner but has no line on her board.
-5. **Josh is the bottleneck, as predicted.** See "Waiting on Josh".
-6. **Platform debt is unchanged.** 1.7 (render per view), 1.10 (offline) and 1.13 (slim character document) are open, and 1.13 gates the shared board (2.2), raids (3.1) and pets P6.
+The whole remaining list, in the order suggested (Josh sets the order; see Decisions, Open).
+
+### Ready to build: nothing blocks these
+
+| # | What | Plan | Notes |
+|---|---|---|---|
+| 1 | **The home, H4 and H5** | `docs/plans/23-home.md` | H1 to H3 merged (PR 133). H4 includes the milestone keepsakes decided 2026-12-19; nine pictures are asked for and stand-ins cover them |
+| 2 | **Wire the delivered art** | plan 32, **PR 132 open** | The rows of `ART-REQUESTS-INDEX.md` section 3: six workshop scenes, class battle icons and hit strips, 20 hero look parts, lesson pictures, story pictures, cook mode buttons, pet trick strips, the rest of the real-life pictures. Code and atlas work only |
+| 3 | **Gathering spots move to the new places**, with their map sprites | plan 33, **in PR 132** | Was waiting on the place list and on art; both are in. `SPOTS` in `gather-rules.js` still names the first eight places. The five `gather_*` sprites are not placed by `build.py` |
+| 4 | **M7: fog lifts per place** | plan 33, **in PR 132** | Was waiting on the place list; it is final enough. `build.py` fog step and `travel.js` |
+| 5 | **G4 requirements**, then **G5 tools, the ferry, stat gems** | `ECONOMY.md`; no build plan yet | The tool icons are delivered, so G5 no longer waits on art. G5 follows G4 in `ECONOMY.md` |
+
+### Needs a plan or a call from Josh first
+
+| # | What | What is missing |
+|---|---|---|
+| 6 | **3.1 family boss raids** | Draft plan `docs/plans/34-family-raids.md` (2026-12-19), calls open. Build after the home. Does not need 1.13 |
+| 7 | **Elites, then Epic and Legendary gear** | Nothing defines an elite yet. `sets-rules.js` and plan C1 both wait for them |
+| 8 | **Armour drawn on the hero** | The trial art is delivered (`art-src/battle/armour-trial/`). Josh looks at it and decides whether to ask for the full layers |
+| 9 | **Map V8 to V10 and the editor's publish preview** | V8 changes what a road is (uses the cobble texture); V10 wants sprites. The reef tiles need more art before they go on |
+| 10 | **Never started from the first roadmap:** 2.17 family pot, 3.9 chore monsters, "Quest together" for two heroes in one place, 3.7 art pipeline in one command, 3.8 retire the canvas map styles | Josh keeps them all (2026-12-19). Each needs a plan before a build. Seasons (3.3) was on this list and was built the same day (plan 31) |
+
+### Parked
+
+- **1.13 slim the character document** (Josh, 2026-12-17).
+- **3.4 and 3.5** (Cloud Functions, Blaze plan).
+- **Generator stages 2 and 3**; **her own account on her own device**.
+
+### After the family plays
+
+One tuning PR per area from what was seen (numbers in `settingDefaults()`, wording, anything a kid got stuck on). The leftovers already noted for it: tier 3 Fine weapons stay Epic, `installable` needs `offline`, art is cached only as seen, level gifts unlock on hero level.
+
+### What the pass found (2026-12-19)
+
+1. **This file had drifted.** "Where things stand", "Order" and "Status" still said streams F and H had not started, that the 28 places and the bridge art waited on Josh, and that the rules publish was untested. All are done. Fixed in this pass; the 2026-12-16 review findings they carried are closed or moved into the list above.
+2. **The "waiting on art" items are not waiting on art.** The tool icons (G5) and the gathering-spot sprites were delivered on 2026-12-18 and the place list is on the map, so rows 3 to 5 above are plain code work.
+3. **"Names already taken" was missing every name added after plan 22**: six state keys and about 25 switches. Added below. This is the list that stops two plans taking one name, so a build adds its row in the same PR.
+4. **The home plan is older than half of the real-life features.** Its keepsakes come from the library, the recipe book, goals, stories and active days. Lessons, paths, the songbook, routines and reading by the minute were built after it and give nothing for the home, and none of them sends an event the home could listen for (the code has eleven events; none for a passed lesson, a finished path chapter or a performed song). H1 to H3 are unaffected. Decided the same day: each gives a milestone keepsake (see Decisions).
+5. **1.13 is parked while more features lean on what it would fix.** Pets P6, the shared board and the family list all read every hero's full save; the feed reaction's Bond point still waits for it; the save has gained thirteen versions of keys since the roadmap was written (the log is capped at 300 lines). Nothing is broken. The risk is slow loads and Firestore reads on a phone, which only real play will show. Raids should not wait for it.
+6. **Switch count.** 50 switches with chains between them (`sets` needs `craft`, `gearstats` and `story`; `craft` needs `gather`; class paths need `classes`; the three cook switches need `recipes`; `installable` needs `offline`). `docs/PLAYTEST.md` has the list. Once the family has played, folding settled switches into the base game would cut the number of combinations to test. Not before.
+7. **Small leftovers:** PR 42 is still open and stale (Josh closes it). Trap 9 below said "four flags".
 
 ## Read this first: traps
 
@@ -60,7 +94,7 @@ Flags are listed as shipped (off by default). Josh may have switched some on in 
 6. **None of the plans has been played.** Every number in `PETS.md` and `ECONOMY.md` is a starting value and belongs in `settingDefaults()`.
 7. **Pixel Lab can't be reached from a cloud thread** (the proxy refuses it). Art is never drawn by a coding thread: write the request into an art request doc (see ground rules) and use a stand-in until it lands.
 8. **The deploy can flake** ("no artifact github-pages"). The workflow retries once (PR 50). If it still fails, start a fresh run from Actions; "re-run failed jobs" fails with "multiple artifacts".
-9. **The four flags interact.** `pets` moves Family off the tab bar; `kid` hides More. Test a new screen with every flag on and as a kid hero, since that is how it will be played.
+9. **The switches interact** (50 of them; `docs/PLAYTEST.md` lists what each needs). `pets` moves Family off the tab bar; `kid` hides More. Test a new screen with every flag on and as a kid hero, since that is how it will be played.
 
 ### Names already taken
 
@@ -133,6 +167,16 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `activedays` | Flag | A (plan 8f) | "My days": this week's stamps, total active days, best week; a grown-up's hero also sees days in a row and a twelve-week grid |
 | `home` (switch), `home.js`, `home.css`, `home-rules.js`, `state.home`, `art/home/` | Reserved: switch, module, stylesheet, rules file, state key, art folder | J (plan 23) | Player housing: a home to buy, furnish and make bigger (`docs/plans/23-home.md`). Not built. **Not `house`:** `house.js`, `house/*` and `houseboard` are the shared Household board |
 | `onRender(fn, {view})`, `onTick(fn)` | Plug-in points in `core.js` | B (plan 6) | A renderer names its screen; once-a-day work runs on hero load and day change (`docs/plans/06-render-per-view.md`) |
+| `state.helped`, flag `kitchenhelp` | State key (v7), switch | H (plan L3) | The helper notes this hero has been paid for (`kitchenhelp.js`) |
+| `state.songs`, `state.songDay`, `state.thanked`; collection `thanks`; flags `routines`, `songbook`, `thanks`, `printables` | State keys (v10), Firestore collection, switches | F, H (plan 24) | Songbook, thank-you tokens, routines, printables (`songbook*.js`, `thanks*.js`, `routines*.js`, `print*.js`) |
+| `state.read`, flag `readtime` | State key (v11), switch | H (plan 25) | Reading by the minute: `bank` = minutes kept toward the next Star |
+| `state.lessons`, flag `lessons` | State key (v12), switch | H (plan 26) | Where a hero is on each subject's ladder (`lessons*.js`) |
+| `state.paths`, flag `paths`, `paths-data.js`, `paths-rules.js`, `paths.js` | State key (v13), switch, modules | plan 28 | `{ [class or profession]: { ch, done } }`. Class paths also need `classes` |
+| `state.favs`, flag `chorelib`, `chorelib*.js` | State key (v14), switch, modules | C (plan 29) | Favourite quests and library chores |
+| `checkProfs` | Key in `meta/settings` | A | The skills whose Stars wait for a grown-up's check for a kid hero (`needsCheck()` in `rules.js`); every skill when unset |
+| `questkit`, `pace`, `kidsplit`, `stylist`, `weeksum`, `cookmode`, `shoplist`, `offline`, `installable`, `levelgifts`, `dailyoff`, `templates`, `nextquest`, `tour`, `houseboard` | Switches | plans 27, 30, 18 to 20, 22, L1, L2 and the kid board | What each does is in `docs/PLAYTEST.md` |
+| `state.book`, `state.fest`, `state.home`; switches `storybook`, `livemap`, `seasons`, `home` | State keys (v15, v16, v17), switches | plans B1, 31, 23 | The storybook's chapters; festivals `{ [festival id + year]: { done, kept } }`; the home (steps bought, furniture owned and where it stands) |
+| `raid` (switch), `raids` (collection), `state.raid`, `raid-rules.js`, `raid.js`, `raid.css` | Reserved | F (plan 34) | Family boss raids. Not built |
 
 ## Ground rules
 
@@ -253,12 +297,12 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 - **Queue:**
   1. **Economy G0 (D's part) and map M1. Done (PR 40).** `has` per town moved to G2.
   2. **Economy G1, gathering. Done (PR 40)**, behind `flag('gather')`.
-  3. **Map review M2 to M6:** the list is written (`MAP-PLACES.md`, with the editor's list import). **Waiting on Josh's paste.** When the new places exist, move the gathering spots to them (Deepvein Mine, Gullwing Sands, Windmill Row, Glasswalk, Stargazer's Rest).
+  3. **Map review M2 to M6:** the list is written (`MAP-PLACES.md`, with the editor's list import). **Done:** the 28 places are on the live map. **Open, unblocked:** move the gathering spots to the new places (Deepvein Mine, Gullwing Sands, Windmill Row, Glasswalk, Stargazer's Rest) and place the delivered `gather_*` sprites in `build.py`.
   - **Map quest markers. Done:** the arrival bonus is capped at 120 XP and 25 gold (settings `qmXp`, `qmGold`; higher values clamped when read, `qmReward()` in `travel-rules.js`), and a marker can point at a real quest (`q` on the marker, picked in the Map editor). The marker card offers to take the quest or shows it on the board.
   4. **Economy G2, town part:** town specialities and the workshop sheets in `town.js`, together with E's crafting.
   5. 2.8 route planning: shortest path by AP over places the hero may enter (`meets()`), in `travel-rules.js` with tests; `state.map.route` as a queue; arriving starts the next leg; "Turn back" clears the route.
   6. 2.6 things to do at landmarks and camps: one interaction per place in `places.js`, each reusing an existing mini-game or reward.
-  7. **Map review M7:** fog lifts per place (with G for the `build.py` fog step), after the place list is final.
+  7. **Map review M7:** fog lifts per place (with G for the `build.py` fog step). **Open, unblocked** now the place list is on the map.
   8. 3.2 story quests. **Built** behind `story` (plan 15; `story-rules.js`, `story.js`): a tale per region, map steps and real-life quests in turn, ending at the landmark; finishing one teaches a recipe and emits `storyDone`. The armour set recipes (G3c, plan 16) hang on that event.
   9. **Economy G4, place and spot part:** `req` on places and spots, the "what you need" card, kid wording.
   10. 3.8 retire the canvas map styles (or keep one as a low-memory option).
@@ -275,7 +319,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
   4. Bestiary: **built** behind `bestiary` (plan 17): wins per monster in `state.bestiary`, a book in the Titles pane of the Character tab, a title for all of them.
   5. Family word lists: **built** behind `wordlists` (plan 17): an Admin card, stored in `meta/settings`.
   6. **Economy G3c, armour sets:** **built** behind `sets` (plan 16): all seven regions at Uncommon in three types, taught by the region's story; the step to Rare; a set bonus. Epic and Legendary wait for elites and long real-life achievements. Armour drawn on the hero waits for the Pixel Lab trial.
-  7. **Economy G4, monster and recipe part**, then **G5**: tools and their slot, the ferry (with D), stat gems.
+  7. **Economy G4, monster and recipe part**, then **G5**: tools and their slot, the ferry (with D), stat gems. **Neither is built.** The tool icons are delivered (`art/icons/`), so G5 waits only on G4 and a build plan.
 - **Replaced:** 2.1 crafting as a Forge section in the Blacksmith (now G2). 3.6 stats with effects is mostly covered by G3b and the pets' stat abilities; the rest was closed with the balance pass (see Decisions).
 - **Collides with:** D on `town.js` and `shop.js`; I on the Stable entry in `SHOPS`; C on the Character tab.
 
@@ -283,11 +327,11 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
 
 - **Owns:** `family.js`, `family.css`, `house.js`, `house.css`, `family-rules.js`, `feed/*`, `house/*` and raid documents in the rules.
 - **Queue:**
-  1. 2.5 active days: **built** behind `activedays` (plan 8f; `activeDays` in `rules.js`, `days.js`). A kid's hero sees this week, total active days and the best week, never days in a row. Still open: the weekly family summary.
+  1. 2.5 active days: **built** behind `activedays` (plan 8f; `activeDays` in `rules.js`, `days.js`). A kid's hero sees this week, total active days and the best week, never days in a row. 
   2. 2.7 feed reactions: **built** behind `reactions` (plan 17): three fixed reactions stored as a map on the feed line; the rules gained an update that may touch the reactions field and nothing else. The Bond point for the person reacted to waits for 1.13.
-  3. Weekly family summary on Mondays.
+  3. Weekly family summary on Mondays. **Built** behind `weeksum` (plan L1).
   4. **Built** behind `houseboard` (plan 22; 1.13 parked by Josh). 2.2 shared household board (after B's 1.13): `house/{questId}` with who did it and when. A chore can be claimed again the same day by anyone (decided), so the Complete button stays and the row adds "Last done today by ... (2 times today)". A grown-up may set a daily limit on a single chore, off by default. A kid's Stars for a repeat still go through the chore check from step 4.
-  5. 3.1 family boss raids, after 2.2.
+  5. 3.1 family boss raids, after 2.2. **Not built.** Draft plan: `docs/plans/34-family-raids.md`; build after the home. One shared raid document, so it does not wait for 1.13.
   6. 3.11 thank-you tokens: **built** behind `thanks` (plan 24; `thanks-rules.js`, `thanks.js`, a `thanks` collection with its own rules block). One a day per hero; a grown-up's pays a Star, a kid's pays XP only (decided 2026-12-18). The same plan built routines (`routines`), the songbook (`songbook`) and printables (`printables`).
 
 ### G. Art pipeline and Map editor
@@ -346,30 +390,23 @@ Build plan: `docs/plans/23-home.md` (H0 done 2026-12-17: one home per hero with 
 
 ## Order
 
-**Done:** Stage 0 (S1 to S3). Wave 1: kid mode (A), gathering G0 and G1 (D), the gear screen G3a (E), pets P0 to P2 (I), the map art pass and seed 2 (G), the UI review and its build on every screen.
+**Done:** Stage 0; waves 1, 2, 2b and 3; the platform items except 1.13; and the first "Later" items (story quests, armour sets, pets P5 and P6). Josh's order of 2026-12-16 (game depth, then the real-life half, then playtesting) has been followed to its last step.
 
-Josh set the order on 2026-12-16 (see Decisions): **game depth first, then the real-life half, then playtesting.** He wants the game functionally complete for kids and parents before anyone plays it live. The kid's login can be built alongside. Flags stay off until the playtest.
+**What remains** is the list in "What's left", in this order (Josh, 2026-12-19):
 
-1. **Wave 2, game depth:**
-   - E: the 1 AP fight cost and the balance pass first (small), then G2 crafting, with D.
-   - D: map quest markers (decided); G2's town part (specialities, workshop sheets); the M2 to M6 follow-up once Josh has pasted the places.
-   - I: P3, the stable, then P4a, first abilities.
-   - A, alongside: the kid path gaps, then step 6, the kid picture sign-in.
-   - B, alongside: 1.7.
-   - G, as art lands: bridges; V8 to V10.
-2. **Wave 2b, more depth,** as wave 2 streams finish: E's G3b gear stats; D's routes (2.8) and landmarks (2.6); I's P4b; C's edit a quest and Stars in the Quest Creator (parents need it to run the game).
-3. **Wave 3, the real-life half:**
-   - A: grown-up rewards (parents earn real rewards too), the wish list, then kid-proposed quests. This is the stated goal of the game: she sets a goal and earns toward it.
-   - H: the library card and the recipe book, two threads side by side (decided).
-   - F: streaks (kid-safe: never shown as lost) and feed reactions.
-   - A: 2.10, parent-set rewards and dailies per character.
-4. **Freeze:** B's 1.13, then 1.10 and 2.11. Fit it between waves; F's 2.2 shared board follows it.
-5. **Playtest.** Josh switches the flags on, sets the parent PIN, and the family plays for about a week. Each stream then does one tuning PR from what was seen: numbers in `settingDefaults()`, wording, anything a kid got stuck on.
-6. **Later:** story quests (3.2) with armour sets (G3c); raids (3.1); G4, G5; P5, P6; generator stages 2 and 3; **the home (stream J, plan 23)**, planning pass first, and its art is a large Pixel Lab ask.
+1. **The home, H1 to H3** (cottage, crafted furniture, rooms). **Done (PR 133).**
+2. **Wire the delivered art**, alongside: it touches different files (atlases, `shop.js` scenes, `combat.js`, `look.js`, `lessons.js`) and can run as its own thread.
+3. **The map trio**, one thread: gathering spots to the new places, M7 fog per place, then a single Map editor publish.
+4. **The home, H4 and H5.** The keepsake call is made (see Decisions).
+5. **G4, then G5.**
+6. **Raids (3.1)**, once its plan's calls are settled (`docs/plans/34-family-raids.md`).
+7. **The rest of "Needs a plan or a call"**, as Josh picks.
 
-Because nothing is played until step 5, the usual check is missing. Until then: every feature keeps its numbers in `settingDefaults()`, has a Test lab control, and is smoke-tested with every flag on and as a kid hero (trap 9). Expect the tuning round after the playtest to be a big one.
+Two threads at once fit here: rows 1 and 4 share nothing with rows 2 and 3 except a few lines in `shop.js`.
 
-Four streams at once is the limit, plus B. The bottleneck is Josh: each stream asks him questions, and he enters map data in the editor.
+**Playtest** comes when Josh chooses; nothing above blocks it, and every item above stays behind a switch so it can land before or after. Each area then does one tuning PR from what was seen.
+
+Because nothing has been played live, the usual check is missing. Until then: every feature keeps its numbers in `settingDefaults()`, has a Test lab control, and is smoke-tested with every switch on and as a kid hero (trap 9).
 
 ### Goals
 
@@ -382,23 +419,31 @@ How to tell the plan is working. Proposed by the review; Josh sets them.
 
 ## Waiting on Josh
 
-Nothing here blocks a coding thread today, but each item holds something up.
+Nothing here blocks a coding thread today.
 
 | What | Where | Unblocks |
 |---|---|---|
-| Paste the 28 places and trails; remove the 4 old trails listed in the doc | Map editor > "Add a list of places and trails", from `docs/MAP-PLACES.md` | M2 to M6, moving the gathering spots, fog per place (M7) |
-| Bridge art | Pixel Lab, from `docs/ART-REQUESTS.md` "Bridges" (the diagonal and stone arch pairs first) | Bridges that sit square on slanting rivers |
-| Check the `FIREBASE_SERVICE_ACCOUNT` secret | Actions > Publish Firestore rules > Run workflow | The first rules change (step 6 login or pets P3 will bring one) |
-| Close PR 42 | GitHub | Nothing; it is a stale edit to the Status table that this review replaces |
+| Look at the armour-on-hero trial | `art-src/battle/armour-trial/` | Whether to ask Pixel Lab for the full armour layers |
+| Close PR 42 | GitHub | Nothing; it is a stale edit to the Status table |
+| The calls in Decisions, Open, and in the raid plan | This file; `docs/plans/34-family-raids.md` | 1.13; the raid build |
+
+Done since the last review: the 28 places are on the map, the bridge art is delivered and wired, and the rules publish has run green.
 
 ## Decisions
 
 ### Open
 
-None right now. Ask new ones one at a time; record the answer here.
+Ask these one at a time; record the answer under Decided.
+
+5. **1.13:** stay parked until play shows slow loads (suggested), or schedule it.
 
 ### Decided
 
+- **What wears the raid boss down** (2026-12-19): real life, then a finishing battle. Only real-life quests drain the shared bar; when it is empty each hero who helped gets one battle to finish it and take their loot.
+- **Raids** (2026-12-19): plan now, build after the home. Draft plan: `docs/plans/34-family-raids.md`, with its own open calls. Names reserved: switch `raid`, collection `raids`, `state.raid`, `raid-rules.js`, `raid.js`, `raid.css`.
+- **The never-started ideas all stay** (2026-12-19): family pot (2.17), seasons (3.3), chore monsters (3.9), Quest together, the art pipeline in one command (3.7) and retiring the canvas map styles (3.8) stay on the roadmap as later items. Each needs a plan before a build.
+- **More keepsakes for the home** (2026-12-19, stream J): lessons, paths, the songbook, routines and reading time each give one keepsake line, for a big milestone only. The list is in `docs/plans/23-home.md` ("More keepsakes"); nine new pictures are asked for in `docs/ART-REQUESTS-HOME.md` section 4b. Part of H4.
+- **Order of what's left** (2026-12-19): the home first (H1 to H3); a second thread alongside wires the delivered art, then moves the gathering spots and does fog per place. The rest follows as in "Order".
 - **The home's planning questions** (2026-12-17, stream J): one home per hero, the family visits read-only; fixed spots, no free grid; rooms are isometric (picked from a side-by-side trial); a kid opens "My home" from the Me tab and buys the cottage and rooms at the Land office in Hearthstead; build now, behind the `home` switch; the cottage can be bought from level 20, so its art is not urgent. Plan: `docs/plans/23-home.md`.
 - **The home and real life** (2026-12-17, stream J): gold builds it, real life fills it. The cottage, rooms and furniture cost gold and crafting; keepsakes (a finished book, a cooked dish, a finished goal, a story trophy) come only from real-life quests. No real-life goal is required for an expansion. Sketch: `docs/plans/23-home.md`.
 - **Wave 3's real-life content** (2026-12-16): the library card and the recipe book are built at the same time, as two threads in stream H. They don't share files (`reading.js`; `recipes.js`, `recipes.css`), so each claims its own line in H's Status row.
@@ -440,16 +485,16 @@ None right now. Ask new ones one at a time; record the answer here.
 
 | Stream | State | Branch / PR |
 |---|---|---|
-| A. Kid rewards | Steps 1 to 5 done (kid mode: PR 37, flag `kid`). Kid path gaps and step 6 picture sign-in built together. Next: 2.10 parent-set rewards | |
-| B. Platform | S1 to S3 done (PRs 29, 30, 36). Deploy retry (PR 50). Next: 1.7 | |
-| C. Quests and board | Edit a quest and Stars in the Creator built behind `questedit` (plan `docs/plans/02-edit-quest-stars.md`). Next: "Run it again" templates | |
-| D. World, travel, gathering | G0 (D's part, M1) and G1 done (PR 40, flag `gather`). `MAP-PLACES.md` written. Quest markers capped and linked to real quests. Next: G2's town part with E; M2 to M6 follow-up after Josh's paste | |
-| E. Combat, items, gear, crafting | G3a, the 1 AP fight and balance pass, G2 crafting done. G3b gear stats built behind `gearstats` (plan `docs/plans/03-gear-stats.md`). G3c armour sets built behind `sets` (plan `docs/plans/16-armour-sets.md`). Next: Epic and Legendary steps (need elites) | |
-| F. Family and social | Not started (wave 3) | |
-| G. Art and Map editor | Pixel Lab pass done (PR 43). Map art V1 to V7, V11, generator stage 1, seed 2 live (PRs 41, 44, 47 to 49). Next: bridges when the art lands; V8 to V10; editor change preview | |
-| H. Real-life content | Not started (wave 3: library card and recipe book as two threads) | |
-| I. Pets | P0 to P2 done (PRs 39, 43, 52, flag `pets`). Next: the pets line on the kid board (with A); P3 and P4a (wave 2) | |
-| J. Home | H0 done: build plan in `docs/plans/23-home.md`, rooms isometric. Art being remade for isometric. Next: H1 | |
-| UI pass | `UI-STYLE.md` (PR 45) applied to every screen (PR 51). Picture sign-in and kids' Treasure tab built by A | |
+| A. Kid rewards | Queue done: kid mode, sign-in, Treasure tab, grown-up rewards, wishes, goals, level gifts, grown-up checks per skill, daily pace, kid board in parts. Next: nothing queued | |
+| B. Platform | 1.7, 1.10, 2.11 built behind switches. 1.13 parked by Josh. Next: nothing queued | |
+| C. Quests and board | Queue done: quest editing, templates, tour (rebuilt, PR 128), next quest, easy quest making (plan 27), chore library (plan 29). Next: nothing queued | |
+| D. World, travel, gathering | G0 to G2, routes, landmarks, story, quest markers built; 28 places live. Next: gathering spots to the new places, M7 fog per place, G4 (places and spots) | |
+| E. Combat, items, gear, crafting | G2 to G3c, class battles (C1), bestiary, word lists built. Next: G4 (monsters and recipes), G5; elites before Epic and Legendary | |
+| F. Family and social | Active days, reactions, weekly summary, shared board, thank-yous built. Next: raids (3.1), needs a plan | |
+| G. Art and Map editor | Map art V1 to V7, V11, bridges, seed 2 done; every art request delivered. Next: wire the delivered art (index section 3); V8 to V10; editor publish preview | |
+| H. Real-life content | Library card, reading minutes, recipe book with cook mode, shopping list and helper reward, lessons, songbook, routines, printables built. Next: nothing queued | |
+| I. Pets | P0 to P6 done. Next: the trick strips (in the art wiring) | |
+| J. Home | H1 to H3 built behind `home` (PR 133). Next: H4 keepsakes and trophies, then H5 | |
+| Paths (plan 28) | Built behind `paths` | |
 
 Finished threads' branches are gone. A new thread for a stream claims its row with its branch and draft PR.
