@@ -27,7 +27,7 @@ import {
 import { giftLevel, giftsUnlocked, lvlFrom } from './rules.js';
 import { shopFor } from './treasure.js';
 import { mo, ov } from './board.js';
-import { tourFor, tourKey } from './tour-rules.js';
+import { tourKey, tourSteps } from './tour-rules.js';
 
 // ---------- level gifts ----------
 const giftsOn = () => flag('levelgifts');
@@ -127,7 +127,12 @@ function dailyToggle(t) {
 }
 
 // ---------- tour and How it works ----------
-let step = 0;
+// A spotlight walk over the real menu: the screen dims and one tab (or the Star count, or the first quest)
+// is lit up with a short bubble beside it. Steps come from tour-rules.js; the menu's tabs are read from the
+// phone tab bar (its hidden flags say which tabs this hero has, even when a wide screen shows the text row).
+let step = 0,
+  steps = [],
+  tourTimer = 0;
 const seen = cid => {
   try {
     return !!localStorage.getItem(tourKey(cid));
@@ -143,20 +148,129 @@ const markSeen = cid => {
   }
 };
 const pic = (f, sz) => `<img class="pix" src="art/${esc(f)}" alt="" width="${sz}" height="${sz}">`;
-function showTour(from = 0) {
-  const cards = tourFor(isKid());
-  step = Math.max(0, Math.min(cards.length - 1, from));
-  const [p, t, line] = cards[step];
-  mo.innerHTML = `<header>${pic(p, 32)}<h2>${esc(t)}</h2><button class="ghost" data-close data-tourskip>Skip</button></header><div class="body tourb"><div class="tourpic">${pic(p, 96)}</div><p class="tourline">${esc(line)}</p><div class="tourdots" aria-label="Card ${step + 1} of ${cards.length}">${cards.map((_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div></div><div class="foot">${step ? '<button class="ghost" data-tour="back">Back</button>' : '<span></span>'}<button class="go" data-tour="${step === cards.length - 1 ? 'done' : 'next'}">${step === cards.length - 1 ? "Let's go!" : 'Next'}</button></div>`;
-  ov.classList.add('on');
+// the menu as this hero sees it, in order
+const menuTabs = () =>
+  [...document.querySelectorAll('#tabbar > a, #tabbar > button')]
+    .filter(x => !x.hidden)
+    .map(x => (x.id === 'tbMore' ? 'more' : x.getAttribute('href')?.slice(1)))
+    .filter(Boolean);
+const shown = el => {
+  if (!el || el.hidden) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+};
+// the thing to light up for a step: the first of its places that is on screen
+function spotEl(spot) {
+  const q =
+    spot === 'more'
+      ? ['#tbMore', '#nav']
+      : spot === 'stars'
+        ? ['#chips .s']
+        : spot === 'first'
+          ? isKid()
+            ? ['#kidBoard button.krow', '#kidBoard .krow']
+            : ['#dailies .q', '#v-board .q']
+          : spot
+            ? [`#tabbar a[href="#${spot}"]`, `#nav a[href="#${spot}"]`]
+            : [];
+  for (const sel of q) {
+    const el = [...document.querySelectorAll(sel)].find(shown);
+    if (el) return el;
+  }
+  return null;
+}
+const spotBox = () => {
+  let d = $('tourSpot');
+  if (d) return d;
+  d = document.createElement('div');
+  d.id = 'tourSpot';
+  d.setAttribute('role', 'dialog');
+  d.setAttribute('aria-modal', 'true');
+  d.setAttribute('aria-labelledby', 'tourT');
+  document.body.append(d);
+  return d;
+};
+const tourOn = () => !!$('tourSpot')?.classList.contains('on');
+function endTour() {
+  const d = $('tourSpot');
+  if (d) {
+    d.classList.remove('on');
+    d.innerHTML = '';
+  }
+  document.body.classList.remove('touron');
+}
+// where the bubble goes: under the lit-up thing if it is in the top half of the screen, else over it
+function place() {
+  const d = $('tourSpot');
+  if (!d || !tourOn()) return;
+  const hole = d.querySelector('.tshole'),
+    card = d.querySelector('.tscard'),
+    el = spotEl(steps[step]?.[4]);
+  card.style.top = card.style.bottom = '';
+  if (!el) {
+    hole.hidden = true;
+    d.classList.add('mid');
+    return;
+  }
+  d.classList.remove('mid');
+  hole.hidden = false;
+  const r = el.getBoundingClientRect(),
+    pad = 6,
+    vh = innerHeight,
+    // kept on screen: a tab at the very edge would lose its outline
+    x0 = Math.max(2, r.left - pad),
+    x1 = Math.min(document.documentElement.clientWidth - 2, r.right + pad),
+    y0 = Math.max(2, r.top - pad),
+    y1 = Math.min(vh - 2, r.bottom + pad);
+  Object.assign(hole.style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' });
+  if (r.top + r.height / 2 > vh / 2) card.style.bottom = vh - r.top + pad + 12 + 'px';
+  else card.style.top = r.bottom + pad + 12 + 'px';
+}
+function showStep(n) {
+  step = Math.max(0, Math.min(steps.length - 1, n));
+  const [p, t, line, , spot] = steps[step],
+    last = step === steps.length - 1;
+  const d = spotBox();
+  d.innerHTML = `<div class="tshole" hidden></div><div class="tscard" aria-live="polite"><header>${pic(p, 32)}<h2 id="tourT">${esc(t)}</h2><button type="button" class="ghost mini" data-tour="skip">Skip</button></header><p class="tourline">${esc(line)}</p><div class="tourdots" aria-label="Step ${step + 1} of ${steps.length}">${steps.map((_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div><div class="foot">${step ? '<button type="button" class="ghost" data-tour="back">Back</button>' : '<span></span>'}<button type="button" class="go" data-tour="${last ? 'done' : 'next'}">${last ? "Let's go!" : 'Next'}</button></div></div>`;
+  d.classList.add('on');
+  document.body.classList.add('touron');
+  // the first quest may be below the fold: bring it into view before lighting it up
+  const el = spotEl(spot);
+  if (el && spot === 'first') el.scrollIntoView({ block: 'center' });
+  place();
+  requestAnimationFrame(place);
+  d.querySelector('[data-tour="next"],[data-tour="done"]')?.focus();
+}
+function startTour() {
+  ov.classList.remove('on');
+  if ((location.hash || '#board') !== '#board') location.hash = '#board';
+  steps = tourSteps(isKid(), menuTabs());
   markSeen(active);
+  // after the board has drawn (fastdraw draws the screen on its route)
+  setTimeout(() => showStep(0), 80);
+}
+// something else is on top: the Who's playing picker, a dialog, the town, a battle or cook mode
+const busy = () =>
+  document.body.classList.contains('whoon') ||
+  ov.classList.contains('on') ||
+  tourOn() ||
+  ['town', 'battle', 'cookOv'].some(id => $(id) && !$(id).hidden);
+// a hero who hasn't seen the tour on this device gets it once nothing else is showing
+function maybeTour() {
+  if (tourTimer || !flag('tour') || !active || lab || seen(active)) return;
+  tourTimer = setTimeout(() => {
+    tourTimer = 0;
+    if (flag('tour') && active && !lab && !seen(active) && !busy()) startTour();
+  }, 600);
 }
 function renderHelp() {
   const sec = $('v-help');
   if (!sec) return;
-  sec.innerHTML = `<div class="card"><header><h2>How it works</h2></header><div class="body"><div class="howgrid">${tourFor(
+  sec.innerHTML = `<div class="card"><header><h2>How it works</h2></header><div class="body"><div class="howgrid">${tourSteps(
     isKid(),
+    menuTabs(),
   )
+    .slice(0, -1)
     .map(
       ([p, t, line, more]) =>
         `<div class="howit">${pic(p, 48)}<div><b>${esc(t)}</b><p>${esc(line)}</p><p class="sub">${esc(more)}</p></div></div>`,
@@ -188,16 +302,21 @@ export function init() {
     if (a) a.hidden = !flag('tour');
     if (flag('tour')) renderHelp();
   });
-  onLoadChar(cid => {
-    if (flag('tour') && cid && !seen(cid) && !lab) setTimeout(() => cid === active && !seen(cid) && showTour(0), 600);
+  onLoadChar(maybeTour);
+  onRender(maybeTour);
+  addEventListener('resize', place);
+  addEventListener('scroll', place, { passive: true });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && tourOn()) endTour();
   });
   document.addEventListener('click', e => {
     if (e.target.closest('[data-giftmove]')) return void moveOld();
     const t = e.target.closest('[data-tour]');
     if (t) {
       const k = t.dataset.tour;
-      if (k === 'done') ov.classList.remove('on');
-      else showTour(k === 'again' ? 0 : step + (k === 'next' ? 1 : -1));
+      if (k === 'done' || k === 'skip') endTour();
+      else if (k === 'again') startTour();
+      else showStep(step + (k === 'next' ? 1 : -1));
     }
   });
   document.addEventListener('change', e => {
