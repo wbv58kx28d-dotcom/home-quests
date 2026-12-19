@@ -58,11 +58,11 @@ The whole remaining list, in the order suggested (Josh sets the order; see Decis
 
 | # | What | What is missing |
 |---|---|---|
-| 6 | **3.1 family boss raids** | Draft plan `docs/plans/34-family-raids.md` (2026-12-19), calls open. Build after the home. Does not need 1.13 |
+| 6 | **3.1 family boss raids** | Draft plan `docs/plans/34-family-raids.md` (2026-12-19), one call open. It now carries the family pot (2.17). Build after the home. Does not need 1.13 |
 | 7 | **Elites, then Epic and Legendary gear** | Nothing defines an elite yet. `sets-rules.js` and plan C1 both wait for them |
 | 8 | **Armour drawn on the hero** | The trial art is delivered (`art-src/battle/armour-trial/`). Josh looks at it and decides whether to ask for the full layers |
 | 9 | **Map V8 to V10 and the editor's publish preview** | V8 changes what a road is (uses the cobble texture); V10 wants sprites. The reef tiles need more art before they go on |
-| 10 | **Never started from the first roadmap:** 2.17 family pot, 3.9 chore monsters, "Quest together" for two heroes in one place, 3.7 art pipeline in one command, 3.8 retire the canvas map styles | Josh keeps them all (2026-12-19). Each needs a plan before a build. Seasons (3.3) was on this list and was built the same day (plan 31) |
+| 10 | **Never started from the first roadmap:** 3.9 chore monsters, "Quest together" for two heroes in one place, 3.7 art pipeline in one command, 3.8 retire the canvas map styles | Josh keeps them all (2026-12-19). Each needs a plan before a build. Seasons (3.3) was on this list and was built the same day (plan 31) |
 
 ### Parked
 
@@ -176,7 +176,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `checkProfs` | Key in `meta/settings` | A | The skills whose Stars wait for a grown-up's check for a kid hero (`needsCheck()` in `rules.js`); every skill when unset |
 | `questkit`, `pace`, `kidsplit`, `stylist`, `weeksum`, `cookmode`, `shoplist`, `offline`, `installable`, `levelgifts`, `dailyoff`, `templates`, `nextquest`, `tour`, `houseboard` | Switches | plans 27, 30, 18 to 20, 22, L1, L2 and the kid board | What each does is in `docs/PLAYTEST.md` |
 | `state.book`, `state.fest`, `state.home`; switches `storybook`, `livemap`, `seasons`, `home` | State keys (v15, v16, v17), switches | plans B1, 31, 23 | The storybook's chapters; festivals `{ [festival id + year]: { done, kept } }`; the home (steps bought, furniture owned and where it stands) |
-| `raid` (switch), `raids` (collection), `state.raid`, `raid-rules.js`, `raid.js`, `raid.css` | Reserved | F (plan 34) | Family boss raids. Not built |
+| `raid`, `pot` (switches), `raids`, `pot` (collections), `state.raid`, `raid-rules.js`, `raid.js`, `raid.css`, `pot-rules.js` | Reserved | F (plan 34) | Family boss raids and the family pot. Not built |
 
 ## Ground rules
 
@@ -439,6 +439,7 @@ Ask these one at a time; record the answer under Decided.
 
 ### Decided
 
+- **What a raid win pays** (2026-12-19): in-game loot plus Stars into a family pot (2.17, built with the raid; switch `pot`, collection `pot`). A new source of Stars, with Josh's OK; they reach only the pot, never a hero's own count.
 - **What wears the raid boss down** (2026-12-19): real life, then a finishing battle. Only real-life quests drain the shared bar; when it is empty each hero who helped gets one battle to finish it and take their loot.
 - **Raids** (2026-12-19): plan now, build after the home. Draft plan: `docs/plans/34-family-raids.md`, with its own open calls. Names reserved: switch `raid`, collection `raids`, `state.raid`, `raid-rules.js`, `raid.js`, `raid.css`.
 - **The never-started ideas all stay** (2026-12-19): family pot (2.17), seasons (3.3), chore monsters (3.9), Quest together, the art pipeline in one command (3.7) and retiring the canvas map styles (3.8) stay on the roadmap as later items. Each needs a plan before a build.

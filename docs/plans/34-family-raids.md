@@ -27,7 +27,8 @@ It is the shared version of something the game already does for one hero: a fini
 - **Fair between a kid and a grown-up** (_proposed_): each hero's hits count up to a daily amount (`raidDay`, 120 to start), so one long grown-up session can't finish the boss alone and her 30 minutes matters as much as theirs.
 - **How big the boss is** (_proposed_): `raidPer` (400 to start) for each hero who played last week, so a family of three faces 1,200. At the year plan's pace (about 90 XP a day, 5 days) every hero doing their usual week empties the bar around Friday.
 - **The finishing battle** costs no AP, can be retried, and is won on Easy as well as Hard. It is the in-game half of the raid.
-- **Loot** (_proposed_, all in-game): gold, a few of the boss's region materials, a bestiary page, and a trophy for the home's plaque (plan 23, H4). A title after 5 and 20 bosses. **No Stars** unless Josh says so (see calls).
+- **Loot** (_proposed_, all in-game): gold, a few of the boss's region materials, a bestiary page, and a trophy for the home's plaque (plan 23, H4). A title after 5 and 20 bosses.
+- **Stars to the family pot** (Josh, 2026-12-19): a win also drops Stars into the family pot (`raidPot`, 3 to start, once a boss). No hero's own Stars change. See "The family pot".
 - **Never:** a requirement on a real-life quest; a penalty for a missed week; a streak that can break; a way to buy damage with gold.
 
 ## Bosses
@@ -56,15 +57,28 @@ Seven to start, one per region, in turn: the region's top monster, drawn bigger 
 | `weeksum` | "This week the family beat the Bramble King" and who hit hardest |
 | The home (H4) | The boss trophy goes on the plaque |
 | Chore monsters (3.9) | Same idea for one job and one hero. Plan it after this and reuse `raid-rules.js` |
-| Family pot (2.17) | See the Stars call below |
+| Family pot (2.17) | Built with the raid: a win pays into it |
+
+## The family pot (roadmap 2.17, built with the raid)
+
+One shared reward the whole family saves for, such as a movie night or a park day (`ROADMAP.md` 5.2).
+
+- A grown-up picks the pot's reward, picture and price in Stars from the Treasure Shop editor. One pot at a time.
+- **Two ways in:** a raid win drops `raidPot` Stars in; any hero may give Stars of their own (a feed line says who gave).
+- A shared bar on the Family tab and on the raid card. When it is full the grown-ups get it on the "To hand over" card, and a new pot can be set.
+- Stars given are spent: there is no taking them back out after the Undo window. A kid's gift is capped a day (`potDay`, 3 to start) so she can't empty her own savings goal in one tap.
+- The raid's Stars are **new Stars** that no quest paid. This is a new source of Stars and has Josh's OK (2026-12-19). They can only reach the pot, never a hero's own count.
+- **Where it lives:** `pot/{id}`: `{ name, pic, goal, got: { heroId: n }, raid: { week: n }, done }`. Rules (added): read if `allowed()`; create, delete and changes to `name`, `pic`, `goal`, `done` by an owner; anyone allowed may change `got` and `raid`. Each hero writes their own key in a transaction, like the raid document. `pot-rules.js` (pure, tested), a few lines in `treasure.js` for the editor and the hand-over.
+- Switch `pot`, so the pot can be on without the raid. With `raid` on and `pot` off, a win pays loot only.
 
 ## Decided by Josh
+
+- **What a win pays** (2026-12-19): in-game loot, plus Stars to a family pot. No Star goes to a hero for the raid.
 
 - **What wears the boss down** (2026-12-19): real life, then a finishing battle, as written above. Battles never drain the bar.
 
 ## Calls for Josh
 
-2. What a win pays: in-game loot only (as written), or also something real for the family?
 3. Weekly, or a longer boss every month?
 
 ## Phases
@@ -73,7 +87,8 @@ Seven to start, one per region, in turn: the region's top monster, drawn bigger 
 |---|---|
 | R1 | The shared bar: collection, rules, hits from real-life quests, the Family card, her board line, the offline queue. Loot is gold only |
 | R2 | The finishing battle, elements, full loot, bestiary page, feed lines, weekly summary line |
-| R3 | The home trophy (after H4), titles, boss pictures when delivered |
+| R3 | The family pot (`pot`) and the raid's Stars into it |
+| R4 | The home trophy (after H4), titles, boss pictures when delivered |
 
 ## Checks
 

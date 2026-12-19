@@ -72,11 +72,11 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | Gathering spots to the new places, with their map sprites; fog per place | 33 (its own PR) | Being planned |
 | Map M7: fog lifts per place | `docs/MAP-REVIEW.md`; build plan to write | Ready |
 | Economy G4 requirements, then G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready; tool icons delivered |
-| Family boss raids (3.1) | [34-family-raids.md](34-family-raids.md) | Draft plan; two calls open; build after the home |
+| Family boss raids (3.1) with the family pot (2.17) | [34-family-raids.md](34-family-raids.md) | Draft plan; one call open; build after the home |
 | Elites, then Epic and Legendary gear | to write | Needs a planning pass |
 | Armour drawn on the hero | trial art only | Waits for Josh's look at the trial |
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
-| Family pot (2.17), chore monsters (3.9), Quest together, art pipeline (3.7), canvas map styles (3.8) | to write | Kept by Josh (2026-12-19); each needs a plan |
+| Chore monsters (3.9), Quest together, art pipeline (3.7), canvas map styles (3.8) | to write | Kept by Josh (2026-12-19); each needs a plan |
 | Slim the character document (1.13) | none | Parked by Josh |
 
 ## Leveling pace (Josh, 2026-12-17)
