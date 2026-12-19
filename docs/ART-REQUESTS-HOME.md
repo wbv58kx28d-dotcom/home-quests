@@ -171,21 +171,21 @@ These can't be bought or made. They appear because of something she did in real 
 | ✓ | `sill_plant_4.png` | 32×32 | Top | | **Keep.** The same pot, in full flower |
 | ✓ | `star_shelf.png` | 48×48 | Wall | Stars earned | A small wall shelf holding a glass jar of glowing gold stars (match `art/reward/jar_3.png`) |
 
-### 4b. More keepsakes (asked 2026-12-19, phase H4; not made yet)
+### 4b. More keepsakes (asked 2026-12-19, phase H4; delivered 2026-12-19)
 
-Same style, view and sparkle as the rest of section 4. Nine pictures. The game shows `trophy_cup` or `ribbon_frame` in their place until these land.
+Same style, view and sparkle as the rest of section 4. Nine pictures. The game shows `trophy_cup` or `ribbon_frame` in their place until the code switches. Delivered in the eighth pass (`art-src/requests/pass8.py` group `home`, `pick8.py`): the medal boards 2 and 3 and the ranger and mage banners are edits of `lesson_medals_1` and `path_banner_knight`, so they line up. Pieces sit like the rest of section 4 (wall pieces centred, floor pieces with their foot at the bottom centre).
 
 | ✓ | File | Canvas | Kind | Earned by | What |
 |---|---|---|---|---|---|
-| | `lesson_medals_1.png` | 48×48 | Wall | Lessons | A small wooden board on the left wall with three brass hooks, slanted with the wall. **One** round gold medal on a blue ribbon hangs on the first hook; the other two hooks are empty |
-| | `lesson_medals_2.png` | 48×48 | Wall | | The same board with **two** medals: blue ribbon and green ribbon |
-| | `lesson_medals_3.png` | 48×48 | Wall | | The same board with **three** medals: blue, green and red ribbons |
-| | `path_banner_knight.png` | 48×48 | Wall | Finishing a class path chapter | A cloth banner hanging from a short wooden rod on the left wall, swallow-tailed at the bottom, deep red with a small silver shield on it |
-| | `path_banner_ranger.png` | 48×48 | Wall | | The same banner in forest green with a small gold leaf on it |
-| | `path_banner_mage.png` | 48×48 | Wall | | The same banner in royal blue with a small silver star on it |
-| | `music_stand.png` | 48×80 | Floor | Performing a song | A slim wooden music stand holding an open sheet of music, one gold music note sparkling above it |
-| | `routine_chart.png` | 48×48 | Wall | Morning and evening routines | A small framed chart on the left wall: a smiling sun on the top half, a sleepy moon on the bottom half, a row of tiny green ticks beside each |
-| | `reading_lamp.png` | 32×32 | Top | Reading time | A small brass reading lamp with a warm glowing shade and a tiny closed book beside its foot |
+| ✓ | `lesson_medals_1.png` | 48×48 | Wall | Lessons | A small wooden board on the left wall with three brass hooks, slanted with the wall. **One** round gold medal on a blue ribbon hangs on the first hook; the other two hooks are empty |
+| ✓ | `lesson_medals_2.png` | 48×48 | Wall | | The same board with **two** medals: blue ribbon and green ribbon |
+| ✓ | `lesson_medals_3.png` | 48×48 | Wall | | The same board with **three** medals: blue, green and red ribbons |
+| ✓ | `path_banner_knight.png` | 48×48 | Wall | Finishing a class path chapter | A cloth banner hanging from a short wooden rod on the left wall, swallow-tailed at the bottom, deep red with a small silver shield on it |
+| ✓ | `path_banner_ranger.png` | 48×48 | Wall | | The same banner in forest green with a small gold leaf on it |
+| ✓ | `path_banner_mage.png` | 48×48 | Wall | | The same banner in royal blue with a small silver star on it |
+| ✓ | `music_stand.png` | 48×80 | Floor | Performing a song | A slim wooden music stand holding an open sheet of music, one gold music note sparkling above it |
+| ✓ | `routine_chart.png` | 48×48 | Wall | Morning and evening routines | A small framed chart on the left wall: a smiling sun on the top half, a sleepy moon on the bottom half, a row of tiny green ticks beside each |
+| ✓ | `reading_lamp.png` | 32×32 | Top | Reading time | A small brass reading lamp with a warm glowing shade and a tiny closed book beside its foot |
 
 The three bookshelves are one bookshelf filling up, so make them as edits of one picture, as the plants were.
 

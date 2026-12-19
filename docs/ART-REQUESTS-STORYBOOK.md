@@ -2,6 +2,8 @@
 
 For the Pixel Lab session. The storybook (`docs/plans/B1-storybook.md`, switch `storybook`) writes a short chapter about each real week and keeps them in a book she rereads and prints. Nothing here blocks the build: each row says what shows until the art lands.
 
+**Delivered 2026-12-19 (eighth Pixel Lab pass): all 12.** Made with `art-src/requests/pass8.py` (group `book`), picked with `pick8.py`. The vignettes were drawn in light colours for the cream page. `book-frame.png` was drawn at 256 and doubled to 512, so its corners (the stars) sit in the outer 48 px. `newchapter.png` is an empty ribbon about 52 by 17 px in its 64x24 canvas. Not wired yet (see Wiring below).
+
 ## Style
 
 - Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparent background, light from the upper left, the same outline weight as `art/icons/*.png`.
