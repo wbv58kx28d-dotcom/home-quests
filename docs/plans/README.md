@@ -39,6 +39,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 33 | Gathering spots on the new places (sprites drawn on the map) and fog by place, map review M7 (switch `placefog`) | [33-map-spots-fog.md](33-map-spots-fog.md) | Built |
 | 34 | Treasure for grown-ups: treat yourself at your own price, your own goal opens the Quest Creator (switch `growntreasure`) | [34-grown-treasure.md](34-grown-treasure.md) | Built |
 | 35 | Quest types: named cards that fold, reward symbols with levels, an "I need" filter, a Battle screen, an XP and AP lean per type (switches `questtypes`, `battlehub`, `lean`) | [35-quest-types.md](35-quest-types.md) | Planned |
+| 36 | Good-day dailies: tick lists for a baseline good day (Healthy body, Share your day; Take care of you, Family time, Home and head), ticked a few at a time with a Star at the end, and dailies with parts for plan 35 (switch `goodday`) | [36-good-day-dailies.md](36-good-day-dailies.md) | Built |
 | 37 | Choose your starting weapon: a hero with no weapon picks a free sword, bow or staff, which starts her class (switch `firstweapon`, needs `classes`) | [37-first-weapon.md](37-first-weapon.md) | Built |
 
 ## Battles

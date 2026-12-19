@@ -2162,3 +2162,8 @@ img.songsm {
 .wxline {
   margin: 6px 0 0;
 }
+/* a part-done list's pips on its board row (plan 36) */
+.steps.partpips {
+  margin: 4px 0 0;
+  max-width: 180px;
+}

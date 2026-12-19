@@ -20,11 +20,37 @@ export const ROUTINE_ITEMS = [
   ['tomorrow', "Pack tomorrow's bag", '📚'],
   ['lights', 'Lights out on time', '💡'],
 ];
-// an item's picture, and a routine's own (art/kid/rt-<id>.png, d-morning.png, d-evening.png; ART-REQUESTS-REALLIFE 7)
-export const routinePic = id => `art/kid/${ITEM[id] ? 'rt-' + id : id}.png`;
-const ITEM = Object.fromEntries(ROUTINE_ITEMS.map(i => [i[0], i]));
+// Good-day dailies (docs/plans/36-good-day-dailies.md, switch `goodday`): more tick lists, each a pillar of a
+// baseline good day, with its own catalogue. Items have no picture yet, so they show their emoji. `kid` is a kid
+// hero's starter list, `grown` a grown-up's; the other side starts empty and a grown-up can tick any item in.
+// Only things that are done once a day go here (Josh, 2026-12-19): reading, moving, making things and the like
+// stay repeatable quests, so doing more of them always pays. Each item: [id, words, emoji, skill, stat]: a tick
+// pays its share of the list's XP to that skill (and stat, if given), so a tick still grows the matching stat.
+export const GOOD_ITEMS = [
+  ['water', 'Finish your water bottle', '💧', 'hearth'],
+  ['fruit', 'Eat a fruit and a veggie', '🍎', 'cook'],
+  ['hands', 'Wash your hands before meals', '🧼', 'hearth'],
+  ['highlow', 'Share the best and hardest part of your day', '💬', 'fellow'],
+  ['grateful', 'Tell someone one thing you are thankful for', '🙏', 'fellow'],
+  ['water2', 'Drink two bottles of water', '💧', 'hearth'],
+  ['daylight', 'Get outside for 10 minutes of daylight', '☀️', 'hearth', 'END'],
+  ['sleep', 'Lights out on time', '😴', 'hearth'],
+  ['oneone', '15 minutes one-on-one with your kid', '🧸', 'fellow'],
+  ['meal', 'A phone-down family meal', '🍽️', 'fellow'],
+  ['reset', '10-minute house reset', '🧹', 'hearth'],
+  ['priority', 'Get your one priority task done', '🎯', 'tink'],
+  ['plan', 'Plan tomorrow (5 minutes)', '📝', 'lore'],
+];
+const GOOD = GOOD_ITEMS.map(i => i[0]);
+// an item's picture, and a routine's own (art/kid/rt-<id>.png, d-morning.png, d-evening.png; ART-REQUESTS-REALLIFE 7).
+// '' for what has no picture yet (good-day items and groups): the caller shows the emoji or the drawn sprite.
+export const routinePic = id =>
+  GOOD.includes(id) || GOOD_IDS.includes(id) ? '' : `art/kid/${ITEM[id] ? 'rt-' + id : id}.png`;
+const ITEM = Object.fromEntries([...ROUTINE_ITEMS, ...GOOD_ITEMS].map(i => [i[0], i]));
 export const ROUTINE_MAX = 6;
-// the two routines, in the order they show. `kid` is the starter list a kid's hero gets until a grown-up sets one
+// the tick lists, in the order they show. `flag` is the switch each needs; `items` its catalogue (item ids).
+// `kid` / `grown`: the starter list a kid's / a grown-up's hero gets until a grown-up sets one.
+const RT = ROUTINE_ITEMS.map(i => i[0]);
 export const ROUTINES = [
   {
     k: 'morning',
@@ -32,6 +58,8 @@ export const ROUTINES = [
     n: 'Morning routine',
     icon: '🌅',
     min: 10,
+    flag: 'routines',
+    items: RT,
     kid: ['bed', 'teeth', 'dress', 'bag', 'pet'],
   },
   {
@@ -40,44 +68,144 @@ export const ROUTINES = [
     n: 'Evening routine',
     icon: '🌙',
     min: 10,
+    flag: 'routines',
+    items: RT,
     kid: ['toys', 'table', 'pj', 'teeth', 'pet'],
   },
+  {
+    k: 'body',
+    id: 'd-body',
+    n: 'Healthy body',
+    icon: '💪',
+    min: 10,
+    prof: 'hearth',
+    flag: 'goodday',
+    items: ['water', 'fruit', 'hands', 'daylight', 'water2', 'sleep'],
+    kid: ['water', 'fruit', 'hands'],
+  },
+  {
+    k: 'mind',
+    id: 'd-mind',
+    n: 'Share your day',
+    icon: '💬',
+    min: 10,
+    prof: 'fellow',
+    flag: 'goodday',
+    items: ['highlow', 'grateful'],
+    kid: ['highlow', 'grateful'],
+  },
+  {
+    k: 'self',
+    id: 'd-self',
+    n: 'Take care of you',
+    icon: '☀️',
+    min: 15,
+    prof: 'fellow',
+    flag: 'goodday',
+    items: ['water2', 'daylight', 'sleep', 'fruit', 'hands'],
+    grown: ['water2', 'daylight', 'sleep'],
+  },
+  {
+    k: 'family',
+    id: 'd-family',
+    n: 'Family time',
+    icon: '👨‍👧',
+    min: 45,
+    prof: 'fellow',
+    flag: 'goodday',
+    items: ['oneone', 'meal', 'highlow', 'grateful'],
+    grown: ['oneone', 'meal', 'highlow'],
+  },
+  {
+    k: 'home',
+    id: 'd-home',
+    n: 'Home and head',
+    icon: '🏠',
+    min: 45,
+    prof: 'hearth',
+    flag: 'goodday',
+    items: ['reset', 'priority', 'plan'],
+    grown: ['reset', 'priority', 'plan'],
+  },
 ];
-// a saved list, cleaned: known items only, each once, six at most
-export const routineClean = list => [...new Set([].concat(list || []).filter(id => ITEM[id]))].slice(0, ROUTINE_MAX);
+export const GOOD_IDS = ROUTINES.filter(r => r.flag === 'goodday').map(r => r.id);
+const R = k => ROUTINES.find(r => r.k === k);
+// a saved list, cleaned: items of that routine's catalogue only (any known item without k), each once, six at most
+export const routineClean = (list, k) =>
+  [...new Set([].concat(list || []).filter(id => ITEM[id] && (!R(k) || R(k).items.includes(id))))].slice(
+    0,
+    ROUTINE_MAX,
+  );
 // the item ids of one routine for a hero: what a grown-up saved (an empty list is "off"), else the starter list
-// for a kid's hero and nothing for a grown-up's
+// for a kid's or a grown-up's hero
 export function routineIds(char, k) {
   const saved = char?.routines?.[k];
-  if (Array.isArray(saved)) return routineClean(saved);
-  return char?.kid ? [...(ROUTINES.find(r => r.k === k)?.kid || [])] : [];
+  if (Array.isArray(saved)) return routineClean(saved, k);
+  return [...((char?.kid ? R(k)?.kid : R(k)?.grown) || [])];
 }
 // The routines a hero has today, as dailies for the board: [{id, k, prof, n, min, diff, icon, routine: [[id,
-// words, emoji]]}]. A routine with nothing in it is left out.
-export function routinesFor(char) {
-  return ROUTINES.map(r => ({
-    id: r.id,
-    k: r.k,
-    prof: 'hearth',
-    n: r.n,
-    min: r.min,
-    diff: 1,
-    icon: r.id,
-    emoji: r.icon,
-    routine: routineIds(char, r.k).map(id => ITEM[id]),
-  })).filter(r => r.routine.length);
+// words, emoji]]}]. A routine with nothing in it is left out, and so is one whose switch is off (on(flag)).
+export function routinesFor(char, on = f => f === 'routines') {
+  return ROUTINES.filter(r => on(r.flag))
+    .map(r => ({
+      id: r.id,
+      k: r.k,
+      prof: r.prof || 'hearth',
+      n: r.n,
+      min: r.min,
+      diff: 1,
+      icon: r.id,
+      emoji: r.icon,
+      routine: routineIds(char, r.k).map(id => ITEM[id]),
+    }))
+    .filter(r => r.routine.length);
 }
-// what the Admin card saves after a box is ticked or unticked: the whole routines map for that hero
 export function routineSave(char, k, item, on) {
   const next = {};
   for (const r of ROUTINES) next[r.k] = routineIds(char, r.k);
-  if (!ITEM[item] || !(k in next)) return next;
+  if (!ITEM[item] || !(k in next) || !R(k).items.includes(item)) return next;
   const set = new Set(next[k]);
   if (on) set.add(item);
   else set.delete(item);
   // kept in the catalogue's order, so the list reads the same whatever order the boxes were ticked in
-  next[k] = ROUTINE_ITEMS.map(i => i[0])
-    .filter(id => set.has(id))
+  next[k] = R(k)
+    .items.filter(id => set.has(id))
     .slice(0, ROUTINE_MAX);
   return next;
 }
+// A daily with parts (plan 35 step 2, built in plan 36): a tick list can be ticked a few at a time through the
+// day. state.daily.part = { [daily id]: [item ids ticked today] }; it goes with the rest of state.daily at the
+// reset hour. The daily is done, and pays its Stars, when every item is ticked. What a hero has ticked of d:
+export function partsOf(d, part) {
+  const ids = (d?.routine || []).map(i => i[0]);
+  const ticked = [...new Set([].concat(part?.[d?.id] || []))].filter(id => ids.includes(id));
+  return { ticked, n: ticked.length, of: ids.length, all: !!ids.length && ticked.length === ids.length };
+}
+// the XP for `n` newly ticked items of a list of `of`, from the whole list's XP (rounded so the parts add up)
+export const partXP = (full, n, before, of) =>
+  of ? Math.round((full * (before + n)) / of) - Math.round((full * before) / of) : 0;
+
+// The Good Day streak (plan 36): a day on which every good-day list a hero has is done is a Good Day. good =
+// { last: game day of the last Good Day, run: Good Days in a row }. One the day after `last` adds to the run;
+// a gap starts it again at 1 (no penalty beyond that).
+const dayAfter = k => {
+  const [y, m, d] = String(k).split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + 1));
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+};
+export function goodDay(good, today) {
+  const last = good?.last || '',
+    run = +good?.run || 0;
+  if (last === today) return { last, run };
+  return { last: today, run: last && dayAfter(last) === today ? run + 1 : 1 };
+}
+// what a run pays on the day it reaches `run`: 3 in a row a bonus Star, 7 in a row 3 Stars and the Good Week
+// chest (150 XP); then it goes round again (10 pays like 3, 14 like 7)
+export function goodBonus(run) {
+  const r = run % 7;
+  if (run > 0 && r === 0) return { stars: 3, xp: 150, chest: true };
+  if (r === 3) return { stars: 1, xp: 0, chest: false };
+  return { stars: 0, xp: 0, chest: false };
+}
+// Good Days still to go for the next bonus
+export const goodToNext = run => (run % 7 < 3 ? 3 - (run % 7) : 7 - (run % 7));

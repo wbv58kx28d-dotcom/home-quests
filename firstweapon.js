@@ -2,7 +2,7 @@
 // needs flag('classes'): bows and staffs only exist with class battles on. A hero who owns no weapon gets a
 // "Choose your weapon" card once on load: sword, bow or staff, shown in her own hero's hands. The pick is the
 // class (Knight, Ranger, Mage); the tier 1 weapon is free and goes straight into her hand. Rules in
-// firstweapon-rules.js; the save key is state.wpick (STATE_V 18).
+// firstweapon-rules.js; the save key is state.wpick (STATE_V 19).
 import { stateDefaults } from './rules.js';
 import { esc } from './util.js';
 import { CLASSES } from './class-rules.js';

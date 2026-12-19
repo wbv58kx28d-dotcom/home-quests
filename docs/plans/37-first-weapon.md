@@ -21,7 +21,7 @@ Behind a new switch, `firstweapon` (off). It needs `classes` on, since bows and 
 
 ## Save
 
-- `state.wpick`: `''` until picked, then `knight` / `ranger` / `mage`. **STATE_V 18.**
+- `state.wpick`: `''` until picked, then `knight` / `ranger` / `mage`. **STATE_V 19.**
 - The Admin reset's "Gear" group clears it with the pack, so a reset hero picks again.
 
 ## Not changed

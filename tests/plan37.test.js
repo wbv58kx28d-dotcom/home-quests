@@ -45,8 +45,8 @@ test('an unknown class or a missing weapon gives nothing', () => {
   assert.equal(pickWeapon(s, 'mage', { sword: ITEMS.sword }), '');
   assert.deepEqual(s, hero());
 });
-test('the save key: STATE_V 18, and the Gear reset clears it so a reset hero picks again', () => {
-  assert.ok(STATE_V >= 18);
+test('the save key: STATE_V 19, and the Gear reset clears it so a reset hero picks again', () => {
+  assert.ok(STATE_V >= 19);
   const gear = RESET_GROUPS.find(g => g[0] === 'gear');
   assert.ok(gear[3].includes('wpick'));
   const old = { ...fresh(), wpick: 'knight', inv: ['sword'], equip: { ...fresh().equip, weapon: 'sword' } };
