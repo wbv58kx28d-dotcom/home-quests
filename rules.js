@@ -61,9 +61,10 @@ export const lvlYear = xp => {
 // The badge a level wears (art/icons/rank_<n>.png): 1 to 9, then one for each ten levels, 50 and up the last
 export const rankOf = l => Math.max(1, Math.min(6, Math.floor((+l || 1) / 10) + 1));
 // The level's colour, like gear: 1-9 white, then each ten levels the next rarity colour
-// (green, blue, purple, orange), and 50 and up a pale gold above Legendary
-export const LEVEL_COLOURS = ['#f2f0f5', ...RARITY.slice(1).map(r => r.c), '#e6cc80'];
+// (green, blue, purple, orange), 50-59 red, and level 60 a rainbow (`levelTop`; red stands in where one colour is needed)
+export const LEVEL_COLOURS = ['#f2f0f5', ...RARITY.slice(1).map(r => r.c), '#ff4b4b'];
 export const levelColour = l => LEVEL_COLOURS[rankOf(l) - 1];
+export const levelTop = l => +l >= 60;
 // which curve is live: core.js sets it from flag('levels') before every draw
 let yearCurve = false;
 export const setLevelCurve = on => {

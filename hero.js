@@ -1,6 +1,6 @@
 // Home Quests: the hero's own views: Professions, Character and My quests.
 import { renderQkMine } from './questkit.js';
-import { levelColour, lvlFrom, lvlLine, showLv, color, liveSteps, stepsLeft } from './rules.js';
+import { levelColour, levelTop, lvlFrom, lvlLine, showLv, color, liveSteps, stepsLeft } from './rules.js';
 import { $, esc } from './util.js';
 import {
   CNAME,
@@ -122,8 +122,8 @@ function meTop() {
   const TL = TITLES.filter(t => L.c >= t[0]).pop();
   const label = `Level ${L.l}${L.cap ? ', the top level for now' : `, ${Math.round(100 * f)}% of the way to level ${L.l + 1}`}`;
   // a plain ring: the level number in the middle, the XP towards the next level shaded round the edge,
-  // both in the level's colour (white, then the gear rarity colours every ten levels)
-  return `<div class="lvring" role="img" aria-label="${label}" style="--lv:${levelColour(L.l)}"><svg viewBox="0 0 76 76" width="76" height="76" aria-hidden="true"><circle cx="38" cy="38" r="${r}" fill="none" stroke="#3b3741" stroke-width="7"/><circle cx="38" cy="38" r="${r}" fill="none" stroke="var(--lv)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 38 38)"/></svg><span><b>${L.l}</b><small>LEVEL</small></span></div>
+  // both in the level's colour (white, then the gear rarity colours every ten levels, red, and a turning rainbow at 60)
+  return `<div class="lvring${levelTop(L.l) ? ' lvtop' : ''}" role="img" aria-label="${label}" style="--lv:${levelColour(L.l)}"><svg viewBox="0 0 76 76" width="76" height="76" aria-hidden="true"><circle cx="38" cy="38" r="${r}" fill="none" stroke="#3b3741" stroke-width="7"/><circle cx="38" cy="38" r="${r}" fill="none" stroke="var(--lv)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 38 38)"/></svg><span><b>${L.l}</b><small>LEVEL</small></span></div>
  <div><div class="mename">${esc(profile.name)}</div><div class="metitle">${esc(TL ? TL[1] : '')}</div><div class="sub">${lvlLine(L)} · ${state.xp.toLocaleString()} XP in all</div></div>`;
 }
 function renderChar() {

@@ -671,9 +671,10 @@ test('level badges: a new rank every ten levels, six in all', () => {
     '#4a9bf0',
     '#b77cf2',
     '#ff8a2a',
-    '#e6cc80',
-    '#e6cc80',
+    '#ff4b4b',
+    '#ff4b4b',
   ]);
+  assert.deepEqual([1, 59, 60].map(R.levelTop), [false, false, true]);
 });
 test('the star jar fills in four steps and is only full at the price', () => {
   assert.deepEqual([0, 16, 17, 49, 50, 99, 100].map(R.jarFor), [0, 0, 1, 1, 2, 2, 3]);

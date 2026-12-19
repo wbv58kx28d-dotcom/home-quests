@@ -19,6 +19,7 @@ import {
   tooNew,
   rankOf,
   levelColour,
+  levelTop,
 } from './rules.js';
 import { initEditor, editorShown } from './editor.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
@@ -931,7 +932,7 @@ function levelUpShow(l) {
     el.setAttribute('aria-hidden', 'true');
     document.body.append(el);
   }
-  el.innerHTML = `<div class="lvlup"><i class="lvburst"></i><span class="lvbig" style="--lv:${levelColour(l)}"><b>${l}</b><small>LEVEL</small></span><p>Level ${l}!</p></div>`;
+  el.innerHTML = `<div class="lvlup"><i class="lvburst"></i><span class="lvbig${levelTop(l) ? ' lvtop' : ''}" style="--lv:${levelColour(l)}"><b>${l}</b><small>LEVEL</small></span><p>Level ${l}!</p></div>`;
   el.hidden = false;
   clearTimeout(lvlUpT);
   lvlUpT = setTimeout(() => (el.hidden = true), 1900);
