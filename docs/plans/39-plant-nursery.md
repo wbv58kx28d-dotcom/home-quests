@@ -35,22 +35,27 @@ Everything below these five answers is a starting pick. Every number belongs in 
 
 ## Plants
 
-Thirteen kinds to start. Josh's wife's favourites are in from the first shelf (2026-12-19: succulents, sunflowers, snake plants): the succulent and the snake plant are common seeds, and the sunflower seed turns up at the Old Mill, one road from Hearthstead, or can be bought. Days are watered days to reach full bloom; the three size changes come at about 30%, 60% and 100% of them.
+Twenty-three kinds to start. Thirteen of them are Josh's wife's favourites (2026-12-19: succulents, sunflowers, snake plants, aloe, monstera, string of pearls, scindapsus, red prayer plant, bird of paradise, rubber plant, fiddle leaf fig, philodendron, peace lily), and four of those are common seeds she can plant on the first day.
+
+Days are watered days to reach its best size; the three size changes come at about 30%, 60% and 100% of them. Many of these are leafy house plants that are grown for their leaves, so the fourth size is called **in bloom** for the flowering kinds and **at its best** for the rest; the rules are the same.
 
 | Kind | Rarity | Days | The seed comes from | Now and then gives |
 |---|---|---|---|---|
-| Daisy, Fern, Mint, Succulent, Snake plant | Common | 7 | The Land office, 10 gold | 1 herb |
-| Lavender | Uncommon | 21 | Found while gathering herbs (Bramble Crossing); or 40 gold | 1 herb |
+| Succulent, Snake plant, Aloe, Philodendron, Fern, Daisy, Mint | Common | 7 | The Land office, 10 gold | 1 herb |
+| Lavender, Peace lily, Scindapsus | Uncommon | 21 | Found gathering herbs (Bramble Crossing); or 40 gold | 1 herb |
 | Sunflower | Uncommon | 21 | Found gathering grain; or 40 gold | 1 grain |
-| Little pine | Uncommon | 21 | Found gathering wood; or 40 gold | 1 wood |
-| Sea thrift | Uncommon | 21 | Found gathering fish at Gullwing Sands; or 40 gold | 1 herb |
+| Little pine, Rubber plant, Red prayer plant | Uncommon | 21 | Found gathering wood (Mossgate); or 40 gold | 1 wood |
+| Sea thrift, String of pearls | Uncommon | 21 | Found gathering fish at Gullwing Sands; or 40 gold | 1 herb |
+| Monstera, Fiddle leaf fig, Bird of paradise | Rare | 42 | The market at Crossroads Keep, 120 gold. Never found | 1 herb |
 | Moonflower | Rare | 42 | Found gathering crystal at Moonwell Ruins only | 1 crystal |
 | Ember bloom | Rare | 42 | Found gathering obsidian at Glasswalk only | 1 obsidian |
 | Star lily | Showpiece | 90 | Found gathering star crystal at Stargazer's Rest only | 1 star crystal |
 | Heartwood tree | Showpiece | 90 | Given once the plant book holds every common and uncommon kind. Garden planter only | 2 wood |
 
+- Where a spot has more than one kind, a found seed is one of them at random, leaning toward kinds she doesn't have in her book yet.
+- The three big house plants (monstera, fiddle leaf fig, bird of paradise) are real favourites, so they are bought and not left to luck or to the far regions: a walk to Crossroads Keep and a saving-up, about three days of gold each.
 - **Wild seeds are the reason to gather.** Each unit gathered has a small chance of turning up that spot's seed: 6% at the herb spot, 4% everywhere else (`seedPctHerb`, `seedPct`). It shows in the gather toast ("You found a lavender seed!"). Seeds don't take pack room.
-- Uncommon seeds are also sold, at a price that makes finding one feel lucky and never leaves her stuck. Rare and showpiece seeds are never sold.
+- Uncommon seeds are also sold (at the Land office), at a price that makes finding one feel lucky and never leaves her stuck. The two rare kinds from the far regions and the showpieces are never sold.
 - A plant in bloom is ready to pick every 7 watered days (10 for rare, 21 for a showpiece), and each picking has a 10% chance of one more seed of its own kind. A full pack leaves it waiting, nothing is lost.
 - A yearly update, or a festival (plan 31), can add kinds: one row here, three pictures.
 
@@ -109,7 +114,7 @@ Each plant counts its dry days in a row (days somebody in the family played and 
 
 - "My plants" has a **Plant book** tab: a page for each kind, greyed out with a hint of where its seed comes from until she first brings one to bloom ("Found where herbs are gathered").
 - A page shows the plant at each size, the day it first bloomed and how many she has grown.
-- Three small rewards, all home pieces, none bought: a **watering can** decoration at 5 kinds, a **gardener's hat** for the wall at 9 (which also brings the Heartwood seed if those 9 are the common and uncommon ones), and a **golden watering can** at all 13.
+- Three small rewards, all home pieces, none bought: a **watering can** decoration at 7 kinds, a **gardener's hat** for the wall at 16 (the Heartwood seed comes separately, once every common and uncommon kind is in the book), and a **golden watering can** at all 23.
 - Family visiting (home H5) shows the shelf like the rest of the home, read-only.
 
 ## Does it add up?
@@ -122,11 +127,11 @@ Numbers for a regular kid from the 2026-12-19 playthrough runs (`playthrough-sim
 |---|---|
 | 5 shelves and 2 planters | 300 |
 | 18 more clay pots (or fewer, fancier ones) | about 180 |
-| Seeds: about 25 common and 6 bought uncommon | about 490 |
+| Seeds: about 25 common, 6 bought uncommon, the 3 market kinds | about 850 |
 | Plant food and tonic fees | under 50 |
-| **The whole hobby, played keenly** | **about 1,000** |
+| **The whole hobby, played keenly** | **about 1,400** |
 
-That is about 15% of a year's quest gold. Home plus plants is about 4,550 of 6,600, which still leaves about a third for gear and crafting, with battle and market gold on top. The first plant costs 40 gold in all, less than a day's play. If gear turns out squeezed in the playtest, one setting (`plantPricePct`, like `homePricePct`) scales every nursery price.
+That is about a fifth of a year's quest gold. Home plus plants is about 4,950 of 6,600, which leaves about a quarter for gear and crafting, with battle and market gold on top. That is tighter than the home alone, and it is the keen case: nobody has to buy the three market plants or fill all 19 places. The first plant costs 40 gold in all, less than a day's play. If gear turns out squeezed in the playtest, one setting (`plantPricePct`, like `homePricePct`) scales every nursery price.
 
 **AP: the real cost is herbs**
 
@@ -154,7 +159,7 @@ A plant in bloom gives one unit every 7 watered days. With all 19 places full an
 
 **How long the book takes**
 
-With 3 pots from week 4, 6 from week 9 and 9 from week 15, the five common kinds can be done by about week 7, the four uncommon by about week 15, the rare ones (their spots open with their regions) across the middle of the year, and the two showpieces in its second half. The plant book is finished at about the year, with the rest of the game.
+The 23 kinds need about 630 pot-days in all (7 × 7, 9 × 21, 5 × 42, 2 × 90). With 3 pots from week 4, 6 from week 9, 9 from week 15 and more after, she has about 2,500 pot-days in the first year, so pots are never the limit: seeds and regions are. The seven common kinds can be done by about week 8, the nine uncommon by about week 20, the market plants whenever she saves for them, the two far rare ones (their spots open with their regions) across the middle of the year, and the two showpieces in its second half. The plant book is finished at about the year, with the rest of the game.
 
 Grown-ups reach level 20 in about a week, so Josh's wife is planting in week 2.
 
@@ -185,14 +190,14 @@ home.pl = {
 ```
 
 - Slot ids follow the home's: `m.f2.p1` to `p3` for a shelf standing on `m.f2`, `g.f3.p1` for a planter. Taking a shelf away with plants on it is refused ("Move the plants first").
-- Bounded: 19 slots, 13 kinds.
+- Bounded: 19 slots, 23 kinds.
 - Dry days and shrinking are worked out when the home or the board is opened, from `w`, today and the days played, so nothing has to run while she is away.
 
 ## Phases
 
 | Phase | What | Needs |
 |---|---|---|
-| **N1** | The shelf, pots, the five common seeds, planting, the daily, growing through the four sizes, thirsty and sick and shrinking, making up a missed day, days nobody plays not counting, the real-plant tick in Admin, the Test lab card. | `home` built to H3 (it is). Stand-in pictures until the art lands |
+| **N1** | The shelf, pots, the seven common seeds, planting, the daily, growing through the four sizes, thirsty and sick and shrinking, making up a missed day, days nobody plays not counting, the real-plant tick in Admin, the Test lab card. | `home` built to H3 (it is). Stand-in pictures until the art lands |
 | **N2** | Plant food and tonic at the Herbalist, wild seeds from gathering, the uncommon, rare and showpiece kinds, picking. | N1; `craft`, `gather` |
 | **N3** | The plant book and its three rewards, moving a bloomed plant into the home, the crafted pots, garden planters and the Heartwood tree. | N1 |
 
@@ -208,7 +213,7 @@ Later, not planned here: rain at home (plan 31 knows the real weather) watering 
 
 ## Art
 
-Asked for in `docs/ART-REQUESTS-NURSERY.md` (57 pictures, none urgent: the shelf can't be bought before level 20). Until it lands the build uses `plant_pot`, `sill_plant_1` to `_4` and `herb.png` as stand-ins.
+Asked for in `docs/ART-REQUESTS-NURSERY.md` (87 pictures, none urgent: the shelf can't be bought before level 20). Until it lands the build uses `plant_pot`, `sill_plant_1` to `_4` and `herb.png` as stand-ins.
 
 ## Checks
 
