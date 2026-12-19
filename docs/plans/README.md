@@ -70,7 +70,7 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | Gathering spots to the new places, with their map sprites | to write | Ready; places and art are in |
 | Map M7: fog lifts per place | `docs/MAP-REVIEW.md`; build plan to write | Ready |
 | Economy G4 requirements, then G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready; tool icons delivered |
-| Family boss raids (3.1) | to write | Needs a planning pass |
+| Family boss raids (3.1) | [32-family-raids.md](32-family-raids.md) | Draft plan; calls open; build after the home |
 | Elites, then Epic and Legendary gear | to write | Needs a planning pass |
 | Armour drawn on the hero | trial art only | Waits for Josh's look at the trial |
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |

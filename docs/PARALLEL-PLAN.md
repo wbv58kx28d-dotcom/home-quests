@@ -58,7 +58,7 @@ The whole remaining list, in the order suggested (Josh sets the order; see Decis
 
 | # | What | What is missing |
 |---|---|---|
-| 6 | **3.1 family boss raids** | No plan. 2.2 (its stated dependency) is built. Can be built on one shared document without 1.13 |
+| 6 | **3.1 family boss raids** | Draft plan `docs/plans/32-family-raids.md` (2026-12-19), calls open. Build after the home. Does not need 1.13 |
 | 7 | **Elites, then Epic and Legendary gear** | Nothing defines an elite yet. `sets-rules.js` and plan C1 both wait for them |
 | 8 | **Armour drawn on the hero** | The trial art is delivered (`art-src/battle/armour-trial/`). Josh looks at it and decides whether to ask for the full layers |
 | 9 | **Map V8 to V10 and the editor's publish preview** | V8 changes what a road is (uses the cobble texture); V10 wants sprites. The reef tiles need more art before they go on |
@@ -176,6 +176,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `checkProfs` | Key in `meta/settings` | A | The skills whose Stars wait for a grown-up's check for a kid hero (`needsCheck()` in `rules.js`); every skill when unset |
 | `questkit`, `pace`, `kidsplit`, `stylist`, `weeksum`, `cookmode`, `shoplist`, `offline`, `installable`, `levelgifts`, `dailyoff`, `templates`, `nextquest`, `tour`, `houseboard` | Switches | plans 27, 30, 18 to 20, 22, L1, L2 and the kid board | What each does is in `docs/PLAYTEST.md` |
 | `home` at v15 | Next `STATE_V` | J | The home's H1 PR takes 15 unless another key lands first |
+| `raid` (switch), `raids` (collection), `state.raid`, `raid-rules.js`, `raid.js`, `raid.css` | Reserved | F (plan 32) | Family boss raids. Not built |
 
 ## Ground rules
 
@@ -330,7 +331,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
   2. 2.7 feed reactions: **built** behind `reactions` (plan 17): three fixed reactions stored as a map on the feed line; the rules gained an update that may touch the reactions field and nothing else. The Bond point for the person reacted to waits for 1.13.
   3. Weekly family summary on Mondays. **Built** behind `weeksum` (plan L1).
   4. **Built** behind `houseboard` (plan 22; 1.13 parked by Josh). 2.2 shared household board (after B's 1.13): `house/{questId}` with who did it and when. A chore can be claimed again the same day by anyone (decided), so the Complete button stays and the row adds "Last done today by ... (2 times today)". A grown-up may set a daily limit on a single chore, off by default. A kid's Stars for a repeat still go through the chore check from step 4.
-  5. 3.1 family boss raids, after 2.2. **Not built, no plan yet.** 2.2 is in; build it on one shared raid document so it does not wait for 1.13.
+  5. 3.1 family boss raids, after 2.2. **Not built.** Draft plan: `docs/plans/32-family-raids.md`; build after the home. One shared raid document, so it does not wait for 1.13.
   6. 3.11 thank-you tokens: **built** behind `thanks` (plan 24; `thanks-rules.js`, `thanks.js`, a `thanks` collection with its own rules block). One a day per hero; a grown-up's pays a Star, a kid's pays XP only (decided 2026-12-18). The same plan built routines (`routines`), the songbook (`songbook`) and printables (`printables`).
 
 ### G. Art pipeline and Map editor
@@ -398,7 +399,7 @@ Build plan: `docs/plans/23-home.md` (H0 done 2026-12-17: one home per hero with 
 3. **The map trio**, one thread: gathering spots to the new places, M7 fog per place, then a single Map editor publish.
 4. **The home, H4 and H5**, after the keepsake call in Decisions.
 5. **G4, then G5.**
-6. **Raids (3.1)**, after a planning pass.
+6. **Raids (3.1)**, once its plan's calls are settled (`docs/plans/32-family-raids.md`).
 7. **The rest of "Needs a plan or a call"**, as Josh picks.
 
 Two threads at once fit here: rows 1 and 4 share nothing with rows 2 and 3 except a few lines in `shop.js`.
@@ -434,11 +435,11 @@ Done since the last review: the 28 places are on the map, the bridge art is deli
 
 Ask these one at a time; record the answer under Decided.
 
-4. **Raids:** plan it now, or after the family has played?
 5. **1.13:** stay parked until play shows slow loads (suggested), or schedule it.
 
 ### Decided
 
+- **Raids** (2026-12-19): plan now, build after the home. Draft plan: `docs/plans/32-family-raids.md`, with its own open calls. Names reserved: switch `raid`, collection `raids`, `state.raid`, `raid-rules.js`, `raid.js`, `raid.css`.
 - **The never-started ideas all stay** (2026-12-19): family pot (2.17), seasons (3.3), chore monsters (3.9), Quest together, the art pipeline in one command (3.7) and retiring the canvas map styles (3.8) stay on the roadmap as later items. Each needs a plan before a build.
 - **More keepsakes for the home** (2026-12-19, stream J): lessons, paths, the songbook, routines and reading time each give one keepsake line, for a big milestone only. The list is in `docs/plans/23-home.md` ("More keepsakes"); nine new pictures are asked for in `docs/ART-REQUESTS-HOME.md` section 4b. Part of H4.
 - **Order of what's left** (2026-12-19): the home first (H1 to H3); a second thread alongside wires the delivered art, then moves the gathering spots and does fog per place. The rest follows as in "Order".
