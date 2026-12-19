@@ -35,11 +35,11 @@ Everything below these five answers is a starting pick. Every number belongs in 
 
 ## Plants
 
-Thirteen kinds to start. Days are watered days to reach full bloom; the three size changes come at about 30%, 60% and 100% of them.
+Thirteen kinds to start. Josh's wife's favourites are in from the first shelf (2026-12-19: succulents, sunflowers, snake plants): the succulent and the snake plant are common seeds, and the sunflower seed turns up at the Old Mill, one road from Hearthstead, or can be bought. Days are watered days to reach full bloom; the three size changes come at about 30%, 60% and 100% of them.
 
 | Kind | Rarity | Days | The seed comes from | Now and then gives |
 |---|---|---|---|---|
-| Daisy, Fern, Mint, Aloe, Tulip | Common | 7 | The Land office, 10 gold | 1 herb |
+| Daisy, Fern, Mint, Succulent, Snake plant | Common | 7 | The Land office, 10 gold | 1 herb |
 | Lavender | Uncommon | 21 | Found while gathering herbs (Bramble Crossing); or 40 gold | 1 herb |
 | Sunflower | Uncommon | 21 | Found gathering grain; or 40 gold | 1 grain |
 | Little pine | Uncommon | 21 | Found gathering wood; or 40 gold | 1 wood |
@@ -217,4 +217,4 @@ Asked for in `docs/ART-REQUESTS-NURSERY.md` (56 pictures, none urgent: the shelf
 
 ## Still to ask Josh
 
-1. The first 13 kinds: any real favourites of his wife's to put in?
+Nothing is open.

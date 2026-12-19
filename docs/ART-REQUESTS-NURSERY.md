@@ -52,8 +52,8 @@ One shared sprout, then three sizes for each kind: `_2` young (a few leaves, abo
 | [ ] | Daisy | `daisy_2`, `_3`, `_4` | A clump of white daisies with yellow middles |
 | [ ] | Fern | `fern_2`, `_3`, `_4` | A full arching fern (no flowers; `_4` is simply big and lush with curled new fronds) |
 | [ ] | Mint | `mint_2`, `_3`, `_4` | Bushy bright green mint with small pale purple flower spikes |
-| [ ] | Aloe | `aloe_2`, `_3`, `_4` | A spiky rosette with one tall orange flower stalk |
-| [ ] | Tulip | `tulip_2`, `_3`, `_4` | Three red tulips |
+| [ ] | Succulent | `succulent_2`, `_3`, `_4` | A plump blue-green echeveria rosette with pink leaf tips, with a few baby rosettes beside it and one thin stalk of small coral flowers |
+| [ ] | Snake plant | `snake_2`, `_3`, `_4` | Tall stiff sword leaves, dark green banded with light green and edged in yellow (no flowers; `_4` is simply tall and full, with new shoots at the base) |
 | [ ] | Lavender | `lavender_2`, `_3`, `_4` | A grey-green mound with many purple spikes |
 | [ ] | Sunflower | `sunflower_2`, `_3`, `_4` | One tall sunflower, big head facing the viewer |
 | [ ] | Little pine | `pine_2`, `_3`, `_4` | A bonsai pine with a bent trunk and flat pads of needles |
