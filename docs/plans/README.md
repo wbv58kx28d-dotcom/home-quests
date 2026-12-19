@@ -41,6 +41,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 35 | Quest types: named cards that fold, reward symbols with levels, an "I need" filter, a Battle screen, an XP and AP lean per type (switches `questtypes`, `battlehub`, `lean`) | [35-quest-types.md](35-quest-types.md) | Planned |
 | 36 | Good-day dailies: tick lists for a baseline good day (Healthy body, Share your day; Take care of you, Family time, Home and head), ticked a few at a time with a Star at the end, and dailies with parts for plan 35 (switch `goodday`) | [36-good-day-dailies.md](36-good-day-dailies.md) | Built |
 | 37 | Choose your starting weapon: a hero with no weapon picks a free sword, bow or staff, which starts her class (switch `firstweapon`, needs `classes`) | [37-first-weapon.md](37-first-weapon.md) | Built |
+| 39 | The plant shelf: pots, seeds and plants that grow with watered days, a daily to water them, plant food and tonic from herbs, wild seeds from gathering, a plant book (switch `nursery`, needs `home`) | [39-plant-nursery.md](39-plant-nursery.md) | Planned |
 
 ## Battles
 
