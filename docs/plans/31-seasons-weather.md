@@ -84,8 +84,10 @@ One short festival in each season, about two weeks long, with five real-life que
 | **Harvest Moon** | Oct 10 to Oct 31 | Rake or jump in leaves, bake with apples or pumpkin, collect five coloured leaves, help pick dinner's vegetables, carve or paint a pumpkin | Pumpkins and a big orange moon at night |
 
 - The quests show in a festival card at the top of her board while the festival runs. Each pays like a normal quest: XP, AP and **Stars**, and goes through the grown-up Approve check when that is on (plan Grown-up checks).
-- Finishing **three** of the five earns the festival's keepsake: a festival badge in her collection and a festival title ("Frostfire Friend"). The keepsake is per year, so a festival can be earned again next year with a new year on it.
-- Admin can move a festival's dates, turn one off, and edit its quests like any other quest.
+- Finishing **three** of the five earns the festival's keepsake ("Frostfire Friend 2026"), shown on the festival card, with 100 XP and a line in her log. The keepsake is per year, so a festival can be earned again next year.
+- Festival quests pay `stars('fest')` (1 to start) and wait for a grown-up's check like any quest of that skill.
+- Moving a festival's dates or turning one off is in the rules (`settings.fest`); the Admin boxes for it come later if Josh wants them.
+- Later, with art: a festival badge picture, and the keepsake as a title in her collection.
 
 ### 6. Her save
 
@@ -99,6 +101,12 @@ Nothing for the first build: every effect is code-drawn. Optional later Pixel La
 
 - Four festival badges (64 x 64) and four festival decorations for Hearthstead (lanterns, garlands, paper lanterns, pumpkins).
 - Snowy variants of each town's sprite, if the code-drawn snow on roofs looks thin.
+
+## As built (first PR)
+
+- `sky-rules.js` (pure) and `tests/plan31.test.js`; `livemap.js` (the layers, the moving canvas, real weather, the Admin card, the Test lab's Map sky card); `festival.js` (the board card and `festKid()` rows); the weather bonus in `combat.js`.
+- `art/world-fx.png` is written by `build.py` (run with `FXONLY=1 GROUND=0` to make just the mask, about 90 seconds) and committed by the Build map workflow.
+- `STATE_V` 15 for `state.fest`; it is in the Quests reset group.
 
 ## Build order
 

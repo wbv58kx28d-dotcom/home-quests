@@ -1595,6 +1595,22 @@ for y, im, x0, y0, kind in items:
 out = Image.alpha_composite(out, shadow)
 for y, im, x0, y0, kind in items: out.alpha_composite(im, (x0, y0))
 PLACED = items
+# ---------- the effects mask for the living map (plan 31): where trees, buildings, mountains, open ground and water are ----------
+# ../art/world-fx.png, half the map's size. R: what stands there (255 tree, 170 building, 85 mountain, 0 nothing), drawn in the
+# same order as the map so a nearer thing covers a farther one. G: 255 on open land (no water, nothing standing). B: 255 on water.
+FXTREE = {'canopy', 'tree1', 'tree2', 'tree3', 'bush', 'oak', 'snowpine', 'palm', 'deadtree'}
+fx_r = np.zeros((H, W), np.uint8)
+for y, im, x0, y0, kind in items:
+    a = np.array(im)[:, :, 3] > 40
+    v = 255 if kind in FXTREE else 85 if kind in MOUNTAIN else 0 if kind in ('wheat', 'vent', 'rock', 'lavapool', 'dune', 'seastack', 'jetty', 'boat') else 170
+    sl = (slice(y0, y0 + im.height), slice(x0, x0 + im.width))
+    fx_r[sl] = np.where(a, v, fx_r[sl])
+fx_b = water_px & (fx_r == 0)
+fx_g = ~water_px & (fx_r == 0)
+fx = np.stack([fx_r, fx_g.astype(np.uint8) * 255, fx_b.astype(np.uint8) * 255], -1)
+Image.fromarray(fx).resize((W // 2, H // 2), Image.NEAREST).save('../art/world-fx.png', optimize=True)
+print('world-fx.png', os.path.getsize('../art/world-fx.png') // 1024, 'KB')
+if os.environ.get('FXONLY'): sys.exit()
 # ---------- audit: report anything that breaks the placement rules ----------
 wet_road = [(x, y) for (x, y) in road_px if water_px[y, x] and not any(math.hypot(p['x'] * S - x, p['y'] * S - y) < 60 for p in PL.values())]
 print('AUDIT road pixels on open water (away from places):', len(wet_road), wet_road[:5])

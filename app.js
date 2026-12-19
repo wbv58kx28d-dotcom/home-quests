@@ -42,6 +42,8 @@ import { init as kid } from './kid.js';
 import { init as questkit } from './questkit.js';
 import { init as paths } from './paths.js';
 import { init as chorelib } from './chorelib.js';
+import { init as livemap } from './livemap.js';
+import { init as festival } from './festival.js';
 
 core();
 board();
@@ -83,4 +85,6 @@ print();
 questkit();
 paths();
 chorelib();
+livemap();
+festival();
 kid();
