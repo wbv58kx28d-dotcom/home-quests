@@ -19,7 +19,7 @@ Where this file and a feature plan disagree on *who* or *when*, this file wins. 
 
 ## Where things stand
 
-Checked against `main` at `418b7d2` on 2026-12-19, and again at `1c6b63f` that evening after the storybook (PR 130), seasons (PR 131) and the home's H1 to H3 (PR 133) merged. `STATE_V` is 17. The game has 50 switches, all off by default; `docs/PLAYTEST.md` lists them with what each needs.
+Checked against `main` at `418b7d2` on 2026-12-19, and again at `1c6b63f` that evening after the storybook (PR 130), seasons (PR 131), the art wiring and map work (PR 132) and the home's H1 to H3 (PR 133) merged. `STATE_V` is 17. The game has about 50 switches, all off by default; `docs/PLAYTEST.md` lists them with what each needs.
 
 | Area | State |
 |---|---|
@@ -49,9 +49,9 @@ The whole remaining list, in the order suggested (Josh sets the order; see Decis
 | # | What | Plan | Notes |
 |---|---|---|---|
 | 1 | **The home, H4 and H5** | `docs/plans/23-home.md` | H1 to H3 merged (PR 133). H4 includes the milestone keepsakes decided 2026-12-19; nine pictures are asked for and stand-ins cover them |
-| 2 | **Wire the delivered art** | plan 32, **PR 132 open** | The rows of `ART-REQUESTS-INDEX.md` section 3: six workshop scenes, class battle icons and hit strips, 20 hero look parts, lesson pictures, story pictures, cook mode buttons, pet trick strips, the rest of the real-life pictures. Code and atlas work only |
-| 3 | **Gathering spots move to the new places**, with their map sprites | plan 33, **in PR 132** | Was waiting on the place list and on art; both are in. `SPOTS` in `gather-rules.js` still names the first eight places. The five `gather_*` sprites are not placed by `build.py` |
-| 4 | **M7: fog lifts per place** | plan 33, **in PR 132** | Was waiting on the place list; it is final enough. `build.py` fog step and `travel.js` |
+| 2 | ~~Wire the delivered art~~ | plan 32 | **Done the same day (PR 132)** |
+| 3 | ~~Gathering spots move to the new places, with their map sprites~~ | plan 33 | **Done the same day (PR 132)** |
+| 4 | ~~M7: fog lifts per place~~ | plan 33 | **Done the same day (PR 132)**, behind `placefog` |
 | 5 | **G4 requirements**, then **G5 tools, the ferry, stat gems** | `ECONOMY.md`; no build plan yet | The tool icons are delivered, so G5 no longer waits on art. G5 follows G4 in `ECONOMY.md` |
 
 ### Needs a plan or a call from Josh first
@@ -395,14 +395,13 @@ Build plan: `docs/plans/23-home.md` (H0 done 2026-12-17: one home per hero with 
 **What remains** is the list in "What's left", in this order (Josh, 2026-12-19):
 
 1. **The home, H1 to H3** (cottage, crafted furniture, rooms). **Done (PR 133).**
-2. **Wire the delivered art**, alongside: it touches different files (atlases, `shop.js` scenes, `combat.js`, `look.js`, `lessons.js`) and can run as its own thread.
-3. **The map trio**, one thread: gathering spots to the new places, M7 fog per place, then a single Map editor publish.
+2. **Wire the delivered art.** **Done (PR 132).**
+3. **Gathering spots to the new places and fog per place.** **Done (PR 132).**
 4. **The home, H4 and H5.** The keepsake call is made (see Decisions).
 5. **G4, then G5.**
 6. **Raids (3.1)**, once its plan's calls are settled (`docs/plans/34-family-raids.md`).
 7. **The rest of "Needs a plan or a call"**, as Josh picks.
 
-Two threads at once fit here: rows 1 and 4 share nothing with rows 2 and 3 except a few lines in `shop.js`.
 
 **Playtest** comes when Josh chooses; nothing above blocks it, and every item above stays behind a switch so it can land before or after. Each area then does one tuning PR from what was seen.
 
