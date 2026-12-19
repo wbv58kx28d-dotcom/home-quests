@@ -2290,3 +2290,17 @@ details.fgroup[open] {
   color: var(--gold);
   font-weight: 700;
 }
+/* Me tab Look: Save, Undo and Surprise me stay in reach at the bottom while the long list of looks scrolls */
+.lkbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: var(--pan);
+  padding: 8px 0;
+  box-shadow: 0 -6px 12px #0006;
+}
+@media (max-width: 600px) {
+  .lkbar {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
