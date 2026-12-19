@@ -41,7 +41,8 @@ export const knows = (r, known) => !!r && (r.how === 'start' || (known || []).in
 // Everything that stands between the hero and making one: [] when it can be made.
 // A recipe may name the town tier it needs (`at`) apart from its rarity tier (armour sets, plan 16).
 // ctx: {known, mats, gold, skill, tierHere (the workshop's tier in this town, 0 when absent), owned (item ids),
-//       itemOk(id) (false for an item whose slot is switched off), room (pack room left)}
+//       itemOk(id) (false for an item whose slot is switched off), room (pack room left),
+//       homeFull (a home piece she already has as many of as she may own)}
 export function craftCheck(r, ctx) {
   const miss = [];
   if (!knows(r, ctx.known)) miss.push({ k: 'recipe' });
@@ -54,7 +55,10 @@ export function craftCheck(r, ctx) {
     if (have < n) miss.push({ k: 'mat', mat: m, need: n, have });
   }
   if (n0(ctx.gold) < r.gold) miss.push({ k: 'gold', need: r.gold, have: n0(ctx.gold) });
-  if (r.item) {
+  if (r.kind === 'home') {
+    // a piece for the home (plan 23) goes to the home, not the pack: no room needed, but she can own only so many
+    if (ctx.homeFull) miss.push({ k: 'owned' });
+  } else if (r.item) {
     if ((ctx.owned || []).includes(r.item)) miss.push({ k: 'owned' });
     if (ctx.itemOk && !ctx.itemOk(r.item)) miss.push({ k: 'off' });
   } else {
@@ -64,15 +68,17 @@ export function craftCheck(r, ctx) {
   return miss;
 }
 
-// Take the materials and gold, give the result. Returns a new {mats, gold, item} without changing its inputs.
+// Take the materials and gold, give the result. Returns a new {mats, gold, item, home} without changing its inputs.
+// home: the piece a home recipe made (home.js adds it to the home when it hears the craft event).
 export function craftApply(r, mats, gold) {
   const m = { ...(mats || {}) };
   for (const [k, n] of Object.entries(r.mats)) {
     m[k] = n0(m[k]) - n;
     if (m[k] <= 0) delete m[k];
   }
-  if (!r.item) m[r.out] = n0(m[r.out]) + r.cnt;
-  return { mats: m, gold: n0(gold) - r.gold, item: r.item || '' };
+  const home = r.kind === 'home' ? r.out : '';
+  if (!r.item && !home) m[r.out] = n0(m[r.out]) + r.cnt;
+  return { mats: m, gold: n0(gold) - r.gold, item: r.item || '', ...(home ? { home } : {}) };
 }
 
 // The recipe a boss step in this profession teaches: the first earned one not yet known, lowest tier first,

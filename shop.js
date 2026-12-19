@@ -146,6 +146,17 @@ const SHOPS = {
   trainer: { n: 'Trainer’s Hall', sub: 'Perks and rank training', ic: 'book', scene: 'trainer', kind: 'perks' },
   // pets (stream I, P3): pets.js draws the sheet through shopExtra('stable'); the sign shows only while flag('pets') is on
   stable: { n: 'Stable', sub: 'Your pets: swap, colours', ic: 'stable', scene: 'stable', kind: 'stable', flag: 'pets' },
+  // the home (stream J, plan 23): home.js draws the sheet through shopExtra('landoffice'). Hearthstead only (`at`);
+  // home.js also hides the sign below the teaser level (town.js shopGate)
+  landoffice: {
+    n: 'Land office',
+    sub: 'A home of your own',
+    ic: 'home',
+    scene: 'landoffice',
+    kind: 'home',
+    flag: 'home',
+    at: ['hearth'],
+  },
 };
 // each town: its scene, tier (it sells everything up to that tier) and shopkeepers
 const TOWNS = {
@@ -157,6 +168,7 @@ const TOWNS = {
       mage: 'Madame Vey',
       trainer: 'Master Odile',
       stable: 'Hollyhock Stables',
+      landoffice: 'Hearthstead Land Office',
     },
   },
   moss: {
