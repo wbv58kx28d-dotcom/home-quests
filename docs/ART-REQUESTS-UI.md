@@ -31,3 +31,33 @@ Keep the middle of each badge clear (a 28 px circle): the game writes the level 
 
 **Wired 2026-12-17:** the Hero screen's level ring holds `rank_<n>.png` with the number in its middle (`rankBadge` in `core.js` nudges each badge so its middle is centred), and a level-up shows the new badge with `levelup.png` played once (not when the device asks for less motion).
 
+
+## Quest types (plan 35, switch `questtypes`)
+
+**Requested 2026-12-19. Not delivered.** Existing icons stand in (`star`, `levelup`, `boots`, `coin`, `sword`, `abil_battle`, `paw`, `laurel`, and `art/kid/` pictures for the types).
+
+Reward symbols, shown small on every quest type header and on the "I need" filter chips. They must read at 20 px, so one bold shape each, a dark outline, no fine detail.
+
+| Path | Size | What |
+|---|---|---|
+| `art/icons/rw_star.png` | 32x32 | Stars: one gold five-point star. |
+| `art/icons/rw_xp.png` | 32x32 | XP: a small upward arrow or chevron in bright green. |
+| `art/icons/rw_ap.png` | 32x32 | AP: a brown walking boot, side on. |
+| `art/icons/rw_gold.png` | 32x32 | Gold: a single gold coin. |
+| `art/icons/rw_gear.png` | 32x32 | Gear: a short sword crossed over a round shield. |
+| `art/icons/rw_abil.png` | 32x32 | Abilities: a purple spark or rune. |
+| `art/icons/rw_pet.png` | 32x32 | Pet: a paw print, light blue. |
+
+A picture for each quest type's header, in the style of the `art/kid/` tiles.
+
+| Path | Size | What |
+|---|---|---|
+| `art/kid/qt-daily.png` | 64x64 | Dailies: a sun rising over a small calendar page. |
+| `art/kid/qt-fest.png` | 64x64 | Festival quests: a string of flags and a lantern. |
+| `art/kid/qt-rep.png` | 64x64 | Repeatables: a broom with two arrows circling it. |
+| `art/kid/qt-chain.png` | 64x64 | Quest chains: three linked scroll pieces ending in a small skull badge. |
+| `art/kid/qt-path.png` | 64x64 | Paths: a winding trail to a banner on a hill. |
+| `art/kid/qt-offer.png` | 64x64 | Offers: a sealed letter with a quill. |
+| `art/kid/qt-battle.png` | 64x64 | The Battle button: two crossed swords over a shield. |
+
+Reading, Lessons, Songbook, Recipes and Pet quest use pictures that exist (`lore`, `lesson-math`, `song-book`, `recipebook`, `egg_dragon`).
