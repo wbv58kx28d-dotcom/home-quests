@@ -14,6 +14,7 @@ Asked for by Josh on 2026-12-19: a plant shelf or nursery, because his wife like
 | What a grown plant gives | **Looks, a plant book and a small harvest.** No Stars, no XP. |
 | How long growing takes | **A week to a season**, in watered days: about 7 for a common plant, 21 uncommon, 42 rare, 90 for a showpiece. Plant food speeds it up. |
 | Can watering pay a Star | **Game-only, with a real-plant option.** The tick pays nothing but growth. A tick in Admin, per hero, turns it into "Water the real plants, then yours", which pays a Star and can wait for a grown-up's check. |
+| Holidays | **Plants pause by themselves when nobody plays.** A day on which no one in the family opened the game is not a dry day. No button. |
 
 Everything below these five answers is a starting pick. Every number belongs in `settingDefaults()` (trap 6).
 
@@ -88,7 +89,7 @@ Two new things are made at the **Herbalist** (tier 1, so Hearthstead's own works
 
 ## A plant nobody waters
 
-Each plant counts its dry days in a row. A watered day sets the count to zero.
+Each plant counts its dry days in a row (days somebody in the family played and it wasn't watered). A watered day sets the count to zero.
 
 | Dry days in a row | What happens |
 |---|---|
@@ -99,7 +100,7 @@ Each plant counts its dry days in a row. A watered day sets the count to zero.
 
 - A plant in bloom that shrinks goes back to "grown" and stops giving until it blooms again. Its page in the plant book stays.
 - Plants moved into the home as decorations are safe.
-- **A plant sitter.** The game has no holiday mode. Admin gets a tick per hero, "Someone is minding the plants", which stops the dry count while it is on, so a week at the grandparents doesn't cost her the shelf. Off by default.
+- **Days nobody plays don't count (Josh, 2026-12-19).** A day is only a dry day if somebody in the family did something in the game that day and she still didn't water. A week at the grandparents with the tablet left at home costs nothing; the plants are exactly as she left them. There is no button for it. It is worked out from `state.days`, which `award()` already keeps for every hero: her own, and the other heroes' as the Family list already reads them. If the family's saves can't be read (offline), only her own days count, which can only be kinder.
 - The droop, the pale look and the two little bubbles are done in code (a colour shift on the plant picture and two small icons), so a sick plant needs no extra art.
 
 ## The plant book
@@ -159,8 +160,8 @@ None of this has been played. The playtest will move the numbers.
 
 ## Where it lives
 
-- **`plants-rules.js`** (pure, tested): `PLANTS`, `POTS`, `PLANT_DEFAULTS`; `grow(plant, day, fed)`, `stageOf(plant)`, `dryDays(plant, today)`, `health(plant, today)` (ok, thirsty, sick), `shrink(plant, today)`, `waterAll(pl, today)`, `catchUpCost(pl, today)`, `pick(plant)`, `seedRoll(mat, rnd)`, `bookOf(pl)`, `slotsOf(home)` (three for each placed shelf, two for each planter).
-- **`plants.js`**: `feature('nursery', …)`, needs `home`; settings; the shelf sheet, the plant card, the plant book; the Land office rows; the daily; the Test lab card (give seeds, jump days, make a plant dry for N days); the Admin tick. **`plants.css`**.
+- **`plants-rules.js`** (pure, tested): `PLANTS`, `POTS`, `PLANT_DEFAULTS`; `grow(plant, day, fed)`, `stageOf(plant)`, `dryDays(plant, today, playedDays)`, `health(plant, today)` (ok, thirsty, sick), `shrink(plant, today)`, `waterAll(pl, today)`, `catchUpCost(pl, today)`, `pick(plant)`, `seedRoll(mat, rnd)`, `bookOf(pl)`, `slotsOf(home)` (three for each placed shelf, two for each planter).
+- **`plants.js`**: `feature('nursery', …)`, needs `home`; settings; the shelf sheet, the plant card, the plant book; the Land office rows; the daily; the Test lab card (give seeds, jump days, make a plant dry for N days); the Admin tick for real plants. **`plants.css`**.
 - **`home-rules.js` / `home.js`** (a few lines): `plant_shelf` and `g_planter` as pieces that hold plants; tapping a placed one opens the shelf sheet; a bloomed plant moved into the home becomes a `top` piece `plant:<kind>:<pot>`, the way a plaque carries its monster.
 - **`data.js` / `board.js` / `kid.js`** (a few lines): the `d-plants` daily, shown only while she has a plant growing, opening the shelf in place of the quest dialog. Must work with `questtypes`, `goodday` and `kidsplit` on or off. `rules.js` `STAR_DEFAULTS`: `d-plants` 0.
 - **`gather.js`** (a line): after gathering, `emit('gathered', {mat, n})`; `plants.js` rolls for seeds. If an event like it exists, use that.
@@ -183,13 +184,13 @@ home.pl = {
 
 - Slot ids follow the home's: `m.f2.p1` to `p3` for a shelf standing on `m.f2`, `g.f3.p1` for a planter. Taking a shelf away with plants on it is refused ("Move the plants first").
 - Bounded: 19 slots, 13 kinds.
-- Dry days and shrinking are worked out when the home or the board is opened, from `w` and today, so nothing has to run while she is away.
+- Dry days and shrinking are worked out when the home or the board is opened, from `w`, today and the days played, so nothing has to run while she is away.
 
 ## Phases
 
 | Phase | What | Needs |
 |---|---|---|
-| **N1** | The shelf, pots, the five common seeds, planting, the daily, growing through the four sizes, thirsty and sick and shrinking, making up a missed day, the plant sitter tick, the Test lab card. | `home` built to H3 (it is). Stand-in pictures until the art lands |
+| **N1** | The shelf, pots, the five common seeds, planting, the daily, growing through the four sizes, thirsty and sick and shrinking, making up a missed day, days nobody plays not counting, the real-plant tick in Admin, the Test lab card. | `home` built to H3 (it is). Stand-in pictures until the art lands |
 | **N2** | Plant food and tonic at the Herbalist, wild seeds from gathering, the uncommon, rare and showpiece kinds, picking. | N1; `craft`, `gather` |
 | **N3** | The plant book and its three rewards, moving a bloomed plant into the home, the crafted pots, garden planters and the Heartwood tree. | N1 |
 
@@ -216,5 +217,4 @@ Asked for in `docs/ART-REQUESTS-NURSERY.md` (56 pictures, none urgent: the shelf
 
 ## Still to ask Josh
 
-1. Is the plant sitter tick (pausing the dry count for holidays) wanted, given he asked for plants to shrink when ignored?
-2. The first 13 kinds: any real favourites of his wife's to put in?
+1. The first 13 kinds: any real favourites of his wife's to put in?
