@@ -41,6 +41,7 @@ import {
   afterAward,
   beforeAward,
   chars,
+  emit,
   feature,
   feed,
   flag,
@@ -182,6 +183,9 @@ function processAsks() {
       .filter(Boolean)
       .join(' '),
   );
+  // the home (plan 23 H4): a reward handed over fills a reward frame; checked Stars count toward the star shelf
+  got.forEach(a => emit('claim', { item: a.name, pic: a.pic || '', icon: a.icon || '' }));
+  if (ok.length) emit('starsIn', { n: sum(ok) });
   for (const a of ok)
     state.log.unshift({ t: 'Checked: ' + a.name, xp: 0, prof: a.prof || 'hearth', ts: now(), stars: +a.stars || 0 });
   save();
@@ -213,6 +217,7 @@ function buyReward(id) {
   if (self) a.self = true;
   state.stars -= cost;
   if (state.goal === id) state.goal = '';
+  if (self) emit('claim', { item: a.name, pic: a.pic || '', icon: a.icon || '' });
   save();
   if (lab) {
     const lid = 'lab' + Date.now();

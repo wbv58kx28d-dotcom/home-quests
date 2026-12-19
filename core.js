@@ -107,6 +107,9 @@ let settings = {
 //                                the piece a home recipe made, plan 23)
 //                                cook {id, n} from recipes.js, after a real recipe is cooked (n: times so far)
 //                                storyDone {region} from story.js, when a region's story is finished
+//                                claim {item, pic, icon} from treasure.js, when a hero's own real reward is
+//                                handed over (or a grown-up claims their own); starsIn {n} when a grown-up's check
+//                                lands a kid's held Stars (the home's reward frames and star shelf, plan 23)
 //                                questDone {id, step, kind: 'rep'|'step'} from board.js, after a repeatable or chain
 //                                step has paid out (the shared household board)
 //                                Add a new event the same way, and list it here.

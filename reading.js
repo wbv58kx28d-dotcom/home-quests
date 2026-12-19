@@ -43,7 +43,8 @@ function readQuest(pick, quest) {
     onDone: r => {
       const b = state.books.find(x => x.id === r.read.book);
       const got = bankRead(bank(), r.read.min, cfg());
-      state.read = { ...(state.read || {}), bank: got.bank };
+      // all: every reading minute ever, for the home's reading lamp (plan 23 H4)
+      state.read = { ...(state.read || {}), bank: got.bank, all: (+state.read?.all || 0) + (+r.read.min || 0) };
       const mins = `${r.read.min} minute${r.read.min === 1 ? '' : 's'}`;
       let xp = r.xp,
         txt = b ? `Read ${b.t} for ${mins}` : `Read for ${mins}`,
