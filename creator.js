@@ -456,6 +456,12 @@ const setDraft = x => (draft = x);
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
   // the admin renamed or re-dressed this hero: start the look editor again from theirs
+  // "Save profile" sits right under the look picker: it keeps a look the player changed but didn't Save on its own
+  // (runs before board.js's form handler, which saves). With the stylist's paid rule in force it stays a try-on.
+  $('profForm').addEventListener('submit', () => {
+    if (!loaded || stylistNow() || !draft || draftFor !== active) return;
+    if (JSON.stringify(draft) !== JSON.stringify(profile.look)) profile.look = { ...draft };
+  });
   onProfile(() => {
     setDraft(null);
     if (editId) stopEdit();
