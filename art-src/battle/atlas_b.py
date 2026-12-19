@@ -6,7 +6,7 @@ from PIL import Image
 from scipy import ndimage
 from fixpants import fix
 B=['human_heroic','orc_heroic','elf_heroic','human_chibi','orc_chibi','elf_chibi']
-PARTS=['hair_short','hair_long','hair_spiky','hair_pony','hair_bun','hair_curly','hair_mohawk','hair_braids','face_stubble','face_beard','face_mustache','hat_band','hat_helm','hat_hood','hat_wizard','hat_crown']
+PARTS=['hair_short','hair_long','hair_spiky','hair_pony','hair_bun','hair_curly','hair_mohawk','hair_braids','face_stubble','face_beard','face_mustache','hat_band','hat_helm','hat_hood','hat_wizard','hat_crown','hair_pigtails','hair_bob','hair_spacebuns','hair_sidepony','hair_wavy','hair_puffs','hair_curls','hair_halfup','hair_fishtail','face_freckles','face_cheeks','face_glasses','face_stars','hat_bow','hat_flowers','hat_tiara','hat_pirate','hat_catears','hat_horns','hat_stars']
 WEAP=['sword','longsword','greatsword','bow','longbow','starbow','staff','oakstaff','runestaff']
 F=8;C=80
 PICK=json.load(open('pick.json'));META=json.load(open('out/meta.json'))

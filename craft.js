@@ -154,6 +154,7 @@ function sheet({ town }) {
   const here = workshopsIn(town, WORKSHOP_AT);
   let h = `<p class="sub">Crafting costs materials and a little gold, never AP. Better recipes come from real-life quests: finish a boss step to learn one, or buy it here.</p>`;
   const ids = Object.keys(here);
+  const banner = SHOPS.workshop.scene(town);
   if (!ids.length) h += `<p class="empty">No workshops in this town. Hearthstead has a small one of each.</p>`;
   for (const ws of ids) {
     const W = WORKSHOPS[ws];
@@ -162,7 +163,10 @@ function sheet({ town }) {
       r =>
         r.ws === ws && r.kind !== 'home' && (!r.item || itemOk(r.item)) && (r.how !== 'story' || knows(r, C().known)),
     );
+    // each workshop's scene over its list, unless it is already the sheet's banner
+    const scene = WORKSHOP_SCENE[ws] !== banner && WORKSHOP_SCENE[ws];
     h +=
+      (scene ? `<img class="pix wsscene" src="art/town/${scene}.png" alt="" width="256" height="144">` : '') +
       `<div class="sect">${esc(W.n)} · ${esc(PROF[W.prof]?.n || '')}${here[ws] < 3 ? ' · basics only' : ''}</div>` +
       list.map(r => recipeRow(r, here[ws])).join('');
   }

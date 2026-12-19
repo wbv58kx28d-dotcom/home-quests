@@ -125,3 +125,49 @@ test('the pet hatch sheet matches what pets.json says about it', () => {
     for (const z of ['body', 'second']) assert.ok(r[z], `${k} hatch strip has no ${z} colour`);
   }
 });
+
+// plan 32: the delivered art wired in (story, workshops, lessons, routines, songbook, thank-yous, printables, cook mode)
+test('every picture wired by plan 32 has its file', async () => {
+  const { ROUTINES, ROUTINE_ITEMS, routinePic } = await import('../routines-rules.js');
+  const { SUBJECTS } = await import('../lessons-rules.js');
+  for (const [id] of ROUTINE_ITEMS) assert.ok(has(routinePic(id)), `no ${routinePic(id)}`);
+  for (const r of ROUTINES) assert.ok(has(routinePic(r.id)), `no ${routinePic(r.id)}`);
+  for (const k in SUBJECTS) assert.ok(has(`art/kid/${SUBJECTS[k].pic}.png`), `no lesson picture ${k}`);
+  for (const n of ['lesson-pass', 'lesson-retry', 'timer', 'readaloud', 'basket', 'thank', 'thank-given'])
+    assert.ok(has(`art/kid/${n}.png`), n);
+  for (const n of ['song-book', 'song-learn', 'song-can', 'song-perf', 'song-practise'])
+    assert.ok(has(`art/kid/${n}.png`), n);
+  const why = read('thanks-rules.js').match(/THANK_WHY = \{([^}]+)\}/)[1];
+  for (const m of why.matchAll(/^\s+([a-z]+):/gm)) assert.ok(has(`art/kid/thank-${m[1]}.png`), `no thank-${m[1]}`);
+  for (const n of ['cert-corner', 'cert-seal', 'cert-banner', 'coupon-star', 'quest-scroll', 'chart-sun-moon'])
+    assert.ok(has(`art/print/${n}.png`), n);
+  for (const n of list('story.js', 'STORY_PICS')) assert.ok(has(`art/story/${n}.png`), `no story picture ${n}`);
+  const ws = read('shop.js').match(/const WORKSHOP_SCENE = \{([^}]+)\}/)[1];
+  const scenes = [...ws.matchAll(/'([a-z_]+)'/g)].map(m => m[1]);
+  assert.equal(scenes.length, 7);
+  for (const n of [...scenes, 'ws_market']) assert.ok(has(`art/town/${n}.png`), `no scene ${n}`);
+});
+
+test('every class battle picture has its file', async () => {
+  const { ELEMENTS, CLASSES } = await import('../class-rules.js');
+  for (const k of [...Object.keys(ELEMENTS), 'mend']) assert.ok(has(`art/icons/el_${k}.png`), `no el_${k}`);
+  for (const k of Object.keys(ELEMENTS)) assert.ok(has(`art/battle/fx_${k}.png`), `no fx_${k}`);
+  for (const k of Object.keys(CLASSES)) assert.ok(has(`art/icons/class_${k}.png`), `no class_${k}`);
+  const move = read('combat.js').match(/const MOVE = \{([^}]+)\}/)[1];
+  for (const m of move.matchAll(/'([a-z]+)'/g)) assert.ok(has(`art/battle/mv_${m[1]}.png`), `no mv_${m[1]}`);
+  for (const n of ['focus_on', 'focus_off', 'windup', 'hunt', 'bounty']) assert.ok(has(`art/icons/${n}.png`), n);
+  assert.ok(has('art/battle/fx_block.png'));
+});
+
+test('the pet trick sheet matches pets.json and the tricks the game knows', async () => {
+  const meta = JSON.parse(read('art/pets.json'));
+  const { TRICKS } = await import('../pets-rules.js');
+  const T = meta.tricks;
+  assert.ok(T, 'pets.json has no tricks');
+  assert.deepEqual(
+    T.ids,
+    TRICKS.map(t => t.id),
+  );
+  assert.deepEqual(pngSize(T.src), [2 * T.frames * meta.w, meta.kinds.length * T.ids.length * meta.h]);
+  for (const k of meta.kinds) for (const t of T.ids) assert.ok(T.ref[k][t].body, `${k} ${t} has no body colour`);
+});
