@@ -570,6 +570,58 @@ export const GOAL_PICS = [
   ['brave', 'Try something scary', 'fellow'],
 ];
 export const goalPicOk = pic => GOAL_PICS.some(g => g[0] === pic);
+// ---------- Treasure for grown-ups (switch growntreasure, docs/plans/33-grown-treasure.md) ----------
+// A grown-up's "My goal" pictures: the same art and ids as hers, with grown-up words. No shoes or bike.
+export const GROWN_GOAL_PICS = [
+  ['read', 'Read a book a month', 'lore'],
+  ['ball', 'Get fit', 'fellow'],
+  ['swim', 'Swim laps', 'fellow'],
+  ['music', 'Learn an instrument', 'bard'],
+  ['draw', 'Make something creative', 'bard'],
+  ['write', 'Write every day', 'lore'],
+  ['plant', 'Grow a garden', 'hearth'],
+  ['build', 'Fix up the house', 'tink'],
+  ['kind', 'Help someone out', 'fellow'],
+  ['brave', 'Try something new', 'fellow'],
+];
+// A grown-up's "Treat myself" pictures, from the reward pictures that suit a grown-up.
+export const GROWN_WISH_PICS = [
+  'movie',
+  'pizza',
+  'gamenight',
+  'bake',
+  'music',
+  'book',
+  'coins',
+  'park',
+  'swim',
+  'icecream',
+  'choice',
+  'mystery',
+];
+// The shelf item a grown-up adds for themselves: {ok, item} or {ok: false, why}. No request, no waiting.
+export function grownWishItem(text, pic, cost, cid, at) {
+  const name = String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60);
+  if (name.length < 2) return { ok: false, why: 'Name the treat first' };
+  const c = Math.round(+cost);
+  if (!(c >= 1 && c <= 999)) return { ok: false, why: 'Set a price from 1 to 999 Stars' };
+  return {
+    ok: true,
+    item: {
+      icon: '🎁',
+      name,
+      cost: c,
+      limit: '',
+      for: cid,
+      active: true,
+      at,
+      ...(GROWN_WISH_PICS.includes(pic) && rewardPicOk(pic) ? { pic } : {}),
+    },
+  };
+}
 // the file name of a goal's picture: its own, or the flag on the hill
 export const goalPicFile = pic => (goalPicOk(pic) ? `g-${pic}` : 'mygoal');
 export function goalCheck(text, prof, size, asks, cid, profs, pic) {
@@ -592,7 +644,8 @@ export const goalDraft = ask => ({
   n: String(ask?.name || '').slice(0, 120),
   prof: ask?.prof && ask.prof !== 'iron' ? ask.prof : 'hearth',
   type: ask?.size === 'big' ? 'chain' : 'once',
-  scope: 'offer',
+  // a grown-up's own goal (switch growntreasure) is a quest for them; hers is offered to the family
+  scope: ask?.self ? 'me' : 'offer',
 });
 // Her side, when a grown-up has made the quest: it goes on her board. Returns true when the save changed.
 export function goalAccept(state, ask) {

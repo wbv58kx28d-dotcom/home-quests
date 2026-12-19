@@ -5,6 +5,9 @@ import {
   goalAccept,
   goalCheck,
   GOAL_PICS,
+  GROWN_GOAL_PICS,
+  GROWN_WISH_PICS,
+  grownWishItem,
   REWARD_PICS,
   WISH_PICS,
   goalPicFile,
@@ -338,8 +341,41 @@ function priceWish(id, cost) {
     .then(() => toast(`${a.name} is on ${a.by || 'their'}${a.by ? "'s" : ''} shelf for ${it.cost} ★`))
     .catch(err => toast('Could not add it: ' + (err.code || 'error')));
 }
+// ---------- Treasure for grown-ups (switch growntreasure, docs/plans/33-grown-treasure.md) ----------
+// A grown-up's hero on a grown-up's device: the wish card adds a treat to their own shelf at their own price, and
+// "My goal" opens the Quest Creator for them. Her hero, and kid mode, keep the ask-a-grown-up cards.
+const grownTreasure = () => flag('growntreasure') && !isKid() && isOwner && !kidLocked();
+let treatPic = GROWN_WISH_PICS[0];
+function addTreat(text, cost) {
+  const c = grownWishItem(text, treatPic, cost, active, Date.now());
+  if (!c.ok) return toast(c.why);
+  const done = id => {
+    if (!state.goal) {
+      state.goal = id;
+      save();
+    }
+    const i = $('treatText');
+    if (i) i.value = '';
+    render();
+    toast(`${c.item.name} is on your shelf for ${c.item.cost} ★`);
+  };
+  if (lab) {
+    const sid = 'labtreat' + Date.now();
+    shop[sid] = { ...c.item, id: sid };
+    return done(sid);
+  }
+  addDoc(collection(fs, 'shop'), c.item)
+    .then(ref => done(ref.id))
+    .catch(err => toast('Could not add it: ' + (err.code || 'error')));
+}
+function treatCard() {
+  return `<div class="card wishcard"><header>${kidImg('wish', 40)}<h2>Treat myself to…</h2></header><div class="body"><p class="sub">Something you'd like that isn't on your shelf? Name it and set its Star price. It goes straight on your shelf to save for.</p>
+  <div class="wishicons" role="radiogroup" aria-label="Pick a picture">${GROWN_WISH_PICS.map(i => `<button type="button" role="radio" aria-checked="${i === treatPic}" aria-label="${i}" class="wishic${i === treatPic ? ' on' : ''}" data-treaticon="${i}"><img class="pix" src="art/reward/${i}.png" alt="" width="40" height="40"></button>`).join('')}</div>
+  <form data-treatform><input id="treatText" maxlength="60" placeholder="Concert tickets, a new book…" aria-label="What treat?"><div class="row"><span class="starin">★<input id="treatCost" type="number" min="1" max="999" value="50" aria-label="Price in Stars"></span><button class="go">Add to my shelf</button></div></form></div></div>`;
+}
 function wishCard() {
   if (!wishOn()) return '';
+  if (grownTreasure()) return treatCard();
   const open = allAsks().filter(a => a.cid === active && a.kind === 'wish' && a.status === 'asked').length;
   return `<div class="card wishcard"><header>${kidImg('wish', 40)}<h2>I wish for…</h2>${open ? `<span class="badge">${open} waiting</span>` : ''}</header><div class="body"><p class="sub">Is there something you'd love that isn't in the shop? Tell a grown-up here. If they say yes, it gets a Star price and you can save for it.</p>
   <div class="wishicons" role="radiogroup" aria-label="Pick a picture">${WISH_PICS.map(i => `<button type="button" role="radio" aria-checked="${i === wishIcon}" aria-label="${i}" class="wishic${i === wishIcon ? ' on' : ''}" data-wishicon="${i}"><img class="pix" src="art/reward/${i}.png" alt="" width="40" height="40"></button>`).join('')}</div>
@@ -353,9 +389,10 @@ let goalProf = '',
   goalSize = 'small',
   goalPic = '';
 // tapping a goal picture picks its kind and writes its words, unless she has typed her own
-const GOAL_WORDS = GOAL_PICS.map(g => g[1]);
+const goalPics = () => (grownTreasure() ? GROWN_GOAL_PICS : GOAL_PICS);
+const GOAL_WORDS = [...GOAL_PICS, ...GROWN_GOAL_PICS].map(g => g[1]);
 function pickGoalPic(id) {
-  const g = GOAL_PICS.find(x => x[0] === id),
+  const g = goalPics().find(x => x[0] === id),
     box = $('goalText');
   goalPic = g ? id : '';
   if (g) goalProf = g[2];
@@ -373,6 +410,15 @@ function pickGoalPic(id) {
 function makeGoal(text) {
   const c = goalCheck(text, goalProf, goalSize, allAsks(), active, PROF, goalPic);
   if (!c.ok) return toast(c.why);
+  // a grown-up's own goal: straight into the Quest Creator as a quest for them, no request
+  if (grownTreasure()) {
+    startFromGoal({ id: '', by: profile.name, name: c.name, prof: c.prof, size: c.size, self: true });
+    const i = $('goalText');
+    if (i) i.value = '';
+    goalProf = '';
+    goalPic = '';
+    return;
+  }
   const a = {
     uid: me.uid,
     cid: active,
@@ -407,10 +453,11 @@ function makeGoal(text) {
 }
 function goalFormCard() {
   if (!goalsOn()) return '';
-  const open = allAsks().filter(a => a.cid === active && a.kind === 'goal' && a.status === 'asked').length;
-  return `<div class="card wishcard"><header>${kidImg('mygoal', 40)}<h2>My goal</h2>${open ? `<span class="badge">${open} waiting</span>` : ''}</header><div class="body"><p class="sub">Something you want to learn or do? Send it to a grown-up and they'll turn it into a quest with you.</p>
+  const open = allAsks().filter(a => a.cid === active && a.kind === 'goal' && a.status === 'asked').length,
+    grown = grownTreasure();
+  return `<div class="card wishcard"><header>${kidImg('mygoal', 40)}<h2>My goal</h2>${open ? `<span class="badge">${open} waiting</span>` : ''}</header><div class="body"><p class="sub">${grown ? 'Something you want to do or get better at? Make it a quest for yourself: real-life quests pay Stars.' : "Something you want to learn or do? Send it to a grown-up and they'll turn it into a quest with you."}</p>
   <form data-goalform><div class="goalpics" role="radiogroup" aria-label="Pick a goal">${[
-    ...GOAL_PICS,
+    ...goalPics(),
     ['', 'Something else'],
   ]
     .map(
@@ -419,7 +466,7 @@ function goalFormCard() {
     )
     .join(
       '',
-    )}</div><input id="goalText" maxlength="80" placeholder="Ride my bike with no training wheels" aria-label="What is your goal?">
+    )}</div><input id="goalText" maxlength="80" placeholder="${grown ? 'Run a 5K by spring' : 'Ride my bike with no training wheels'}" aria-label="What is your goal?">
   <div class="goalprofs" role="radiogroup" aria-label="What kind of goal">${GOAL_PROFS()
     .map(
       k =>
@@ -431,7 +478,7 @@ function goalFormCard() {
       ([k, l]) =>
         `<button type="button" role="radio" aria-checked="${k === goalSize}" class="${k === goalSize ? 'on' : ''}" data-goalsize="${k}">${l}</button>`,
     )
-    .join('')}</div><button class="go">Send my goal</button></div></form></div></div>`;
+    .join('')}</div><button class="go">${grown ? 'Make it a quest' : 'Send my goal'}</button></div></form></div></div>`;
 }
 // the grown-up made the quest in the Quest Creator: answer the goal with it
 function goalMade(id, quest) {
@@ -552,6 +599,11 @@ function renderTreasure() {
     `<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${[held.length ? `${heldN} ★ held for ${held.length} request${held.length > 1 ? 's' : ''}` : '', chk.length ? `${chkN} ★ coming after ${chk.length} grown-up check${chk.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Stars to spend on real rewards'}${pend.length ? ` · <b>${pend.length} request${pend.length > 1 ? 's' : ''} for you</b>` : ''}</span></div>${goalBlock(st)}<a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
   $('shopGoal').innerHTML = goalCard(st);
   setHTML('wishBox', wishCard() + goalFormCard());
+  const gt = grownTreasure();
+  $('shopSub').textContent = gt
+    ? 'Your shelf: real rewards for real effort. Only real-life quests pay Stars.'
+    : 'Real rewards for real effort. Only real-life quests pay Stars. Buying asks a grown-up, and your Stars wait safely until they answer.';
+  $('myAsksTitle').textContent = gt ? 'My rewards' : 'Waiting on a grown-up';
   $('shopStars').textContent = `★ ${st.toLocaleString()}`;
   const items = shopFor(active),
     since = sinceNow();
@@ -694,6 +746,21 @@ export function init() {
     if (!e.target.closest('[data-wishform]')) return;
     e.preventDefault();
     if (loaded) makeWish($('wishText')?.value);
+  });
+  feature('growntreasure', 'Treasure for grown-ups: treat yourself and set your own goals, no asking');
+  document.addEventListener('click', e => {
+    const ic = e.target.closest('[data-treaticon]');
+    if (!ic) return;
+    treatPic = ic.dataset.treaticon;
+    document.querySelectorAll('[data-treaticon]').forEach(b => {
+      b.classList.toggle('on', b === ic);
+      b.setAttribute('aria-checked', String(b === ic));
+    });
+  });
+  document.addEventListener('submit', e => {
+    if (!e.target.closest('[data-treatform]')) return;
+    e.preventDefault();
+    if (loaded && grownTreasure()) addTreat($('treatText')?.value, $('treatCost')?.value);
   });
   feature('grownrewards', 'Grown-up rewards: a shelf for each grown-up, claimed by themselves');
   // a grown-up hero added later, or the switch turned on later, still gets the starter shelf
