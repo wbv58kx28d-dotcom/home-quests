@@ -867,3 +867,24 @@ button.ppal.on {
   margin-left: auto;
   flex: none;
 }
+/* a Grown pet's drawn trick (doTrick in pets.js): the strip plays once over the hidden still */
+.petspr.tricking {
+  position: relative;
+}
+.petspr.tricking > img,
+.petspr.tricking > .petloop {
+  visibility: hidden;
+}
+.pettrick {
+  position: absolute;
+  inset: 0;
+  background-size: 800% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  animation: pettrick 1.2s steps(8, jump-none) forwards;
+}
+@keyframes pettrick {
+  to {
+    background-position: 100% 0;
+  }
+}

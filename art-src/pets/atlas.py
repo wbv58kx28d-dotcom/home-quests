@@ -162,7 +162,37 @@ for r, k in enumerate(KINDS):
     hl = hls(a)
     hatch_refs[k] = {'frames': n, **{z: ref(m, hl) for z, m in zip(ZONES, allz)}}
 
+# The trick strips (README Step 10): one 8-frame strip per kind and trick, Grown stage (3) only, cut like the idles.
+# ../../art/pets_tricks.png has a row per kind and trick (kind by kind, tricks in TRICK_IDS order): columns 0-7 =
+# the frames, 8-15 = their masks. A frame mid-roll or mid-flip can hide the eyes or the belly, so a missing zone is
+# only noted; the strip's reference colours come from all its frames together.
+TRICK_IDS = ['hop', 'spin', 'bow', 'roll', 'dance', 'flip']
+TRICK_STAGE = 3
+tricks = Image.new('RGBA', (2 * FRAMES * W, len(KINDS) * len(TRICK_IDS) * H), (0, 0, 0, 0))
+trick_refs = {}
+for r, k in enumerate(KINDS):
+    trick_refs[k] = {}
+    for ti, t in enumerate(TRICK_IDS):
+        im = Image.open(f'{k}_{TRICK_STAGE}_{t}.png').convert('RGBA')
+        assert im.size == (FRAMES * W, H), (k, t, im.size)
+        row = (r * len(TRICK_IDS) + ti) * H
+        a = np.asarray(im).astype(float) / 255
+        allz = [np.zeros((H, FRAMES * W), bool) for _ in ZONES]
+        for f in range(FRAMES):
+            fa = a[:, f * W:(f + 1) * W]
+            zones, _ = cut(fa, TRICK_STAGE, k)
+            mask = np.zeros((H, W, 4), np.uint8)
+            for i, m in enumerate(zones):
+                mask[..., i] = m * 255
+                allz[i][:, f * W:(f + 1) * W] = m
+            mask[..., 3] = (fa[..., 3] > 0) * 255
+            tricks.paste(im.crop((f * W, 0, (f + 1) * W, H)), (f * W, row))
+            tricks.paste(Image.fromarray(mask), ((FRAMES + f) * W, row))
+        hl = hls(a)
+        trick_refs[k][t] = {z: (ref(m, hl) if m.sum() >= 2 else refs[k][TRICK_STAGE][z]) for z, m in zip(ZONES, allz)}
+
 os.makedirs('../../art', exist_ok=True)
+tricks.save('../../art/pets_tricks.png', optimize=True)
 hatch.save('../../art/pets_hatch.png')
 sheet.save('../../art/pets.png')
 idle.save('../../art/pets_idle.png')
@@ -172,6 +202,9 @@ meta = {'w': W, 'h': H, 'kinds': KINDS, 'stages': STAGES, 'zones': ZONES,
         'idle': {'src': 'art/pets_idle.png', 'frames': FRAMES, 'stages': IDLE_STAGES,
                  'layout': 'row per kind and stage (kind by kind, stages 1-4); columns 0-7 = frames, 8-15 = their masks',
                  'ref': idle_refs},
+        'tricks': {'src': 'art/pets_tricks.png', 'frames': FRAMES, 'stage': TRICK_STAGE, 'ids': TRICK_IDS,
+                   'layout': 'row per kind and trick (kind by kind, tricks in ids order); columns 0-7 = frames, 8-15 = their masks',
+                   'ref': trick_refs},
         'hatch': {'src': 'art/pets_hatch.png', 'cols': HATCH_COLS,
                   'layout': 'row per kind; columns 0-5 = frames (see frames per kind), 6-11 = their masks',
                   'ref': hatch_refs}}

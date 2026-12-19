@@ -153,7 +153,7 @@ const on_ = () => flag('pets');
 // zone the way heroes are recoloured (shift() in look.js keeps the shading). Until the atlas has loaded
 // (or if it fails) a placeholder is drawn: the kind's first letter in a coloured circle, sized by stage.
 // Keep every drawing going through petSprite() so there is one place to change.
-const petArt = { ready: false, meta: null, px: null, ipx: null, hpx: null, cache: new Map() };
+const petArt = { ready: false, meta: null, px: null, ipx: null, hpx: null, tpx: null, cache: new Map() };
 const sheetPixels = src =>
   new Promise((ok, bad) => {
     const img = new Image();
@@ -204,6 +204,16 @@ function loadHatchArt() {
   sheetPixels(petArt.meta.hatch.src)
     .then(px => (petArt.hpx = px))
     .catch(e => console.warn('pet hatch strips not loaded, the still wobbles instead', e));
+}
+// The trick strips (art/pets_tricks.png, Grown stage only) are fetched the first time a Grown pet's tricks are
+// shown, on the Pets screen or the Family list. Until they arrive (and for other stages) a trick is a CSS move.
+let trickAsked = false;
+function loadTrickArt() {
+  if (trickAsked || !petArt.ready || !petArt.meta.tricks) return;
+  trickAsked = true;
+  sheetPixels(petArt.meta.tricks.src)
+    .then(px => (petArt.tpx = px))
+    .catch(e => console.warn('pet trick strips not loaded, tricks stay CSS moves', e));
 }
 const ZONE_I = { body: 0, second: 1, accent: 2 };
 // A w x h block of a sheet at (sx, sy), recoloured through its mask block at (mx, my), as a data URL.
@@ -288,6 +298,26 @@ function petLoopUrl(kind, stage, palId) {
   }
   return url;
 }
+// one trick strip (all its frames side by side) in one palette, as a data URL (cached); '' when that kind, stage
+// and trick has no strip or the sheet hasn't arrived
+function petTrickUrl(kind, stage, trick, palId) {
+  const A = petArt.ready && petArt.meta,
+    T = A && A.tricks;
+  if (!T || stage !== T.stage || !petArt.tpx) return '';
+  const k = A.kinds.indexOf(kind),
+    ti = T.ids.indexOf(trick);
+  if (k < 0 || ti < 0) return '';
+  const pal = palette(kind, palId),
+    key = 'trick|' + kind + trick + '|' + pal.id;
+  let url = petArt.cache.get(key);
+  if (!url) {
+    const y = (k * T.ids.length + ti) * A.h,
+      w = T.frames * A.w;
+    url = paint(petArt.tpx, 0, y, w, y, w, A.h, T.ref[kind][trick], pal);
+    petArt.cache.set(key, url);
+  }
+  return url;
+}
 // one kind's hatch or peek strip in one palette: {url, n: its frames}, or null while the sheet isn't there
 function petHatch(kind, palId) {
   const A = petArt.ready && petArt.meta,
@@ -342,11 +372,13 @@ function petSprite(pet, size = 80, o = {}) {
     const st = pet.stage ?? 1,
       palId = o.pal ?? pet.pal ?? 'base';
     const loop = o.idle && !o.sil ? petLoopUrl(pet.kind, st, palId) : '';
+    // what a trick needs to find its strip (doTrick)
+    const who = `data-pk="${esc(pet.kind)}" data-ps="${st}" data-pp="${esc(palId)}"`;
     if (loop)
-      return `<span class="${cls} art idle" style="width:${size}px;height:${size}px" role="img" aria-label="${label}"><b class="petloop ${loopClass(pet.kind, st, palette(pet.kind, palId).id, loop)}" style="${loopDelay()}"></b></span>`;
+      return `<span class="${cls} art idle" style="width:${size}px;height:${size}px" role="img" aria-label="${label}" ${who}><b class="petloop ${loopClass(pet.kind, st, palette(pet.kind, palId).id, loop)}" style="${loopDelay()}"></b></span>`;
     const url = petUrl(pet.kind, st, palId);
     if (url)
-      return `<span class="${cls} art" style="width:${size}px;height:${size}px" role="img" aria-label="${label}"><img class="pix" src="${url}" alt="" width="${size}" height="${size}" draggable="false"></span>`;
+      return `<span class="${cls} art" style="width:${size}px;height:${size}px" role="img" aria-label="${label}" ${who}><img class="pix" src="${url}" alt="" width="${size}" height="${size}" draggable="false"></span>`;
   }
   const s = Math.round(size * (STAGE_SCALE[pet.stage] ?? 1));
   const shape = pet.stage === 0 ? (pet.kind === 'dragon' ? 'egg' : 'peek') : 'body';
@@ -438,12 +470,19 @@ const sceneRegion = () => {
   return pl && typeof REGION !== 'undefined' && REGION[pl.r] ? pl.r : 'vale';
 };
 const kindStage = pet => (pet.stage ? `${stageName(pet)} ${KINDS[pet.kind].n.toLowerCase()}` : stageName(pet));
+let trickRedraw = 0;
 function renderPets() {
   const link = document.querySelector('#nav a[href="#pets"]');
   if (link) link.hidden = !on_();
   if (!view) return;
   if (!on_()) {
     view.innerHTML = '<div class="card"><div class="body"><p class="sub">Pets aren\'t switched on yet.</p></div></div>';
+    return;
+  }
+  // a trick that is playing finishes first (the save after a tap redraws the screen); the redraw follows it
+  if (view.querySelector('.petspr.tricking, .petspr[class*="trick-"]')) {
+    clearTimeout(trickRedraw);
+    trickRedraw = setTimeout(renderPets, 1300);
     return;
   }
   const p = P(),
@@ -1089,8 +1128,27 @@ const giveBtn = src => `<button class="ghost mini" data-petgive="${esc(src)}">Gi
 
 // Tricks: little moves of the sprite (pets.css .trick-<id>). Tapping one plays it and makes it the pet's
 // show-off trick, the one the family sees on the party list.
+// A Grown pet plays its drawn strip once (art/pets_tricks.png) over the still; other stages, and any pet before
+// the strips arrive, do the CSS move.
 function doTrick(el, id) {
   if (!el || !TRICKS.some(t => t.id === id)) return;
+  const url =
+    el.dataset.pk && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? petTrickUrl(el.dataset.pk, +el.dataset.ps, id, el.dataset.pp)
+      : '';
+  if (url) {
+    el.querySelector('.pettrick')?.remove();
+    const s = document.createElement('b');
+    s.className = 'pettrick';
+    s.style.backgroundImage = `url(${url})`;
+    el.classList.add('tricking');
+    el.append(s);
+    s.addEventListener('animationend', () => {
+      s.remove();
+      if (!el.querySelector('.pettrick')) el.classList.remove('tricking');
+    });
+    return;
+  }
   TRICKS.forEach(t => el.classList.remove('trick-' + t.id));
   void el.offsetWidth;
   el.classList.add('trick-' + id);
@@ -1098,6 +1156,7 @@ function doTrick(el, id) {
 }
 function trickBlock(pet) {
   if (!pet.stage) return '';
+  if (pet.stage === petArt.meta?.tricks?.stage) loadTrickArt();
   const k = tricksOf(pet),
     nx = nextTrick(pet),
     fav = showTrick(pet);
@@ -1113,6 +1172,7 @@ function memberPet(id) {
   if (!pet) return '';
   const t = showTrick(pet),
     n = tricksOf(pet).length;
+  if (t && pet.stage === petArt.meta?.tricks?.stage) loadTrickArt();
   const nm =
     pet.name || (pet.stage === 0 ? (pet.kind === 'dragon' ? 'A dragon egg' : 'A shy ' + KINDS[pet.kind].baby) : '');
   return `<button class="fpet" data-petshow="${t ? t.id : ''}" ${t ? '' : 'disabled'}>${petSprite(pet, 40)}<span><b>${esc(nm)}</b><span class="sub">${pet.stage ? esc(kindStage(pet)) + ' · ' : ''}${pet.bond || 0} hearts${n ? ` · ${n} trick${n > 1 ? 's' : ''}` : ''}${t ? ` · tap for ${esc(t.n)}` : ''}</span></span></button>`;

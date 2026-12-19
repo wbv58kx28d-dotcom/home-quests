@@ -158,3 +158,16 @@ test('every class battle picture has its file', async () => {
   for (const n of ['focus_on', 'focus_off', 'windup', 'hunt', 'bounty']) assert.ok(has(`art/icons/${n}.png`), n);
   assert.ok(has('art/battle/fx_block.png'));
 });
+
+test('the pet trick sheet matches pets.json and the tricks the game knows', async () => {
+  const meta = JSON.parse(read('art/pets.json'));
+  const { TRICKS } = await import('../pets-rules.js');
+  const T = meta.tricks;
+  assert.ok(T, 'pets.json has no tricks');
+  assert.deepEqual(
+    T.ids,
+    TRICKS.map(t => t.id),
+  );
+  assert.deepEqual(pngSize(T.src), [2 * T.frames * meta.w, meta.kinds.length * T.ids.length * meta.h]);
+  for (const k of meta.kinds) for (const t of T.ids) assert.ok(T.ref[k][t].body, `${k} ${t} has no body colour`);
+});
