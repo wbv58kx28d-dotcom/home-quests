@@ -663,6 +663,17 @@ test('library card: her review of a finished book', () => {
 test('level badges: a new rank every ten levels, six in all', () => {
   assert.deepEqual([1, 9, 10, 19, 20, 29, 30, 39, 40, 49, 50, 60].map(R.rankOf), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
   for (const odd of [0, -4, undefined, 'x', 99]) assert.ok(R.rankOf(odd) >= 1 && R.rankOf(odd) <= 6, String(odd));
+  assert.deepEqual([1, 9, 10, 19, 20, 30, 40, 50, 60].map(R.levelColour), [
+    '#f2f0f5',
+    '#f2f0f5',
+    '#4fc85a',
+    '#4fc85a',
+    '#4a9bf0',
+    '#b77cf2',
+    '#ff8a2a',
+    '#e6cc80',
+    '#e6cc80',
+  ]);
 });
 test('the star jar fills in four steps and is only full at the price', () => {
   assert.deepEqual([0, 16, 17, 49, 50, 99, 100].map(R.jarFor), [0, 0, 1, 1, 2, 2, 3]);

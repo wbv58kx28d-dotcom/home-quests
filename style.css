@@ -1633,7 +1633,7 @@ body[data-view='character'] #pgTitle {
     400 30px 'HQ Digits',
     'Pixelify Sans',
     monospace;
-  color: #ffd95a;
+  color: var(--lv, #ffd95a);
 }
 .lvring small {
   font-size: 9px;
@@ -1999,7 +1999,7 @@ body[data-view='character'] #pgTitle {
   width: 128px;
   height: 128px;
   border-radius: 50%;
-  border: 10px solid #62c96d;
+  border: 10px solid var(--lv, #62c96d);
   background: #1c1a20;
   display: grid;
   place-content: center;
@@ -2011,7 +2011,7 @@ body[data-view='character'] #pgTitle {
     400 52px 'HQ Digits',
     'Pixelify Sans',
     monospace;
-  color: #ffd95a;
+  color: var(--lv, #ffd95a);
 }
 .lvbig small {
   font-size: 13px;
@@ -2021,9 +2021,10 @@ body[data-view='character'] #pgTitle {
 }
 .lvlup p {
   margin: 0;
+  /* a plain heavy sans: the pixel font makes "5" read as "S" at this size */
   font:
-    700 30px 'Pixelify Sans',
-    monospace;
+    900 30px 'Nunito Sans',
+    sans-serif;
   color: #ffd95a;
   text-shadow: 0 2px 0 #1b1a1e;
   position: relative;
