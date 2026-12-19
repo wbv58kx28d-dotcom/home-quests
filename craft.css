@@ -36,3 +36,20 @@
 .mats [data-eat] {
   margin-top: 4px;
 }
+/* the Crafting Recipes book on the Me tab (Gear and gold, under Materials) */
+.cbook > summary .cok,
+.crow .si .cok {
+  color: var(--d-gr);
+}
+.crow .si .cok {
+  margin-top: 2px;
+}
+.crow .cgold {
+  color: var(--dim);
+}
+.crow.cready {
+  border-left: 3px solid var(--d-gr);
+}
+.cbook > summary .sub {
+  margin-left: 6px;
+}

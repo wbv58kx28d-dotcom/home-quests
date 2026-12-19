@@ -22,7 +22,7 @@ import {
 } from './core.js';
 import { coin, ico } from './town.js';
 import { gearSummary } from './gear.js';
-import { eatBtn } from './craft.js';
+import { craftBook, eatBtn } from './craft.js';
 import { canEditQuest } from './board.js';
 import { pathProfCard } from './paths.js';
 
@@ -161,6 +161,7 @@ function renderChar() {
       (mats.length
         ? `<div class="mats">${mats.map(([k, n]) => `<span title="${esc(MATS[k] || k)}">${ico(matIc(k), 32)}<b>${n}</b>${esc(MATS[k] || k)}${eatBtn(k)}</span>`).join('')}</div>`
         : '<p class="sub">Defeated monsters drop materials for crafting.</p>');
+    g += craftBook();
     $('gearBox').innerHTML = g;
   }
   const L = lvlFrom(state.xp).l,
