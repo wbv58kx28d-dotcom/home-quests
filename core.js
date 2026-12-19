@@ -916,7 +916,7 @@ export function rankBadge(l, px = 64) {
   const n = rankOf(l),
     k = px / 64,
     [mx, my] = RANK_MID[n - 1];
-  return `<span class="rankb" style="width:${px}px;height:${px}px"><img class="pix" src="art/icons/rank_${n}.png" alt="" width="${px}" height="${px}" style="transform:translate(${(32 - mx) * k}px,${(32 - my) * k}px)"><b style="font-size:${Math.round(px * 0.27)}px"><small style="font-size:${Math.max(7, Math.round(px * 0.11))}px">LV</small>${l}</b></span>`;
+  return `<span class="rankb" style="width:${px}px;height:${px}px"><img class="pix" src="art/icons/rank_${n}.png" alt="" width="${px}" height="${px}" style="transform:translate(${(32 - mx) * k}px,${(32 - my) * k}px)"><b style="font-size:${Math.round(px * 0.27)}px">${l}</b></span>`;
 }
 // A level gained: the new badge for a moment, with the star burst behind it (not when she asked for less motion;
 // the CSS hides it). The toast says the same in words, so this takes no focus and isn't read out twice.
@@ -930,7 +930,7 @@ function levelUpShow(l) {
     el.setAttribute('aria-hidden', 'true');
     document.body.append(el);
   }
-  el.innerHTML = `<div class="lvlup"><i class="lvburst"></i>${rankBadge(l, 128)}<p>Level ${l}!</p></div>`;
+  el.innerHTML = `<div class="lvlup"><i class="lvburst"></i><span class="lvbig"><b>${l}</b><small>LEVEL</small></span><p>Level ${l}!</p></div>`;
   el.hidden = false;
   clearTimeout(lvlUpT);
   lvlUpT = setTimeout(() => (el.hidden = true), 1900);

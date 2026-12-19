@@ -1612,8 +1612,8 @@ body[data-view='character'] #pgTitle {
 }
 .lvring {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 76px;
+  height: 76px;
   flex: none;
 }
 .lvring svg {
@@ -1630,13 +1630,13 @@ body[data-view='character'] #pgTitle {
 }
 .lvring b {
   font:
-    400 26px 'HQ Digits',
+    400 30px 'HQ Digits',
     'Pixelify Sans',
     monospace;
   color: #ffd95a;
 }
 .lvring small {
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 900;
   letter-spacing: 0.08em;
   color: var(--dim);
@@ -1976,27 +1976,6 @@ body[data-view='character'] #pgTitle {
   text-shadow:
     0 1px 0 rgba(255, 255, 255, 0.55),
     0 -1px 0 rgba(255, 255, 255, 0.35);
-  display: grid;
-  justify-items: center;
-}
-/* "LV" over the number, so the badge reads as a level */
-.rankb b small {
-  font-family: 'Pixelify Sans', monospace;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  line-height: 1;
-  margin-bottom: 1px;
-  color: #4a3220;
-}
-.lvring.ranked {
-  width: 76px;
-  height: 76px;
-  display: grid;
-  place-items: center;
-}
-/* the badge is a span, so `.lvring span` above pins it to the top-left corner; centre it in the ring instead */
-.lvring.ranked > .rankb {
-  margin: auto;
 }
 /* a level gained: the badge and a burst of stars, for a moment, over everything */
 #lvlUp {
@@ -2013,6 +1992,32 @@ body[data-view='character'] #pgTitle {
   display: grid;
   justify-items: center;
   gap: 6px;
+}
+/* the new level in a full ring, big */
+.lvbig {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  border: 10px solid #62c96d;
+  background: #1c1a20;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 0.9;
+}
+.lvbig b {
+  font:
+    400 52px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: #ffd95a;
+}
+.lvbig small {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--dim);
 }
 .lvlup p {
   margin: 0;

@@ -10,9 +10,7 @@ Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparen
 
 ## 1. Open: needed now
 
-- Level badges, take 2 (2026-12-19): redo `art/icons/rank_1.png` to `rank_6.png` so they read as a level (an "LV" banner, no star shapes). Spec in `docs/ART-REQUESTS-UI.md`, "Level badges, take 2".
-
-Earlier: the section 1 and 1b lists of 2026-12-17 were delivered the same day (third Pixel Lab pass, `art-src/requests/pick3.py`) and are listed in section 3.
+Nothing. The section 1 and 1b lists of 2026-12-17 were delivered the same day (third Pixel Lab pass, `art-src/requests/pick3.py`) and are listed in section 3.
 
 ## 2. Open: later
 

@@ -14,7 +14,6 @@ import {
   myQuests,
   onRender,
   profile,
-  rankBadge,
   starTag,
   stars,
   state,
@@ -118,21 +117,13 @@ function setMeTab(t) {
 function meTop() {
   const L = lvlFrom(state.xp),
     f = L.into / L.need,
-    r = 27,
+    r = 33,
     c = 2 * Math.PI * r;
   const TL = TITLES.filter(t => L.c >= t[0]).pop();
   const label = `Level ${L.l}${L.cap ? ', the top level for now' : `, ${Math.round(100 * f)}% of the way to level ${L.l + 1}`}`;
-  // with the year-long levels on, the ring holds the badge of her rank (a new one every ten levels)
-  const R = 35,
-    C = 2 * Math.PI * R;
-  const ring = flag('levels')
-    ? `<div class="lvring ranked" role="img" aria-label="${label}"><svg viewBox="0 0 76 76" width="76" height="76" aria-hidden="true"><circle cx="38" cy="38" r="${R}" fill="none" stroke="#3b3741" stroke-width="5"/><circle cx="38" cy="38" r="${R}" fill="none" stroke="#62c96d" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 38 38)"/></svg>${rankBadge(L.l)}</div>`
-    : '';
-  if (ring)
-    return `${ring}
- <div><div class="mename">${esc(profile.name)}</div><div class="metitle">Level ${L.l}${TL ? ` · ${esc(TL[1])}` : ''}</div><div class="sub">${lvlLine(L)} · ${state.xp.toLocaleString()} XP in all</div></div>`;
-  return `<div class="lvring" role="img" aria-label="Level ${L.l}${L.cap ? ', the top level for now' : `, ${Math.round(100 * f)}% of the way to level ${L.l + 1}`}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="#3b3741" stroke-width="6"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="#62c96d" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><span><b>${L.l}</b><small>LEVEL</small></span></div>
- <div><div class="mename">${esc(profile.name)}</div><div class="metitle">Level ${L.l}${TL ? ` · ${esc(TL[1])}` : ''}</div><div class="sub">${lvlLine(L)} · ${state.xp.toLocaleString()} XP in all</div></div>`;
+  // a plain ring: the level number in the middle, the XP towards the next level shaded round the edge
+  return `<div class="lvring" role="img" aria-label="${label}"><svg viewBox="0 0 76 76" width="76" height="76" aria-hidden="true"><circle cx="38" cy="38" r="${r}" fill="none" stroke="#3b3741" stroke-width="7"/><circle cx="38" cy="38" r="${r}" fill="none" stroke="#62c96d" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 38 38)"/></svg><span><b>${L.l}</b><small>LEVEL</small></span></div>
+ <div><div class="mename">${esc(profile.name)}</div><div class="metitle">${esc(TL ? TL[1] : '')}</div><div class="sub">${lvlLine(L)} · ${state.xp.toLocaleString()} XP in all</div></div>`;
 }
 function renderChar() {
   $('meTop').innerHTML = meTop();

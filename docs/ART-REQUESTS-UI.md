@@ -31,15 +31,3 @@ Keep the middle of each badge clear (a 28 px circle): the game writes the level 
 
 **Wired 2026-12-17:** the Hero screen's level ring holds `rank_<n>.png` with the number in its middle (`rankBadge` in `core.js` nudges each badge so its middle is centred), and a level-up shows the new badge with `levelup.png` played once (not when the device asks for less motion).
 
-### Level badges, take 2 (open, 2026-12-19)
-
-Josh couldn't tell the badge was a level: it reads as a coin or a medal, and the stars on `rank_2` to `rank_4` look like the real-life Stars she earns. The code now writes a small "LV" over the number and says "Level 4" beside it, but the badge itself should say "level" at a glance.
-
-Redo `rank_1` to `rank_6` (same files, 64x64, same six tiers and colours) with:
-
-- A small blank scroll or banner across the top of the middle where "LV" would sit, or "LV" drawn into the art in dark brown pixel letters. The number still goes in a clear middle circle, now 28 px wide and sitting a little low (centre at about y 36).
-- No five-point star shapes. Use gems, leaves, studs, wings or a crown to show the tier, so nothing looks like a Star.
-- Same outer size and centre on all six so they swap cleanly.
-
-Once delivered, drop the code's "LV" text if the art carries it (`rankBadge` in `core.js`) and update `RANK_MID` for the new centres.
-
