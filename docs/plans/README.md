@@ -38,6 +38,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 32 | Wire the delivered art, third pass: story, workshops, lessons, real-life bridges, cook mode, class battles, hero looks, pet tricks | [32-wire-delivered-art-3.md](32-wire-delivered-art-3.md) | Built |
 | 33 | Gathering spots on the new places (sprites drawn on the map) and fog by place, map review M7 (switch `placefog`) | [33-map-spots-fog.md](33-map-spots-fog.md) | Built |
 | 34 | Treasure for grown-ups: treat yourself at your own price, your own goal opens the Quest Creator (switch `growntreasure`) | [34-grown-treasure.md](34-grown-treasure.md) | Built |
+| 35 | Quest types: named cards that fold, reward symbols with levels, an "I need" filter, a Battle screen, an XP and AP lean per type (switches `questtypes`, `battlehub`, `lean`) | [35-quest-types.md](35-quest-types.md) | Planned |
 
 ## Battles
 

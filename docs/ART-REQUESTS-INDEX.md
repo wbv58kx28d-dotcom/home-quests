@@ -15,6 +15,7 @@ The storybook's 12 pictures (2026-12-19, see below). Before that: the section 1 
 | What | Doc |
 |---|---|
 | Storybook: the book, the New chapter ribbon, the printed frame and 9 chapter vignettes (12). Emoji stand in | [`ART-REQUESTS-STORYBOOK.md`](ART-REQUESTS-STORYBOOK.md) |
+| Quest types (plan 35): 7 reward symbols and 7 type pictures (14). Existing icons stand in | [`ART-REQUESTS-UI.md`](ART-REQUESTS-UI.md), "Quest types" |
 
 ## 2. Open: later
 

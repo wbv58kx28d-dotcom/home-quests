@@ -74,6 +74,8 @@ import { lessonKid } from './lessons.js';
 import { thanksKid } from './thanks.js';
 import { festKid } from './festival.js';
 import { bookCard } from './book.js';
+import { qtOn, typeCards } from './questtypes.js';
+import { countLine, leftLine } from './questtypes-rules.js';
 
 // ---------- lock state ----------
 const KEY = 'hq-kid-unlock';
@@ -544,6 +546,7 @@ function renderKid() {
     note: q => (q.read && readOn() ? readLine() : ''),
   });
   const waiting = new Set(kidGoalInfo().checkNames || []);
+  if (qtOn()) return renderTypes(box, tiles, waiting, foot);
   if (flag('kidsplit')) return renderSplit(box, tiles, waiting, foot);
   const st = tiles.map(t => rowState(t, waiting));
   const doneN = st.filter(x => x === 'ok').length,
@@ -578,6 +581,66 @@ function renderKid() {
 // shown, the rest folded) and chain steps are Story quests, so a long menu doesn't read as a to-do list.
 const EXTRA_SHOWN = 4;
 let moreOpen = false;
+// Quest types (plan 35, switch `questtypes`): the same tiles, sorted into one folding card per named type.
+function renderTypes(box, tiles, waiting, foot) {
+  const rows = tiles.map(t => ({ t, st: rowState(t, waiting) }));
+  const html = l => l.map(r => rowHtml(r.t, r.st)).join('');
+  const of = (kind, f = () => true) => rows.filter(r => r.t.kind === kind && f(r.t));
+  const today = of('daily'),
+    reps = of('rep', t => !t.note),
+    read = of('rep', t => !!t.note),
+    steps = of('step');
+  const doneN = today.filter(r => r.st).length,
+    left = today.length - doneN;
+  const openN = l => l.filter(r => !r.st).length;
+  const fest = festKid(),
+    lesson = lessonKid(),
+    song = songKid(),
+    paths = pathsKid(),
+    pet = petLine(),
+    cook = flag('recipes')
+      ? `<a class="krow" href="#recipes">${pic('recipebook')}<span class="kt"><span class="kn">The recipe book</span><span class="km">Pick a dish to cook with a grown-up</span></span></a>`
+      : '';
+  $('sceneBubble').textContent =
+    sceneLine() ||
+    (!tiles.length
+      ? 'Ask a grown-up for a quest!'
+      : left
+        ? `${left} more for today. You've got this!`
+        : 'Dailies are done! Pick another quest, or go on an adventure?');
+  const parts = {
+    daily: {
+      body:
+        today.length || thanksKid()
+          ? `${today.length ? `<div class="segbar" aria-hidden="true">${today.map(r => `<i class="${r.st}"></i>`).join('')}</div>` : ''}${html(today)}${thanksKid()}`
+          : '',
+      status: leftLine(left, today.length),
+      due: left > 0,
+    },
+    fest: { body: fest, status: fest ? 'On now' : '', due: !!fest },
+    rep: { body: html(reps), status: countLine(openN(reps), 'quest') },
+    read: { body: html(read) },
+    lesson: { body: lesson },
+    song: { body: song },
+    cook: { body: cook },
+    chain: { body: html(steps), status: countLine(steps.length, 'open', 'open') },
+    path: { body: paths },
+    pet: { body: pet },
+  };
+  const cards = typeCards(parts, { kid: true });
+  box.innerHTML = `${savingsHtml()}
+ <div class="khead"><h2 class="kidh">Quests</h2>${today.length ? `<span class="kcount">${left ? `${doneN} of ${today.length} today` : 'All done today!'}</span>` : ''}</div>
+ ${paceLine()}
+ ${cards || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}
+ ${daysKid()}
+ <h2 class="kidh">Play</h2>
+ ${bountyRow()}
+ <div class="kplay">
+  <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
+  <a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>
+  ${bookCard()}
+ </div>${foot}`;
+}
 function renderSplit(box, tiles, waiting, foot) {
   const rows = tiles.map(t => ({ t, st: rowState(t, waiting) }));
   const html = l => l.map(r => rowHtml(r.t, r.st)).join('');

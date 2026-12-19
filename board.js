@@ -68,6 +68,10 @@ import { songBlock } from './songbook.js';
 import { pathsBlock } from './paths.js';
 import { lessonBlock } from './lessons.js';
 import { hourName } from './admin.js';
+import { qtOn, typeCards } from './questtypes.js';
+import { countLine, leftLine } from './questtypes-rules.js';
+import { festBoard } from './festival.js';
+import { petBoardHtml } from './pets.js';
 import { AP, apf, earnAP } from './travel.js';
 import { buyReward } from './treasure.js';
 
@@ -138,86 +142,169 @@ function renderBoard() {
   $('resetBadge').textContent = `${doneN} of ${dl.length} done · resets ${hourName(+settings.resetHour || 0)}`;
   const ws = weekStart();
   const wk = Object.keys(state.days).filter(d => d >= ws).length;
-  setHTML(
-    'dailies',
+  const dailiesHtml =
     (dl.length
       ? `<div class="segbar" aria-hidden="true">${dl.map(d => `<i class="${state.daily.done.includes(d.id) ? 'ok' : ''}"></i>`).join('')}</div>`
       : '') +
-      dl
-        .map(d => {
-          const done = state.daily.done.includes(d.id);
-          const meta = d.road
-            ? `+${apf(AP.road())} AP on the road · ${quote(d.min, { allObj: 1 })} XP`
-            : d.walk
-              ? `Walk ${state.walkGoal} miles · ${d.min * 2}+ XP · Endurance`
-              : d.routine
-                ? `${d.routine.length} to tick · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`
-                : `${d.min} min · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
-          const sm = starTag(d.id, d.prof);
-          return qRow({
-            icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
-            col: PROF[d.prof].c,
-            nm: esc(d.n),
-            pic: d.routine ? routinePic(d.id) : '',
-            meta: meta + sm,
-            cls: done ? 'done' : '',
-            btn: done
-              ? '<span class="qb ok" role="img" aria-label="Done today">✓</span>'
-              : `<button class="qb" data-daily="${esc(d.id)}">Done</button>`,
-          });
-        })
-        .join('') +
-      `<div class="note cachenote">Weekly cache: active on ${Math.min(wk, 5)} of 5 days this week${state.cacheWk === ws ? ' · claimed' : ''}. ${wk >= 5 && state.cacheWk !== ws ? '<button class="go mini" data-cache>Open cache +100 XP</button>' : ''}</div>` +
-      (profile.iron
-        ? `<div class="row" style="margin-top:8px"><label style="flex:0 1 180px">Daily walk goal (miles)<input id="walkGoal" type="number" step="0.1" min="0.2" value="${state.walkGoal}"></label></div>`
-        : ''),
-  );
+    dl
+      .map(d => {
+        const done = state.daily.done.includes(d.id);
+        const meta = d.road
+          ? `+${apf(AP.road())} AP on the road · ${quote(d.min, { allObj: 1 })} XP`
+          : d.walk
+            ? `Walk ${state.walkGoal} miles · ${d.min * 2}+ XP · Endurance`
+            : d.routine
+              ? `${d.routine.length} to tick · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`
+              : `${d.min} min · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
+        const sm = starTag(d.id, d.prof);
+        return qRow({
+          icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
+          col: PROF[d.prof].c,
+          nm: esc(d.n),
+          pic: d.routine ? routinePic(d.id) : '',
+          meta: meta + sm,
+          cls: done ? 'done' : '',
+          btn: done
+            ? '<span class="qb ok" role="img" aria-label="Done today">✓</span>'
+            : `<button class="qb" data-daily="${esc(d.id)}">Done</button>`,
+        });
+      })
+      .join('') +
+    `<div class="note cachenote">Weekly cache: active on ${Math.min(wk, 5)} of 5 days this week${state.cacheWk === ws ? ' · claimed' : ''}. ${wk >= 5 && state.cacheWk !== ws ? '<button class="go mini" data-cache>Open cache +100 XP</button>' : ''}</div>` +
+    (profile.iron
+      ? `<div class="row" style="margin-top:8px"><label style="flex:0 1 180px">Daily walk goal (miles)<input id="walkGoal" type="number" step="0.1" min="0.2" value="${state.walkGoal}"></label></div>`
+      : '');
+  const qt = qtOn();
+  $('v-board').classList.toggle('qt', qt);
+  $('qtWrap').hidden = !qt;
+  setHTML('dailies', qt ? '' : dailiesHtml); // with quest types on, each list is drawn once, in its type card
   $('ironCard').hidden = !profile.iron;
+  let ironHtml = '';
   if (profile.iron) {
     const ch = IRONCH[state.iron.ch],
       seq = ironSeq(),
       done = new Set(state.iron.done),
       av = ironAvail();
     $('ironTier').textContent = `${ch.n} · ${ROMAN[Math.min(7, state.iron.tier - 1)]}`;
-    $('iron').innerHTML =
-      `<p class="sub">Chapter ${state.iron.ch + 1} of ${IRONCH.length}, ${ch.circ} circuit${ch.circ > 1 ? 's' : ''}. ${ch.n}: ${PHASES[ch.ph].eff} ${done.size} of ${seq.length} quests done.</p>
+    ironHtml = `<p class="sub">Chapter ${state.iron.ch + 1} of ${IRONCH.length}, ${ch.circ} circuit${ch.circ > 1 ? 's' : ''}. ${ch.n}: ${PHASES[ch.ph].eff} ${done.size} of ${seq.length} quests done.</p>
   <div class="steps">${seq.map(s => `<i class="${done.has(s.i) ? 'f' : ''}" title="${esc(s.p.t)}"></i>`).join('')}${ch.boss ? '<i class="b" title="Boss"></i>' : ''}</div>
   ${av.map(s => qRow({ icon: 'iron', col: s.p.k === 'str' ? '#ff8a2a' : s.p.k === 'walk' ? '#e3b35b' : '#62c96d', nm: esc(s.p.t), meta: `${s.p.f} · ${s.p.min} min · about ${quote(s.p.min, { allObj: 1 })} XP · circuit ${s.circ}${starTag('iron')}`, btn: `<button class="qb" data-iron="${s.i}">Start</button>` })).join('')}
   ${ch.boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + ch.boss.n, meta: av.length ? 'Unlocks when every quest in this chapter is done' : `${quote(ch.boss.min, { boss: 1 })} XP · chapter finale${starTag('iron-boss')}`, cls: av.length ? 'lock' : '', btn: av.length ? '' : '<button class="qb" data-ironboss>Fight</button>' }) : av.length ? '' : `<button class="go" data-ironnext>Finish Deload and start Iron Path ${ROMAN[Math.min(7, state.iron.tier)]}</button>`}`;
+    $('iron').innerHTML = qt ? '' : ironHtml;
   }
   const mq = myQuests().filter(q => q.type !== 'daily');
   const chains = mq
     .filter(q => q.type === 'chain' || q.type === 'once')
     .filter(q => !chainDone(q, state.prog[q.id], state.fin));
   const reps = mq.filter(q => q.type === 'repeat');
+  // a house chain with no step left (hers, or the family's on the shared board) goes on a shelf, not an empty card
+  const hq = houseQuests().filter(q => q.type !== 'daily'),
+    hDone = hq.filter(q => q.type !== 'repeat' && chainOver(q));
+  const of = offers();
+  const offersHtml = of
+    .map(q =>
+      qRow({
+        icon: q.prof,
+        col: PROF[q.prof].c,
+        nm: esc(q.n),
+        meta: `${PROF[q.prof].n} · ${liveSteps(q).length} step${liveSteps(q).length > 1 ? 's' : ''}${q.by ? ' · from ' + esc(q.by) : ''}`,
+        btn: `<button class="qb ghost" data-accept="${esc(q.id)}">Accept</button>`,
+      }),
+    )
+    .join('');
+  if (qt) {
+    for (const id of ['profq', 'house', 'offers']) setHTML(id, '');
+    return typesBoard({ dl, doneN, dailiesHtml, ironHtml, chains, reps, mq, hq, hDone, of, offersHtml });
+  }
+  setHTML('qtBoard', '');
   setHTML(
     'profq',
     `${pathsBlock()}${nextLine(chains, reps)}${chains.map(chainBlock).join('') || '<p class="empty">No open quest chains. Accept an offer below or make one in the Quest Creator.</p>'}
   ${reps.length ? `<div class="sect">Repeatable</div>${reps.map(repRow).join('')}` : ''}
   <div class="sect">Lore: reading</div>${bookBlock()}${songBlock()}${lessonBlock()}${doneBlock(mq)}`,
   );
-  // a house chain with no step left (hers, or the family's on the shared board) goes on a shelf, not an empty card
-  const hq = houseQuests().filter(q => q.type !== 'daily'),
-    hDone = hq.filter(q => q.type !== 'repeat' && chainOver(q));
   $('house').innerHTML =
     hq
       .filter(q => !hDone.includes(q))
       .map(q => (q.type === 'repeat' ? repRow(q) : chainBlock(q)))
       .join('') + houseDoneBlock(hDone) || '<p class="empty">No household quests yet.</p>';
-  const of = offers();
-  $('offers').innerHTML = of.length
-    ? of
-        .map(q =>
-          qRow({
-            icon: q.prof,
-            col: PROF[q.prof].c,
-            nm: esc(q.n),
-            meta: `${PROF[q.prof].n} · ${liveSteps(q).length} step${liveSteps(q).length > 1 ? 's' : ''}${q.by ? ' · from ' + esc(q.by) : ''}`,
-            btn: `<button class="qb ghost" data-accept="${esc(q.id)}">Accept</button>`,
-          }),
-        )
-        .join('')
-    : '<p class="empty">No new offers.</p>';
+  $('offers').innerHTML = offersHtml || '<p class="empty">No new offers.</p>';
+}
+// Quest types (plan 35, switch `questtypes`): the same rows as the cards above, sorted into one folding card per
+// named type, in a fixed order. Nothing about a quest changes; only where it is drawn.
+function typesBoard({ dl, doneN, dailiesHtml, ironHtml, chains, reps, mq, hq, hDone, of, offersHtml }) {
+  const houseTag = h => h.replace('<div class="mt">', '<div class="mt">Household · ');
+  const hOpen = hq.filter(q => !hDone.includes(q));
+  const isRead = q => !!q.read && readOn();
+  const myReps = reps.filter(q => !isRead(q)),
+    hReps = hOpen.filter(q => q.type === 'repeat' && !isRead(q)),
+    readQs = [...reps, ...hOpen.filter(q => q.type === 'repeat')].filter(isRead);
+  const hChains = hOpen.filter(q => q.type !== 'repeat');
+  const books = state.books.filter(b => !b.done).length;
+  // a rank trial is the boss of that skill's path: with Paths on, the path chapter carries it instead
+  const trials = flag('paths')
+    ? []
+    : Object.keys(PROF).filter(k => state.skill[k] >= state.cap[k] && state.cap[k] < 100 && PROF[k].trial);
+  const trialRows = trials
+    .map(k => {
+      const ri = Math.min(3, Math.floor((state.cap[k] - 1) / 25));
+      return qRow({
+        icon: 'boss',
+        col: PROF[k].c,
+        nm: 'Rank trial: ' + esc(PROF[k].trial[ri]),
+        meta: `${PROF[k].n} · 150 XP · skill cap goes to ${state.cap[k] + 25}${starTag('trial')}`,
+        btn: `<button class="qb" data-trial="${k}">Trial</button>`,
+      });
+    })
+    .join('');
+  const paths = pathsBlock();
+  const pathBody = `${ironHtml ? `<div class="sect">Iron Path · ${esc($('ironTier').textContent)}</div>${ironHtml}` : ''}${paths}${trialRows ? `<div class="sect">Rank trials</div>${trialRows}` : ''}`;
+  const fest = festBoard(),
+    pet = petBoardHtml(),
+    lessons = lessonBlock(),
+    songs = songBlock();
+  const left = dl.length - doneN;
+  const parts = {
+    daily: { body: dailiesHtml, status: leftLine(left, dl.length), due: left > 0 },
+    fest: fest || {},
+    rep: {
+      body: myReps.map(repRow).join('') + hReps.map(q => houseTag(repRow(q))).join(''),
+      status: countLine(myReps.length + hReps.length, 'quest'),
+    },
+    read: {
+      body: readQs.map(repRow).join('') + bookBlock(),
+      status: countLine(books, 'book'),
+    },
+    lesson: { body: lessons },
+    song: { body: songs },
+    cook: {
+      body: flag('recipes')
+        ? qRow({
+            icon: 'cook',
+            col: PROF.cook.c,
+            nm: 'The recipe book',
+            meta: 'Pick a dish, cook it for real, then tick it off',
+            btn: '<a class="qb qtlink" href="#recipes">Open</a>',
+          })
+        : '',
+    },
+    chain: {
+      body:
+        chains.map(chainBlock).join('') +
+        hChains.map(q => chainBlock(q).replace(/(<span class="ptag">[^<]*)/, '$1 · Household')).join('') +
+        doneBlock(mq) +
+        houseDoneBlock(hDone),
+      status: countLine(chains.length + hChains.length, 'open', 'open'),
+    },
+    path: {
+      body: pathBody.trim(),
+      status: trials.length ? countLine(trials.length, 'trial') : '',
+      due: !!trials.length,
+    },
+    pet: { body: pet ? `<a class="petline qtpet" href="#pets">${pet}</a>` : '' },
+    offer: { body: offersHtml, status: countLine(of.length, 'new', 'new'), due: of.length > 0 },
+  };
+  setHTML('qtBoard', nextLine(chains, reps) + typeCards(parts));
 }
 // "Good next quest" (plan 18): one open step picked by nextPick, with the same button its own row has
 function nextLine(chains, reps) {
