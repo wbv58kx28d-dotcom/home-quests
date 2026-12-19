@@ -30,22 +30,19 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 | Cobble ground texture | `art-src/vary/raw/tex_cobble_1.png` | Not used: it is for main roads, which is map pass V8 (a change to what a road is) |
 | Reef tile set | `art-src/tiles/ocean_reef.*` | Wired in `build.py` but off (`REEF=1` to look). The set has one full reef tile, so a patch reads as a slab of the same tile; it wants a few more interior tiles or a reef texture before it goes on the map (`docs/plans/13-map-build-catchup.md`) |
 | The home, isometric: 6 room backdrops, 64 furniture, decoration, keepsake and garden pieces, 3 pet things, 4 outside pictures, the Land office scene and the `home.png` icon (2026-12-18, fifth Pixel Lab pass) | `art/home/`, `art/town/landoffice.png`, `art/icons/home.png` | No code yet (plan `docs/plans/23-home.md`). Notes for wiring are at the top of `docs/ART-REQUESTS-HOME.md`; check sheet `art-src/home/check-1.png`. The old straight-on set is in `art-src/home/straight/` as a record |
-| Real-life bridges: 18 routine pictures, 5 songbook, 7 thank-you, 6 printables | `art/kid/d-*`, `rt-*`, `song-*`, `thank-*`; `art/print/*` | Plan 24: swap the emoji and plain borders for these (switches `routines`, `songbook`, `thanks`, `printables`) |
-| Class battles: 38 icons (8 elements, 6 bows and staffs, 3 class badges, 16 monster parts, focus pips, windup, hunt, bounty) and 11 effect strips (7 element hits, 3 moves, block) | `art/icons/<name>.png`, `art/battle/<name>.png` | Plan C1 (switch `classes`): swap the word tiles, borrowed icons and number pops; the moves animate in place, so the code moves them (notes at the top of `docs/ART-REQUESTS-COMBAT.md`) |
-| Workshop scenes: sawmill, market, glassworks, herbalist, tailor, tannery | `art/town/ws_<id>.png` | The Workshops sheet still uses `smithy.png` for every workshop |
 | Tool icons (axe, pick, rod, sickle) and `meal.png` | `art/icons/` | Economy G5 / G2 not built |
-| Gathering-spot map sprites: grove, pier, field, obsidian, crystal | `art-src/sprites/gather_*_1.png` | Not placed by `build.py` |
-| Cook mode buttons: timer, read-aloud, basket | `art/kid/timer.png`, `readaloud.png`, `basket.png` | The buttons are words (plan L2) |
-| Story pictures, one per region | `art/story/<region>.png` | The ending shows the landmark's activity picture (plan 15) |
-| Pet trick strips, Grown dragon, wolf and cat (8 frames each) | `art-src/pets/<kind>_3_<trick>.png` | Tricks are CSS moves; needs masking into the pet atlas |
 | Armour on the hero (trial) | `art-src/battle/armour-trial/` | Trial only: G3c decides whether to make the real layers this way |
 | Hero battle loop with bow and staff | `art/heroes_battle.png`, `BATTLE_ART` | **In use** when one of the six is equipped |
-| Hero looks: 9 hair styles, 7 headgear, 4 face extras (20 parts × 6 bodies, standing and battle) | `art-src/heroes/layers/`, `art-src/battle/parts/` | Not in `HERO_ART`/`BATTLE_ART` yet: add to the part lists, rebuild both atlases, add to `LOOK` (steps at the end of `docs/ART-REQUESTS-HEROES.md`) |
-| Lesson pictures: math, spelling, reading, pass medal, try-again owl | `art/kid/lesson-*.png` | Plan 26: emoji stand in; add the subjects to `KID_ART` and use the medal and owl on the result step |
-| Workshop banners for the other six workshops | (still to draw: section 2) | The Workshops sheet shows the kitchen where a town's first workshop is the kitchen (Port Brine) and the smithy elsewhere; each new scene is one line in `WORKSHOP_SCENE` in `shop.js` |
 
 ## 4. Done and in use
 
+- Gathering-spot sprites (grove, pier, field, obsidian, crystal): drawn by `build.py` beside each spot in `SPOTS` (`docs/plans/33-map-spots-fog.md`), on the map at the next build. The pier's baked sea and sand square is keyed out at build time.
+- Wired 2026-12-19 (`docs/plans/32-wire-delivered-art-3.md`):
+  - Real-life bridges (routines, songbook, thank-yous, printables), lesson pictures, cook mode buttons and the shopping basket.
+  - Story pictures on the Story card and the ending; the six workshop scenes on the Workshops sheet (`WORKSHOP_SCENE`).
+  - Class battles: element and class icons, bows and staffs, monster parts, focus pips, wind-up, hunt and bounty; the move and hit strips play in a fight.
+  - Hero looks: the 20 new parts in both atlases and in `LOOK` (the face extras came out faint; see the plan's notes).
+  - Pet trick strips: masked into `art/pets_tricks.png`, played by a Grown pet.
 - Wired 2026-12-17 (`docs/plans/14-pet-hatch-strips.md`): the pet hatch and peek strips (`art/pets_hatch.png`, played when a find hatches), and `art/town/kitchen.png` over Port Brine's Workshops sheet.
 - Wired 2026-12-17 (`docs/plans/13-map-build-catchup.md`), all in `build.py`, on the map at the next Map editor publish:
   - Diagonal bridges (stone and timber, both slants): a trail may cross a river at their slant where that sits squarer to the river.

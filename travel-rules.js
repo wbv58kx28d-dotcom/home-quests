@@ -83,3 +83,20 @@ export function qmLink(mark, lists, prog = {}, fin = []) {
   const o = has(lists.offers);
   return o ? { st: 'offer', quest: o } : { st: '', quest: null };
 }
+
+// M7, fog by place (switch `placefog`, docs/plans/33-map-spots-fog.md): in a region that is open, the map stays
+// under a light mist until she has been there. The mist lifts in a soft circle around each place she has visited,
+// along each trail between two visited places, and around where she stands. Returns circles [x, y, r] in map units.
+// pts(a, b) gives a trail's points (roadPoints). Pure, so tests can check it.
+export const FOG_R = { place: 80, road: 34, here: 60 };
+export function fogHoles({ visited = [], roads = [], place = {}, here = null, pts = () => [] }) {
+  const seen = new Set(visited.filter(id => place[id]));
+  const out = [...seen].map(id => [place[id].x, place[id].y, FOG_R.place]);
+  for (const [a, b] of roads) {
+    if (!seen.has(a) || !seen.has(b)) continue;
+    const p = pts(a, b);
+    for (let i = 0; i < p.length; i += Math.max(1, Math.round(p.length / 12))) out.push([p[i][0], p[i][1], FOG_R.road]);
+  }
+  if (here && Number.isFinite(here[0]) && Number.isFinite(here[1])) out.push([here[0], here[1], FOG_R.here]);
+  return out.map(([x, y, r]) => [Math.round(x), Math.round(y), r]);
+}

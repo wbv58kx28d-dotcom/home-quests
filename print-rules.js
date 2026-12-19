@@ -31,7 +31,7 @@ export function questCard(q, { stars = 0 } = {}) {
 export function routineChart(char) {
   const item = Object.fromEntries(ROUTINE_ITEMS.map(i => [i[0], i]));
   const rows = c =>
-    ROUTINES.map(r => ({ n: r.n, icon: r.icon, items: routineIds(c, r.k).map(id => item[id]) })).filter(
+    ROUTINES.map(r => ({ id: r.id, n: r.n, icon: r.icon, items: routineIds(c, r.k).map(id => item[id]) })).filter(
       r => r.items.length,
     );
   const own = rows(char);

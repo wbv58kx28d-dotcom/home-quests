@@ -1,4 +1,11 @@
 /* Story quests (story.js): the card on the Map screen and the full-screen ending */
+.scard .spic {
+  float: right;
+  width: 72px;
+  height: 72px;
+  margin: 0 0 6px 10px;
+  image-rendering: pixelated;
+}
 .scard .sintro {
   font-style: italic;
   margin: 0 0 10px;

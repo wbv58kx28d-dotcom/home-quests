@@ -52,12 +52,12 @@ function renderShop() {
     ? `${picked.length} ${picked.length === 1 ? 'dish' : 'dishes'} · ${left} to get`
     : 'Nothing picked';
   if (!open) {
-    box.innerHTML = `<div class="card shopcard"><header><h2>Shopping list</h2><span class="badge">${badge}</span><button class="ghost mini" data-shopopen="1">Open</button></header></div>`;
+    box.innerHTML = `<div class="card shopcard"><header><img class="pix cmbtnic" src="art/kid/basket.png" alt="" width="32" height="32"><h2>Shopping list</h2><span class="badge">${badge}</span><button class="ghost mini" data-shopopen="1">Open</button></header></div>`;
     return;
   }
   // things still to get first, ticked ones sink to the bottom
   const rows = [...items.filter(i => !got.includes(i.key)), ...items.filter(i => got.includes(i.key))];
-  box.innerHTML = `<div class="card shopcard"><header><h2>Shopping list</h2><span class="badge">${badge}</span><button class="ghost mini" data-shopopen="0">Close</button></header><div class="body">
+  box.innerHTML = `<div class="card shopcard"><header><img class="pix cmbtnic" src="art/kid/basket.png" alt="" width="32" height="32"><h2>Shopping list</h2><span class="badge">${badge}</span><button class="ghost mini" data-shopopen="0">Close</button></header><div class="body">
   <h3>What are you cooking?</h3>
   <div class="shoppicks">${all.map(r => `<label class="shoppick"><input type="checkbox" data-shoppick="${esc(r.id)}"${picked.includes(r) ? ' checked' : ''}><span>${esc(r.n)}</span></label>`).join('')}</div>
   ${

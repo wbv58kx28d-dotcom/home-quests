@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -313,7 +314,9 @@ test('monster parts: one per monster, named, dropped by chance and always on the
     icons = site.g('MAT_ICON');
   for (const id of Object.keys(MONSTERS)) {
     assert.ok(MATS[MONSTER_PART[id]], id);
-    assert.ok(icons[MONSTER_PART[id]], id + ' has no stand-in icon');
+    // its own picture (plan 32), or a stand-in borrowed in MAT_ICON
+    const ic = icons[MONSTER_PART[id]] || MONSTER_PART[id];
+    assert.ok(existsSync(new URL(`../art/icons/${ic}.png`, import.meta.url)), id + ' has no icon');
   }
   assert.equal(new Set(Object.values(MONSTER_PART).map(k => MATS[k])).size, 16);
   assert.deepEqual(

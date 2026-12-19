@@ -39,6 +39,9 @@ import { mo, ov } from './board.js';
 import { THANK_WHY, thankNote, thankReward, thankWords, thanksDue, thanksLeft } from './thanks-rules.js';
 
 const on_ = () => flag('thanks');
+// pictures (art/kid/thank-<name>.png, docs/ART-REQUESTS-REALLIFE.md section 7): the letter, the letter given, a reason
+const pic = (name, cls = 'songic', px = 28) =>
+  `<img class="pix ${cls}" src="art/kid/${name}.png" alt="" width="${px}" height="${px}">`;
 let notes = [];
 let pick = { to: '', why: 'kind' };
 
@@ -47,18 +50,18 @@ const left = () => thanksLeft(notes, { from: active, day: gameDay() });
 const memberBtn = id =>
   !on_() || !loaded || id === active
     ? ''
-    : `<div class="thankrow">${left() ? `<button type="button" class="ghost mini" data-thank="${esc(id)}">💌 Say thank you</button>` : '<span class="sub">💌 Your thank-you for today is given</span>'}</div>`;
+    : `<div class="thankrow">${left() ? `<button type="button" class="ghost mini" data-thank="${esc(id)}">${pic('thank', 'songsm', 20)}Say thank you</button>` : `<span class="sub">${pic('thank-given', 'songsm', 20)}Your thank-you for today is given</span>`}</div>`;
 // a row on the kid board; '' when there is nobody to thank or the switch is off
 export function thanksKid() {
   if (!on_() || !others().length) return '';
   return left()
-    ? `<button type="button" class="krow" data-thank=""><span class="kidpic kemo" aria-hidden="true">💌</span><span class="kt"><span class="kn">Say thank you</span><span class="km">One a day, for someone in the family</span></span><span class="kbtn" aria-hidden="true">♥</span></button>`
-    : `<div class="krow done"><span class="kidpic kemo" aria-hidden="true">💌</span><span class="kt"><span class="kn">Say thank you</span><span class="km">Given today. Another one tomorrow!</span></span><span class="kbtn" aria-label="Done">✓</span></div>`;
+    ? `<button type="button" class="krow" data-thank="">${pic('thank', 'kidpic', 64)}<span class="kt"><span class="kn">Say thank you</span><span class="km">One a day, for someone in the family</span></span><span class="kbtn" aria-hidden="true">♥</span></button>`
+    : `<div class="krow done">${pic('thank-given', 'kidpic', 64)}<span class="kt"><span class="kn">Say thank you</span><span class="km">Given today. Another one tomorrow!</span></span><span class="kbtn" aria-label="Done">✓</span></div>`;
 }
 
 function draw() {
   const who = others();
-  mo.innerHTML = `<header><span class="thankic" aria-hidden="true">💌</span><h2>Say thank you</h2><button class="ghost" data-close>Close</button></header><div class="body thankbox">
+  mo.innerHTML = `<header>${pic('thank')}<h2>Say thank you</h2><button class="ghost" data-close>Close</button></header><div class="body thankbox">
   <div class="sect">Who to?</div><div class="thankwho" role="radiogroup" aria-label="Who to">${who
     .map(
       ([id, c]) =>
@@ -69,8 +72,8 @@ function draw() {
     THANK_WHY,
   )
     .map(
-      ([k, [emoji, words]]) =>
-        `<button type="button" class="${pick.why === k ? 'on' : ''}" role="radio" aria-checked="${pick.why === k}" data-thankwhy="${k}"><span aria-hidden="true">${emoji}</span> ${esc(words)}</button>`,
+      ([k, [, words]]) =>
+        `<button type="button" class="${pick.why === k ? 'on' : ''}" role="radio" aria-checked="${pick.why === k}" data-thankwhy="${k}">${pic('thank-' + k, 'thankpic', 40)}<span>${esc(words)}</span></button>`,
     )
     .join('')}</div>
   <label style="margin-top:12px">Your own words (if you like)<input id="thankNote" maxlength="80" placeholder="for reading me two stories"></label>
