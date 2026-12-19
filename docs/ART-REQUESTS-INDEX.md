@@ -16,7 +16,7 @@ Nothing is open. The storybook's 12, the quest types' 14 and the home's 9 new ke
 
 | What | Count | Request | Needed for |
 |---|---|---|---|
-| The plant shelf: the shelf and garden planter, 4 pots, 13 plants at three sizes and a shared sprout, 5 icons, 5 small pieces | 56 | `docs/ART-REQUESTS-NURSERY.md` | Plan 39 (`docs/plans/39-plant-nursery.md`). Not urgent: nothing shows before level 20, and the build starts with stand-ins. Sections 1, 2 and the five common plants (22) are enough for the first build |
+| The plant shelf: the shelf and garden planter, 4 pots, 13 plants at three sizes and a shared sprout, 5 icons, 6 small pieces | 57 | `docs/ART-REQUESTS-NURSERY.md` | Plan 39 (`docs/plans/39-plant-nursery.md`). Not urgent: nothing shows before level 20, and the build starts with stand-ins. Sections 1, 2 and the five common plants (22) are enough for the first build |
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 

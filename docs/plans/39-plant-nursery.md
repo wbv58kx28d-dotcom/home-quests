@@ -101,7 +101,9 @@ Each plant counts its dry days in a row (days somebody in the family played and 
 - A plant in bloom that shrinks goes back to "grown" and stops giving until it blooms again. Its page in the plant book stays.
 - Plants moved into the home as decorations are safe.
 - **Days nobody plays don't count (Josh, 2026-12-19).** A day is only a dry day if somebody in the family did something in the game that day and she still didn't water. A week at the grandparents with the tablet left at home costs nothing; the plants are exactly as she left them. There is no button for it. It is worked out from `state.days`, which `award()` already keeps for every hero: her own, and the other heroes' as the Family list already reads them. If the family's saves can't be read (offline), only her own days count, which can only be kinder.
-- The droop, the pale look and the two little bubbles are done in code (a colour shift on the plant picture and two small icons), so a sick plant needs no extra art.
+- **Drooping without new art (Josh, 2026-12-19: colour shifts are fine, but show the droop, as an overlay or the like).** A script, `art-src/plants/droop.py`, makes a drooped copy of every delivered plant picture and writes them into one atlas, the way the hero and pet atlases are built. For each picture it: bends the plant sideways, more the higher up (each pixel row is slid across by an amount that grows with its height, so the base stays in the pot and the top hangs over); presses it down to about 85% of its height; and shifts the greens toward yellow. The sick copy bends and sinks further (about 70%) and goes pale. Whole pixels only, no smoothing, so it stays pixel art.
+- Over the drooped plant the game lays two shared pictures: **fallen leaves** on the soil and round the pot (one small picture, tinted by the script to each kind's leaf colour) and the **bubble** (a water drop when thirsty, a sticking plaster when sick).
+- So a thirsty or sick plant costs no generations beyond the one fallen-leaves picture, and a new kind added later gets its drooped copies by running the script. The check sheet the script writes (every kind, every size, well / thirsty / sick side by side) is looked at by eye; a kind that bends badly (the snake plant's stiff leaves, the little pine's trunk) gets its own bend amount in the script's table, or as a last resort one drawn picture.
 
 ## The plant book
 
@@ -206,7 +208,7 @@ Later, not planned here: rain at home (plan 31 knows the real weather) watering 
 
 ## Art
 
-Asked for in `docs/ART-REQUESTS-NURSERY.md` (56 pictures, none urgent: the shelf can't be bought before level 20). Until it lands the build uses `plant_pot`, `sill_plant_1` to `_4` and `herb.png` as stand-ins.
+Asked for in `docs/ART-REQUESTS-NURSERY.md` (57 pictures, none urgent: the shelf can't be bought before level 20). Until it lands the build uses `plant_pot`, `sill_plant_1` to `_4` and `herb.png` as stand-ins.
 
 ## Checks
 

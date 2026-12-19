@@ -4,7 +4,7 @@ For the Pixel Lab session. Background: `docs/plans/39-plant-nursery.md`. A hero 
 
 **Not urgent.** The shelf can't be bought before level 20 and no code uses these files yet. The build starts with stand-ins. When you deliver something, tick its row here and change the row in `docs/ART-REQUESTS-INDEX.md`.
 
-56 pictures in all. If generations are short, sections 1, 2 and the five common plants in section 3 (22 pictures) are enough for the first build.
+57 pictures in all. If generations are short, sections 1, 2 and the five common plants in section 3 (22 pictures) are enough for the first build.
 
 ## Style
 
@@ -19,7 +19,7 @@ The game draws a pot and then the plant over it, so any plant can stand in any p
 - **A plant picture is 32×40**, with **no pot and no soil**. The stem leaves the canvas at the **bottom centre** (x 15 to 16, the lowest row). A sprout fills about the bottom 10 px; a plant in bloom may use the whole height and width.
 - **A pot picture is 32×24**, seen slightly from above like `plant_pot.png`, with dark soil showing in its mouth. The middle of the soil is at **x 16, y 6**: the game puts the plant's bottom centre there.
 - The same kind must read as the same plant at each size: same leaf shape and colours, just more of it.
-- Keep each plant's colours clean and saturated. The game turns a thirsty plant slightly yellow and a sick one pale by shifting colours, so no drooping or sick versions are needed.
+- Keep each plant's colours clean and saturated, and keep the plant **inside the canvas with 3 px clear at the left and right edges**. No drooping or sick versions are needed: a script bends each delivered picture over, presses it down and yellows it to make the thirsty and sick copies (`docs/plans/39-plant-nursery.md`, "A plant nobody waters"), and it needs that room at the sides.
 
 ## 1. The shelf and the planter (isometric, as the home's furniture)
 
@@ -79,6 +79,7 @@ One shared sprout, then three sizes for each kind: `_2` young (a few leaves, abo
 |---|---|---|---|
 | [ ] | `art/plants/thirsty.png` | 16×16 | A blue water drop in a small white bubble |
 | [ ] | `art/plants/sick.png` | 16×16 | A small sticking plaster in a white bubble |
+| [ ] | `art/plants/fallen_leaves.png` | 32×12 | Five or six small fallen leaves lying scattered, as if on soil and spilling over a pot's rim, in a plain mid green (the script tints them to each plant). Laid over the pot of a thirsty or sick plant |
 | [ ] | `art/home/watering_can_deco.png` | 32×32 | A watering can to stand on a table (a `top` piece; plant book reward) |
 | [ ] | `art/home/gardener_hat.png` | 48×48 | A straw gardener's hat hung on the left wall (a `wall` piece; plant book reward) |
 | [ ] | `art/home/watering_can_gold.png` | 32×32 | The same watering can in gold with a sparkle (a `top` piece; plant book reward) |
