@@ -1,4 +1,4 @@
-# 32. Family boss raids (roadmap 3.1, switch `raid`)
+# 34. Family boss raids (roadmap 3.1, switch `raid`)
 
 **State: draft plan, 2026-12-19. Not built. The build waits until the home threads are done (Josh, 2026-12-19).** Lines marked _proposed_ are starting picks; the ones in "Calls for Josh" are his to make and are asked one at a time.
 

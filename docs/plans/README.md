@@ -66,11 +66,11 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | Item | Plan | State |
 |---|---|---|
 | The home, H1 to H5 | [23-home.md](23-home.md) | Ready to build; art delivered |
-| Wire the delivered art (`docs/ART-REQUESTS-INDEX.md` section 3) | to write (31) | Ready; no new art |
+| Wire the delivered art (`docs/ART-REQUESTS-INDEX.md` section 3) | 32 (its own PR) | Being built |
 | Gathering spots to the new places, with their map sprites | to write | Ready; places and art are in |
 | Map M7: fog lifts per place | `docs/MAP-REVIEW.md`; build plan to write | Ready |
 | Economy G4 requirements, then G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready; tool icons delivered |
-| Family boss raids (3.1) | [32-family-raids.md](32-family-raids.md) | Draft plan; calls open; build after the home |
+| Family boss raids (3.1) | [34-family-raids.md](34-family-raids.md) | Draft plan; calls open; build after the home |
 | Elites, then Epic and Legendary gear | to write | Needs a planning pass |
 | Armour drawn on the hero | trial art only | Waits for Josh's look at the trial |
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
