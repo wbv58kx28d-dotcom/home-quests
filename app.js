@@ -42,6 +42,7 @@ import { init as kid } from './kid.js';
 import { init as questkit } from './questkit.js';
 import { init as paths } from './paths.js';
 import { init as chorelib } from './chorelib.js';
+import { init as book } from './book.js';
 
 core();
 board();
@@ -83,4 +84,5 @@ print();
 questkit();
 paths();
 chorelib();
+book();
 kid();
