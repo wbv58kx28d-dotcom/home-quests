@@ -68,7 +68,7 @@ import { songBlock } from './songbook.js';
 import { pathsBlock } from './paths.js';
 import { lessonBlock } from './lessons.js';
 import { hourName } from './admin.js';
-import { qtOn, typeCards } from './questtypes.js';
+import { bySkill, qtOn, typeCards } from './questtypes.js';
 import { countLine, leftLine } from './questtypes-rules.js';
 import { festBoard } from './festival.js';
 import { petBoardHtml } from './pets.js';
@@ -363,7 +363,10 @@ function typesBoard({ dl, doneN, dailiesHtml, ironHtml, chains, reps, mq, hq, hD
     daily: { body: dailiesHtml, status: leftLine(left, dl.length), due: left > 0 },
     fest: fest || {},
     rep: {
-      body: myReps.map(repRow).join('') + hReps.map(q => houseTag(repRow(q))).join(''),
+      body: bySkill([
+        ...myReps.map(q => ({ prof: q.prof, html: repRow(q) })),
+        ...hReps.map(q => ({ prof: q.prof, html: houseTag(repRow(q)) })),
+      ]),
       status: countLine(myReps.length + hReps.length, 'quest'),
     },
     read: {

@@ -74,7 +74,7 @@ import { lessonKid } from './lessons.js';
 import { thanksKid } from './thanks.js';
 import { festKid } from './festival.js';
 import { bookCard } from './book.js';
-import { qtOn, typeCards } from './questtypes.js';
+import { bySkill, qtOn, typeCards } from './questtypes.js';
 import { countLine, leftLine } from './questtypes-rules.js';
 
 // ---------- lock state ----------
@@ -618,7 +618,10 @@ function renderTypes(box, tiles, waiting, foot) {
       due: left > 0,
     },
     fest: { body: fest, status: fest ? 'On now' : '', due: !!fest },
-    rep: { body: html(reps), status: countLine(openN(reps), 'quest') },
+    rep: {
+      body: bySkill(reps.map(r => ({ prof: r.t.prof, html: rowHtml(r.t, r.st) }))),
+      status: countLine(openN(reps), 'quest'),
+    },
     read: { body: html(read) },
     lesson: { body: lesson },
     song: { body: song },

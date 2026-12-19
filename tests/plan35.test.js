@@ -10,6 +10,7 @@ import {
   foldSet,
   isOpen,
   leftLine,
+  subGroups,
   typeList,
 } from '../questtypes-rules.js';
 
@@ -99,4 +100,29 @@ test('only types with something in them are drawn, in order', () => {
   assert.equal(l[0].name, 'Dailies');
   assert.equal(l[1].due, true);
   assert.deepEqual(typeList(null), []);
+});
+
+test('sub-categories keep the given order, unknown keys last', () => {
+  const g = subGroups(
+    [
+      { p: 'fellow', n: 1 },
+      { p: 'hearth', n: 2 },
+      { p: 'zzz', n: 3 },
+      { p: 'hearth', n: 4 },
+    ],
+    x => x.p,
+    ['hearth', 'fellow'],
+  );
+  assert.deepEqual(
+    g.map(([k, l]) => [k, l.map(x => x.n)]),
+    [
+      ['hearth', [2, 4]],
+      ['fellow', [1]],
+      ['zzz', [3]],
+    ],
+  );
+  assert.deepEqual(
+    subGroups(null, x => x),
+    [],
+  );
 });
