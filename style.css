@@ -1976,6 +1976,17 @@ body[data-view='character'] #pgTitle {
   text-shadow:
     0 1px 0 rgba(255, 255, 255, 0.55),
     0 -1px 0 rgba(255, 255, 255, 0.35);
+  display: grid;
+  justify-items: center;
+}
+/* "LV" over the number, so the badge reads as a level */
+.rankb b small {
+  font-family: 'Pixelify Sans', monospace;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  margin-bottom: 1px;
+  color: #4a3220;
 }
 .lvring.ranked {
   width: 76px;
