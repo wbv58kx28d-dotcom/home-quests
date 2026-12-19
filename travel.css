@@ -93,6 +93,11 @@
   image-rendering: pixelated;
   pointer-events: none;
 }
+/* M7: the light mist over open lands she hasn't explored (switch placefog) */
+#worldMap .mist {
+  opacity: 0.55;
+  pointer-events: none;
+}
 #worldMap .place.locked .plabel {
   opacity: 0.5;
 }

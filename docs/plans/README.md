@@ -35,6 +35,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 29 | Chore library: about 120 common chores in categories to add in one tap, hearts for favourites, chores on set weekdays (switch `chorelib`) | [29-chore-library.md](29-chore-library.md) | Built |
 | 30 | Daily pace: a kid's daily quests pay full XP and Stars up to a daily amount (switch `pace`) | [30-daily-pace.md](30-daily-pace.md) | Built |
 | 32 | Wire the delivered art, third pass: story, workshops, lessons, real-life bridges, cook mode, class battles, hero looks, pet tricks | [32-wire-delivered-art-3.md](32-wire-delivered-art-3.md) | Built |
+| 33 | Gathering spots on the new places (sprites drawn on the map) and fog by place, map review M7 (switch `placefog`) | [33-map-spots-fog.md](33-map-spots-fog.md) | Built |
 
 ## Battles
 

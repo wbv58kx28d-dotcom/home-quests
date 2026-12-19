@@ -87,3 +87,29 @@ test('packs: sold at the Outfitter, never dropped as plain gear', () => {
   assert.ok(g('GATHER_SLOTS').pack);
   assert.ok(!g('SLOTS').pack, 'packs stay out of the old gear view');
 });
+
+test('M7 fog by place: holes at visited places, along walked trails and where she stands', async () => {
+  const { fogHoles, FOG_R } = await import('../travel-rules.js');
+  const place = { a: { x: 10, y: 10 }, b: { x: 110, y: 10 }, c: { x: 300, y: 300 } };
+  const pts = (p, q) => [
+    [place[p].x, place[p].y],
+    [(place[p].x + place[q].x) / 2, 10],
+    [place[q].x, place[q].y],
+  ];
+  const roads = [
+    ['a', 'b', 5],
+    ['b', 'c', 9],
+  ];
+  const h = fogHoles({ visited: ['a', 'b', 'gone'], roads, place, here: [60, 10], pts });
+  assert.deepEqual(h.slice(0, 2), [
+    [10, 10, FOG_R.place],
+    [110, 10, FOG_R.place],
+  ]);
+  assert.ok(
+    h.some(([x, , r]) => x === 60 && r === FOG_R.road),
+    'the walked trail clears',
+  );
+  assert.ok(!h.some(([x]) => x === 205), 'a trail to an unvisited place stays misty');
+  assert.deepEqual(h.at(-1), [60, 10, FOG_R.here]);
+  assert.deepEqual(fogHoles({}), []);
+});

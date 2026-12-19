@@ -71,6 +71,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | Switch | What it does | Try | Needs |
 |---|---|---|---|
 | `routes` | Plan a route to a far-off place | | |
+| `placefog` | A light mist over the open lands that lifts around each place she visits (map review M7) | Open the map: only where she has been is clear; walk to a new place and its mist lifts | |
 | `places` | Things to do at landmarks and camps | | |
 | `gather` | Gathering spots and the pack limit | | |
 | `pets` | Starter quest, hatching, hearts, the Stable | A real-life quest gives a heart; a landmark win doesn't | |
