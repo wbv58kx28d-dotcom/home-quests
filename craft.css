@@ -65,3 +65,14 @@
   border-radius: 10px;
   image-rendering: pixelated;
 }
+.csort {
+  margin: 8px 0 6px;
+}
+.csort button {
+  min-height: 40px;
+  font-size: 14px;
+}
+.crow .cneeds .cgap {
+  color: var(--acc);
+  font-weight: 700;
+}
