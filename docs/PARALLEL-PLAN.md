@@ -425,7 +425,6 @@ Nothing here blocks a coding thread today.
 |---|---|---|
 | Look at the armour-on-hero trial | `art-src/battle/armour-trial/` | Whether to ask Pixel Lab for the full armour layers |
 | Close PR 42 | GitHub | Nothing; it is a stale edit to the Status table |
-| The calls in Decisions, Open, and in the raid plan | This file; `docs/plans/34-family-raids.md` | 1.13; the raid build |
 
 Done since the last review: the 28 places are on the map, the bridge art is delivered and wired, and the rules publish has run green.
 
@@ -433,12 +432,11 @@ Done since the last review: the 28 places are on the map, the bridge art is deli
 
 ### Open
 
-Ask these one at a time; record the answer under Decided.
-
-5. **1.13:** stay parked until play shows slow loads (suggested), or schedule it.
+None right now. Ask new ones one at a time; record the answer here.
 
 ### Decided
 
+- **1.13 stays parked** (2026-12-19) until real play shows slow loads on a phone. Raids do not wait for it.
 - **How often a raid boss comes** (2026-12-19): a new one every week.
 - **What a raid win pays** (2026-12-19): in-game loot plus Stars into a family pot (2.17, built with the raid; switch `pot`, collection `pot`). A new source of Stars, with Josh's OK; they reach only the pot, never a hero's own count.
 - **What wears the raid boss down** (2026-12-19): real life, then a finishing battle. Only real-life quests drain the shared bar; when it is empty each hero who helped gets one battle to finish it and take their loot.
