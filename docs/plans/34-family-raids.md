@@ -1,6 +1,6 @@
 # 34. Family boss raids (roadmap 3.1, switch `raid`)
 
-**State: draft plan, 2026-12-19. Not built. The build waits until the home threads are done (Josh, 2026-12-19).** Lines marked _proposed_ are starting picks; the ones in "Calls for Josh" are his to make and are asked one at a time.
+**State: plan, 2026-12-19, Josh's calls made. Not built. The build waits until the home threads are done (Josh, 2026-12-19).** Lines marked _proposed_ are starting picks to tune after play.
 
 ## What it is
 
@@ -73,13 +73,10 @@ One shared reward the whole family saves for, such as a movie night or a park da
 
 ## Decided by Josh
 
+- **How often** (2026-12-19): a new boss every week, Monday to Sunday. A season boss at the end of a festival (plan 31) is a later idea, not part of this build.
 - **What a win pays** (2026-12-19): in-game loot, plus Stars to a family pot. No Star goes to a hero for the raid.
 
 - **What wears the boss down** (2026-12-19): real life, then a finishing battle, as written above. Battles never drain the bar.
-
-## Calls for Josh
-
-3. Weekly, or a longer boss every month?
 
 ## Phases
 

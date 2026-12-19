@@ -58,7 +58,7 @@ The whole remaining list, in the order suggested (Josh sets the order; see Decis
 
 | # | What | What is missing |
 |---|---|---|
-| 6 | **3.1 family boss raids** | Draft plan `docs/plans/34-family-raids.md` (2026-12-19), one call open. It now carries the family pot (2.17). Build after the home. Does not need 1.13 |
+| 6 | **3.1 family boss raids** | Draft plan `docs/plans/34-family-raids.md` (2026-12-19), Josh's calls made. It now carries the family pot (2.17). Build after the home. Does not need 1.13 |
 | 7 | **Elites, then Epic and Legendary gear** | Nothing defines an elite yet. `sets-rules.js` and plan C1 both wait for them |
 | 8 | **Armour drawn on the hero** | The trial art is delivered (`art-src/battle/armour-trial/`). Josh looks at it and decides whether to ask for the full layers |
 | 9 | **Map V8 to V10 and the editor's publish preview** | V8 changes what a road is (uses the cobble texture); V10 wants sprites. The reef tiles need more art before they go on |
@@ -439,6 +439,7 @@ Ask these one at a time; record the answer under Decided.
 
 ### Decided
 
+- **How often a raid boss comes** (2026-12-19): a new one every week.
 - **What a raid win pays** (2026-12-19): in-game loot plus Stars into a family pot (2.17, built with the raid; switch `pot`, collection `pot`). A new source of Stars, with Josh's OK; they reach only the pot, never a hero's own count.
 - **What wears the raid boss down** (2026-12-19): real life, then a finishing battle. Only real-life quests drain the shared bar; when it is empty each hero who helped gets one battle to finish it and take their loot.
 - **Raids** (2026-12-19): plan now, build after the home. Draft plan: `docs/plans/34-family-raids.md`, with its own open calls. Names reserved: switch `raid`, collection `raids`, `state.raid`, `raid-rules.js`, `raid.js`, `raid.css`.
