@@ -123,10 +123,13 @@ notes (plan C1) when this phase is built.
 
 ## Build order, each behind a switch
 
-1. `questtypes`: the type cards, names, order, fold memory, kid and grown-up boards. No save change.
-2. Dailies with parts (inside `questtypes`): STATE_V bump.
-3. Header symbols and levels, the "I need" filter (inside `questtypes`).
-4. `battlehub`: the Battle screen and the two buttons.
+1. `questtypes`: the type cards, names, order, fold memory, kid and grown-up boards. No save change. **Built.**
+2. Dailies with parts: **built by plan 36** (good-day dailies), on with `goodday` or `questtypes`.
+3. Header symbols and levels, the "I need" filter (inside `questtypes`). **Built.** A type whose quests are not
+   single rows on the board (festival, lessons, songs, recipes, path chapters) is weighed by a typical sitting
+   (`TYPICAL` in `questtypes-rules.js`) and is one "Open" row in the filter's list.
+4. `battlehub`: the Battle screen and the two buttons. **Built**: bounty, monsters nearby, the hunting ground
+   where she stands. The story step that is a fight stays on the Map for now.
 5. `lean`: the XP and AP multipliers, after the simulation.
 
 With every switch off the board is exactly today's.

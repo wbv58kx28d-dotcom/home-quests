@@ -52,10 +52,6 @@
 .qtcard.qtkid > .body {
   padding: 10px;
 }
-/* a block's own heading says what the card's header already says */
-.qtcard:not([data-qt='path']) > .body > .sect:first-child {
-  display: none;
-}
 .qtcard .chaincard:first-child {
   margin-top: 6px;
 }
@@ -98,4 +94,128 @@ body.kid:not(.kidfull) #qtWrap {
 .qtkid .qtsub {
   font-size: 18px;
   margin: 8px 2px 0;
+}
+/* the header's pay line: how often, then a symbol with level bars for each reward */
+.qtpays {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 3px;
+}
+.qtfreq {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dim);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+.qtrw {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.qtlv {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 12px;
+}
+.qtlv b {
+  width: 3px;
+  background: var(--line);
+  border-radius: 1px;
+}
+.qtlv b:nth-child(1) {
+  height: 5px;
+}
+.qtlv b:nth-child(2) {
+  height: 8px;
+}
+.qtlv b:nth-child(3) {
+  height: 12px;
+}
+.qtlv.l1 b:nth-child(-n + 1),
+.qtlv.l2 b:nth-child(-n + 2),
+.qtlv.l3 b {
+  background: var(--gold);
+}
+.qtcard > .body > .qtmean {
+  grid-column: 1 / -1;
+  margin: 6px 0 2px;
+}
+.qtcard > .body > .qtmean + .sect {
+  display: none;
+}
+.qtcard[data-qt='path'] > .body > .qtmean + .sect {
+  display: block;
+}
+/* "I need": a chip per reward; picking one swaps the cards for one list */
+.qtneedbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.qtchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--pan);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.qtchip.on {
+  border-color: var(--acc);
+  color: var(--acc);
+  background: var(--pan2);
+}
+.qtnrow {
+  grid-column: 1 / -1;
+  padding-top: 8px;
+}
+.qtnrow + .qtnrow {
+  border-top: 1px solid var(--line);
+}
+.qtkid .qtnrow + .qtnrow,
+.krows > .qtnrow + .qtnrow {
+  border-top: 0;
+}
+.qtntag {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.qtntag b {
+  color: var(--gold);
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.qtnrow > .q {
+  border-top: 0;
+}
+.qtnrow > .krow {
+  width: 100%;
+  margin-top: 4px;
+}
+#kidBoard .qtneedbar {
+  margin-top: 8px;
+}
+#kidBoard .qtneedcard {
+  margin-top: 8px;
 }

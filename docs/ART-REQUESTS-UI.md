@@ -34,7 +34,7 @@ Keep the middle of each badge clear (a 28 px circle): the game writes the level 
 
 ## Quest types (plan 35, switch `questtypes`)
 
-**Requested 2026-12-19. Delivered 2026-12-19 (eighth Pixel Lab pass, `art-src/requests/pass8.py` groups `qt` and `rw`, picks in `pick8.py`). The six type pictures are wired (`TYPES` in `questtypes-rules.js`); the reward symbols and `qt-battle` wait for plan 35 steps 3 and 4, which aren't built.** Before that, existing icons stood in (`star`, `levelup`, `boots`, `coin`, `sword`, `abil_battle`, `paw`, `laurel`, and `art/kid/` pictures for the types).
+**Requested 2026-12-19. Delivered 2026-12-19 (eighth Pixel Lab pass, `art-src/requests/pass8.py` groups `qt` and `rw`, picks in `pick8.py`). All wired: the six type pictures (`TYPES` in `questtypes-rules.js`), the reward symbols (`REWARDS` there) and `qt-battle` (`battlehub.js`).** Before that, existing icons stood in (`star`, `levelup`, `boots`, `coin`, `sword`, `abil_battle`, `paw`, `laurel`, and `art/kid/` pictures for the types).
 
 Reward symbols, shown small on every quest type header and on the "I need" filter chips. They must read at 20 px, so one bold shape each, a dark outline, no fine detail.
 

@@ -26,6 +26,7 @@ import { signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth
 import { $, esc } from './util.js';
 import {
   active,
+  findQuest,
   adminCard,
   auth,
   chars,
@@ -74,7 +75,9 @@ import { lessonKid } from './lessons.js';
 import { thanksKid } from './thanks.js';
 import { festKid } from './festival.js';
 import { bookCard } from './book.js';
-import { bySkill, qtOn, typeCards } from './questtypes.js';
+import { bySkill, pay, qtOn, typeCards } from './questtypes.js';
+import { AP } from './travel.js';
+import { battleBtn, hubOn } from './battlehub.js';
 import { countLine, leftLine } from './questtypes-rules.js';
 
 // ---------- lock state ----------
@@ -493,7 +496,7 @@ function bountyRow() {
     console.warn('bounty line', e);
   }
   if (!l || !l.text) return '';
-  return `<a class="krow kpet kbounty" href="#map"><img class="pix kidpic" src="${esc(l.img)}" alt="" width="64" height="64"><span class="kt"><span class="kn">${esc(l.text)}</span><span class="km">${esc(l.sub)}</span></span></a>`;
+  return `<a class="krow kpet kbounty" href="#${hubOn() ? 'battlehub' : 'map'}"><img class="pix kidpic" src="${esc(l.img)}" alt="" width="64" height="64"><span class="kt"><span class="kn">${esc(l.text)}</span><span class="km">${esc(l.sub)}</span></span></a>`;
 }
 function renderKid() {
   const box = $('kidBoard');
@@ -571,6 +574,7 @@ function renderKid() {
  ${bountyRow()}
  <div class="kplay">
   <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
+  ${battleBtn(true)}
   <a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>
   ${bookCard()}
  </div>${foot}`;
@@ -630,7 +634,30 @@ function renderTypes(box, tiles, waiting, foot) {
     path: { body: paths },
     pet: { body: pet },
   };
-  const cards = typeCards(parts, { kid: true });
+  // what each open tile pays, for the headers' reward levels and the "I need" list
+  const dl = dailyList();
+  const tilePay = t => {
+    if (t.kind === 'daily') {
+      const d = dl.find(x => x.id === t.id);
+      return pay(d?.min, null, d?.road ? { ap: AP.road() } : d?.walk ? { xp: d.min * 2 } : {});
+    }
+    const q = findQuest(t.qid);
+    if (t.kind === 'step') {
+      const s = q?.steps?.[+String(t.id).split(':').pop()];
+      return pay(s?.min, null, { boss: !!s?.boss, party: q?.party });
+    }
+    return pay(q?.steps?.[0]?.min, null, { party: q?.party });
+  };
+  const TYPE_OF = { daily: 'daily', step: 'chain' };
+  const entries = rows
+    .filter(r => !r.st)
+    .map(r => ({
+      type: TYPE_OF[r.t.kind] || (r.t.note ? 'read' : 'rep'),
+      ...tilePay(r.t),
+      star: r.t.stars,
+      html: rowHtml(r.t, r.st),
+    }));
+  const cards = typeCards(parts, { kid: true, entries });
   box.innerHTML = `${savingsHtml()}
  <div class="khead"><h2 class="kidh">Quests</h2>${today.length ? `<span class="kcount">${left ? `${doneN} of ${today.length} today` : 'All done today!'}</span>` : ''}</div>
  ${paceLine()}${goodLine(true)}
@@ -640,6 +667,7 @@ function renderTypes(box, tiles, waiting, foot) {
  ${bountyRow()}
  <div class="kplay">
   <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
+  ${battleBtn(true)}
   <a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>
   ${bookCard()}
  </div>${foot}`;
@@ -687,6 +715,7 @@ function renderSplit(box, tiles, waiting, foot) {
  ${bountyRow()}
  <div class="kplay">
   <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
+  ${battleBtn(true)}
   <a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>
   ${bookCard()}
  </div>${foot}`;
