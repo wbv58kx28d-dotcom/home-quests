@@ -1,0 +1,151 @@
+/* Storybook (plan B1): the book screen, the kid board's card and the printed pages.
+   .bkpage a chapter on paper   .bkcover the cover   #bookPrint holds the pages only while printing */
+.bkcard {
+  position: relative;
+}
+.bkpic {
+  font-size: 44px;
+  line-height: 56px;
+  text-align: center;
+}
+.bknew {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  background: var(--acc);
+  color: #1b1a1e;
+  font-weight: 900;
+  font-size: 13px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  transform: rotate(4deg);
+}
+.bkcardwrap header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  justify-content: space-between;
+}
+.bkwho {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.bkwho select {
+  width: auto;
+}
+.bkcover {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #f7efdc;
+  color: #2a2116;
+  border: 4px double #6b4b2a;
+  border-radius: 12px;
+  padding: 16px 20px;
+  color-scheme: light;
+}
+.bkcover h2 {
+  margin: 0;
+  font-size: 30px;
+  color: #2a2116;
+}
+.bkcover .sub {
+  color: #5a4a36;
+}
+.bkkick {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #6b4b2a;
+}
+.bktoc {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.bktoc button {
+  width: 100%;
+  text-align: left;
+  font-size: 17px;
+  padding: 12px 14px;
+}
+.bkpage {
+  background: #fffaf0;
+  color: #2a2116;
+  border: 1px solid #d8c7a6;
+  border-radius: 10px;
+  padding: 20px 22px;
+  color-scheme: light;
+  font-size: 20px;
+  line-height: 1.55;
+  max-width: 720px;
+}
+.bkpage.draft {
+  border-style: dashed;
+}
+.bkpage h2 {
+  font-size: 25px;
+  line-height: 1.25;
+  margin: 4px 0 14px;
+  color: #2a2116;
+}
+.bkpage p {
+  margin: 0 0 10px;
+}
+.bkvig {
+  font-size: 40px;
+  line-height: 1;
+}
+.bkdates {
+  font-size: 14px;
+  color: #6b5a44;
+  margin-top: 6px;
+}
+.bknav,
+.bkprintrow {
+  margin-top: 14px;
+}
+.bknav button {
+  font-size: 17px;
+  min-width: 96px;
+}
+#bookPrint {
+  display: none;
+}
+
+@media print {
+  body.bkprinting #bookPrint {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+  body.bkprinting * {
+    visibility: hidden;
+  }
+  body.bkprinting #bookPrint,
+  body.bkprinting #bookPrint * {
+    visibility: visible;
+  }
+  .bkpp {
+    break-after: page;
+  }
+  .bkpp:last-child {
+    break-after: auto;
+  }
+  #bookPrint .bkpage {
+    border: none;
+    max-width: none;
+    font-size: 22px;
+  }
+  #bookPrint .bkcover {
+    margin-top: 30vh;
+    justify-content: center;
+  }
+}
