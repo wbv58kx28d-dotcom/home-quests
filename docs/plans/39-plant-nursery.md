@@ -13,6 +13,7 @@ Asked for by Josh on 2026-12-19: a plant shelf or nursery, because his wife like
 | What waters them | **A watering quest of its own**: a daily "Water your plants" tick, which can go with watering the real plants at home. A missed day can be made up with AP or gold. |
 | What a grown plant gives | **Looks, a plant book and a small harvest.** No Stars, no XP. |
 | How long growing takes | **A week to a season**, in watered days: about 7 for a common plant, 21 uncommon, 42 rare, 90 for a showpiece. Plant food speeds it up. |
+| Can watering pay a Star | **Game-only, with a real-plant option.** The tick pays nothing but growth. A tick in Admin, per hero, turns it into "Water the real plants, then yours", which pays a Star and can wait for a grown-up's check. |
 
 Everything below these five answers is a starting pick. Every number belongs in `settingDefaults()` (trap 6).
 
@@ -68,7 +69,8 @@ So she can tend 3 plants in week 4, 6 by week 9, 9 by week 15, 13 with the garde
 ## Watering
 
 - **The daily.** "Water your plants" (`d-plants`) is on the board of any hero with at least one plant growing, and is done by tapping the watering can on the shelf. It waters every plant she has, indoors and in the garden, in one go.
-- It pays **nothing but growth**: no XP, no gold, no AP, no Star, and it is not counted by the daily pace (plan 30) or the Good day streak (plan 36). The plants growing is the reward. (Whether a family that waters real plants together should get a Star for it is an open call, see the end.)
+- It pays **nothing but growth**: no XP, no gold, no AP, no Star, and it is not counted by the daily pace (plan 30) or the Good day streak (plan 36). The plants growing is the reward.
+- **The real-plant option (Josh, 2026-12-19).** Admin has a tick per hero, "Waters real plants too", off by default. With it on, her daily reads "Water the real plants, then yours", is a real-life quest like any other daily (1 Star, `STAR_DEFAULTS` `d-plants-real`, Hearthkeeping, counted by the daily pace, open to a grown-up's check under plan 30's rules), and finishing it waters the shelf. The game plants are still watered the day it is ticked, whether or not the check has been answered yet.
 - A day is the game's day, as the dailies already use it.
 - **Making up a missed day.** If yesterday (or up to 3 days back, `plantCatchDays`) went dry, the shelf offers "Water for the days you missed" for **0.5 AP or 3 gold a plant a day** (`plantCatchAP`, `plantCatchGold`). She picks which to pay with. Made-up days count as watered: the plant grows and its dry count goes back.
 
@@ -214,6 +216,5 @@ Asked for in `docs/ART-REQUESTS-NURSERY.md` (56 pictures, none urgent: the shelf
 
 ## Still to ask Josh
 
-1. Should "Water your plants" be able to pay a Star when the family ties it to watering real plants (a tick in Admin, with a grown-up's check), or stay a game-only tick that pays nothing? My pick: game-only by default, with the Admin tick for families who want it.
-2. Is the plant sitter tick (pausing the dry count for holidays) wanted, given he asked for plants to shrink when ignored?
-3. The first 13 kinds: any real favourites of his wife's to put in?
+1. Is the plant sitter tick (pausing the dry count for holidays) wanted, given he asked for plants to shrink when ignored?
+2. The first 13 kinds: any real favourites of his wife's to put in?
