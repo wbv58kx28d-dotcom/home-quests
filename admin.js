@@ -16,6 +16,7 @@ import {
   updateDoc,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, esc } from './util.js';
+import { featureGroupsHtml, groupFlagNames, markHalfOn, trackOpen } from './feature-groups.js';
 import {
   FEATURES,
   GRANT_DAYS,
@@ -48,6 +49,7 @@ import { looksHtml, setDraft } from './creator.js';
 import { renderQkAdmin } from './questkit.js';
 
 // ---------- admin (owner only) ----------
+const openFeatureGroups = new Set(); // Features card groups folded open, kept across redraws
 let aDraft = null,
   armed = '';
 const STAR_BUILTIN = [
@@ -290,20 +292,37 @@ export function init() {
   // Features: switches for work that has landed but isn't on for the family yet (feature/flag in core.js)
   adminCard('aFeatures', 'Features', body => {
     body.innerHTML = FEATURES.length
-      ? `<p class="sub">Switch a new feature on for everyone. The Test lab can try one in a single tab first.</p>` +
-        FEATURES.map(
-          f =>
-            `<label class="check"><input type="checkbox" data-flag="${esc(f.name)}" ${settings.flags?.[f.name] ? 'checked' : ''}> ${esc(f.label)}</label>`,
-        ).join('')
+      ? `<p class="sub">Switch a new feature on for everyone. Tap a group to open it; its own box turns the whole group on or off. The Test lab can try one in a single tab first.</p>` +
+        featureGroupsHtml(FEATURES, { isOn: n => !!settings.flags?.[n], open: openFeatureGroups, esc })
       : '<p class="sub">No features are waiting to be switched on.</p>';
+    markHalfOn(body);
   });
-  document.addEventListener('change', e => {
-    const k = e.target.dataset?.flag;
-    if (!k || !isOwner || e.target.closest('#v-lab')) return;
-    setSettings({ ...settings, flags: { ...(settings.flags || {}), [k]: e.target.checked } });
+  trackOpen('#aFeatures', openFeatureGroups);
+  const saveFlags = (flags, msg) => {
+    setSettings({ ...settings, flags });
     setDoc(doc(fs, 'meta', 'settings'), settings)
-      .then(() => toast(e.target.checked ? 'Switched on for everyone' : 'Switched off'))
+      .then(() => toast(msg))
       .catch(err => toast('Could not save: ' + (err.code || 'error')));
+  };
+  document.addEventListener('change', e => {
+    if (!isOwner || e.target.closest('#v-lab')) return;
+    const k = e.target.dataset?.flag;
+    const g = e.target.dataset?.fgroup;
+    if (k) {
+      saveFlags(
+        { ...(settings.flags || {}), [k]: e.target.checked },
+        e.target.checked ? 'Switched on for everyone' : 'Switched off',
+      );
+      renderAdmin();
+    } else if (g) {
+      const on = e.target.checked;
+      const names = groupFlagNames(FEATURES, g);
+      saveFlags(
+        { ...(settings.flags || {}), ...Object.fromEntries(names.map(n => [n, on])) },
+        on ? `Whole group switched on for everyone (${names.length})` : `Whole group switched off (${names.length})`,
+      );
+      renderAdmin();
+    }
   });
   listen(
     'the allow list',

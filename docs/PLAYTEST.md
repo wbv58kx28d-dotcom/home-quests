@@ -1,6 +1,6 @@
 # Playtest checklist
 
-Everything built since the first playtest sits behind a switch in **Admin > Features**, all off. This page is the list of switches, a suggested order to turn them on, and what to try on real devices. A test (`tests/plan21.test.js`) fails if a switch is added without a line here.
+Everything built since the first playtest sits behind a switch in **Admin > Features**, all off. The switches are in folding groups (Setup and speed, Quests, Recipe book...); a group's own tick box turns every switch in it on or off, and shows a dash when only some are on. This page is the list of switches, a suggested order to turn them on, and what to try on real devices. A test (`tests/plan21.test.js`) fails if a switch is added without a line here.
 
 Before a session: try a switch in the **Test lab** first (it turns a switch on for that tab only and never writes the family's data), then turn it on in Admin for everyone.
 
