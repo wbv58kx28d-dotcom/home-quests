@@ -47,8 +47,13 @@
 .crow .cgold {
   color: var(--dim);
 }
-.crow.cready {
-  border-left: 3px solid var(--d-gr);
+/* every book row has the same left edge, so icons line up; a ready one colours it, with room before the icon */
+.cbook .crow {
+  border-left: 3px solid transparent;
+  padding-left: 12px;
+}
+.cbook .crow.cready {
+  border-left-color: var(--d-gr);
 }
 .cbook > summary .sub {
   margin-left: 6px;
