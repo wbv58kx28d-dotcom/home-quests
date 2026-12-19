@@ -331,6 +331,15 @@ function takePending() {
 const pxg = (svgStr, x, y) => `<g transform="translate(${x},${y})">${svgStr}</g>`;
 // the SVG layer over the map art: fog, route, labels, tap areas and heroes (redrawn when the zoom changes)
 const placeBox = p => (typeof LMBOX !== 'undefined' && LMBOX[p.id]) || [p.x - 24, p.y - 28, p.x + 24, p.y + 12];
+// her name in a gold tag over her hero, the tag's pointer tip at (x, tip); w = the tag's base size in map units
+function youTag(x, tip, w, name, inv) {
+  const fs = Math.max(w * 0.55, 13 * inv),
+    tw = Math.max(fs * 2.2, name.length * fs * 0.62 + fs * 0.9),
+    th = fs * 1.45,
+    by = tip - fs * 0.35 - th,
+    sw = fs * 0.1;
+  return `<g class="youmk" aria-hidden="true"><path d="M${x - fs * 0.35},${by + th - inv} L${x},${tip} L${x + fs * 0.35},${by + th - inv} Z" fill="#f4c34f" stroke="#2a1a08" stroke-width="${sw}" stroke-linejoin="round"/><rect x="${x - tw / 2}" y="${by}" width="${tw}" height="${th}" rx="${th * 0.35}" fill="#f4c34f" stroke="#2a1a08" stroke-width="${sw}"/><text x="${x}" y="${by + th * 0.72}" text-anchor="middle" class="youname" style="font-size:${fs}px">${esc(name)}</text></g>`;
+}
 function mapLayer(art, cstyle) {
   if (!loaded) return;
   if (art === undefined) {
@@ -486,14 +495,8 @@ function mapLayer(art, cstyle) {
     pal = mapActors(pw);
   if (pal) s += shd(px, yy, pw * 0.8) + pxg(pal, px - pw / 2, yy - pw * 0.97);
   s += shd(yx, yy, hw) + pxg(heroSvg(profile.look, hw, false), yx - hw / 2, yy - (hw * 76) / 48);
-  // a gold arrow over her head so she can find herself at any zoom: never smaller than ~22 px on screen
-  {
-    const mw = Math.max(hw * 0.95, 22 * inv),
-      tip = yy - (hw * 76) / 48 - Math.max(hw * 0.12, 4 * inv),
-      h = mw * 0.9,
-      t = tip - h;
-    s += `<g class="youmk" aria-hidden="true"><path d="M${yx - mw / 2},${t} h${mw} l${-mw / 2},${h} z" fill="#f4c34f" stroke="#2a1a08" stroke-width="${mw * 0.1}" stroke-linejoin="round"/><path d="M${yx - mw * 0.3},${t + mw * 0.14} h${mw * 0.42}" stroke="#fff6d0" stroke-width="${mw * 0.1}" stroke-linecap="round"/></g>`;
-  }
+  // her name in a gold tag over her head so she can find herself at any zoom (never smaller than ~13 px text)
+  s += youTag(yx, yy - (hw * 76) / 48 + hw * 0.3 - 3 * inv, Math.max(hw * 0.95, 22 * inv), profile.name || 'You', inv);
   $('worldMap').innerHTML = s;
 }
 const setOutBtn = (id, len) =>

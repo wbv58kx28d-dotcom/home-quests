@@ -346,7 +346,7 @@
   border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
-/* the gold arrow over your hero's head: bobs gently so she can spot herself */
+/* her name tag over her hero's head: bobs gently so she can spot herself */
 #worldMap .youmk {
   pointer-events: none;
 }
@@ -396,4 +396,10 @@ body.mapfull .mapctl {
   top: calc(10px + env(safe-area-inset-top));
   right: calc(10px + env(safe-area-inset-right));
   bottom: auto;
+}
+#worldMap .youname {
+  font:
+    800 1em 'Nunito Sans',
+    sans-serif;
+  fill: #2a1a08;
 }
