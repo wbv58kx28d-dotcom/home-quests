@@ -10,11 +10,12 @@ Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparen
 
 ## 1. Open: needed now
 
-The storybook's 12 pictures (2026-12-19, see below). Before that: the section 1 and 1b lists of 2026-12-17 were delivered the same day (third Pixel Lab pass, `art-src/requests/pick3.py`) and are listed in section 3.
+The storybook's 12 pictures and the festivals' 8 (2026-12-19, see below). Before that: the section 1 and 1b lists of 2026-12-17 were delivered the same day (third Pixel Lab pass, `art-src/requests/pick3.py`) and are listed in section 3.
 
 | What | Doc |
 |---|---|
 | Storybook: the book, the New chapter ribbon, the printed frame and 9 chapter vignettes (12). Emoji stand in | [`ART-REQUESTS-STORYBOOK.md`](ART-REQUESTS-STORYBOOK.md) |
+| Seasonal festivals: 4 keepsake badges and 4 Hearthstead decorations (8). Emoji stand in, and the map shows no decorations until they land | [`ART-REQUESTS-SEASONS.md`](ART-REQUESTS-SEASONS.md) |
 
 ## 2. Open: later
 
