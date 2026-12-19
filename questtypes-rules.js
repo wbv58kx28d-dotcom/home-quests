@@ -39,6 +39,19 @@ export const foldAll = open => Object.fromEntries(TYPE_ORDER.map(k => [k, !!open
 export const leftLine = (left, total) => (total > 0 ? (left > 0 ? `${left} of ${total} left` : 'All done') : '');
 export const countLine = (n, one, many = one + 's') => (n > 0 ? `${n} ${n === 1 ? one : many}` : '');
 
+// Sub-categories inside a type (Repeatables by skill): [[key, items]], in the order given; keys not in the order go
+// last. One group is no grouping: the caller leaves the sub-headings off.
+export function subGroups(items, keyOf, order = []) {
+  const m = new Map();
+  for (const it of items || []) {
+    const k = keyOf(it);
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(it);
+  }
+  const at = k => (order.indexOf(k) < 0 ? order.length : order.indexOf(k));
+  return [...m.entries()].sort((a, b) => at(a[0]) - at(b[0]));
+}
+
 // The cards to draw, in order: parts is {typeId: {body, status, due}}; a type with no body is left out.
 export function typeList(parts) {
   return TYPE_ORDER.filter(k => parts && parts[k] && parts[k].body).map(k => ({
