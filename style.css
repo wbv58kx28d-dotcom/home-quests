@@ -1106,6 +1106,14 @@ body.kid:not(.kidfull) #waitCard {
   border-top: 1px solid var(--line);
   cursor: pointer;
 }
+.obj.objpic {
+  grid-template-columns: 28px 40px minmax(0, 1fr);
+  align-items: center;
+}
+.obj.objpic img {
+  width: 40px;
+  height: 40px;
+}
 .obj input {
   width: 22px;
   height: 22px;
@@ -2119,4 +2127,17 @@ body[data-view='character'] #pgTitle {
 .pathcard .pathsay {
   font-style: italic;
   margin: 0 0 6px;
+}
+/* small pictures in a list row or a header, in place of an emoji (songbook, lessons, thank-yous) */
+img.songic {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+img.songsm {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.songdone {
+  padding: 4px 0;
 }

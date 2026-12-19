@@ -15,6 +15,8 @@ const place = {}, // where each recipe was left, until the page is reloaded
   timers = {}; // 'recipe:step' -> {end (ms), over, label}
 let tickT = null,
   lock = null;
+// the buttons' pictures (art/kid/timer.png, readaloud.png; docs/ART-REQUESTS-REALLIFE.md section 5)
+const btnPic = n => `<img class="pix cmbtnic" src="art/kid/${n}.png" alt="" width="32" height="32">`;
 const canSpeak = () => 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
 const who = kid =>
   `<div class="cmwho"><img class="pix" src="art/kid/${kid ? 'helper' : 'grownup'}.png" alt="" width="40" height="40"><span>${kid ? 'A helper can do this' : 'A grown-up does this: hot or sharp'}</span></div>`;
@@ -86,7 +88,8 @@ function startTimer(key, sec, label) {
 // ---------- drawing ----------
 function timerHtml(key, sec) {
   const t = timers[key];
-  if (!t) return `<button class="ghost big" data-cmtimer="${key}">Start ${timeWords(sec)} timer</button>`;
+  if (!t)
+    return `<button class="ghost big" data-cmtimer="${key}">${btnPic('timer')}Start ${timeWords(sec)} timer</button>`;
   if (t.over)
     return `<div class="cmtime over" role="status"><b>Time's up!</b><button class="ghost" data-cmtimer="${key}">Start again</button><button class="ghost" data-cmstop="${key}">Clear</button></div>`;
   return `<div class="cmtime" role="timer"><b data-cmclock="${key}">${clock((t.end - Date.now()) / 1000)}</b><button class="ghost" data-cmstop="${key}">Stop</button></div>`;
@@ -118,7 +121,7 @@ function bodyHtml(r) {
   const s = r.steps[at - 1],
     key = `${r.id}:${at - 1}`,
     sec = stepSeconds(s.t);
-  return `<div class="cmcount">Step ${at} of ${n}</div>${who(!!s.kid)}<p class="cmtext">${esc(s.t)}</p><div class="cmtools">${canSpeak() ? '<button class="ghost big" data-cmsay>Read it to me</button>' : ''}${sec ? timerHtml(key, sec) : ''}</div>`;
+  return `<div class="cmcount">Step ${at} of ${n}</div>${who(!!s.kid)}<p class="cmtext">${esc(s.t)}</p><div class="cmtools">${canSpeak() ? `<button class="ghost big" data-cmsay>${btnPic('readaloud')}Read it to me</button>` : ''}${sec ? timerHtml(key, sec) : ''}</div>`;
 }
 function draw() {
   const r = findRecipe(rid);

@@ -404,6 +404,8 @@ const KID_ART = new Set([
   'pin-crystal',
   'pin-potion',
   'pin-compass',
+  'd-morning', // the routines (plan 24): the board's own row picture
+  'd-evening',
 ]);
 const ICON = {
   lore: 'book',

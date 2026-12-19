@@ -278,15 +278,23 @@ const WORKSHOP_AT = {
   anvil: ['forge'],
   cinder: ['glassworks'],
 };
-// The picture over a town's Workshops sheet: the scene of the town's first workshop, where one is drawn
-// (art/town/<name>.png); the smithy stands in for the rest until their scenes land (docs/ART-REQUESTS-CRAFT.md section 2).
-const WORKSHOP_SCENE = { forge: 'smithy', kitchen: 'kitchen' };
+// Each workshop's scene (art/town/<name>.png, docs/ART-REQUESTS-CRAFT.md section 2). The Workshops sheet shows the
+// town's first workshop over the sheet (the market where the market is) and each workshop's scene over its list.
+const WORKSHOP_SCENE = {
+  forge: 'smithy',
+  kitchen: 'kitchen',
+  sawmill: 'ws_sawmill',
+  tannery: 'ws_tannery',
+  tailor: 'ws_tailor',
+  herbalist: 'ws_herbalist',
+  glassworks: 'ws_glassworks',
+};
 // the Workshops sign in every town (the sheet comes from craft.js through shopExtra('workshop')); only while flag('craft') is on
 SHOPS.workshop = {
   n: 'Workshops',
   sub: 'Craft gear and meals',
   ic: 'gear',
-  scene: town => WORKSHOP_SCENE[(WORKSHOP_AT[town] || [])[0]] || 'smithy',
+  scene: town => (town === MARKET_AT ? 'ws_market' : WORKSHOP_SCENE[(WORKSHOP_AT[town] || [])[0]] || 'smithy'),
   kind: 'craft',
   flag: 'craft',
 };

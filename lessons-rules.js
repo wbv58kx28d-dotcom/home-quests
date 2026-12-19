@@ -237,11 +237,12 @@ export const MATH = [
   ],
 ].map(([id, n, grade, gen]) => ({ id, n, grade, gen }));
 
-// The subjects. icon: an emoji that stands in until the lesson pictures are drawn (docs/ART-REQUESTS-REALLIFE.md).
+// The subjects. pic: its picture (art/kid/<pic>.png, docs/ART-REQUESTS-REALLIFE.md section 8); icon: the emoji
+// for places that show text only (a toast, the Admin list).
 export const SUBJECTS = {
-  math: { n: 'Math', icon: '🔢', ladder: MATH },
-  spelling: { n: 'Spelling', icon: '🔤', ladder: SPELLING },
-  reading: { n: 'Reading', icon: '📜', ladder: READING },
+  math: { n: 'Math', icon: '🔢', pic: 'lesson-math', ladder: MATH },
+  spelling: { n: 'Spelling', icon: '🔤', pic: 'lesson-spell', ladder: SPELLING },
+  reading: { n: 'Reading', icon: '📜', pic: 'lesson-read', ladder: READING },
 };
 export const LESSON_PRACTICE = 6; // practice questions (they never count against her)
 export const LESSON_TEST = 5; // test questions
