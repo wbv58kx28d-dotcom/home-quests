@@ -75,3 +75,27 @@
 body.kid:not(.kidfull) #qtWrap {
   display: none;
 }
+/* sub-categories inside a type: Repeatables by skill */
+.qtsub {
+  grid-column: 1 / -1;
+  margin: 14px 0 2px;
+  font:
+    700 15px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: var(--acc);
+}
+.qtsub:first-child {
+  margin-top: 8px;
+}
+.qtsub span {
+  color: var(--dim);
+  font:
+    400 13px 'Nunito Sans',
+    sans-serif;
+  margin-left: 4px;
+}
+.qtkid .qtsub {
+  font-size: 18px;
+  margin: 8px 2px 0;
+}

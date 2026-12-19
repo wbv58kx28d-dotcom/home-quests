@@ -4,7 +4,7 @@
 import { esc } from './util.js';
 import { feature, flag, render, settings } from './core.js';
 import { hourName } from './admin.js';
-import { foldAll, foldRead, foldSet, isOpen, typeList } from './questtypes-rules.js';
+import { foldAll, foldRead, foldSet, isOpen, subGroups, typeList } from './questtypes-rules.js';
 
 export const qtOn = () => flag('questtypes');
 
@@ -44,6 +44,19 @@ export function typeCards(parts, { kid = false } = {}) {
       })
       .join('')
   );
+}
+
+// Rows of one type under sub-headings by skill ("Hearthkeeping · 3"). rows: [{prof, html}]; with only one skill
+// in the list the headings are left off.
+export function bySkill(rows) {
+  const g = subGroups(rows, r => r.prof, Object.keys(PROF));
+  if (g.length < 2) return rows.map(r => r.html).join('');
+  return g
+    .map(
+      ([k, l]) =>
+        `<h3 class="qtsub">${esc(PROF[k]?.n || 'Other')} <span>${l.length}</span></h3>${l.map(r => r.html).join('')}`,
+    )
+    .join('');
 }
 
 export function init() {
