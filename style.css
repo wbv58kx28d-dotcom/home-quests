@@ -1983,6 +1983,10 @@ body[data-view='character'] #pgTitle {
   display: grid;
   place-items: center;
 }
+/* the badge is a span, so `.lvring span` above pins it to the top-left corner; centre it in the ring instead */
+.lvring.ranked > .rankb {
+  margin: auto;
+}
 /* a level gained: the badge and a burst of stars, for a moment, over everything */
 #lvlUp {
   position: fixed;
