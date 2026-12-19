@@ -36,6 +36,28 @@
 .mats [data-eat] {
   margin-top: 4px;
 }
+/* the Crafting Recipes book on the Me tab (Gear and gold, under Materials) */
+.cbook > summary .cok,
+.crow .si .cok {
+  color: var(--d-gr);
+}
+.crow .si .cok {
+  margin-top: 2px;
+}
+.crow .cgold {
+  color: var(--dim);
+}
+/* every book row has the same left edge, so icons line up; a ready one colours it, with room before the icon */
+.cbook .crow {
+  border-left: 3px solid transparent;
+  padding-left: 12px;
+}
+.cbook .crow.cready {
+  border-left-color: var(--d-gr);
+}
+.cbook > summary .sub {
+  margin-left: 6px;
+}
 /* a workshop's scene over its recipe list (WORKSHOP_SCENE in shop.js) */
 .wsscene {
   display: block;
@@ -47,4 +69,15 @@
   margin: 14px auto 0;
   border-radius: 10px;
   image-rendering: pixelated;
+}
+.csort {
+  margin: 8px 0 6px;
+}
+.csort button {
+  min-height: 40px;
+  font-size: 14px;
+}
+.crow .cneeds .cgap {
+  color: var(--acc);
+  font-weight: 700;
 }

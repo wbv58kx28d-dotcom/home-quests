@@ -201,6 +201,152 @@ function market() {
     .join('')}`;
 }
 
+// ---------- the Crafting Recipes book (Me tab, Gear and gold, under Materials) ----------
+// Every crafting recipe she can see, from anywhere: what she knows, what she could buy, what each needs and where
+// it is made. Read-only: making and buying stay at a town's Workshops sign. Named "Crafting Recipes" so it is
+// never mixed up with the real-life cooking recipes (recipes.js). Workshop groups fold; which are open survives
+// a redraw.
+const bookOpen = new Set(['gather:ready']);
+// where a recipe is made: tier 1 at Hearthstead or the speciality town, higher tiers only at the speciality town
+function madeAt(r) {
+  const t = specialityTown(r.ws);
+  if ((r.at ?? r.tier) > 1) return t ? placeN(t) : '';
+  return [WORKSHOP_AT.hearth?.includes(r.ws) && PLACE.hearth ? placeN('hearth') : '', t ? placeN(t) : '']
+    .filter(Boolean)
+    .join(' or ');
+}
+function bookRow(r, gap = 0) {
+  r = withFee(r);
+  // checked as if she stood at the speciality workshop, so only her own gaps show (materials, gold, skill)
+  const miss = craftCheck(r, {
+    known: C().known,
+    mats: state.mats,
+    gold: state.gold,
+    skill: state.skill,
+    tierHere: 3,
+    owned: ownedFor(r),
+    itemOk,
+    room: packRoom(),
+    homeFull: r.kind === 'home' && homeHas(r.out) >= HOME_MAX,
+  });
+  const known = knows(r, C().known),
+    home = r.kind === 'home';
+  const x = r.item ? ITEMS[r.item] : null;
+  const needs = Object.entries(r.mats)
+    .map(
+      ([k, n]) =>
+        `<span class="${have(k) >= n ? 'ok' : 'no'}">${ico(matIc(k), 18)}${Math.min(have(k), n)}/${n} ${esc(matN(k))}</span>`,
+    )
+    .join('');
+  const where = madeAt(r);
+  const P = PROF[r.prof]?.n || r.prof;
+  const line = !known
+    ? `Not learned yet. Finish a boss step in a ${P} quest, or buy it at any ${WORKSHOPS[r.ws].n} for ${learnPrice(r)} gold.`
+    : !miss.length
+      ? `Ready to make${where ? ` at ${where}` : ''}.`
+      : `${why(r, miss)}${where && miss[0].k !== 'owned' ? `. Made at ${where}.` : '.'}`;
+  const tier =
+    r.tier > 1
+      ? ` <i class="ctier" style="--rc:${RARITY[r.tier - 1 + (r.up || 0)].c}">${RARITY[r.tier - 1 + (r.up || 0)].n}</i>`
+      : '';
+  const ready = known && !miss.length;
+  return `<div class="srow crow${known ? '' : ' locked'}${ready ? ' cready' : ''}">${home ? homeIco(r.out) : ico(x ? x.ic : matIc(r.out))}<div class="si"><b>${esc(r.n)}${tier}</b>${x ? `<span>${[itemStatHtml(x.id), esc(fxText(x.fx) || '')].filter(Boolean).join(' · ')}</span>` : ''}<span class="cneeds">${needs}<span class="cgold">${coin(r.gold)}</span>${gap ? `<span class="cgap">${gap} to gather</span>` : ''}</span><span class="${ready ? 'cok' : 'cwhy'}">${esc(line)}</span></div></div>`;
+}
+// how the book is sorted (Josh, 2026-12-19): by what's left to gather (ready ones on top), type, rarity or workshop
+let bookSort = 'gather';
+const BOOK_SORTS = [
+  ['gather', 'To gather'],
+  ['type', 'Type'],
+  ['rarity', 'Rarity'],
+  ['ws', 'Workshop'],
+];
+// what a recipe makes, for the Type sort
+const TYPES = [
+  ['weapon', 'Weapons'],
+  ['offhand', 'Shields'],
+  ['armour', 'Armour'],
+  ['trinket', 'Trinkets'],
+  ['pack', 'Packs'],
+  ['tool', 'Tools'],
+  ['gear', 'Other gear'],
+  ['meal', 'Meals'],
+  ['mat', 'Materials'],
+  ['home', 'For your home'],
+];
+const typeOf = r => {
+  if (r.kind === 'home') return 'home';
+  if (MEALS[r.out]) return 'meal';
+  const x = r.item && ITEMS[r.item];
+  if (!x) return 'mat';
+  if (['head', 'chest', 'hands', 'feet', 'armor'].includes(x.slot)) return 'armour';
+  return TYPES.some(t => t[0] === x.slot) ? x.slot : 'gear';
+};
+const rarityOf = r => Math.max(0, Math.min(RARITY.length - 1, r.tier - 1 + (r.up || 0)));
+export function craftBook() {
+  if (!on_()) return '';
+  const all = recipes().filter(
+    r => (r.kind === 'home' || !r.item || itemOk(r.item)) && (r.how !== 'story' || knows(r, C().known)),
+  );
+  // each recipe: s 0 ready, 1 learned but not ready, 2 not learned; gap = material units still to gather
+  const rows = all.map(r => {
+    const gap = Object.entries(r.mats).reduce((t, [k, n]) => t + Math.max(0, n - have(k)), 0);
+    if (!knows(r, C().known)) return { r, s: 2, gap };
+    const miss = craftCheck(withFee(r), {
+      known: C().known,
+      mats: state.mats,
+      gold: state.gold,
+      skill: state.skill,
+      tierHere: 3,
+      owned: ownedFor(r),
+      itemOk,
+      room: packRoom(),
+      homeFull: r.kind === 'home' && homeHas(r.out) >= HOME_MAX,
+    });
+    return { r, s: miss.length ? 1 : 0, gap };
+  });
+  // ready first, then fewest materials left to gather, then the lower rarity
+  const order = (a, b) => a.s - b.s || a.gap - b.gap || a.r.tier - b.r.tier || a.r.n.localeCompare(b.r.n);
+  const groups =
+    bookSort === 'type'
+      ? TYPES.map(([id, n]) => [id, n, rows.filter(e => typeOf(e.r) === id)])
+      : bookSort === 'rarity'
+        ? RARITY.map((R, i) => [String(i), R.n, rows.filter(e => rarityOf(e.r) === i)])
+        : bookSort === 'ws'
+          ? [
+              ...Object.keys(WORKSHOPS).map(ws => [
+                ws,
+                WORKSHOPS[ws].n,
+                rows.filter(e => e.r.ws === ws && e.r.kind !== 'home'),
+              ]),
+              ['home', 'For your home', rows.filter(e => e.r.kind === 'home')],
+            ]
+          : [
+              ['ready', 'Ready to make', rows.filter(e => e.s === 0)],
+              ['known', 'Learned, still gathering', rows.filter(e => e.s === 1)],
+              ['new', 'Not learned yet', rows.filter(e => e.s === 2)],
+            ];
+  const nKnown = rows.filter(e => e.s < 2).length,
+    nReady = rows.filter(e => e.s === 0).length;
+  const body = groups
+    .filter(g => g[2].length)
+    .map(([id, n, list]) => {
+      const key = `${bookSort}:${id}`;
+      const k = list.filter(e => e.s < 2).length,
+        rd = list.filter(e => e.s === 0).length;
+      const info =
+        bookSort === 'gather'
+          ? `${list.length}`
+          : `${k} of ${list.length} known${rd ? ` · <span class="cok">${rd} ready</span>` : ''}`;
+      return `<details class="shelf cbook" data-cbook="${key}"${bookOpen.has(key) ? ' open' : ''}><summary><b>${esc(n)}</b> <span class="sub">${info}</span></summary>${list
+        .sort(order)
+        .map(e => bookRow(e.r, e.gap))
+        .join('')}</details>`;
+    })
+    .join('');
+  const chips = `<div class="segtabs csort" role="group" aria-label="Sort Crafting Recipes">${BOOK_SORTS.map(([id, n]) => `<button type="button" data-csort="${id}" class="${bookSort === id ? 'on' : ''}" aria-pressed="${bookSort === id}">${n}</button>`).join('')}</div>`;
+  return `<div class="sect">Crafting Recipes</div><p class="sub">You know ${nKnown} Crafting Recipe${nKnown === 1 ? '' : 's'}${nReady ? `, and can make ${nReady} now` : ''}. Make them at a town's Workshops sign.</p>${chips}${body}`;
+}
+
 // Recipes can also be bought (Josh, 2026-12-16: boss steps teach them, gold buys them, so a family that can't
 // line up a big real-life quest isn't held up). Gold itself comes from real-life quests.
 const learnPrice = r => (r.tier >= 3 ? +settings.recipeGold3 || 750 : +settings.recipeGold2 || 250);
@@ -331,7 +477,22 @@ export function init() {
     if ((b = e.target.closest('[data-msell]')) && !b.disabled) return sell(b.dataset.msell);
     if ((b = e.target.closest('[data-mbuy]')) && !b.disabled) return buyMat(b.dataset.mbuy);
     if ((b = e.target.closest('[data-eat]'))) return eat(b.dataset.eat);
+    if ((b = e.target.closest('[data-csort]'))) {
+      bookSort = b.dataset.csort;
+      return render();
+    }
   });
+  // remember which Crafting Recipes groups are open, so a redraw keeps them that way
+  document.addEventListener(
+    'toggle',
+    e => {
+      const d = e.target;
+      if (!d?.dataset?.cbook) return;
+      if (d.open) bookOpen.add(d.dataset.cbook);
+      else bookOpen.delete(d.dataset.cbook);
+    },
+    true,
+  );
   labCard(
     'Crafting',
     `<p class="sub">Turn on "Crafting" under Features in this tab first, then open a town's Workshops sign. Hearthstead has every workshop at tier 1; Anvilhold, Mossgate, Port Brine, Crossroads Keep (with the market) and Cinder Keep have their own at every tier.</p>
