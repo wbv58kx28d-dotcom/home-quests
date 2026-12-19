@@ -1,7 +1,7 @@
 // Home Quests: the home (docs/plans/23-home.md, stream J; H1 to H3). A cottage bought at the Land office in
 // Hearthstead at level 20, rooms added over the year, furniture placed on fixed spots in isometric rooms.
 // "Gold builds it, real life fills it" (Josh, 2026-12-17): gold and crafting pay for it, no Stars in or out.
-// Behind flag('home'). Rules and data in home-rules.js; the save is state.home (STATE_V 16).
+// Behind flag('home'). Rules and data in home-rules.js; the save is state.home (STATE_V 17).
 import { lvlFrom, stateDefaults } from './rules.js';
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, esc } from './util.js';

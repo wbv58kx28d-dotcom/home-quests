@@ -2120,3 +2120,24 @@ body[data-view='character'] #pgTitle {
   font-style: italic;
   margin: 0 0 6px;
 }
+/* seasonal festival card (plan 31) */
+.festcard .festpic {
+  font-size: 22px;
+}
+.festcard .qrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.festcard .qrow.done {
+  opacity: 0.6;
+}
+.festcard .qrow .sub {
+  margin-left: 6px;
+}
+.wxline {
+  margin: 6px 0 0;
+}

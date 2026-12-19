@@ -72,6 +72,7 @@ const pathsKidSection = () =>
   (r => (r ? `<h2 class="kidh">Your paths</h2><div class="krows">${r}</div>` : ''))(pathsKid());
 import { lessonKid } from './lessons.js';
 import { thanksKid } from './thanks.js';
+import { festKid } from './festival.js';
 import { bookCard } from './book.js';
 
 // ---------- lock state ----------
@@ -558,7 +559,7 @@ function renderKid() {
  <div class="khead"><h2 class="kidh">Today</h2><span class="kcount">${doneN + waitN} of ${tiles.length}</span></div>
  ${paceLine()}
  ${tiles.length ? `<div class="segbar" aria-hidden="true">${st.map(x => `<i class="${x}"></i>`).join('')}</div>` : ''}
- <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}${lessonKid()}${songKid()}${thanksKid()}</div>
+ <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}${lessonKid()}${festKid()}${songKid()}${thanksKid()}</div>
  ${daysKid()}
  ${pathsKidSection()}
  <h2 class="kidh">Play</h2>
@@ -597,7 +598,7 @@ function renderSplit(box, tiles, waiting, foot) {
   const top = extra.filter(r => !r.st).slice(0, EXTRA_SHOWN),
     rest = extra.filter(r => !top.includes(r));
   const lesson = lessonKid(), // a lesson is a once-a-day thing: it sits with Today, uncounted
-    bonus = `${songKid()}${thanksKid()}`;
+    bonus = `${festKid()}${songKid()}${thanksKid()}`;
   box.innerHTML = `${savingsHtml()}${petLine()}
  <div class="khead"><h2 class="kidh">Today</h2>${today.length ? `<span class="kcount">${left ? `${doneN} of ${today.length}` : 'All done!'}</span>` : ''}</div>
  ${paceLine()}

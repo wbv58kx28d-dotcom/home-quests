@@ -242,8 +242,9 @@ export function applyEdit(stored, rows) {
 // 13: state.paths (paths): { [class or profession]: { ch, done } }, the chapter and its sessions done. Plan 28.
 // 14: state.favs (chore library): the hero's favourite quests and library chores. Plan 29.
 // 15: state.book (storybook): the sealed weekly chapters, the last one she opened, the book's first week. Plan B1.
-// 16: state.home (the home): steps bought, furniture owned and where it stands. Plan 23.
-export const STATE_V = 16;
+// 16: state.fest (seasons): { [festival id + year]: { done: [quest ids], kept } }. Plan 31.
+// 17: state.home (the home): steps bought, furniture owned and where it stands. Plan 23.
+export const STATE_V = 17;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};
@@ -326,6 +327,7 @@ export const RESET_GROUPS = [
       'songs',
       'songDay',
       'qm',
+      'fest',
     ],
   ],
   [
