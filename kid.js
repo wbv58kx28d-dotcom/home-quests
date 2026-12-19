@@ -447,7 +447,7 @@ function rowHtml(t, st) {
   const star = t.note
     ? esc(t.note)
     : t.stars
-      ? `★ ${t.stars}${t.check ? ' after a check' : ''}`
+      ? `★ ${t.stars}${t.check ? ' after a check' : ''}${t.of && flag('kidsplit') ? ` · ${esc(t.of)}` : ''}`
       : t.of
         ? esc(t.of)
         : 'Tap when done';
@@ -540,6 +540,7 @@ function renderKid() {
     note: q => (q.read && readOn() ? readLine() : ''),
   });
   const waiting = new Set(kidGoalInfo().checkNames || []);
+  if (flag('kidsplit')) return renderSplit(box, tiles, waiting, foot);
   const st = tiles.map(t => rowState(t, waiting));
   const doneN = st.filter(x => x === 'ok').length,
     waitN = st.filter(x => x === 'wait').length,
@@ -565,6 +566,60 @@ function renderKid() {
   <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
   <a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>
  </div>${foot}`;
+}
+
+// The split board (switch `kidsplit`): Today is the short must-do list (routines and daily quests) and the only
+// part the counter and the pet's nudge count. Repeatable chores are Extra quests to pick from (the first few
+// shown, the rest folded) and chain steps are Story quests, so a long menu doesn't read as a to-do list.
+const EXTRA_SHOWN = 4;
+let moreOpen = false;
+function renderSplit(box, tiles, waiting, foot) {
+  const rows = tiles.map(t => ({ t, st: rowState(t, waiting) }));
+  const html = l => l.map(r => rowHtml(r.t, r.st)).join('');
+  const today = rows.filter(r => r.t.kind === 'daily'),
+    extra = rows.filter(r => r.t.kind === 'rep'),
+    story = rows.filter(r => r.t.kind === 'step');
+  const doneN = today.filter(r => r.st).length,
+    left = today.length - doneN,
+    extraDone = extra.filter(r => r.st).length;
+  $('sceneBubble').textContent =
+    sceneLine() ||
+    (!tiles.length
+      ? 'Ask a grown-up for a quest!'
+      : left
+        ? `${left} more for today. You've got this!`
+        : extra.length || story.length
+          ? "Today's list is done! Pick an extra quest, or go on an adventure?"
+          : 'All done today! Time for an adventure?');
+  // open extras first (kidTiles already puts them first); the fold keeps what doesn't fit and the finished ones
+  const top = extra.filter(r => !r.st).slice(0, EXTRA_SHOWN),
+    rest = extra.filter(r => !top.includes(r));
+  const lesson = lessonKid(), // a lesson is a once-a-day thing: it sits with Today, uncounted
+    bonus = `${songKid()}${thanksKid()}`;
+  box.innerHTML = `${savingsHtml()}${petLine()}
+ <div class="khead"><h2 class="kidh">Today</h2>${today.length ? `<span class="kcount">${left ? `${doneN} of ${today.length}` : 'All done!'}</span>` : ''}</div>
+ ${paceLine()}
+ ${today.length ? `<div class="segbar" aria-hidden="true">${today.map(r => `<i class="${r.st}"></i>`).join('')}</div>` : ''}
+ <div class="krows">${html(today)}${lesson}${tiles.length || lesson ? '' : '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}</div>
+ ${
+   extra.length || bonus
+     ? `<div class="khead"><h2 class="kidh">Extra quests</h2>${extraDone ? `<span class="kcount ksmall">${extraDone} done</span>` : ''}</div>
+ <p class="ksub">Pick any you like.</p>
+ <div class="krows">${html(top)}${bonus}</div>
+ ${rest.length ? `<details class="kmore" id="kMore" ${moreOpen ? 'open' : ''}><summary>More quests (${rest.length})</summary><div class="krows">${html(rest)}</div></details>` : ''}`
+     : ''
+ }
+ ${story.length ? `<h2 class="kidh">Story quests</h2><div class="krows">${html(story)}</div>` : ''}
+ ${daysKid()}
+ ${pathsKidSection()}
+ <h2 class="kidh">Play</h2>
+ ${bountyRow()}
+ <div class="kplay">
+  <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
+  <a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>
+ </div>${foot}`;
+  const d = $('kMore');
+  if (d) d.ontoggle = () => (moreOpen = d.open);
 }
 
 // the grown-up links follow the lock (nav.js hides the owner-only ones from everyone else already)
@@ -684,6 +739,10 @@ export function init() {
   feature(
     'pace',
     "Daily pace: a kid's daily quests pay full XP and Stars up to a daily amount (Admin > Game settings)",
+  );
+  feature(
+    'kidsplit',
+    'Kid board in parts: a short Today list (routines and dailies), Extra quests to pick from, Story quests',
   );
   feature('kid', 'Kid mode: a simple board for kids and a PIN on grown-up screens');
   settingDefaults({ kidPin: '', kidUnlockMin: 30, kidPics: {} });

@@ -661,3 +661,32 @@ body.whoon {
   color: #ffd95a;
   font-size: 16px;
 }
+/* split board (switch kidsplit): Extra quests and the fold */
+.ksub {
+  margin: -4px 0 8px;
+  color: var(--dim, #b9b4c7);
+  font-size: 15px;
+}
+.kcount.ksmall {
+  font-size: 17px;
+}
+.kmore {
+  margin: 10px 0 4px;
+}
+.kmore > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 14px 16px;
+  min-height: 48px;
+  border: 2px dashed #ffd95a;
+  border-radius: 12px;
+  color: #ffd95a;
+  font-size: 18px;
+  text-align: center;
+}
+.kmore > summary::-webkit-details-marker {
+  display: none;
+}
+.kmore[open] > summary {
+  margin-bottom: 10px;
+}
