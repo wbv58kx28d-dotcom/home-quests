@@ -1486,3 +1486,45 @@ img.elic {
 .ftr.foe.pack:not(.n1) .foeb.gone .fmini {
   visibility: hidden;
 }
+
+/* Starting weapon pick (docs/plans/37-first-weapon.md, switch firstweapon): her hero holding each weapon,
+   all three side by side even on a phone */
+.fwpick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 180px));
+  gap: 8px;
+  justify-content: center;
+  margin: 14px 0;
+}
+button.pkind.fwbtn {
+  width: auto;
+  min-width: 0;
+  padding: 10px 6px;
+  text-align: center;
+}
+button.pkind.fwbtn b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 1.05em;
+  overflow-wrap: anywhere;
+}
+button.pkind.fwbtn .sub {
+  font-size: 0.85em;
+}
+.fwhero.bhero {
+  --z: 1.2;
+  margin: 0 auto;
+}
+.fwicon {
+  margin: 8px auto;
+}
+.fwwhat {
+  font-weight: 600;
+  font-size: 0.9em;
+}
+@media (min-width: 700px) {
+  .fwhero.bhero {
+    --z: 1.5;
+  }
+}

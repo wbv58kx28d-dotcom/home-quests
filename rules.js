@@ -251,7 +251,8 @@ export function applyEdit(stored, rows) {
 // 16: state.fest (seasons): { [festival id + year]: { done: [quest ids], kept } }. Plan 31.
 // 17: state.home (the home): steps bought, furniture owned and where it stands. Plan 23.
 // 18: state.good (good-day dailies): { last, run }, the Good Day streak. Plan 36.
-export const STATE_V = 18;
+// 19: state.wpick (starting weapon): the class picked with the free first weapon, '' until then. Plan 37.
+export const STATE_V = 19;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};
@@ -342,7 +343,7 @@ export const RESET_GROUPS = [
     'gear',
     'Gear, gold, materials, crafting, spells and perks',
     true,
-    ['inv', 'equip', 'gold', 'mats', 'craft', 'spells', 'cast', 'perks'],
+    ['inv', 'equip', 'gold', 'mats', 'craft', 'spells', 'cast', 'perks', 'wpick'],
   ],
   [
     'map',

@@ -87,6 +87,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `sets` | Armour sets for every region | | `craft`, `gearstats`, `story` |
 | `home` | My home: a cottage at the Land office in Hearthstead (level 20, 150 gold), five more rooms over the year, furniture on fixed spots; gold and crafting only, no Stars | Give the cottage in the Test lab, buy a table at the Land office, put the candle on it, take the table away and see the candle come back; make a desk at a workshop and place it | `craft` for the workshop pieces |
 | `classes` | Class battles: the weapon is the class, elements, abilities, hunting grounds, the daily bounty | Fight with a sword, then a bow; class XP only from that weapon | The Fine weapon recipes also need `craft` and `gearstats` |
+| `firstweapon` | Starting weapon: a hero with no weapon picks a free sword, bow or staff on load, shown in her own hero's hands; the pick is her class | Reset a test hero's Gear in Admin, load it, check the card shows three heroes holding weapons, pick the bow and check it's in hand and the first fight is as a Ranger; reload and check the card doesn't come back | `classes` |
 | `bestiary` | A book of beaten monsters | | |
 | `wordlists` | Family words and riddles in the mini-games (Admin) | Paste a spelling list | |
 
