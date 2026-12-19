@@ -9,7 +9,14 @@ import {
   foldRead,
   foldSet,
   isOpen,
+  FREQ,
+  GAME_ONLY,
+  NEED,
+  REWARDS,
   leftLine,
+  needList,
+  payLevels,
+  typePays,
   subGroups,
   typeList,
 } from '../questtypes-rules.js';
@@ -125,4 +132,62 @@ test('sub-categories keep the given order, unknown keys last', () => {
     subGroups(null, x => x),
     [],
   );
+});
+
+test('a type is weighed by the median of its open quests, or its typical sitting', () => {
+  const p = typePays(
+    [
+      { type: 'rep', star: 1, xp: 40, ap: 2 },
+      { type: 'rep', star: 1, xp: 60, ap: 3 },
+      { type: 'rep', star: 3, xp: 200, ap: 9 },
+      { type: 'daily', star: 1, xp: 20, ap: 1 },
+    ],
+    { lesson: { star: 1, xp: 30, ap: 1 }, path: { star: 2, xp: 50, ap: 2.5, abil: 1 }, pet: { pet: 1 } },
+  );
+  assert.equal(p.rep.xp, 60);
+  assert.equal(p.rep.star, 1);
+  assert.equal(p.daily.ap, 1);
+  assert.equal(p.lesson.xp, 30);
+  assert.equal(p.path.abil, 1);
+  assert.equal(p.pet.pet, 1);
+  assert.equal(p.pet.star, 0);
+  assert.equal(p.chain, undefined, 'a type with no quests and no typical sitting is not weighed');
+});
+
+test('levels are one to three bars against the best-paying type', () => {
+  const lv = payLevels({
+    a: { star: 1, xp: 20, ap: 0 },
+    b: { star: 2, xp: 50, ap: 3 },
+    c: { star: 5, xp: 100, ap: 3, abil: 1 },
+  });
+  assert.deepEqual([lv.a.star, lv.b.star, lv.c.star], [1, 2, 3]);
+  assert.deepEqual([lv.a.xp, lv.b.xp, lv.c.xp], [1, 2, 3]);
+  assert.deepEqual([lv.a.ap, lv.b.ap], [0, 3]);
+  assert.equal(lv.c.abil, 1);
+  assert.equal(lv.a.abil, 0);
+  assert.deepEqual(payLevels({}), {});
+});
+
+test('the "I need" list: only quests that pay it, most first, ties in board order', () => {
+  const e = [
+    { id: 1, star: 1, ap: 0 },
+    { id: 2, star: 3, ap: 2 },
+    { id: 3, star: 0, ap: 5 },
+    { id: 4, star: 3, ap: 2 },
+  ];
+  assert.deepEqual(
+    needList(e, 'star').map(x => x.id),
+    [2, 4, 1],
+  );
+  assert.deepEqual(
+    needList(e, 'ap').map(x => x.id),
+    [3, 2, 4],
+  );
+  assert.deepEqual(needList(e, 'gold'), []);
+});
+
+test('every type has a how-often chip, and gold and gear are game-only', () => {
+  for (const k of TYPE_ORDER) assert.ok(FREQ[k], k);
+  assert.deepEqual(GAME_ONLY, ['gold', 'gear']);
+  assert.ok(NEED.every(r => REWARDS[r]));
 });

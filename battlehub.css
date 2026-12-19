@@ -1,0 +1,51 @@
+/* The Battle screen (docs/plans/35-quest-types.md step 4, switch `battlehub`). */
+.bhwrap {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+}
+.bhhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bhhead h2 {
+  font:
+    700 28px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: var(--gold);
+  margin: 0;
+}
+.bhhead .sub {
+  margin: 2px 0 0;
+}
+/* the big button on the Map */
+a.bhbtn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  text-decoration: none;
+  color: var(--ink);
+  border-color: var(--acc);
+}
+a.bhbtn b {
+  display: block;
+  font:
+    700 22px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: var(--acc);
+}
+a.bhbtn > span:nth-child(2) {
+  flex: 1;
+}
+a.bhbtn .bhgo {
+  color: var(--acc);
+  font-size: 20px;
+}
+/* with the Battle screen on, the Quests tab's monsters card steps aside */
+#monCard.bhgone {
+  display: none !important;
+}

@@ -22,7 +22,7 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 | What | Where it is | What the code still does |
 |---|---|---|
-| Quest types: 7 reward symbols and the Battle button picture (2026-12-19, eighth pass) | `art/icons/rw_*.png`, `art/kid/qt-battle.png` | Nothing to show them on yet: the header symbols and "I need" filter are plan 35 step 3, the Battle screen step 4. The six type pictures are in use (section 4) |
+| Quest types: 7 reward symbols and the Battle button picture (2026-12-19, eighth pass) | `art/icons/rw_*.png`, `art/kid/qt-battle.png` | **In use** (plan 35 steps 3 and 4): the symbols on the quest type headers and the "I need" chips (`questtypes`), the picture on the Battle screen and its buttons (`battlehub`) |
 | More home keepsakes: medal boards (3), class path banners (3), music stand, routine chart, reading lamp (2026-12-19, eighth pass) | `art/home/` | The home is not built yet (H4) |
 | Armour base icons with colour masks (cloth, leather, metal × head, chest, hands, feet) | `art/icons/armour/` | **In use** (plan 16): `art-src/armour/sets.py` recolours them into the 84 set icons, `art/icons/set_<region>_<type>_<slot>.png` |
 | Cobble ground texture | `art-src/vary/raw/tex_cobble_1.png` | Not used: it is for main roads, which is map pass V8 (a change to what a road is) |
