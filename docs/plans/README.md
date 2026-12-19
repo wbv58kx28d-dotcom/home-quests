@@ -74,7 +74,7 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | Elites, then Epic and Legendary gear | to write | Needs a planning pass |
 | Armour drawn on the hero | trial art only | Waits for Josh's look at the trial |
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
-| Family pot (2.17), seasons (3.3), chore monsters (3.9), Quest together, art pipeline (3.7), canvas map styles (3.8) | none | Never started; keep or drop is Josh's call |
+| Family pot (2.17), seasons (3.3), chore monsters (3.9), Quest together, art pipeline (3.7), canvas map styles (3.8) | to write | Kept by Josh (2026-12-19); each needs a plan |
 | Slim the character document (1.13) | none | Parked by Josh |
 
 ## Leveling pace (Josh, 2026-12-17)

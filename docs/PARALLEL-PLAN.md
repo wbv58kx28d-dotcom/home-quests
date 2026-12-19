@@ -62,7 +62,7 @@ The whole remaining list, in the order suggested (Josh sets the order; see Decis
 | 7 | **Elites, then Epic and Legendary gear** | Nothing defines an elite yet. `sets-rules.js` and plan C1 both wait for them |
 | 8 | **Armour drawn on the hero** | The trial art is delivered (`art-src/battle/armour-trial/`). Josh looks at it and decides whether to ask for the full layers |
 | 9 | **Map V8 to V10 and the editor's publish preview** | V8 changes what a road is (uses the cobble texture); V10 wants sprites. The reef tiles need more art before they go on |
-| 10 | **Never started from the first roadmap:** 2.17 family pot, 3.3 seasons, 3.9 chore monsters, "Quest together" for two heroes in one place, 3.7 art pipeline in one command, 3.8 retire the canvas map styles | Each needs Josh's keep-or-drop call, then a plan |
+| 10 | **Never started from the first roadmap:** 2.17 family pot, 3.3 seasons, 3.9 chore monsters, "Quest together" for two heroes in one place, 3.7 art pipeline in one command, 3.8 retire the canvas map styles | Josh keeps all six (2026-12-19). Each needs a plan before a build |
 
 ### Parked
 
@@ -434,12 +434,12 @@ Done since the last review: the 28 places are on the map, the bridge art is deli
 
 Ask these one at a time; record the answer under Decided.
 
-3. **The never-started ideas** (family pot, seasons, chore monsters, Quest together, art pipeline, canvas map styles): keep or drop, one by one.
 4. **Raids:** plan it now, or after the family has played?
 5. **1.13:** stay parked until play shows slow loads (suggested), or schedule it.
 
 ### Decided
 
+- **The never-started ideas all stay** (2026-12-19): family pot (2.17), seasons (3.3), chore monsters (3.9), Quest together, the art pipeline in one command (3.7) and retiring the canvas map styles (3.8) stay on the roadmap as later items. Each needs a plan before a build.
 - **More keepsakes for the home** (2026-12-19, stream J): lessons, paths, the songbook, routines and reading time each give one keepsake line, for a big milestone only. The list is in `docs/plans/23-home.md` ("More keepsakes"); nine new pictures are asked for in `docs/ART-REQUESTS-HOME.md` section 4b. Part of H4.
 - **Order of what's left** (2026-12-19): the home first (H1 to H3); a second thread alongside wires the delivered art, then moves the gathering spots and does fog per place. The rest follows as in "Order".
 - **The home's planning questions** (2026-12-17, stream J): one home per hero, the family visits read-only; fixed spots, no free grid; rooms are isometric (picked from a side-by-side trial); a kid opens "My home" from the Me tab and buys the cottage and rooms at the Land office in Hearthstead; build now, behind the `home` switch; the cottage can be bought from level 20, so its art is not urgent. Plan: `docs/plans/23-home.md`.
