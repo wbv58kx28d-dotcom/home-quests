@@ -252,7 +252,8 @@ export function applyEdit(stored, rows) {
 // 17: state.home (the home): steps bought, furniture owned and where it stands. Plan 23.
 // 18: state.good (good-day dailies): { last, run }, the Good Day streak. Plan 36.
 // 19: state.wpick (starting weapon): the class picked with the free first weapon, '' until then. Plan 37.
-export const STATE_V = 19;
+// 20: state.made (make your hero): when the hero was made on the Make your hero card, 0 until then. Plan 38.
+export const STATE_V = 20;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};
@@ -315,7 +316,7 @@ const freshBase = () => ({
 // character doc, and anything newer than this list (a future home, say) stays until it is added here.
 // The `stars` group also deletes the hero's reward asks (admin.js), or an approved check would pay again.
 export const RESET_GROUPS = [
-  ['level', 'Level, XP and stats', true, ['xp', 'statXP', 'skill', 'cap', 'log', 'days', 'last', 'cacheWk']],
+  ['level', 'Level, XP and stats', true, ['made', 'xp', 'statXP', 'skill', 'cap', 'log', 'days', 'last', 'cacheWk']],
   [
     'quests',
     'Quests (dailies, chains, Iron Path, paths, lessons, reading, recipes, songs)',

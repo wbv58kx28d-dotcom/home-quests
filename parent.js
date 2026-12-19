@@ -4,6 +4,7 @@
 // creator.js and board.js; the good next quest line in board.js.
 import { addDoc, collection, doc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, esc } from './util.js';
+import { heroDue } from './herostart.js';
 import {
   active,
   addView,
@@ -251,6 +252,7 @@ function startTour() {
 }
 // something else is on top: the Who's playing picker, a dialog, the town, a battle or cook mode
 const busy = () =>
+  heroDue() ||
   document.body.classList.contains('whoon') ||
   ov.classList.contains('on') ||
   tourOn() ||

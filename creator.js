@@ -621,7 +621,7 @@ export function init() {
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-look]');
-    if (!b || b.disabled) return;
+    if (!b || b.disabled || b.closest('.hsmake')) return; // the Make your hero card (herostart.js) keeps its own
     const [slot, id] = b.dataset.look.split(':');
     if (b.closest('#mo')) {
       aDraft[slot] = id;

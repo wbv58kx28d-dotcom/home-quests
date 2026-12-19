@@ -8,6 +8,7 @@ import { esc } from './util.js';
 import { CLASSES } from './class-rules.js';
 import { active, feature, feed, flag, lab, onLoadChar, onRender, profile, render, save, state, toast } from './core.js';
 import { mo, ov } from './board.js';
+import { heroDue } from './herostart.js';
 import { PICK_LINE, PICK_ORDER, START_WEAPON, pickDue, pickWeapon } from './firstweapon-rules.js';
 
 const on_ = () => flag('firstweapon') && flag('classes');
@@ -34,6 +35,7 @@ function draw() {
  </div>`;
 }
 const busy = () =>
+  heroDue() ||
   document.body.classList.contains('whoon') ||
   ov.classList.contains('on') ||
   !!document.getElementById('tourSpot')?.classList.contains('on') ||
