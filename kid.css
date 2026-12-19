@@ -690,3 +690,19 @@ body.whoon {
 .kmore[open] > summary {
   margin-bottom: 10px;
 }
+/* seasonal festival rows (plan 31) */
+.festkid {
+  margin: 8px 0;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(255, 200, 120, 0.12);
+  border: 1px dashed rgba(255, 200, 120, 0.5);
+}
+.festhead {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.festhead span {
+  font-size: 13px;
+  opacity: 0.85;
+}

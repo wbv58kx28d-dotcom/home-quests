@@ -20,7 +20,7 @@ const played = () => ({
   helped: ['h1'],
   asksDone: ['a1'],
   pets: { have: ['dragon'] },
-  home: { rooms: ['bed'] },
+  attic: { rooms: ['bed'] },
   log: [{ t: 'x', xp: 10 }],
 });
 
@@ -39,7 +39,8 @@ test('default reset: level 1, no gear, quests or Stars; looks, prefs, paid lists
   assert.deepEqual(r.looks, ['hair:long']);
   assert.deepEqual(r.prefs, { math: 'hard' });
   assert.deepEqual(r.favs, ['dishes']);
-  assert.deepEqual(r.home, { rooms: ['bed'] });
+  assert.deepEqual(r.attic, { rooms: ['bed'] });
+  assert.equal(r.home, undefined, 'the home (plan 23) resets by default: dropped so mergeState gives the default');
   assert.deepEqual(r.grantsDone, ['g1', 'g2']);
   assert.deepEqual(r.thanked, ['t1']);
   assert.deepEqual(r.helped, ['h1']);

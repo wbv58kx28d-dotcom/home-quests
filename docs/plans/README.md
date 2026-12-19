@@ -34,12 +34,14 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 28 | Paths: Iron Path-style story chapters for every class and profession; a class chapter is the key to its next tier (switch `paths`) | [28-paths.md](28-paths.md) | Built |
 | 29 | Chore library: about 120 common chores in categories to add in one tap, hearts for favourites, chores on set weekdays (switch `chorelib`) | [29-chore-library.md](29-chore-library.md) | Built |
 | 30 | Daily pace: a kid's daily quests pay full XP and Stars up to a daily amount (switch `pace`) | [30-daily-pace.md](30-daily-pace.md) | Built |
+| 31 | Seasons, weather and a living map: the real calendar, today's weather, day and night, wind and rain on the map (switch `livemap`); festivals and a weather bonus in fights (switch `seasons`) | [31-seasons-weather.md](31-seasons-weather.md) | Planned |
 
 ## Battles
 
 | # | Item | Plan | State |
 |---|---|---|---|
 | C1 | Battles with classes, elements and abilities (switch `classes`) | [C1-battle-classes.md](C1-battle-classes.md) | Built, reviewed |
+| B1 | Her storybook: a chapter about each real week, to reread and print (switch `storybook`) | [B1-storybook.md](B1-storybook.md) | Built |
 
 ## The parked leftovers
 
