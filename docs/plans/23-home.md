@@ -1,6 +1,6 @@
 # 23. A home of her own: buy a cottage, furnish it, make it bigger
 
-**State: build plan (H0 done, 2026-12-17). Not built; ready to build.** Everything is behind the `home` switch, off by default.
+**State: H1 to H3 built (2026-12-19): the Land office, the cottage and all six rooms with their spots, the bought and crafted furniture, the Me tab card, the Test lab and Admin cards. H4 (keepsakes) and H5 (pet at home, visiting) are not built.** Everything is behind the `home` switch, off by default. The save is `state.home` at STATE_V 17 (15 is the storybook's, 16 the seasons'). The windowsill spot is measured per room (`ROOMS[].sill`); piece prices scale with one setting, `homePricePct`.
 
 Asked for by Josh on 2026-12-17: "the ability to buy a house and add furniture, decorations, and expand it over time. This is a classic RPG mechanic."
 

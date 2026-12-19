@@ -81,6 +81,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `craft` | Workshops, recipes, the market | | `gather` |
 | `story` | A tale for every region | | |
 | `sets` | Armour sets for every region | | `craft`, `gearstats`, `story` |
+| `home` | My home: a cottage at the Land office in Hearthstead (level 20, 150 gold), five more rooms over the year, furniture on fixed spots; gold and crafting only, no Stars | Give the cottage in the Test lab, buy a table at the Land office, put the candle on it, take the table away and see the candle come back; make a desk at a workshop and place it | `craft` for the workshop pieces |
 | `classes` | Class battles: the weapon is the class, elements, abilities, hunting grounds, the daily bounty | Fight with a sword, then a bow; class XP only from that weapon | The Fine weapon recipes also need `craft` and `gearstats` |
 | `bestiary` | A book of beaten monsters | | |
 | `wordlists` | Family words and riddles in the mini-games (Admin) | Paste a spelling list | |

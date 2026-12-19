@@ -68,7 +68,7 @@ function renderTown() {
   if (!here)
     h += `<p class="tnote">${m.to === townId ? 'You are on the road here.' : 'You are not in ' + esc(P.n) + '.'} Shops open when you arrive.${!m.to && len && canEnter(townId) ? ' ' + setOutBtn(townId, len) : !m.to && !len && canEnter(townId) ? ' ' + routeBtn(townId) : ''}</p>`;
   h += `<h3>Shops</h3><div class="signs">${Object.entries(SHOPS)
-    .filter(([, S]) => !S.flag || flag(S.flag))
+    .filter(([k, S]) => (!S.flag || flag(S.flag)) && (!S.at || S.at.includes(townId)) && shopShown(k))
     .map(
       ([k, S]) =>
         `<button class="sign" data-shop="${k}" ${here ? '' : 'disabled'}>${ico(S.ic, 48)}<b>${esc(S.n)}</b><span>${esc(S.sub)}</span></button>`,
@@ -81,6 +81,10 @@ function renderTown() {
   const s2 = $('town').querySelector('.slist');
   if (s2 && shopKey) s2.scrollTop = st;
 }
+// shopGate('landoffice', () => bool): a module hides one shop's sign until it is ready (the home's teaser level)
+const SHOP_GATE = {};
+export const shopGate = (key, fn) => (SHOP_GATE[key] ??= []).push(fn);
+const shopShown = k => (SHOP_GATE[k] || []).every(fn => fn());
 // Extra HTML at the end of one shop's sheet: shopExtra('smith', ({ town, tier }) => html). Shop keys are SHOPS's.
 const SHOP_EXTRA = {};
 export const shopExtra = (key, fn) => (SHOP_EXTRA[key] ??= []).push(fn);

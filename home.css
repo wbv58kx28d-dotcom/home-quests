@@ -1,0 +1,229 @@
+/* The home (plan 23): the Me tab card, My home, the isometric room, the picker. */
+#homeCard {
+  margin-bottom: 14px;
+}
+.hcard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--pan);
+  border: 2px solid var(--line);
+  border-radius: var(--rad);
+  color: var(--ink);
+  text-decoration: none;
+}
+.hcard.go:hover,
+.hcard.go:focus-visible {
+  border-color: var(--gold);
+}
+.hcard > img {
+  flex: none;
+  width: 96px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.hcard > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.hcard .hgo {
+  font-size: 28px;
+  color: var(--gold);
+}
+.hout {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.hout > div {
+  flex: 1 1 200px;
+}
+.hout .hbig {
+  width: min(256px, 100%);
+  height: auto;
+  border-radius: 10px;
+}
+.hrooms {
+  flex-wrap: wrap;
+}
+.hrooms button {
+  flex: 1 1 30%;
+}
+.hrooms .hlock {
+  opacity: 0.55;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+  cursor: default;
+}
+.hrooms .hlock small {
+  font-weight: 600;
+  font-size: 12px;
+}
+/* the room: one 384×216 picture, every piece placed in percent of it, so it scales as one */
+.hroom {
+  position: relative;
+  width: min(100%, 768px);
+  aspect-ratio: 384 / 216;
+  margin: 0 auto;
+  background: #2e2b33;
+  border-radius: 10px;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.hroom > img,
+.hroom > svg,
+.hroom > .hhero {
+  position: absolute;
+  image-rendering: pixelated;
+}
+.hroom > .hbg,
+.hroom > svg {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+.hroom .hm {
+  transform: scaleX(-1);
+}
+.hroom .hhero svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.hshade polygon {
+  fill: rgba(20, 12, 8, 0.28);
+}
+.hspots polygon {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 1;
+  cursor: pointer;
+  pointer-events: all;
+}
+.hspots polygon.empty {
+  fill: rgba(255, 245, 220, 0.12);
+  stroke: rgba(255, 250, 235, 0.9);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 2;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8));
+}
+.hspots polygon:hover,
+.hspots polygon.on {
+  stroke: var(--gold);
+  stroke-dasharray: none;
+  fill: rgba(244, 195, 79, 0.14);
+}
+.hnew .sect,
+.hsheet .sect {
+  font-family: 'HQ Digits', 'Pixelify Sans', monospace;
+  font-size: 17px;
+  margin: 14px 0 4px;
+}
+.hnewl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hnewl span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  background: #141317;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.hnewl img,
+.hpick img,
+.srow img.chome {
+  image-rendering: pixelated;
+  object-fit: contain;
+  background: #2e2b33;
+  border-radius: 6px;
+}
+.hlist {
+  margin-top: 12px;
+}
+.hlist summary {
+  cursor: pointer;
+  color: var(--dim);
+  font-size: 14px;
+}
+.hlist button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-top: 6px;
+}
+.hdim {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 8, 10, 0.55);
+  z-index: 16;
+}
+.hsheet {
+  position: fixed;
+  z-index: 17;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  width: min(760px, 100%);
+  max-height: 75vh;
+  overflow-y: auto;
+  padding: 0 16px 24px;
+  background: #1f1d23;
+  border-top: 2px solid var(--gold);
+  border-radius: 18px 18px 0 0;
+}
+.hsheet .grab {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: #4a4250;
+  margin: 8px auto 0;
+}
+.hshead {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  font-size: 18px;
+}
+.hshead .sclose {
+  top: 6px;
+  right: 0;
+}
+.hpick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.hpick button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.hpick button .sub {
+  font-size: 12px;
+  font-weight: 600;
+}
+.srow.hstep img {
+  object-fit: cover;
+  image-rendering: pixelated;
+}
