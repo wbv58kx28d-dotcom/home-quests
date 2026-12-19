@@ -2,7 +2,7 @@
 // Over the painted map, all drawn in code:
 //   in the map (moves and zooms with it): the season (snow, blossom, autumn leaves) from art/world-fx.png, the light of
 //   the time of day, and the night lights of the towns;
-//   over the view (one canvas, never takes taps): wind streaks and gusts through the woods, rain, snow, fog, cloud
+//   over the view (one canvas, never takes taps): wisps of wind, rain, snow, fog, cloud
 //   shadows, petals and leaves, fireflies, stars, glints on the water, lightning.
 // Reduce motion (the device's setting, or Map motion off on the map) keeps the still parts and stops everything moving.
 import {
@@ -110,8 +110,6 @@ let mask = null; // ImageData of art/world-fx.png (2000 x 1280)
 let maskLoading = false;
 const MW = 2000,
   MH = 1280;
-let treeCv = null,
-  groundCv = null; // white where trees / open ground, for the gusts
 let treePts = [],
   waterPts = [],
   seaPts = []; // sample points in map units
@@ -158,18 +156,6 @@ function vn(x, y, sc, s) {
 }
 function buildMasks() {
   const D = mask.data;
-  const mk = test => {
-    const c = document.createElement('canvas');
-    c.width = MW;
-    c.height = MH;
-    const g = c.getContext('2d'),
-      o = g.createImageData(MW, MH);
-    for (let i = 0; i < MW * MH; i++) if (test(i)) o.data[i * 4 + 3] = 255;
-    g.putImageData(o, 0, 0);
-    return c;
-  };
-  treeCv = mk(i => D[i * 4] === 255);
-  groundCv = mk(i => D[i * 4 + 1] === 255);
   treePts = [];
   waterPts = [];
   seaPts = [];
@@ -477,7 +463,6 @@ function camNow() {
   return m ? { x: +m[1], y: +m[2], s: +m[3] } : { x: 0, y: 0, s: 1 };
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
-let gustCv = null;
 function frame(ts) {
   raf = 0;
   if (!visible() || !motionOk()) return clearFx();
@@ -511,8 +496,6 @@ function frame(ts) {
     partKey = key;
     parts = spawnAll(W, H);
   }
-  // gusts through the woods and over the grass: light bands that run with the wind
-  if (painted() && treeCv && cam.s > 0.25) gusts(g, cam, W, H, t, wind, dpr);
   // map-anchored things: cloud shadows, glints, fireflies, stars
   const mx = x => x * cam.s + cam.x,
     my = y => y * cam.s + cam.y;
@@ -614,27 +597,49 @@ function frame(ts) {
       g.fillStyle = p.c;
       g.fillRect(Math.round(p.x), Math.round(p.y), Math.max(1, Math.round(3 * sp)), 2);
     } else if (p.k === 'streak') {
+      // a wisp: a soft, tapered curl of air that fades in, drifts with the wind and fades out
       p.age += dt;
-      if (p.age > p.life) Object.assign(p, newStreak(W, H), { age: 0 });
-      p.x += Math.min(260, wx * 0.9 + 50) * dt;
-      p.y += wy * dt;
-      p.trail.push([
-        p.x,
-        p.y +
-          Math.sin(p.age * 6 + p.ph) * 7 +
-          (p.loop && p.age > p.life * 0.45 && p.age < p.life * 0.6 ? Math.sin((p.age - p.life * 0.45) * 40) * 12 : 0),
-      ]);
-      if (p.trail.length > 16) p.trail.shift();
-      const fade = Math.sin((p.age / p.life) * Math.PI);
+      if (p.age > p.life) Object.assign(p, newStreak(W, H));
+      p.x += Math.min(120, wx * 0.45 + 25) * dt;
+      p.y += wy * 0.5 * dt;
+      const fade = Math.sin((p.age / p.life) * Math.PI) ** 1.5;
+      const pts = [];
+      for (let k = 0; k <= 24; k++) {
+        const f = k / 24,
+          x = p.x - p.len * (1 - f);
+        // a gentle wave along its length, and at the head a small curl for some of them
+        let y = p.y + Math.sin(x / p.wl + p.ph + p.age * 0.8) * p.amp;
+        let xx = x;
+        if (p.loop && f > 0.8) {
+          const c = (f - 0.8) / 0.2;
+          xx += Math.sin(c * Math.PI * 1.6) * p.amp * 1.2;
+          y -= (1 - Math.cos(c * Math.PI * 1.6)) * p.amp * 0.9;
+        }
+        pts.push([xx, y]);
+      }
+      const gr = g.createLinearGradient(p.x - p.len, 0, p.x, 0);
+      gr.addColorStop(0, 'rgba(255,255,255,0)');
+      gr.addColorStop(0.55, `rgba(255,255,255,${0.7 * fade})`);
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
       g.lineCap = 'round';
-      for (let k = 1; k < p.trail.length; k++) {
-        g.strokeStyle = `rgba(255,255,255,${(0.55 * fade * k) / p.trail.length})`;
-        g.lineWidth = 1.5;
+      g.lineJoin = 'round';
+      g.strokeStyle = gr;
+      for (const [lw, al] of [
+        [5, 0.25],
+        [1.6, 1],
+      ]) {
+        g.globalAlpha = al;
+        g.lineWidth = lw;
         g.beginPath();
-        g.moveTo(...p.trail[k - 1]);
-        g.lineTo(...p.trail[k]);
+        g.moveTo(...pts[0]);
+        for (let k = 1; k < pts.length - 1; k++) {
+          const mxp = (pts[k][0] + pts[k + 1][0]) / 2,
+            myp = (pts[k][1] + pts[k + 1][1]) / 2;
+          g.quadraticCurveTo(pts[k][0], pts[k][1], mxp, myp);
+        }
         g.stroke();
       }
+      g.globalAlpha = 1;
     }
   }
   // lightning: a soft flash every 10 to 20 seconds, no strobe
@@ -651,73 +656,17 @@ function frame(ts) {
     }
   }
 }
-function gusts(g, cam, W, H, t, wind, dpr) {
-  // the part of the masks on screen, drawn into an offscreen canvas at half the screen's size, lit by moving bands
-  const gw = Math.ceil(W / 2),
-    gh = Math.ceil(H / 2);
-  if (!gustCv) gustCv = document.createElement('canvas');
-  if (gustCv.width !== gw || gustCv.height !== gh) {
-    gustCv.width = gw;
-    gustCv.height = gh;
-  }
-  const o = gustCv.getContext('2d');
-  // map units on screen
-  const x0 = -cam.x / cam.s,
-    y0 = -cam.y / cam.s,
-    mw = W / cam.s,
-    mh = H / cam.s;
-  const sx = x0 * 2,
-    sy = y0 * 2,
-    sw = mw * 2,
-    sh = mh * 2;
-  const band = (src, a, speed, size) => {
-    o.globalCompositeOperation = 'source-over';
-    o.clearRect(0, 0, gw, gh);
-    o.drawImage(src, sx, sy, sw, sh, 0, 0, gw, gh);
-    o.globalCompositeOperation = 'source-in';
-    // bands across the wind, moving with it, sized in map units so they look the same at any zoom
-    const per = Math.max(8, Math.round(size * cam.s * 0.5)),
-      off = (t * speed * cam.s * 0.5) % per;
-    const pat = bandPattern(o, per, a);
-    // slanted a little, like gusts rolling across the woods
-    pat.setTransform?.(new DOMMatrix().translate(off, 0).skewX(-35));
-    o.fillStyle = pat;
-    o.fillRect(0, 0, gw, gh);
-    g.drawImage(gustCv, 0, 0, gw, gh, 0, 0, W, H);
-  };
-  const swell = 0.5 + 0.5 * Math.sin(t * 0.5);
-  band(treeCv, (0.08 + 0.12 * wind) * (0.5 + swell), 30 + 70 * wind, 26);
-  if (wind > 0.4) band(groundCv, 0.05 * wind * (0.5 + swell), 40 + 80 * wind, 40);
-}
-// one light band and one shadow band across `per` px, as a repeating pattern (slanted a little)
-const patterns = {};
-function bandPattern(o, per, a) {
-  const k = per + '|' + a.toFixed(3);
-  if (patterns[k]) return patterns[k];
-  const c = document.createElement('canvas');
-  c.width = per;
-  c.height = 1;
-  const g = c.getContext('2d'),
-    gr = g.createLinearGradient(0, 0, per, 0);
-  gr.addColorStop(0, 'rgba(255,255,220,0)');
-  gr.addColorStop(0.3, `rgba(255,255,220,${a})`);
-  gr.addColorStop(0.5, 'rgba(255,255,220,0)');
-  gr.addColorStop(0.72, `rgba(0,24,0,${a * 0.8})`);
-  gr.addColorStop(1, 'rgba(0,24,0,0)');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, per, 1);
-  if (Object.keys(patterns).length > 40) for (const q in patterns) delete patterns[q];
-  return (patterns[k] = o.createPattern(c, 'repeat'));
-}
 function newStreak(W, H) {
   return {
     k: 'streak',
-    x: rnd(-W * 0.3, W * 0.8),
-    y: rnd(0, H),
-    trail: [],
-    life: rnd(1.6, 3),
+    x: rnd(-W * 0.2, W * 0.9),
+    y: rnd(H * 0.05, H * 0.95),
+    len: rnd(90, 170),
+    amp: rnd(3, 7),
+    wl: rnd(18, 32),
+    life: rnd(4, 6.5),
     ph: rnd(0, 6),
-    loop: Math.random() < 0.3,
+    loop: Math.random() < 0.45,
     age: 0,
   };
 }
@@ -732,7 +681,11 @@ function spawnAll(W, H) {
     for (let i = 0; i < count; i++) out.push(f(i));
   };
   const windy = w === 'windy' || w === 'storm';
-  add(windy ? n(1.4) : n(0.5), () => ({ ...newStreak(W, H), age: rnd(0, 2) }));
+  add(windy ? n(1.4) : n(0.6), () => {
+    const p = newStreak(W, H);
+    p.age = rnd(0, p.life);
+    return p;
+  });
   if (w === 'rain' || w === 'storm')
     add(Math.min(220, n(w === 'storm' ? 30 : 20)), () => ({
       k: 'rain',
