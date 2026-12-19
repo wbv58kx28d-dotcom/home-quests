@@ -1495,12 +1495,86 @@ textarea {
   border-color: #e05656 !important;
   color: #ff9a9a;
 }
+/* the hero stays in sight while the looks scroll past: the card clips its corners without becoming a scroller
+   (overflow: hidden would stop the sticky preview) */
+.card[data-mepane='look'] {
+  overflow: clip;
+}
 @media (max-width: 600px) {
   .lookgrid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .lprev {
+  /* on a phone the preview sits across the top and sticks there while the options scroll under it */
+  #v-character .lprev,
+  #town .lprev {
+    top: 0;
+    z-index: 3;
+    padding: 8px;
+    box-shadow: 0 6px 12px #0008;
+  }
+  #v-character .lprev > *,
+  #town .lprev > * {
+    width: 104px;
+    height: auto;
+  }
+  #mo .lprev {
     position: static;
+  }
+}
+/* Make your hero (herostart.js): hero and name stay at the top, the looks scroll, Next stays at the bottom */
+#mo:has(.hsmake) {
+  width: min(760px, 100%);
+}
+.hsmake .hstop {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--pan2);
+  border-bottom: 1px solid var(--line);
+}
+.hsmake .hsprev {
+  position: static;
+  padding: 8px;
+}
+.hsmake .hshead {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.hsmake .hshead label {
+  width: 100%;
+}
+.hsmake .hsopts {
+  padding: 4px 16px 12px;
+}
+.hsmake .hsfoot {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 16px;
+  background: var(--pan2);
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+}
+@media (max-width: 600px) {
+  .hsmake .hsprev > * {
+    width: 88px;
+    height: auto;
+  }
+  .hsmake .hstop {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .hsmake .hshead .sub {
+    font-size: 12px;
+  }
+  .hsmake .hsfoot .go {
+    width: 100%;
   }
 }
 
