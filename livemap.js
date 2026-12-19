@@ -455,12 +455,12 @@ function clearFx() {
   const c = $('mapFx');
   if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
 }
-// the map camera, read from the stage's transform: screen = map * s + (x, y)
+// the map camera, read from the stage's translate and laid-out width: screen = map * s + (x, y)
 function camNow() {
-  const m = /translate\(([-\d.e]+)px,\s*([-\d.e]+)px\)\s*scale\(([-\d.e]+)\)/.exec(
-    $('mapStage')?.style.transform || '',
-  );
-  return m ? { x: +m[1], y: +m[2], s: +m[3] } : { x: 0, y: 0, s: 1 };
+  const st = $('mapStage'),
+    m = /translate\(([-\d.e]+)px,\s*([-\d.e]+)px\)/.exec(st?.style.transform || ''),
+    s = parseFloat(st?.style.width) / 1000;
+  return m && s > 0 ? { x: +m[1], y: +m[2], s } : { x: 0, y: 0, s: 1 };
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
 function frame(ts) {

@@ -683,7 +683,13 @@ function camApply(redraw = true) {
     H = 640 * cam.s;
   cam.x = W <= vw ? (vw - W) / 2 : Math.min(0, Math.max(vw - W, cam.x));
   cam.y = H <= vh ? (vh - H) / 2 : Math.min(0, Math.max(vh - H, cam.y));
-  $('mapStage').style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;
+  // the stage is laid out at the zoomed size (not scaled with a transform), so the browser draws the
+  // SVG labels and the map art at full screen resolution. iPad Safari kept a scaled transform's
+  // picture at its 1x size, so text got blurrier the further in you zoomed.
+  const st = $('mapStage');
+  st.style.width = `${W}px`;
+  st.style.height = `${H}px`;
+  st.style.transform = `translate(${cam.x}px,${cam.y}px)`;
   v.style.setProperty('--inv', 1 / cam.s);
   v.classList.toggle('crisp', cam.s >= WORLD_S * 0.75);
   v.classList.toggle('far', cam.s < 0.7);
