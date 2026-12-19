@@ -57,6 +57,7 @@ const STAR_BUILTIN = [
   ['d-dish', 'Dishes (daily)'],
   ['d-walk', 'Daily walk'],
   ['d-road', 'Road quest'],
+  ['d-plants-real', 'Water the real plants (plant shelf, ticked heroes)'],
   ['iron', 'Iron Path workout'],
   ['iron-boss', 'Iron Path boss'],
   ['path', 'Path session'],

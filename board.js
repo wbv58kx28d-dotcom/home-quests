@@ -80,6 +80,13 @@ import { buyReward } from './treasure.js';
 // pic: a picture file in place of the drawn sprite (a routine's own picture)
 const qRow = ({ icon, col, nm, meta, btn, cls = '', pic = '' }) =>
   `<div class="q ${cls}">${pic ? `<img class="pix songic" src="${pic}" alt="" width="28" height="28">` : spr(icon, 28, col)}<div><div class="nm">${nm}</div><div class="mt">${meta}</div></div>${btn}</div>`;
+// Another module can add a built-in daily of its own (the plant shelf's "Water your plants", plan 39):
+// fn() returns today's entries, each {id, prof, n, min} like DAILY's, and optionally: meta (the row's own line),
+// pic (a picture file), emoji (a kid tile's picture), open() (what the button does in place of the quest dialog),
+// onDone() (called after the quest is finished and paid).
+const dailySources = [];
+export const dailySource = fn => dailySources.push(fn);
+const sourced = () => dailySources.flatMap(f => f() || []);
 // today's dailies (the road quest first when travelling); kid mode draws the same list as tiles
 function dailyList() {
   const day = gameDay();
@@ -107,6 +114,7 @@ function dailyList() {
     ...(profile.iron ? DAILY : DAILY.filter(d => !d.walk)).filter(
       d => !off.includes(d.id) && !(d.id === 'd-dish' && isKid() && shown(findQuest('k-dish'))),
     ),
+    ...sourced().filter(d => !off.includes(d.id)),
     ...[...myQuests(), ...houseQuests()]
       .filter(q => q.type === 'daily')
       .map(q => ({
@@ -230,22 +238,24 @@ const pips = p =>
   `<span class="steps partpips" aria-hidden="true">${Array.from({ length: p.of }, (_, i) => `<i class="${i < p.n ? 'f' : ''}"></i>`).join('')}</span>`;
 // one daily's row on the grown-up board
 function dailyRow(d, done) {
-  const meta = d.road
-    ? `+${apf(AP.road())} AP on the road · ${quote(d.min, { allObj: 1 })} XP`
-    : d.walk
-      ? `Walk ${state.walkGoal} miles · ${d.min * 2}+ XP · Endurance`
-      : d.parts?.n
-        ? `${d.parts.n} of ${d.parts.of} ticked · Stars when all are done${pips(d.parts)}`
-        : d.routine
-          ? `${d.routine.length} to tick${d.parts ? ', any time today' : ''} · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`
-          : `${d.min} min · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
+  const meta = d.meta
+    ? esc(d.meta)
+    : d.road
+      ? `+${apf(AP.road())} AP on the road · ${quote(d.min, { allObj: 1 })} XP`
+      : d.walk
+        ? `Walk ${state.walkGoal} miles · ${d.min * 2}+ XP · Endurance`
+        : d.parts?.n
+          ? `${d.parts.n} of ${d.parts.of} ticked · Stars when all are done${pips(d.parts)}`
+          : d.routine
+            ? `${d.routine.length} to tick${d.parts ? ', any time today' : ''} · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`
+            : `${d.min} min · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
   const sm = starTag(d.id, d.prof);
   return qRow({
     icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
     col: PROF[d.prof].c,
     nm: esc(d.n),
-    pic: d.routine ? routinePic(d.id) : '',
-    meta: meta + sm,
+    pic: d.pic || (d.routine ? routinePic(d.id) : ''),
+    meta: meta + (d.meta && d.open ? '' : sm),
     cls: done ? 'done' : '',
     btn: done
       ? '<span class="qb ok" role="img" aria-label="Done today">✓</span>'
@@ -912,7 +922,10 @@ export function init() {
         },
       });
     } else if (D.daily) {
+      const own = sourced().find(x => x.id === D.daily);
+      if (own?.open) return own.open();
       const base =
+        own ||
         DAILY.find(x => x.id === D.daily) ||
         routineDailies()
           .map(withParts)
@@ -935,6 +948,7 @@ export function init() {
           state.daily.done.push(d.id);
           const txt = d.walk ? `Daily walk: ${+($('moMiles')?.value || 0)} mi` : d.n;
           award({ xp: r.xp, prof: d.prof, st: d.st, diff: d.diff, txt, party: r.p, day: true, stars: stars(d.id) });
+          d.onDone?.();
         },
       });
     } else if (D.cache !== undefined) {

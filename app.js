@@ -48,6 +48,7 @@ import { init as livemap } from './livemap.js';
 import { init as festival } from './festival.js';
 import { init as book } from './book.js';
 import { init as home } from './home.js';
+import { init as plants } from './plants.js';
 import { init as firstweapon } from './firstweapon.js';
 import { init as herostart } from './herostart.js';
 
@@ -97,6 +98,7 @@ livemap();
 festival();
 book();
 home();
+plants();
 herostart();
 firstweapon();
 kid();
