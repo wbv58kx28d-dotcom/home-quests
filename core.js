@@ -188,6 +188,9 @@ const loadHooks = [],
 export const onLoadChar = fn => loadHooks.push(fn);
 export const onProfile = fn => profileHooks.push(fn);
 export const onReady = fn => readyHooks.push(fn);
+// A hero's current look. The player's own comes from profile, which changes the moment a look is saved;
+// chars[] only catches up when the save comes back from the server (later still when offline).
+export const lookOf = (id, fallback) => (id === active && !lab ? profile.look : chars[id]?.look) || fallback;
 const beforeHooks = [],
   afterHooks = [];
 export const beforeAward = fn => beforeHooks.push(fn);

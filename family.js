@@ -8,6 +8,7 @@ import {
   fs,
   listen,
   loaded,
+  lookOf,
   onRender,
   memberExtras,
   sceneActors,
@@ -62,7 +63,7 @@ function renderBanner() {
     .map(id => {
       const m = chars[id];
       // each hero's companion stands with them (the player's own plays its idle loop)
-      return `<span class="fmember" style="--mc:${colourOf(id)}">${heroSvg(m.look, 48, false)}<span class="ftag">${esc(m.name)} · ${Number(m.level) || 1}</span></span>${id === active ? sceneActors(48) : sceneActors(36, id)}`;
+      return `<span class="fmember" style="--mc:${colourOf(id)}">${heroSvg(lookOf(id, m.look), 48, false)}<span class="ftag">${esc(m.name)} · ${Number(m.level) || 1}</span></span>${id === active ? sceneActors(48) : sceneActors(36, id)}`;
     })
     .join('');
   const ws = weekStart();
@@ -91,7 +92,7 @@ function renderFamily() {
     list
       .map(
         ([id, m]) =>
-          `<div class="member" style="--mc:${colourOf(id)}">${heroSvg(m.look, 30)}<div><div class="nm">${esc(m.name)}${id === active ? ' (playing)' : ''}${m.email ? '' : ' · no login'}</div><div class="mt">${esc(titleFor(contentLv(m.level)))} · ${Number(m.xp) || 0} XP</div></div><span class="lvb">Lv ${Number(m.level) || 1}</span></div>${memberExtras(id)}`,
+          `<div class="member" style="--mc:${colourOf(id)}">${heroSvg(lookOf(id, m.look), 30)}<div><div class="nm">${esc(m.name)}${id === active ? ' (playing)' : ''}${m.email ? '' : ' · no login'}</div><div class="mt">${esc(titleFor(contentLv(m.level)))} · ${Number(m.xp) || 0} XP</div></div><span class="lvb">Lv ${Number(m.level) || 1}</span></div>${memberExtras(id)}`,
       )
       .join('') || '<p class="empty">No one here yet.</p>';
 }
@@ -101,7 +102,7 @@ function renderFeed(items) {
     ? items
         .map(f => {
           const d = new Date(f.ts);
-          return `<li style="--mc:${colourByName(f.name)}"><span class="favatar">${heroSvg(f.look, 28)}</span><div><div class="nm"><b class="fname">${esc(f.name)}</b> ${esc(feedWords(f.t, f.xp))}</div><div class="mt">${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div>${feedExtras.map(fn => fn(f)).join('')}</div><span class="xp">${f.xp ? '+' + Number(f.xp) : ''}</span></li>`;
+          return `<li style="--mc:${colourByName(f.name)}"><span class="favatar">${heroSvg(lookOf(f.cid, f.look), 28)}</span><div><div class="nm"><b class="fname">${esc(f.name)}</b> ${esc(feedWords(f.t, f.xp))}</div><div class="mt">${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div>${feedExtras.map(fn => fn(f)).join('')}</div><span class="xp">${f.xp ? '+' + Number(f.xp) : ''}</span></li>`;
         })
         .join('')
     : '<li><span></span><div class="empty">Family quests will show up here.</div><span></span></li>';

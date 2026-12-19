@@ -3,7 +3,7 @@
 // saves everyone already shares; nothing is stored. Heroes keep a fixed order and are never ranked.
 import { dayAdd, weekOf } from './rules.js';
 import { $, dkey, esc } from './util.js';
-import { active, chars, feature, flag, gameDay, loaded, onRender, render, shift, state } from './core.js';
+import { active, chars, feature, flag, gameDay, loaded, lookOf, onRender, render, shift, state } from './core.js';
 import { colourOf } from './family.js';
 import { familyWeek } from './week-rules.js';
 
@@ -15,7 +15,7 @@ let pick = ''; // 'this' or 'last' once someone has tapped; until then the card 
 const heroes = () =>
   Object.keys(chars)
     .sort()
-    .map(id => ({ id, name: chars[id].name, look: chars[id].look, save: id === active ? state : chars[id].state }));
+    .map(id => ({ id, name: chars[id].name, look: lookOf(id), save: id === active ? state : chars[id].state }));
 const weekFor = which => {
   const today = gameDay(),
     ws = weekOf(today);

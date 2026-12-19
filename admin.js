@@ -43,6 +43,7 @@ import {
   shown,
   stars,
   toast,
+  lookOf,
 } from './core.js';
 import { mo, ov } from './board.js';
 import { looksHtml, setDraft } from './creator.js';
@@ -85,7 +86,7 @@ function renderAdmin() {
     .sort((a, b) => (a[1].name || '').localeCompare(b[1].name || ''))
     .map(
       ([id, c]) =>
-        `<div class="member">${heroSvg(c.look, 30)}<div><div class="nm">${esc(c.name)}</div><div class="mt">${c.email ? esc(c.email) : 'No login: anyone in the family can play'} · Lv ${Number(c.level) || 1} · ${Number(c.xp) || 0} XP${(p => (p ? ` · ${p > 0 ? '+' : ''}${p} XP waiting until they next play` : ''))(pendingGrants(c))}</div></div><button class="mini" data-aedit="${esc(id)}">Edit</button></div>`,
+        `<div class="member">${heroSvg(lookOf(id, c.look), 30)}<div><div class="nm">${esc(c.name)}</div><div class="mt">${c.email ? esc(c.email) : 'No login: anyone in the family can play'} · Lv ${Number(c.level) || 1} · ${Number(c.xp) || 0} XP${(p => (p ? ` · ${p > 0 ? '+' : ''}${p} XP waiting until they next play` : ''))(pendingGrants(c))}</div></div><button class="mini" data-aedit="${esc(id)}">Edit</button></div>`,
     )
     .join('');
   $('allowList').innerHTML = (allow.emails || [])

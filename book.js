@@ -22,6 +22,7 @@ import {
   shift,
   state,
   toast,
+  lookOf,
 } from './core.js';
 import { doc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { showDraft, weekFacts, weeksToSeal, worthIt, writeChapter } from './book-rules.js';
@@ -143,7 +144,7 @@ const noteBox = c => `<div class="bknotebox">
   <button type="button" data-bknote>Save the note</button></div>
   <p class="sub">It goes into the chapter when the week ends on Monday, and prints with it.</p></div>`;
 const coverHtml = (id, n) => `<div class="bkcover">
-  <div class="bkfig">${typeof heroSvg === 'function' ? heroSvg(chars[id]?.look, 96, false) : ''}</div>
+  <div class="bkfig">${typeof heroSvg === 'function' ? heroSvg(lookOf(id), 96, false) : ''}</div>
   <div><div class="bkkick">The storybook of</div><h2>${esc(nameOf(id))}</h2>
   <div class="sub">${n ? `${n} chapter${n === 1 ? '' : 's'} so far` : 'The first chapter is written when the first week ends.'}</div></div>
 </div>`;
