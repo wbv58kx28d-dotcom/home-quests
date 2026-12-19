@@ -38,6 +38,14 @@
 .mapstage > [hidden] {
   display: none;
 }
+/* the main map's stage is laid out at the zoomed size (travel.js camApply), so its layers fill it */
+#mapStage > img,
+#mapStage > canvas,
+#mapStage > svg,
+#mapStage > #mapLight {
+  width: 100%;
+  height: 100%;
+}
 .mapview.crisp .mapstage > img {
   image-rendering: pixelated;
 }
