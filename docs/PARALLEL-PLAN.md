@@ -34,7 +34,7 @@ Checked against `main` at `418b7d2` on 2026-12-19. `STATE_V` is 14. The game has
 | Real-life half | Built: Treasure Shop, goals, wishes, grown-up rewards, level gifts, library card, reading by the minute, recipe book with cook mode and shopping list, lessons (math, spelling, reading), routines, songbook, thank-yous, printables, chore library, grown-up checks per skill, daily pace, kid board in parts |
 | Parents | Built: quest editing, easy quest making on a phone, parent tools, shared household board, weekly summary, Admin reset with toggles, intro tour (rebuilt in PR 128) |
 | The home (stream J, plan 23) | Planned (H0). All 79 pictures delivered. **No code yet** |
-| Pixel Lab art | Nothing is open. A list of delivered art is not wired in yet (`ART-REQUESTS-INDEX.md` section 3) |
+| Pixel Lab art | Open: nine more home keepsakes (asked 2026-12-19, needed for H4 only). A list of delivered art is not wired in yet (`ART-REQUESTS-INDEX.md` section 3) |
 | Firestore rules publish (`rules.yml`) | Works: every run since 2026-12-17 is green |
 | Played by the family | Not yet. Checked only by tests, the all-switches smoke test and a simulated playthrough |
 
@@ -79,7 +79,7 @@ One tuning PR per area from what was seen (numbers in `settingDefaults()`, wordi
 1. **This file had drifted.** "Where things stand", "Order" and "Status" still said streams F and H had not started, that the 28 places and the bridge art waited on Josh, and that the rules publish was untested. All are done. Fixed in this pass; the 2026-12-16 review findings they carried are closed or moved into the list above.
 2. **The "waiting on art" items are not waiting on art.** The tool icons (G5) and the gathering-spot sprites were delivered on 2026-12-18 and the place list is on the map, so rows 3 to 5 above are plain code work.
 3. **"Names already taken" was missing every name added after plan 22**: six state keys and about 25 switches. Added below. This is the list that stops two plans taking one name, so a build adds its row in the same PR.
-4. **The home plan is older than half of the real-life features.** Its keepsakes come from the library, the recipe book, goals, stories and active days. Lessons, paths, the songbook, routines and reading by the minute were built after it and give nothing for the home, and none of them sends an event the home could listen for (the code has eleven events; none for a passed lesson, a finished path chapter or a performed song). H1 to H3 are unaffected. H4 needs the call in Decisions, Open.
+4. **The home plan is older than half of the real-life features.** Its keepsakes come from the library, the recipe book, goals, stories and active days. Lessons, paths, the songbook, routines and reading by the minute were built after it and give nothing for the home, and none of them sends an event the home could listen for (the code has eleven events; none for a passed lesson, a finished path chapter or a performed song). H1 to H3 are unaffected. Decided the same day: each gives a milestone keepsake (see Decisions).
 5. **1.13 is parked while more features lean on what it would fix.** Pets P6, the shared board and the family list all read every hero's full save; the feed reaction's Bond point still waits for it; the save has gained thirteen versions of keys since the roadmap was written (the log is capped at 300 lines). Nothing is broken. The risk is slow loads and Firestore reads on a phone, which only real play will show. Raids should not wait for it.
 6. **Switch count.** 46 switches with chains between them (`sets` needs `craft`, `gearstats` and `story`; `craft` needs `gather`; class paths need `classes`; the three cook switches need `recipes`; `installable` needs `offline`). `docs/PLAYTEST.md` has the list. Once the family has played, folding settled switches into the base game would cut the number of combinations to test. Not before.
 7. **Small leftovers:** PR 42 is still open and stale (Josh closes it). Trap 9 below said "four flags".
@@ -434,13 +434,13 @@ Done since the last review: the 28 places are on the map, the bridge art is deli
 
 Ask these one at a time; record the answer under Decided.
 
-2. **Keepsakes for the home (H4):** should lessons, paths, the songbook, routines and reading time also give keepsakes? They were built after plan 23 and give nothing for the home today.
 3. **The never-started ideas** (family pot, seasons, chore monsters, Quest together, art pipeline, canvas map styles): keep or drop, one by one.
 4. **Raids:** plan it now, or after the family has played?
 5. **1.13:** stay parked until play shows slow loads (suggested), or schedule it.
 
 ### Decided
 
+- **More keepsakes for the home** (2026-12-19, stream J): lessons, paths, the songbook, routines and reading time each give one keepsake line, for a big milestone only. The list is in `docs/plans/23-home.md` ("More keepsakes"); nine new pictures are asked for in `docs/ART-REQUESTS-HOME.md` section 4b. Part of H4.
 - **Order of what's left** (2026-12-19): the home first (H1 to H3); a second thread alongside wires the delivered art, then moves the gathering spots and does fog per place. The rest follows as in "Order".
 - **The home's planning questions** (2026-12-17, stream J): one home per hero, the family visits read-only; fixed spots, no free grid; rooms are isometric (picked from a side-by-side trial); a kid opens "My home" from the Me tab and buys the cottage and rooms at the Land office in Hearthstead; build now, behind the `home` switch; the cottage can be bought from level 20, so its art is not urgent. Plan: `docs/plans/23-home.md`.
 - **The home and real life** (2026-12-17, stream J): gold builds it, real life fills it. The cottage, rooms and furniture cost gold and crafting; keepsakes (a finished book, a cooked dish, a finished goal, a story trophy) come only from real-life quests. No real-life goal is required for an expansion. Sketch: `docs/plans/23-home.md`.

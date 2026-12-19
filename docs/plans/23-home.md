@@ -8,7 +8,7 @@ Asked for by Josh on 2026-12-17: "the ability to buy a house and add furniture, 
 
 - `STATE_V` is 14 now, so `state.home` takes 15 (the plan below says "10 today").
 - All 79 pictures are in `art/home/`, so H1 can use the real art from the start; no stand-ins needed.
-- Built after this plan and not in its keepsake list: lessons, paths, the songbook, routines and reading by the minute. None of them sends an event yet. Whether they give keepsakes is an open call in `docs/PARALLEL-PLAN.md` (Decisions, Open); H1 to H3 don't depend on it.
+- Built after this plan: lessons, paths, the songbook, routines and reading by the minute. Josh decided on 2026-12-19 that each gives a keepsake for a big milestone; see "More keepsakes" below. H1 to H3 don't depend on it.
 
 ## Decided by Josh
 
@@ -125,6 +125,21 @@ These are the point of the home. Each appears with a toast ("A keepsake for your
 | `reward_frame` | Claiming a real reward she saved Stars for | One per claim, up to 6; each shows that reward's picture inside the frame. |
 | The windowsill plant (`sill_plant_1` to `_4`) | Active days (plan 8f) | One plant that grows with the days she has played in all: 1, 10, 30, 60. It never shrinks and it is not a streak. |
 | `star_shelf` | Stars earned | Hers after 25 Stars earned from real-life quests, counted from when the home is bought. |
+
+### More keepsakes, added 2026-12-19 (Josh: "one for each big milestone")
+
+Lessons, paths, the songbook, routines and reading by the minute were built after this plan. Each gives one keepsake line, for a big milestone only, so the rooms don't flood. The numbers are starting picks and belong in `settingDefaults()`.
+
+| Keepsake | Earned by | Rule |
+|---|---|---|
+| The medal board (`lesson_medals_1` to `_3`) | Lessons (plan 26) | One board that fills: a medal for each subject (math, spelling, reading) once she has moved up 5 skills on its ladder. Worked out from `state.lessons`. |
+| A path banner (`path_banner_knight`, `_ranger`, `_mage`) | Paths (plan 28) | The banner of a class once she finishes its first chapter (the level 10 key). Worked out from `state.paths`. Up to three, one per class. |
+| `music_stand` | The songbook (plan 24) | Hers once she has performed a song. Worked out from `state.songs`. |
+| `routine_chart` | Routines (plan 24) | After 20 days with a finished morning or evening routine. Needs a count: add `state.home.rt` and count from when H4 is built, unless the log already gives it. |
+| `reading_lamp` | Reading by the minute (plan 25) | After 600 reading minutes in all (about 10 hours). `state.read` holds only the minutes banked toward the next Star, so H4 adds a running total (`state.read.all`, a key inside `read`, no version bump). |
+
+- Nine new pictures, asked for in `docs/ART-REQUESTS-HOME.md` section 4b. Until they land the game shows the nearest delivered piece (`trophy_cup`, `ribbon_frame`).
+- These are part of H4. Like every keepsake, each needs its own switch on (`lessons`, `paths`, `songbook`, `routines`, `readtime`), pays nothing and gates nothing.
 
 - Books, the dish, the plant and the region decorations are **worked out from what the save already holds**, so nothing can be lost and everything she did before buying the home counts.
 - Goals and claims live in Firestore, not in her save, so the home counts them itself as they happen, through two new events (see "Where it lives"). Those start counting when this is built.

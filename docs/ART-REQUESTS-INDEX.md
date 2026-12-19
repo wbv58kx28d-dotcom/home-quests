@@ -16,6 +16,10 @@ Nothing. The section 1 and 1b lists of 2026-12-17 were delivered the same day (t
 
 Nothing is open. The last "later" rows, the new hero looks and the lesson pictures were made on 2026-12-18 and are in section 3.
 
+| What | Where | Count | Until it lands |
+|---|---|---|---|
+| More home keepsakes: medal board (3), class path banners (3), music stand, routine chart, reading lamp (asked 2026-12-19) | `docs/ART-REQUESTS-HOME.md` section 4b | 9 | The home is not built yet; H4 shows `trophy_cup` or `ribbon_frame` in their place |
+
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 
 The art is in the repo; a coding thread needs to copy or atlas it into `art/` and switch the code from the stand-in.
