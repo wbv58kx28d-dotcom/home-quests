@@ -100,6 +100,8 @@ Make her hero in **Admin > New character** with "This is a kid" ticked. That one
 
 Still by hand: the grown-up PIN and her three pictures (Admin, Kid mode), her routine items if the starter ones don't fit, and the Treasure Shop prices.
 
+To run the first weeks again, open her hero in **Admin > Edit** and use **Reset**: tick the parts that go back to a new hero's start (level and stats, quests, gear and gold, map and battles, Stars and Treasure requests, pets; unlocked looks are off by default) and press **Reset ticked parts** twice. Name, look, the kid tick, routines and anything not listed stay. Admin XP grants, thank-you tokens and kitchen helps already paid are not paid again; with Stars ticked her reward requests are deleted so approved checks don't pay twice.
+
 ## Real devices
 
 Check on each device the family will use (her tablet, each grown-up's phone):

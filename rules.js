@@ -299,6 +299,64 @@ const freshBase = () => ({
   goal: '',
   fin: [], // chains and one-offs finished, so a step added later doesn't reopen them (v5)
 });
+// Reset for re-running the first weeks (Admin > edit hero > Reset). Each group the admin ticks goes back to a
+// fresh save; every key in no group (or in an unticked one) is kept as it is: name and look live on the
+// character doc, and anything newer than this list (a future home, say) stays until it is added here.
+// The `stars` group also deletes the hero's reward asks (admin.js), or an approved check would pay again.
+export const RESET_GROUPS = [
+  ['level', 'Level, XP and stats', true, ['xp', 'statXP', 'skill', 'cap', 'log', 'days', 'last', 'cacheWk']],
+  [
+    'quests',
+    'Quests (dailies, chains, Iron Path, paths, lessons, reading, recipes, songs)',
+    true,
+    [
+      'prog',
+      'reps',
+      'daily',
+      'accepted',
+      'fin',
+      'iron',
+      'paths',
+      'lessons',
+      'read',
+      'books',
+      'cooked',
+      'songs',
+      'songDay',
+      'qm',
+    ],
+  ],
+  [
+    'gear',
+    'Gear, gold, materials, crafting, spells and perks',
+    true,
+    ['inv', 'equip', 'gold', 'mats', 'craft', 'spells', 'cast', 'perks'],
+  ],
+  [
+    'map',
+    'Map travel, monsters, battles and classes',
+    true,
+    ['map', 'enc', 'encDay', 'encTarget', 'cls', 'hunt', 'bestiary', 'wins'],
+  ],
+  ['stars', 'Stars, wish list, goal and Treasure requests', true, ['stars', 'rewards', 'goal']],
+  ['pets', 'Pets', true, ['pets']],
+  ['looks', 'Unlocked hero looks', false, ['looks']],
+];
+export const RESET_DEFAULT = RESET_GROUPS.filter(g => g[2]).map(g => g[0]);
+// old = the hero's save, groups = the ids of the ticked groups
+export function resetState(old, groups = RESET_DEFAULT) {
+  const f = fresh(),
+    out = JSON.parse(JSON.stringify(old && typeof old === 'object' ? old : {}));
+  for (const k in f) if (out[k] === undefined) out[k] = f[k];
+  // a key whose feature module isn't loaded here is dropped; mergeState gives it its default on the next load
+  for (const [id, , , keys] of RESET_GROUPS)
+    if (groups.includes(id))
+      for (const k of keys)
+        if (k in f) out[k] = f[k];
+        else delete out[k];
+  out.v = Math.max(f.v, +out.v || 0);
+  return out;
+}
 // Bring any saved state (older versions included) up to the current shape.
 // world: {PLACE, PLACES, roadLen, GOLD_XP}
 export function mergeState(s, { PLACE, PLACES, roadLen, GOLD_XP }) {
