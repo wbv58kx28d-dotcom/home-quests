@@ -17,6 +17,7 @@ Nothing is open. The storybook's 12, the quest types' 14 and the home's 9 new ke
 | What | Count | Request | Needed for |
 |---|---|---|---|
 | The plant shelf: the shelf and garden planter, 4 pots, 23 plants at three sizes and a shared sprout, 5 icons, 6 small pieces | 87 | `docs/ART-REQUESTS-NURSERY.md` | Plan 39 (`docs/plans/39-plant-nursery.md`). Not urgent: nothing shows before level 20, and the build starts with stand-ins. Sections 1, 2, the sprout and the seven common plants (28) are enough for the first build |
+| Cloudclimb Tower: 5 icons, 3 battle backdrops, 1 kid board picture | 9 | `docs/ART-REQUESTS-TOWER.md` | Plan 40 (`docs/plans/40-tower.md`). Not urgent: the tower is built and plays with stand-ins (`tower.png`, `abil_loot.png`) |
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 

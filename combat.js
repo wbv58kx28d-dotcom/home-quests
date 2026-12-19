@@ -79,6 +79,29 @@ import {
 } from './class-rules.js';
 import { MONSTER_PARTS, monsterLoot } from './craft-rules.js';
 import {
+  TOWER_DEFAULTS,
+  TOWER_NAME,
+  TOWER_TOP,
+  afterWin,
+  chestGold,
+  chestLoot,
+  chestParts,
+  chestRecipeTier,
+  floorFoes,
+  floorLock,
+  freshTower,
+  isGuardian,
+  nextFloor,
+  paidLeft,
+  pickRecipe,
+  replayGold,
+  replayRecipeTier,
+  towerBest,
+  towerSet,
+  towerXp,
+  winKind,
+} from './tower-rules.js';
+import {
   BATTLE_DEFAULTS,
   battleMul,
   battleXP,
@@ -248,7 +271,7 @@ function payFight() {
 }
 let bt = null;
 // the monster a fight is about: the map encounter, or the lead of a hunt's pack (which is not on the map)
-const btEnc = () => (bt ? (bt.hunt ? bt.foes[0] : (state.enc || []).find(x => x.id === bt.id)) : null);
+const btEnc = () => (bt ? (bt.hunt || bt.tower ? bt.foes[0] : (state.enc || []).find(x => x.id === bt.id)) : null);
 function openBattle(id) {
   const e = (state.enc || []).find(x => x.id === id);
   if (!e) return;
@@ -258,14 +281,26 @@ function openBattle(id) {
   startFight({ id, paid, foes: [e] });
 }
 // the map encounter, or a hunt's pack ({m, at, n} in `hunt`): the fight starts here
-function startFight({ id, paid, foes, hunt = null }) {
+function startFight({ id, paid, foes, hunt = null, tower = null }) {
   save();
   closeTown();
   // with the classes switch on, the weapon in hand is the class and the fight is turn by turn (class battles below)
   const cls = flag('classes') ? myClass() : '';
   const hmax = heroMax(60 + 3 * myLevel() + 2 * statPts('END'), cls);
   // the companion's battle abilities (pets P5): help = what it brings, used = what's spent this fight
-  bt = { id, hunt, hp: hmax, max: hmax, streak: 0, round: 0, over: false, paid, help: petBattleHelp(), used: {} };
+  bt = {
+    id,
+    hunt,
+    tower,
+    hp: hmax,
+    max: hmax,
+    streak: 0,
+    round: 0,
+    over: false,
+    paid,
+    help: petBattleHelp(),
+    used: {},
+  };
   if (cls) {
     const lv = myClassLv(cls);
     bt.cls = { c: cls, lv, pow: classPower(cls), pips: 0, turn: 0, tgt: 0, el: '', tier: 1, phase: '' };
@@ -584,9 +619,11 @@ function battleEnd(win, t, more = '') {
     M = e && MONSTERS[e.m];
   $('mgBox').innerHTML = win
     ? `<div class="bres win"><h3>Victory!</h3><p>${esc(t)}</p>${more}<button class="go" data-bclose>Back</button></div>`
-    : bt.hunt
-      ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The hunt got away this time. A smaller pack or a stronger element can turn it.</p><div class="row"><button class="go" data-hunt="${bt.hunt.m}" data-hn="${bt.hunt.n}">${fightCost(settings) ? `Hunt again · ${apf(fightCost(settings))} AP` : 'Hunt again'}</button><button data-bclose>Back</button></div></div>`
-      : `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The ${esc(M.n)} keeps its wounds (${e.hp}/${e.max} HP). Your quests and steps keep wearing it down.</p><div class="row"><button class="go" data-fight="${id}">${fightCost(settings) ? `Fight again · ${apf(fightCost(settings))} AP` : 'Fight again'}</button><button data-bclose>Back</button></div></div>`;
+    : bt.tower
+      ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">Floor ${bt.tower.n} holds this time. A strong element, a better weapon or a higher ${esc(CLASSES[bt.cls.c].n)} level can turn it. Trying again is free.</p><div class="row"><button class="go" data-tower="${bt.tower.n}">Try floor ${bt.tower.n} again</button><button data-bclose>Back</button></div></div>`
+      : bt.hunt
+        ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The hunt got away this time. A smaller pack or a stronger element can turn it.</p><div class="row"><button class="go" data-hunt="${bt.hunt.m}" data-hn="${bt.hunt.n}">${fightCost(settings) ? `Hunt again · ${apf(fightCost(settings))} AP` : 'Hunt again'}</button><button data-bclose>Back</button></div></div>`
+        : `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The ${esc(M.n)} keeps its wounds (${e.hp}/${e.max} HP). Your quests and steps keep wearing it down.</p><div class="row"><button class="go" data-fight="${id}">${fightCost(settings) ? `Fight again · ${apf(fightCost(settings))} AP` : 'Fight again'}</button><button data-bclose>Back</button></div></div>`;
   if (win) $('bFoe')?.classList.add('gone');
   save();
 }
@@ -609,8 +646,9 @@ const classPower = c => power(myClassLv(c), heroWeapon()?.tier || 1, statPts(CLA
 const clsLive = () => bt.foes.filter(f => f.hp > 0);
 const foeId = i => (i ? 'bFoe' + i : 'bFoe');
 const foeEl = f => MONSTER_ELEMENT[f.m] || '';
-const foeLv = f => REGION[MONSTERS[f.m].r]?.lv || 1;
-const foeAtk = f => packAtk(MONSTERS[f.m].atk, bt.foes.length);
+// a tower floor's monsters carry their own level and attack (tower-rules.js); the map's take their region's
+const foeLv = f => f.lv || REGION[MONSTERS[f.m].r]?.lv || 1;
+const foeAtk = f => packAtk(f.atk || MONSTERS[f.m].atk, bt.foes.length);
 // the line under the battle box; it says so when the class is under the monsters' level (its hits land softer)
 function clsHintTxt() {
   const c = bt.cls,
@@ -930,7 +968,10 @@ function clsWin() {
     mul = battleMul(state.prefs.math || 'medium', settings);
   let xp = bt.foes.reduce((n, f) => n + classXpWin(foeLv(f), c.lv, mul, classSet(settings, 'classXpPct')), 0);
   // the day's bounty: the first win against that monster pays double class XP
-  const b = bounty(),
+  // a tower win pays class XP only while the day's tower rewards last, and the bounty is not claimed there
+  const tw = bt.tower ? winKind(bt.tower.n, state.tower, gameDay(), towerSet(settings, 'towerDaily')) : null;
+  if (tw) xp = towerXp(xp, tw.paid, tw.first ? 100 : towerSet(settings, 'towerXpPct'));
+  const b = tw ? null : bounty(),
     claimed = !!b && !b.done && bt.foes.some(f => f.m === b.m);
   if (claimed) {
     xp *= 2;
@@ -948,14 +989,18 @@ function clsWin() {
     (claimed
       ? `<p class="clsup"><b>Bounty claimed!</b> Double ${esc(C.n)} XP and a sure ${esc(MATS[MONSTER_PART[b.m]])}.</p>`
       : '') +
-    `<p class="clsxp">+${xp} ${esc(C.n)} XP</p>` +
+    (xp ? `<p class="clsxp">+${xp} ${esc(C.n)} XP</p>` : '') +
     (now > was
       ? `<p class="clsup"><b>${esc(C.n)} level ${now}!</b>${opened.length ? ` New: ${opened.map(esc).join(', ')}.` : ''}</p>`
       : '') +
     (held
       ? `<p class="clsup">${esc(gateLine(c.c, isKid(), clsPath(c.c).useIron))}. Your ${esc(C.n)} XP is saved.</p>`
       : '');
-  emit('classXp', { cls: c.c, xp, from: was, to: now });
+  if (xp) emit('classXp', { cls: c.c, xp, from: was, to: now });
+  if (tw) {
+    const r = towerWin(mul, tw);
+    return battleEnd(true, r.t, more + r.more);
+  }
   const t = bt.hunt ? huntWin(mul) : victory(bt.id, 'battle');
   battleEnd(true, t, more);
 }
@@ -1134,10 +1179,180 @@ function huntWin(mul) {
 }
 
 // side effects (event listeners, first draw), run by app.js in the original order
+// ---------- Cloudclimb Tower (switch `tower`, needs `classes`; docs/plans/40-tower.md) ----------
+// A free practice arena on the Battle screen: no AP, no travel. Floor n's monsters are level n, so a class a
+// few levels under a floor hits softer and the climb asks for a higher class, a better weapon or a strong
+// element. Her highest floor is kept. A new floor opens a chest once; a cleared floor can be fought again.
+// Only the first towerDaily wins of a day pay (class XP, gold, loot, the chest); after that the stairs up stay
+// shut until tomorrow and cleared floors are practice for fun. No hero XP, no Stars, no gear. Rules: tower-rules.js.
+const towerOn = () => flag('tower') && flag('classes') && !!state.map;
+const towerDay = () => towerSet(settings, 'towerDaily');
+// stand-ins until the tower's own pictures arrive (docs/ART-REQUESTS-TOWER.md): the Stormwatch tower icon and
+// the loot ability's bag
+const TOWER_PIC = 'art/icons/tower.png';
+const CHEST_PIC = 'art/icons/abil_loot.png';
+const towerImg = (src, px) => `<img class="pix" src="${src}" alt="" width="${px}" height="${px}">`;
+function floorRow(n) {
+  const foes = floorFoes(n),
+    lead = MONSTERS[foes[0].m],
+    el = ELEMENTS[MONSTER_ELEMENT[lead.id]],
+    strong = ELEMENTS[strongAgainst(el.id)],
+    lv = myClassLv(),
+    lock = floorLock(n, state.tower, gameDay(), towerDay());
+  const who =
+    foes.length > 1
+      ? `${esc(lead.n)} and ${foes.length - 1} more`
+      : `${isGuardian(n) ? 'Guardian ' : ''}${esc(lead.n)}`;
+  const chest = [
+    `${chestGold(n, towerSet(settings, 'towerGoldPct'))} gold`,
+    'loot',
+    chestParts(n) ? esc(MATS[MONSTER_PART[lead.id]]) : '',
+    chestRecipeTier(n) && flag('craft') ? 'a crafting recipe' : '',
+  ].filter(Boolean);
+  return `<div class="q mon twnext${isGuardian(n) ? ' guard' : ''}"><img class="pix" src="art/mon/${lead.id}.png" alt="" width="56" height="56"><div><div class="nm">Floor ${n}: ${who}${isGuardian(n) ? ' <span class="badge tg">Guardian</span>' : ''}</div><div class="mt">Level ${n} · ${elIc(el.id, 18)}${el.n} · ${elIc(strong.id, 18)}${strong.n} is strong against it</div><div class="mt twchest">${towerImg(CHEST_PIC, 18)}Chest: ${chest.join(', ')}</div>${n > lv ? `<div class="mt">Your ${esc(CLASSES[myClass()].n)} is level ${lv}, so hits land softer up here.</div>` : ''}${lock ? `<div class="mt twlock">${esc(lock)}.</div>` : ''}</div>${lock ? '' : `<div class="mbtn"><button class="qb" data-tower="${n}">Climb</button></div>`}</div>`;
+}
+function towerCard() {
+  if (!towerOn()) return '';
+  const t = state.tower,
+    best = towerBest(t),
+    next = nextFloor(t),
+    left = paidLeft(t, gameDay(), towerDay()),
+    cap = towerDay();
+  const today = !cap
+    ? 'The tower is for practice today.'
+    : left
+      ? `${left} of ${cap} tower reward${cap === 1 ? '' : 's'} left today.`
+      : 'Today’s tower rewards are all won. Cleared floors are free practice, and the stairs up open again tomorrow.';
+  const floors = best
+    ? `<p class="sub twre">Fight a cleared floor again${left ? ' for a small reward' : ' for practice'}:</p><div class="twfloors">${Array.from(
+        { length: best },
+        (_, i) => best - i,
+      )
+        .map(
+          n =>
+            `<button type="button" class="twf${isGuardian(n) ? ' guard' : ''}" data-tower="${n}" aria-label="Floor ${n}">${n}</button>`,
+        )
+        .join('')}</div>`
+    : '';
+  return `<div class="card towercard"><header>${towerImg(TOWER_PIC, 24)}<h2>${TOWER_NAME}</h2><span class="badge">${best ? `Floor ${best} of ${TOWER_TOP}` : 'Unclimbed'}</span></header><div class="body"><p class="sub">Free fights, no AP. Each floor is one level harder, and every new floor has a chest. ${today}</p>${
+    next
+      ? floorRow(next)
+      : `<p class="bounty done">${towerImg(TOWER_PIC, 32)}<span><b>You stand at the top of ${TOWER_NAME}.</b> Every floor is yours to fight again.</span></p>`
+  }${floors}</div></div>`;
+}
+function openTower(n) {
+  if (!towerOn() || (bt && !bt.over)) return;
+  n = Math.round(n) || 0;
+  const lock = floorLock(n, state.tower, gameDay(), towerDay());
+  if (lock) return toast(lock);
+  const foes = floorFoes(n).map((f, i) => ({ ...f, id: 'tower' + i, at: state.map.at }));
+  startFight({ id: 'tower0', paid: 0, foes, tower: { n } });
+}
+// the crafting recipes the tower may teach: the ones the switches allow, as tower-rules.js reads them
+const towerRecipes = () =>
+  flag('craft')
+    ? Object.values(CRAFT)
+        .filter(r => (!r.sw || flag(r.sw)) && (!r.item || !ITEMS[r.item]?.sw || flag(ITEMS[r.item].sw)))
+        .map(r => ({ id: r.id, tier: r.tier, how: r.how }))
+    : [];
+function teachRecipe(maxTier) {
+  if (!maxTier || !flag('craft')) return '';
+  if (!state.craft || typeof state.craft !== 'object') state.craft = { known: [] };
+  if (!Array.isArray(state.craft.known)) state.craft.known = [];
+  const id = pickRecipe(towerRecipes(), state.craft.known, maxTier, Math.random);
+  if (!id) return '';
+  state.craft.known.push(id);
+  state.log.unshift({ t: `${TOWER_NAME} taught the ${CRAFT[id].n} recipe`, xp: 0, prof: null, ts: Date.now() });
+  return CRAFT[id].n;
+}
+// A tower win. kind: {paid, first} from winKind, read before the save changes. Returns {t, more}: the victory
+// line and the extra lines and buttons under it.
+function towerWin(mul, kind) {
+  const n = bt.tower.n,
+    lead = MONSTERS[bt.foes[0].m],
+    gpct = towerSet(settings, 'towerGoldPct'),
+    got = {};
+  let gold = 0,
+    recipe = '';
+  const add = (k, v) => v > 0 && (got[k] = (got[k] || 0) + v);
+  if (kind.paid) {
+    if (kind.first) {
+      gold = chestGold(n, gpct);
+      for (let i = 0; i < chestLoot(n); i++) add(lead.loot[mgRand(lead.loot.length)], 1);
+      add(MONSTER_PART[lead.id], chestParts(n));
+      recipe = teachRecipe(chestRecipeTier(n));
+      // a chest with no recipe left to teach pays its gold again
+      if (chestRecipeTier(n) && !recipe && flag('craft')) gold *= 2;
+    } else {
+      gold = replayGold(bt.foes, mul, gpct);
+      add(lead.loot[mgRand(lead.loot.length)], 1);
+      addParts(
+        got,
+        bt.foes.map(f => f.m),
+      );
+      if (Math.random() * 100 < towerSet(settings, 'towerRecipePct')) recipe = teachRecipe(replayRecipeTier(n));
+    }
+  }
+  const { left } = lootToPack(got);
+  state.gold += gold;
+  state.tower = afterWin(n, state.tower, gameDay(), kind.paid);
+  if (kind.paid) {
+    state.wins = (state.wins || 0) + bt.foes.length;
+    emit('battleWin', {
+      monster: lead.id,
+      region: lead.r,
+      at: state.map.at,
+      how: 'battle',
+      gold,
+      tower: n,
+      pack: bt.foes.map(f => f.m),
+    });
+  }
+  if (kind.first)
+    state.log.unshift({ t: `Cleared floor ${n} of ${TOWER_NAME}`, xp: 0, prof: null, ts: Date.now(), gold });
+  const loot = [
+    ...Object.entries(got).map(
+      ([k, v]) => `${v - (left[k] || 0)} ${MATS[k]}${left[k] ? ` (${left[k]} left behind: pack full)` : ''}`,
+    ),
+    gold ? `${gold} gold` : '',
+  ].filter(Boolean);
+  const cap = towerDay(),
+    rest = paidLeft(state.tower, gameDay(), cap),
+    next = nextFloor(state.tower),
+    lock = next ? floorLock(next, state.tower, gameDay(), cap) : '';
+  const t = !kind.paid
+    ? `Floor ${n} cleared again. Good practice!`
+    : kind.first
+      ? `Floor ${n} cleared! The chest holds ${loot.join(', ')}`
+      : `Floor ${n} cleared again. You find ${loot.join(', ')}`;
+  const more =
+    (kind.first
+      ? `<p class="clsup twopen">${towerImg(CHEST_PIC, 32)}<b>${isGuardian(n) ? 'The Guardian’s chest opens!' : 'A new floor!'}</b></p>`
+      : '') +
+    (recipe ? `<p class="clsup"><b>New crafting recipe:</b> ${esc(recipe)}.</p>` : '') +
+    `<p class="sub twleft">${
+      !kind.paid
+        ? 'Today’s tower rewards are all won, so this one was for fun. They come back tomorrow.'
+        : rest
+          ? `${rest} tower reward${rest === 1 ? '' : 's'} left today.`
+          : 'That was today’s last tower reward. Cleared floors stay open for practice.'
+    }</p>` +
+    (n >= TOWER_TOP && kind.first ? `<p class="clsup"><b>You reached the top of ${TOWER_NAME}!</b></p>` : '') +
+    (next && !lock
+      ? `<div class="row"><button class="go" data-tower="${next}">Climb to floor ${next}</button></div>`
+      : next
+        ? `<p class="sub">${esc(lock)}.</p>`
+        : '');
+  return { t, more };
+}
+
 export function init() {
   onLeave(() => bt && closeBattle());
-  settingDefaults({ ...BATTLE_DEFAULTS, ...CLASS_DEFAULTS });
+  settingDefaults({ ...BATTLE_DEFAULTS, ...CLASS_DEFAULTS, ...TOWER_DEFAULTS });
   feature('classes', 'Battles: classes, elements and abilities (docs/plans/C1-battle-classes.md)');
+  feature('tower', `${TOWER_NAME}: free practice fights that get harder each floor (needs classes; plan 40)`);
+  // the tower: the highest floor cleared and the day's paid wins (STATE_V 21)
+  stateDefaults({ tower: freshTower() });
   // class XP by class, and the day's bounty (STATE_V 9)
   stateDefaults({ cls: freshClasses(), hunt: { day: '', m: '', done: false } });
   onRender(renderClasses, { view: 'character' });
@@ -1177,6 +1392,29 @@ export function init() {
       state.mats = state.mats || {};
       for (const k of Object.values(MONSTER_PART)) state.mats[k] = (state.mats[k] || 0) + 3;
     }, '3 of every monster part (the pack may be over full)'),
+  );
+  labCard(
+    TOWER_NAME,
+    `<p class="sub">Needs the classes and tower switches. The tower is on the Battle screen.</p>
+    <div class="row"><button class="ghost" data-labact="tReset">Back to the ground floor</button><button class="ghost" data-labact="tDay">Today's rewards again</button><button class="ghost" data-labact="tUp5">5 floors cleared</button></div>`,
+  );
+  labAct('tReset', labDo =>
+    labDo(() => {
+      state.tower = freshTower();
+    }, 'The tower is unclimbed'),
+  );
+  labAct('tDay', labDo =>
+    labDo(() => {
+      state.tower = { ...freshTower(), ...state.tower, day: '', paid: 0 };
+    }, 'The tower pays again today'),
+  );
+  labAct('tUp5', labDo =>
+    labDo(
+      () => {
+        state.tower = { ...freshTower(), ...state.tower, best: Math.min(TOWER_TOP, towerBest(state.tower) + 5) };
+      },
+      () => `Floor ${towerBest(state.tower)} cleared`,
+    ),
   );
   labAct('cBounty', labDo =>
     labDo(
@@ -1235,7 +1473,13 @@ export function init() {
     if (e.target.closest('[data-bflee]')) {
       const x = btEnc();
       if (x && !bt.over)
-        toast(bt.hunt ? 'You slip away from the hunt.' : `You slip away. The ${MONSTERS[x.m].n} keeps its wounds.`);
+        toast(
+          bt.tower
+            ? 'You step back out of the tower.'
+            : bt.hunt
+              ? 'You slip away from the hunt.'
+              : `You slip away. The ${MONSTERS[x.m].n} keeps its wounds.`,
+        );
       return closeBattle();
     }
     if (e.target.closest('[data-bclose]')) return closeBattle();
@@ -1243,6 +1487,7 @@ export function init() {
     if (ab) return useAssist(ab.dataset.bassist);
     if (e.target.closest('[data-bstew]')) return eatStew();
     if ((b = e.target.closest('[data-hunt]'))) return openHunt(b.dataset.hunt, +b.dataset.hn || 1);
+    if ((b = e.target.closest('[data-tower]'))) return openTower(+b.dataset.tower);
     if ((b = e.target.closest('[data-bel]'))) return clsPick(b.dataset.bel);
     if ((b = e.target.closest('[data-btier]'))) return clsCast(bt?.cls?.el, +b.dataset.btier);
     if ((b = e.target.closest('[data-btgt]'))) return clsTarget(+b.dataset.btgt);
@@ -1305,9 +1550,15 @@ const ADMIN_FIELDS = [
   ['partPct', 'Class battles: chance a win drops the monster’s part (%)', 0, 100, 5],
   ['encMax', 'Class battles: wandering monsters on the map at once', 1, 10, 1],
   ['encNew', 'Class battles: new wandering monsters a day', 0, 6, 1],
+  // Cloudclimb Tower (switch `tower`)
+  ['towerDaily', 'Tower: wins a day that pay rewards', 0, 30, 1],
+  ['towerXpPct', 'Tower: class XP from a cleared floor (% of a hunt’s)', 0, 200, 5],
+  ['towerGoldPct', 'Tower: gold from chests and wins (%)', 0, 300, 5],
+  ['towerRecipePct', 'Tower: chance a cleared floor teaches a crafting recipe (%)', 0, 100, 1],
 ];
 function renderAdmin(body) {
-  const val = k => (k in CLASS_DEFAULTS ? classSet(settings, k) : setting(settings, k));
+  const val = k =>
+    k in TOWER_DEFAULTS ? towerSet(settings, k) : k in CLASS_DEFAULTS ? classSet(settings, k) : setting(settings, k);
   if (body.dataset.drawn) {
     ADMIN_FIELDS.forEach(([k]) => {
       const i = body.querySelector(`[data-batset="${k}"]`);
@@ -1325,6 +1576,7 @@ export {
   closeBattle,
   wearLock,
   huntCard,
+  towerCard,
   myClass,
   myClassLv,
   encHit,

@@ -40,7 +40,7 @@ import { setDraft } from './creator.js';
 import { siteUrl } from './admin.js';
 import { pendingSteps, setPendingSteps } from './nav.js';
 import { ico, openTown } from './town.js';
-import { encHit, huntCard, monRows, openBattle, statPts } from './combat.js';
+import { encHit, huntCard, monRows, openBattle, statPts, towerCard } from './combat.js';
 import { battleBtn, hubOn } from './battlehub.js';
 import { gatherCard, keepEarn, spotLine, stopKeep } from './gather.js';
 import { actLine, placeCard, restUsed, tripRest } from './places.js';
@@ -576,7 +576,8 @@ function renderMap() {
   h += hubOn()
     ? battleBtn()
     : `<div class="card"><header>${ico('fang', 22)}<h2>Monsters nearby</h2></header><div class="body">${monRows()}</div></div>` +
-      huntCard();
+      huntCard() +
+      towerCard();
   h += placeCard() + apCard() + gatherCard();
   const QM = (WORLD.marks || []).find(q => q.id === selQM);
   if (QM) {

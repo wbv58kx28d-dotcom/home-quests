@@ -1,11 +1,11 @@
 // Home Quests: the Battle screen (docs/plans/35-quest-types.md step 4, switch `battlehub`).
 // Fights are things she does often, so they get a screen of their own: today's bounty, the monsters nearby and
-// the hunting ground where she stands. It opens from a big button on the Map and on the kid board's Play row;
+// the hunting ground where she stands, and Cloudclimb Tower (switch `tower`). It opens from a big button on the Map and on the kid board's Play row;
 // it is not a tab. With the switch on, "Monsters nearby" leaves the Quests tab and the Map's side panel.
 // The rows and their buttons are combat.js's own (monRows, huntCard), so a fight starts the way it always did.
 import { $, esc } from './util.js';
 import { addView, feature, flag, loaded, onRender, state } from './core.js';
-import { huntCard, monRows } from './combat.js';
+import { huntCard, monRows, towerCard } from './combat.js';
 import * as combat from './combat.js';
 
 export const hubOn = () => !!loaded && flag('battlehub');
@@ -45,6 +45,7 @@ function draw() {
   view.innerHTML = `<div class="bhwrap">
  <div class="bhhead"><img class="pix" src="${PIC}" alt="" width="64" height="64"><div><h2>Battle</h2><p class="sub">Fights pay XP, gold and gear. They never pay Stars.${bounty ? ` ${esc(bounty.text)}.` : ''}</p></div></div>
  <div class="card"><header><img class="pix" src="art/icons/fang.png" alt="" width="24" height="24"><h2>Monsters nearby</h2><span class="badge">${state.wins ? `${state.wins} defeated` : 'New each day'}</span></header><div class="body">${monRows()}</div></div>
+ ${towerCard()}
  ${
    hunt ||
    (flag('classes')

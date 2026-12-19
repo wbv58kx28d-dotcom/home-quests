@@ -1528,3 +1528,46 @@ button.pkind.fwbtn .sub {
     --z: 1.5;
   }
 }
+/* Cloudclimb Tower (switch `tower`): the next floor, its chest line and the cleared floors as round buttons */
+.twnext.guard {
+  border-color: var(--gold);
+}
+.twchest {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold);
+}
+.twlock {
+  font-weight: 800;
+}
+.twre {
+  margin: 12px 0 6px;
+}
+.twfloors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.twf {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.twf.guard {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.twopen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
