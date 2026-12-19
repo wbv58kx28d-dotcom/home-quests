@@ -5,17 +5,17 @@
 // id -> [name, the one-line meaning, picture]. The order here is the order on the board: due today first, then
 // pick-your-own, then long projects, then what waits on someone.
 export const TYPES = {
-  daily: ['Dailies', 'Once a day. Resets at {reset}.', 'art/kid/d-morning.png'],
-  fest: ['Festival quests', 'Only while a festival is on.', 'art/icons/flame.png'],
-  rep: ['Repeatables', 'Do it as often as you like.', 'art/kid/hearth.png'],
+  daily: ['Dailies', 'Once a day. Resets at {reset}.', 'art/kid/qt-daily.png'],
+  fest: ['Festival quests', 'Only while a festival is on.', 'art/kid/qt-fest.png'],
+  rep: ['Repeatables', 'Do it as often as you like.', 'art/kid/qt-rep.png'],
   read: ['Reading', 'Read your book.', 'art/kid/lore.png'],
   lesson: ['Lessons', 'Learn, practise, take the test.', 'art/kid/lesson-math.png'],
   song: ['Songbook', 'Practise a song, then perform it.', 'art/kid/song-book.png'],
   cook: ['Recipes', 'Cook a real dish from the recipe book.', 'art/kid/recipebook.png'],
-  chain: ['Quest chains', 'Steps in order, then a boss.', 'art/icons/scroll.png'],
-  path: ['Paths', 'Training for your class or a skill.', 'art/icons/class_knight.png'],
+  chain: ['Quest chains', 'Steps in order, then a boss.', 'art/kid/qt-chain.png'],
+  path: ['Paths', 'Training for your class or a skill.', 'art/kid/qt-path.png'],
   pet: ['Pet quest', 'Earn your pet and help it grow.', 'art/icons/egg_dragon.png'],
-  offer: ['Offers', 'New quests you can accept.', 'art/icons/feather.png'],
+  offer: ['Offers', 'New quests you can accept.', 'art/kid/qt-offer.png'],
 };
 export const TYPE_ORDER = Object.keys(TYPES);
 

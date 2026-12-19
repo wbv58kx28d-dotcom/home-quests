@@ -27,7 +27,7 @@ import { doc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/fireba
 import { showDraft, weekFacts, weeksToSeal, worthIt, writeChapter } from './book-rules.js';
 
 const on_ = () => loaded && flag('storybook');
-// a picture per epithet until Pixel Lab's vignettes land (docs/ART-REQUESTS-STORYBOOK.md)
+// a vignette per epithet (art/book/<id>.png, docs/ART-REQUESTS-STORYBOOK.md); the emoji shows if a file is missing
 const EMOJI = {
   kind: '💛',
   wise: '📖',
@@ -38,6 +38,11 @@ const EMOJI = {
   bard: '🎵',
   clever: '🔧',
   busy: '⭐',
+};
+const VIG = Object.keys(EMOJI);
+const vig = (pic, size) => {
+  const id = VIG.includes(pic) ? pic : 'busy';
+  return `<img class="pix bkimg" src="art/book/${id}.png" alt="" width="${size}" height="${size}" data-bkemoji="${EMOJI[id]}">`;
 };
 let view = null;
 let ui = { hero: '', at: -1 }; // at: the chapter showing (-1 = the cover and contents; ch.length = the draft)
@@ -121,11 +126,11 @@ const newCount = () => {
 export function bookCard() {
   if (!on_()) return '';
   const n = newCount();
-  return `<a class="kplaycard bkcard" href="#book"><span class="kidpic bkpic" aria-hidden="true">📕</span><span class="kn">My storybook</span>${n ? '<span class="bknew">New chapter!</span>' : ''}</a>`;
+  return `<a class="kplaycard bkcard" href="#book"><img class="kidpic bkpic" src="art/kid/storybook.png" alt="" width="64" height="64"><span class="kn">My storybook</span>${n ? '<span class="bknew">New chapter!</span>' : ''}</a>`;
 }
 
 const pageHtml = c => `<article class="bkpage${c.draft ? ' draft' : ''}">
-  <div class="bkvig" aria-hidden="true">${EMOJI[c.pic] || EMOJI.busy}</div>
+  <div class="bkvig" aria-hidden="true">${vig(c.pic, 64)}</div>
   <div class="bkdates">${esc(range(c.ws))}${c.draft ? ' · still being written' : ''}</div>
   <h2>${esc(c.title)}</h2>
   ${c.lines.map(l => `<p>${esc(l)}</p>`).join('')}
@@ -177,7 +182,7 @@ function renderBook() {
         ? `<ol class="bktoc">${all
             .map(
               (c, i) =>
-                `<li><button type="button" data-bkgo="${i}"><span aria-hidden="true">${EMOJI[c.pic] || EMOJI.busy}</span> ${esc(c.title)}${c.draft ? ' <em>(still being written)</em>' : ''}</button></li>`,
+                `<li><button type="button" data-bkgo="${i}"><span aria-hidden="true">${vig(c.pic, 32)}</span> ${esc(c.title)}${c.draft ? ' <em>(still being written)</em>' : ''}</button></li>`,
             )
             .join('')}</ol>`
         : ''
@@ -254,6 +259,15 @@ export function init() {
   feature('storybook', 'Storybook: a chapter about each real week, kept in a book to reread and print (plan B1)');
   stateDefaults({ book: freshBook() });
   view = addView('book', 'Storybook');
+  // a vignette whose file is missing shows its emoji instead (error events don't bubble, so listen while capturing)
+  view.addEventListener(
+    'error',
+    e => {
+      const em = e.target?.dataset?.bkemoji;
+      if (em) e.target.replaceWith(em);
+    },
+    true,
+  );
   onTick(seal);
   onRender(renderBook, { view: 'book' });
   // the nav link follows the switch on every screen
