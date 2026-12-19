@@ -4,6 +4,12 @@
 
 Asked for by Josh on 2026-12-17: "the ability to buy a house and add furniture, decorations, and expand it over time. This is a classic RPG mechanic."
 
+## Checked again on 2026-12-19
+
+- `STATE_V` is 14 now, so `state.home` takes 15 (the plan below says "10 today").
+- All 79 pictures are in `art/home/`, so H1 can use the real art from the start; no stand-ins needed.
+- Built after this plan and not in its keepsake list: lessons, paths, the songbook, routines and reading by the minute. None of them sends an event yet. Whether they give keepsakes is an open call in `docs/PARALLEL-PLAN.md` (Decisions, Open); H1 to H3 don't depend on it.
+
 ## Decided by Josh
 
 | Question | Answer (2026-12-17) |

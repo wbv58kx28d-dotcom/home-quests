@@ -59,6 +59,24 @@ Sketches that give an idea a place and a name. Each needs a planning pass before
 |---|---|---|---|
 | 23 | A home of her own: buy a cottage, furnish it, make it bigger (switch `home`) | [23-home.md](23-home.md) | Build plan (H0 done); not built |
 
+## What's left (2026-12-19)
+
+Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.md` ("What's left", "Order", "Decisions").
+
+| Item | Plan | State |
+|---|---|---|
+| The home, H1 to H5 | [23-home.md](23-home.md) | Ready to build; art delivered |
+| Wire the delivered art (`docs/ART-REQUESTS-INDEX.md` section 3) | to write (31) | Ready; no new art |
+| Gathering spots to the new places, with their map sprites | to write | Ready; places and art are in |
+| Map M7: fog lifts per place | `docs/MAP-REVIEW.md`; build plan to write | Ready |
+| Economy G4 requirements, then G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready; tool icons delivered |
+| Family boss raids (3.1) | to write | Needs a planning pass |
+| Elites, then Epic and Legendary gear | to write | Needs a planning pass |
+| Armour drawn on the hero | trial art only | Waits for Josh's look at the trial |
+| Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
+| Family pot (2.17), seasons (3.3), chore monsters (3.9), Quest together, art pipeline (3.7), canvas map styles (3.8) | none | Never started; keep or drop is Josh's call |
+| Slim the character document (1.13) | none | Parked by Josh |
+
 ## Leveling pace (Josh, 2026-12-17)
 
 This applies to every plan that touches XP, gold, AP or the level cap. The numbers are in [00-leveling.md](00-leveling.md).
