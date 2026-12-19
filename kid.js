@@ -58,6 +58,7 @@ import {
   state,
   toast,
   views,
+  lookOf,
 } from './core.js';
 import { chainAvail, dailyList, goodLine, questBlocked } from './board.js';
 import { jar, kidGoalInfo, rewardPic } from './treasure.js';
@@ -260,7 +261,7 @@ function drawWho() {
     sel = tiles.find(t => t.id === whoSel),
     pics = kidPics();
   const tileHtml = t =>
-    `<button type="button" class="whotile${t.id === whoSel ? ' on' : ''}" data-whotile="${esc(t.id)}" style="--mc:${colourOf(t.id)}" aria-pressed="${t.id === whoSel}">${heroSvg(chars[t.id]?.look, 56, false)}<span class="whonm">${esc(t.name)}</span><span class="wholv">Lv ${t.level}</span></button>`;
+    `<button type="button" class="whotile${t.id === whoSel ? ' on' : ''}" data-whotile="${esc(t.id)}" style="--mc:${colourOf(t.id)}" aria-pressed="${t.id === whoSel}">${heroSvg(lookOf(t.id), 56, false)}<span class="whonm">${esc(t.name)}</span><span class="wholv">Lv ${t.level}</span></button>`;
   let card = '';
   if (sel && sel.kid && pics[sel.id]) {
     const wait = Date.now() < whoWait;

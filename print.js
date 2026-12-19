@@ -15,6 +15,7 @@ import {
   loaded,
   onRender,
   stars,
+  lookOf,
 } from './core.js';
 import { kidLocked } from './kid.js';
 import { feedItems } from './family.js';
@@ -45,7 +46,7 @@ const heroSel = () =>
     .join('')}</select></label>`;
 const who = () => {
   const c = chars[heroId()] || {};
-  return `<div class="pwho">${heroSvg(c.look, 96, false)}<b>${esc(c.name || '')}</b></div>`;
+  return `<div class="pwho">${heroSvg(lookOf(heroId(), c.look), 96, false)}<b>${esc(c.name || '')}</b></div>`;
 };
 const date = ts =>
   new Date(ts || Date.now()).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
