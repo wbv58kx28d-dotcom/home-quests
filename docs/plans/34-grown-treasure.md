@@ -1,4 +1,4 @@
-# Plan 33: Treasure for grown-ups
+# Plan 34: Treasure for grown-ups
 
 **Goal:** on a grown-up's hero the Treasure screen speaks to a grown-up. Today the wish and goal cards say "Tell a grown-up here", show toys and "Tie my shoes", and file requests the grown-up then answers themselves.
 

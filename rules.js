@@ -570,7 +570,7 @@ export const GOAL_PICS = [
   ['brave', 'Try something scary', 'fellow'],
 ];
 export const goalPicOk = pic => GOAL_PICS.some(g => g[0] === pic);
-// ---------- Treasure for grown-ups (switch growntreasure, docs/plans/33-grown-treasure.md) ----------
+// ---------- Treasure for grown-ups (switch growntreasure, docs/plans/34-grown-treasure.md) ----------
 // A grown-up's "My goal" pictures: the same art and ids as hers, with grown-up words. No shoes or bike.
 export const GROWN_GOAL_PICS = [
   ['read', 'Read a book a month', 'lore'],

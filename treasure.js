@@ -341,7 +341,7 @@ function priceWish(id, cost) {
     .then(() => toast(`${a.name} is on ${a.by || 'their'}${a.by ? "'s" : ''} shelf for ${it.cost} ★`))
     .catch(err => toast('Could not add it: ' + (err.code || 'error')));
 }
-// ---------- Treasure for grown-ups (switch growntreasure, docs/plans/33-grown-treasure.md) ----------
+// ---------- Treasure for grown-ups (switch growntreasure, docs/plans/34-grown-treasure.md) ----------
 // A grown-up's hero on a grown-up's device: the wish card adds a treat to their own shelf at their own price, and
 // "My goal" opens the Quest Creator for them. Her hero, and kid mode, keep the ask-a-grown-up cards.
 const grownTreasure = () => flag('growntreasure') && !isKid() && isOwner && !kidLocked();
