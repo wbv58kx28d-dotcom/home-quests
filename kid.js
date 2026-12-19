@@ -73,6 +73,7 @@ const pathsKidSection = () =>
 import { lessonKid } from './lessons.js';
 import { thanksKid } from './thanks.js';
 import { festKid } from './festival.js';
+import { bookCard } from './book.js';
 
 // ---------- lock state ----------
 const KEY = 'hq-kid-unlock';
@@ -566,6 +567,7 @@ function renderKid() {
  <div class="kplay">
   <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
   <a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>
+  ${bookCard()}
  </div>${foot}`;
 }
 
@@ -618,6 +620,7 @@ function renderSplit(box, tiles, waiting, foot) {
  <div class="kplay">
   <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
   <a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>
+  ${bookCard()}
  </div>${foot}`;
   const d = $('kMore');
   if (d) d.ontoggle = () => (moreOpen = d.open);

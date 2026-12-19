@@ -91,7 +91,7 @@ One short festival in each season, about two weeks long, with five real-life que
 
 ### 6. Her save
 
-- New key `state.fest = { [festId + year]: { done: [questIds], kept: true } }`. `STATE_V` 15 (check the number at build time: another plan may have taken 15).
+- New key `state.fest = { [festId + year]: { done: [questIds], kept: true } }`. `STATE_V` 16 (15 is the storybook's).
 - Settings gain `sky = { town, lat, lon, real: true, alwaysDay: false }` and `fest = { [id]: { off, from, to } }`.
 - On the device, outside the save: `hq-weather` (today's fetched weather and when) and `hq-mapmotion`.
 
@@ -106,7 +106,7 @@ Nothing for the first build: every effect is code-drawn. Optional later Pixel La
 
 - `sky-rules.js` (pure) and `tests/plan31.test.js`; `livemap.js` (the layers, the moving canvas, real weather, the Admin card, the Test lab's Map sky card); `festival.js` (the board card and `festKid()` rows); the weather bonus in `combat.js`.
 - `art/world-fx.png` is written by `build.py` (run with `FXONLY=1 GROUND=0` to make just the mask, about 90 seconds) and committed by the Build map workflow.
-- `STATE_V` 15 for `state.fest`; it is in the Quests reset group.
+- `STATE_V` 16 for `state.fest` (15 went to the storybook); it is in the Quests reset group.
 
 ## Build order
 

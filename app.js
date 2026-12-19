@@ -44,6 +44,7 @@ import { init as paths } from './paths.js';
 import { init as chorelib } from './chorelib.js';
 import { init as livemap } from './livemap.js';
 import { init as festival } from './festival.js';
+import { init as book } from './book.js';
 
 core();
 board();
@@ -87,4 +88,5 @@ paths();
 chorelib();
 livemap();
 festival();
+book();
 kid();
