@@ -58,7 +58,7 @@ export function lessonBlock() {
   return `<div class="sect">Lore: lessons</div>${ks
     .map(
       k =>
-        `<div class="q"><span class="songic" aria-hidden="true">${SUBJECTS[k].icon}</span><div><div class="nm">${SUBJECTS[k].n} lesson</div><div class="mt">${esc(meta(k))} · ${esc(lessonLine(at(k), cfg()))}</div></div><button class="qb" data-lesson="${k}">Start</button></div>`,
+        `<div class="q">${subPic(k, 'songic')}<div><div class="nm">${SUBJECTS[k].n} lesson</div><div class="mt">${esc(meta(k))} · ${esc(lessonLine(at(k), cfg()))}</div></div><button class="qb" data-lesson="${k}">Start</button></div>`,
     )
     .join('')}`;
 }
@@ -67,18 +67,21 @@ export function lessonKid() {
   return mine()
     .map(
       k =>
-        `<button type="button" class="krow${starToday(k) ? ' lessondone' : ''}" data-lesson="${k}"><span class="kidpic kemo" aria-hidden="true">${SUBJECTS[k].icon}</span><span class="kt"><span class="kn">${SUBJECTS[k].n} lesson</span><span class="km">${esc(meta(k))}</span></span><span class="kbtn" aria-hidden="true">${starToday(k) ? '✓' : '▶'}</span></button>`,
+        `<button type="button" class="krow${starToday(k) ? ' lessondone' : ''}" data-lesson="${k}">${subPic(k, 'kidpic', 64)}<span class="kt"><span class="kn">${SUBJECTS[k].n} lesson</span><span class="km">${esc(meta(k))}</span></span><span class="kbtn" aria-hidden="true">${starToday(k) ? '✓' : '▶'}</span></button>`,
     )
     .join('');
 }
 
 // ---------- the lesson box ----------
+// a subject's picture: a small one in a list row or a header (class songic), a big one on the kid board
+const subPic = (k, cls, px = 28) =>
+  `<img class="pix ${cls}" src="art/kid/${SUBJECTS[k].pic}.png" alt="" width="${px}" height="${px}">`;
 // L: the lesson that is open. step: 'show' | 'practice' | 'test' | 'result'.
 let L = null;
 const mo = () => $('mo');
 // the word must not sit in the box's title while she spells it, so a lesson's title is its skill only
 const head = sub =>
-  `<header><span class="songic" aria-hidden="true">${SUBJECTS[L.k].icon}</span><h2>${esc(L.rung.n)}</h2><button class="ghost" data-close>Close</button></header><div class="body lesson"><div class="lessonstep">${esc(sub)}</div>`;
+  `<header>${subPic(L.k, 'songic')}<h2>${esc(L.rung.n)}</h2><button class="ghost" data-close>Close</button></header><div class="body lesson"><div class="lessonstep">${esc(sub)}</div>`;
 const read = q =>
   q.text ? `<div class="lessonread" tabindex="0"><b>${esc(q.title)}</b><p>${esc(q.text)}</p></div>` : '';
 const steps = q => `<ol class="lessonhow">${q.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>`;
@@ -181,7 +184,7 @@ function draw() {
     const pay = [R.xpMsg, R.star ? `+${R.star} ★` : '', R.up ? `New skill unlocked: ${esc(R.next)}!` : '']
       .filter(Boolean)
       .join(' · ');
-    m.innerHTML = `${head('Your test')}<div class="lessonscore ${R.passed ? 'ok' : 'no'}">${L.score} of ${LESSON_TEST}</div><p class="lessonso">${
+    m.innerHTML = `${head('Your test')}<img class="pix lessonres" src="art/kid/${R.passed ? 'lesson-pass' : 'lesson-retry'}.png" alt="" width="96" height="96"><div class="lessonscore ${R.passed ? 'ok' : 'no'}">${L.score} of ${LESSON_TEST}</div><p class="lessonso">${
       R.passed
         ? R.star
           ? 'You passed! Your Star is earned.'
@@ -272,7 +275,7 @@ function lessonAdmin(body) {
             // her own game keeps her place; Admin sees the rung it last set, or the first
             const set = ch.lessons?.[k] || {},
               on = lessonOn(ch, k);
-            return `<div class="q"><span class="songic" aria-hidden="true">${S.icon}</span><div><div class="nm">${esc(ch.name || id)}: ${S.n}</div><label class="check"><input type="checkbox" data-lon="${esc(id)}:${k}" ${on ? 'checked' : ''}> Lessons on</label></div><label>Move to skill<select data-lrung="${esc(id)}:${k}"><option value="">Leave where it is</option>${S.ladder.map((r, i) => `<option value="${r.id}"${set.id === r.id ? ' data-last' : ''}>${i + 1}. ${esc(r.n)} (grade ${r.grade})</option>`).join('')}</select></label></div>`;
+            return `<div class="q">${subPic(k, 'songic')}<div><div class="nm">${esc(ch.name || id)}: ${S.n}</div><label class="check"><input type="checkbox" data-lon="${esc(id)}:${k}" ${on ? 'checked' : ''}> Lessons on</label></div><label>Move to skill<select data-lrung="${esc(id)}:${k}"><option value="">Leave where it is</option>${S.ladder.map((r, i) => `<option value="${r.id}"${set.id === r.id ? ' data-last' : ''}>${i + 1}. ${esc(r.n)} (grade ${r.grade})</option>`).join('')}</select></label></div>`;
           })
           .join(''),
       )

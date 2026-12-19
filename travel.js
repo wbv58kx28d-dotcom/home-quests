@@ -1,7 +1,7 @@
 // Home Quests: World map, camera and travel.
 import { r1, apAtLeast, lvlFrom, showLv, showLvTop, turnRefund as refundOf } from './rules.js';
 import { $, esc } from './util.js';
-import { QM_CAP, placeLv, planRoute, qmLink, qmReward, routeNext } from './travel-rules.js';
+import { QM_CAP, fogHoles, placeLv, planRoute, qmLink, qmReward, routeNext } from './travel-rules.js';
 import {
   active,
   award,
@@ -355,12 +355,28 @@ function mapLayer(art, cstyle) {
     hk = Math.max(2 / WORLD_S, 0.8 / cam.s);
   const P = MAPSTYLES[cstyle] || MAPSTYLES.pixel;
   let s = '';
+  const fogOf = r =>
+    art
+      ? `<image href="art/fog-${r.id}.png" x="0" y="0" width="1000" height="640" preserveAspectRatio="none" class="fog"/>`
+      : `<path d="${r.shape}" fill="${P.fog}"/>`;
   REGIONS.forEach(r => {
-    if (lv < r.lv)
-      s += art
-        ? `<image href="art/fog-${r.id}.png" x="0" y="0" width="1000" height="640" preserveAspectRatio="none" class="fog"/>`
-        : `<path d="${r.shape}" fill="${P.fog}"/>`;
+    if (lv < r.lv) s += fogOf(r);
   });
+  // M7 (switch `placefog`): the open regions wear a light mist, lifted around the places she has been
+  if (flag('placefog')) {
+    const holes = fogHoles({
+      visited: m.visited,
+      roads: ROADS,
+      place: PLACE,
+      here: heroXY(),
+      pts: roadPoints,
+    });
+    s += `<defs><radialGradient id="fogHole"><stop offset=".5" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><mask id="fogMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="640"><rect width="1000" height="640" fill="#fff"/>${holes
+      .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#fogHole)"/>`)
+      .join('')}</mask></defs><g class="mist" mask="url(#fogMask)">${REGIONS.filter(r => lv >= r.lv)
+      .map(fogOf)
+      .join('')}</g>`;
+  }
   const along = (a, b, f) => {
     const pts = roadPoints(a, b);
     const n = Math.max(1, Math.round(f * (pts.length - 1)));
@@ -775,6 +791,7 @@ const setSelPlace = x => (selPlace = x);
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
   feature('routes', 'Map: plan a route to a far-off place');
+  feature('placefog', 'Map: a light mist over open lands that lifts around each place you visit (M7)');
   onReady(takePending);
   settingDefaults({ apSteps: 1000, apMin: 10, apDay: 10, roadAP: 5, qmXp: QM_CAP.xp, qmGold: QM_CAP.gold });
   labCard(

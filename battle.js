@@ -57,26 +57,9 @@ const MATS = {
   p_wyvern: 'Wyvern frost-scale',
   p_wraith: 'Wraith wisp',
 };
-// A material's icon is art/icons/<key>.png. The monster parts have no pictures yet (docs/ART-REQUESTS-COMBAT.md),
-// so each borrows the nearest one; delete a line here when its picture arrives.
-const MAT_ICON = {
-  p_wolf: 'hide',
-  p_boar: 'fang',
-  p_goblin: 'coin',
-  p_spider: 'feather',
-  p_treant: 'wood',
-  p_bandit: 'coin',
-  p_crab: 'hide',
-  p_pirate: 'coin',
-  p_gnoll: 'amulet',
-  p_harpy: 'feather',
-  p_golem: 'ore',
-  p_troll: 'herb',
-  p_imp: 'flame',
-  p_salamander: 'hide',
-  p_wyvern: 'crystal',
-  p_wraith: 'star',
-};
+// A material's icon is art/icons/<key>.png, the monster parts too (p_<monster>.png, docs/ART-REQUESTS-COMBAT.md).
+// A new material with no picture yet borrows the nearest one with a line here.
+const MAT_ICON = {};
 const matIc = k => MAT_ICON[k] || k;
 const WEAK_TXT = { steps: 'steps', quests: 'finished quests', battle: 'active battles' };
 const ENC_MAX = 3,

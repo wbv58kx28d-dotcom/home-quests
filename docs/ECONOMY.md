@@ -67,20 +67,21 @@ A gathering spot is a property of a place: `gather: {mat, ap, req}` on the place
 - Gathering pays no XP and no Stars. It is the in-game half; the AP it spends came from real activity.
 - A better tool gathers faster (see "Tools").
 
-**First spots use places that already exist**, so gathering can ship before the new places in the map review:
+**The spots** (`SPOTS` in `gather-rules.js`; moved to the new places on 2026-12-19, `docs/plans/33-map-spots-fog.md`). `art-src/build.py` reads the same list and draws a small sprite beside each spot, so the map shows where each material comes from.
 
-| Place | Material |
-|---|---|
-| The Old Mill | Grain |
-| Bramble Crossing | Herbs |
-| Mossgate (the groves outside) | Wood |
-| Tidewatch Lighthouse | Fish |
-| Moonwell Ruins | Crystal |
-| Dragon's Tooth | Iron ore |
-| The Ember Rift | Obsidian |
-| Sky Citadel approach | Star crystal |
+| Place | Material | Map sprite |
+|---|---|---|
+| The Old Mill | Grain | Field |
+| Windmill Row | Grain | Field |
+| Bramble Crossing | Herbs | none (the crossing itself) |
+| Mossgate (the groves outside) | Wood | Grove |
+| Gullwing Sands | Fish | Fishing pier, on the shore |
+| Moonwell Ruins | Crystal | Crystal outcrop |
+| Deepvein Mine | Iron ore | none (the mine itself) |
+| Glasswalk | Obsidian | Obsidian field |
+| Stargazer's Rest | Star crystal | Crystal outcrop |
 
-When the new places go in, the spots move to where they belong: Deepvein Mine (ore), Gullwing Sands (fish), Windmill Row (grain), Glasswalk (obsidian), Stargazer's Rest (star crystal). This also gives the dead-end landmarks a reason to be visited again.
+The first eight spots sat on the places that existed before the map review. Grain stays at the Old Mill as well as Windmill Row, so the starter vale keeps every tier 1 material it had; Tidewatch, Dragon's Tooth, the Ember Rift and the Sky Citadel are no longer spots (their landmark activities stay).
 
 ## AP in tenths
 

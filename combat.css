@@ -1233,6 +1233,42 @@
 }
 
 /* ---------- class battles (switch `classes`) ---------- */
+/* a class move or an element hit (clsFx in combat.js): one strip of --n 80px frames, centred on a point */
+.cfx {
+  --z: 1.5;
+  position: absolute;
+  left: calc(var(--x0) - 40px * var(--z));
+  top: calc(var(--y0) - 40px * var(--z));
+  width: calc(80px * var(--z));
+  height: calc(80px * var(--z));
+  background-size: calc(80px * var(--n) * var(--z)) 100%;
+  background-repeat: no-repeat;
+  -webkit-mask-size: calc(80px * var(--n) * var(--z)) 100%;
+  mask-size: calc(80px * var(--n) * var(--z)) 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 4;
+  animation: cfxplay 0.55s steps(var(--n)) forwards;
+}
+.cfx.fly {
+  animation:
+    cfxplay 0.45s steps(var(--n)) forwards,
+    cfxfly 0.45s linear forwards;
+}
+@keyframes cfxplay {
+  to {
+    background-position: calc(-80px * var(--n) * var(--z)) 0;
+    -webkit-mask-position: calc(-80px * var(--n) * var(--z)) 0;
+    mask-position: calc(-80px * var(--n) * var(--z)) 0;
+  }
+}
+@keyframes cfxfly {
+  to {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
 .ftr.foe.pack {
   flex-direction: row;
   align-items: flex-end;
@@ -1282,15 +1318,26 @@
   gap: 4px;
   vertical-align: middle;
 }
-.bpips i {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid var(--gold);
-  background: transparent;
+.bpips img {
+  width: 18px;
+  height: 18px;
 }
-.bpips i.on {
-  background: var(--gold);
+/* element and class icons beside a word (class battles) */
+img.elic {
+  vertical-align: middle;
+  margin-right: 4px;
+  flex: none;
+}
+.clsel img.elic {
+  margin: 0;
+}
+.clswarn img {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.badge img.pix {
+  vertical-align: -3px;
+  margin-right: 3px;
 }
 .clsels {
   display: grid;

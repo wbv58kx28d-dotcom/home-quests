@@ -3,7 +3,8 @@ from PIL import Image
 from scipy import ndimage
 B=['human_heroic','orc_heroic','elf_heroic','human_chibi','orc_chibi','elf_chibi']
 HEAD={'human_heroic':(17,33),'orc_heroic':(16,34),'elf_heroic':(17,34),'human_chibi':(25,52),'orc_chibi':(28,54),'elf_chibi':(28,54)}
-PARTS=['hair_short','hair_long','hair_spiky','hair_pony','hair_bun','hair_curly','hair_mohawk','hair_braids','face_stubble','face_beard','face_mustache','hat_band','hat_helm','hat_hood','hat_wizard','hat_crown']
+PARTS=['hair_short','hair_long','hair_spiky','hair_pony','hair_bun','hair_curly','hair_mohawk','hair_braids','face_stubble','face_beard','face_mustache','hat_band','hat_helm','hat_hood','hat_wizard','hat_crown','hair_pigtails','hair_bob','hair_spacebuns','hair_sidepony','hair_wavy','hair_puffs','hair_curls','hair_halfup','hair_fishtail','face_freckles','face_cheeks','face_glasses','face_stars','hat_bow','hat_flowers','hat_tiara','hat_pirate','hat_catears','hat_horns','hat_stars']
+OWN_FACE=('face_freckles','face_cheeks','face_glasses','face_stars')
 def hls(c): return colorsys.rgb_to_hls(*(np.asarray(c[:3])/255))
 def cmean(hd,w):
     a=np.radians(hd); return float(np.degrees(np.arctan2((np.sin(a)*w).sum(),(np.cos(a)*w).sum()))%360)
@@ -62,16 +63,20 @@ for k in B:
     for p in PARTS:
         E=load(f'layers/{p}__{k}__1.png')
         dc=np.abs(E[...,:3]-orig[...,:3]).sum(-1)
-        changed=(E[...,3]>0)&((~A)|(dc>45))
+        changed=(E[...,3]>0)&((~A)|(dc>(22 if p in OWN_FACE else 45)))   # face extras are faint: a lower bar
         zone=np.zeros_like(A)
-        extra={'hair_long':26 if heroic else 16,'hair_braids':28 if heroic else 18,'hair_curly':8 if heroic else 6,'hat_hood':12 if heroic else 6}.get(p,4 if heroic else 2)
-        if p.startswith('face'): zone[(top+chin)//2:chin+(5 if heroic else 3),:]=True
+        extra={'hair_long':26 if heroic else 16,'hair_braids':28 if heroic else 18,'hair_curly':8 if heroic else 6,'hat_hood':12 if heroic else 6,
+               'hair_wavy':26 if heroic else 16,'hair_curls':28 if heroic else 18,'hair_fishtail':28 if heroic else 18,'hair_sidepony':26 if heroic else 16,
+               'hair_halfup':26 if heroic else 16,'hair_puffs':8 if heroic else 6,'hair_pigtails':12 if heroic else 8}.get(p,4 if heroic else 2)
+        own=p in OWN_FACE   # face extras that keep their own colours (freckles, cheeks, glasses, star glasses)
+        if own: zone[top:chin+(2 if heroic else 1),:]=True
+        elif p.startswith('face'): zone[(top+chin)//2:chin+(5 if heroic else 3),:]=True
         else: zone[:chin+extra,:]=True
         lay=changed&zone
-        # the eyes were repainted by hand: drop anything the edit left in and around the old eyes
-        lay&=~eyezone
+        # the eyes were repainted by hand: drop anything the edit left in and around the old eyes (glasses sit there)
+        if p not in ('face_glasses','face_stars'): lay&=~eyezone
         if p.startswith('hat_') and p!='hat_hood': lay&=~(skin&lowface)
-        if skinpal.size and not p.startswith('hat_hood'):
+        if skinpal.size and not p.startswith('hat_hood') and p not in ('face_cheeks','face_freckles'):
             d=np.min(np.abs(E[...,None,:3]-skinpal[None,None]).sum(-1),axis=-1)
             lay&=~((d<30)&A)          # repainted face skin is not part of the layer
         lab,n=ndimage.label(lay,structure=np.ones((3,3)))

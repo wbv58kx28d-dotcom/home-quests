@@ -260,3 +260,11 @@ body.cooking {
   text-decoration: line-through;
   color: var(--dim);
 }
+/* cook mode and shopping list button pictures (cookmode.js, shoplist.js) */
+.cmbtnic {
+  width: 32px;
+  height: 32px;
+  vertical-align: middle;
+  margin-right: 8px;
+  flex: none;
+}

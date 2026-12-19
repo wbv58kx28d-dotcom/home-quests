@@ -20,6 +20,8 @@ export const ROUTINE_ITEMS = [
   ['tomorrow', "Pack tomorrow's bag", '📚'],
   ['lights', 'Lights out on time', '💡'],
 ];
+// an item's picture, and a routine's own (art/kid/rt-<id>.png, d-morning.png, d-evening.png; ART-REQUESTS-REALLIFE 7)
+export const routinePic = id => `art/kid/${ITEM[id] ? 'rt-' + id : id}.png`;
 const ITEM = Object.fromEntries(ROUTINE_ITEMS.map(i => [i[0], i]));
 export const ROUTINE_MAX = 6;
 // the two routines, in the order they show. `kid` is the starter list a kid's hero gets until a grown-up sets one
