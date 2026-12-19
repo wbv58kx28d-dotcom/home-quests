@@ -2,7 +2,7 @@
 
 One list of every piece of art the game is waiting for, so a Pixel Lab session can find it all in one place. Each row points to the doc that holds the full request (sizes, file names, prompts, style). Pixel Lab makes the art; Claude threads only post-process it (masks, palettes, atlases) and wire it into the code.
 
-**Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** Nothing is left to make (section 2). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
+**2026-12-19: everything asked for so far has been made (section 1 and 2 are empty).** Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** Nothing is left to make (section 2). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
 
 ## Style for everything
 
@@ -10,20 +10,11 @@ Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparen
 
 ## 1. Open: needed now
 
-The storybook's 12 pictures (2026-12-19, see below). Before that: the section 1 and 1b lists of 2026-12-17 were delivered the same day (third Pixel Lab pass, `art-src/requests/pick3.py`) and are listed in section 3.
-
-| What | Doc |
-|---|---|
-| Storybook: the book, the New chapter ribbon, the printed frame and 9 chapter vignettes (12). Emoji stand in | [`ART-REQUESTS-STORYBOOK.md`](ART-REQUESTS-STORYBOOK.md) |
-| Quest types (plan 35): 7 reward symbols and 7 type pictures (14). Existing icons stand in | [`ART-REQUESTS-UI.md`](ART-REQUESTS-UI.md), "Quest types" |
+Nothing is open. The storybook's 12, the quest types' 14 and the home's 9 new keepsakes were made on 2026-12-19 (eighth Pixel Lab pass, `art-src/requests/pass8.py`, picks in `pick8.py`) and are in section 3.
 
 ## 2. Open: later
 
-Nothing is open. The last "later" rows, the new hero looks and the lesson pictures were made on 2026-12-18 and are in section 3.
-
-| What | Where | Count | Until it lands |
-|---|---|---|---|
-| More home keepsakes: medal board (3), class path banners (3), music stand, routine chart, reading lamp (asked 2026-12-19) | `docs/ART-REQUESTS-HOME.md` section 4b | 9 | The home is not built yet; H4 shows `trophy_cup` or `ribbon_frame` in their place |
+Nothing is open.
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 
@@ -31,6 +22,9 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 | What | Where it is | What the code still does |
 |---|---|---|
+| Storybook: the book, the New chapter ribbon, the printed frame and 9 chapter vignettes (2026-12-19, eighth pass) | `art/kid/storybook.png`, `art/kid/newchapter.png`, `art/print/book-frame.png`, `art/book/<id>.png` | Emoji and CSS stand in; the switch is in "Wiring" in `docs/ART-REQUESTS-STORYBOOK.md` |
+| Quest types: 7 reward symbols and 7 type pictures (2026-12-19, eighth pass) | `art/icons/rw_*.png`, `art/kid/qt-*.png` | Existing icons stand in (plan 35) |
+| More home keepsakes: medal boards (3), class path banners (3), music stand, routine chart, reading lamp (2026-12-19, eighth pass) | `art/home/` | The home is not built yet (H4) |
 | Armour base icons with colour masks (cloth, leather, metal × head, chest, hands, feet) | `art/icons/armour/` | **In use** (plan 16): `art-src/armour/sets.py` recolours them into the 84 set icons, `art/icons/set_<region>_<type>_<slot>.png` |
 | Cobble ground texture | `art-src/vary/raw/tex_cobble_1.png` | Not used: it is for main roads, which is map pass V8 (a change to what a road is) |
 | Reef tile set | `art-src/tiles/ocean_reef.*` | Wired in `build.py` but off (`REEF=1` to look). The set has one full reef tile, so a patch reads as a slab of the same tile; it wants a few more interior tiles or a reef texture before it goes on the map (`docs/plans/13-map-build-catchup.md`) |
