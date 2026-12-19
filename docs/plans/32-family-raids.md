@@ -39,7 +39,7 @@ Seven to start, one per region, in turn: the region's top monster, drawn bigger 
 - **`raids/{week}`**, a new Firestore collection, one document a week (the Monday's date as its id): `{ boss, max, dmg: { heroId: n }, at: { heroId: time }, fin: { heroId: true } }`. Health left is `max` minus the sum of `dmg`. Each hero writes only their own key, inside a transaction, so two phones never overwrite each other.
 - **Rules** (added, nothing tightened): read if `allowed()`; create if `allowed()`; update if `allowed()` and only `dmg`, `at` and `fin` change; delete by the owner.
 - **`state.raid`** (new save key, `STATE_V` up by one): `{ wk, pend, got }`: the week, hits not yet sent, and whether this week's loot was taken. `pend` is what makes it work with `offline`: a hit made with no signal waits in the save and is sent when the phone is back.
-- **Modules:** `raid-rules.js` (pure: boss of the week, size, daily cap, share, loot; tested), `raid.js` (the listener, the card through `familyExtra`/`memberExtra`, the board line, the finishing battle through `combat.js`'s existing start), `raid.css`.
+- **Modules:** `raid-rules.js` (pure: boss of the week, size, daily cap, share, loot; tested), `raid.js` (the listener, a card on the Family tab, the board line, the finishing battle through `combat.js`'s existing start), `raid.css`.
 - **Hooks used:** `afterAward` for the hit, `onTick` for the Monday roll-over, `feedExtra` for the milestone lines, `battleWin` for the finish. A few lines in `kid.js` for her board line and in `week.js` for the summary.
 - **Settings:** `raidPer`, `raidDay`, `raidGold`, `raidMats` in `settingDefaults()`; a Test lab control to set the bar and jump to Sunday.
 - **Does not need 1.13:** it reads one small document, not every hero's save.
