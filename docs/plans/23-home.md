@@ -6,7 +6,7 @@ Asked for by Josh on 2026-12-17: "the ability to buy a house and add furniture, 
 
 ## Checked again on 2026-12-19
 
-- `STATE_V` is 14 on `main` at this pass, and other open builds may take 15 first, so `state.home` takes the next free number at build time (the plan below says "10 today").
+- H1 to H3 were built the same day (PR 133); `state.home` is `STATE_V` 17.
 - All 79 pictures are in `art/home/`, so H1 can use the real art from the start; no stand-ins needed.
 - Built after this plan: lessons, paths, the songbook, routines and reading by the minute. Josh decided on 2026-12-19 that each gives a keepsake for a big milestone; see "More keepsakes" below. H1 to H3 don't depend on it.
 

@@ -58,9 +58,12 @@ Seven to start, one per region, in turn: the region's top monster, drawn bigger 
 | Chore monsters (3.9) | Same idea for one job and one hero. Plan it after this and reuse `raid-rules.js` |
 | Family pot (2.17) | See the Stars call below |
 
+## Decided by Josh
+
+- **What wears the boss down** (2026-12-19): real life, then a finishing battle, as written above. Battles never drain the bar.
+
 ## Calls for Josh
 
-1. What wears the boss down: real life only with a finishing battle (as written), or battles too?
 2. What a win pays: in-game loot only (as written), or also something real for the family?
 3. Weekly, or a longer boss every month?
 

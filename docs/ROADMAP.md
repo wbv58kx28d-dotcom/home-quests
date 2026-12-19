@@ -6,7 +6,7 @@
 >
 > **2026-12-18:** 2.18 (printables), the rest of 2.19 (the Bardcraft songbook and the Hearthkeeping routines) and 3.11 (thank-you tokens) are built behind the switches `printables`, `songbook`, `routines` and `thanks` (`docs/plans/24-real-life-bridges.md`).
 >
-> **2026-12-19:** every Phase 0, 1 and 2 item is built except 1.13 (parked by Josh) and 2.17 (family pot, never started). Of Phase 3: 3.2, 3.10 (as the kid Knight path, `docs/plans/28-paths.md`) and 3.11 are built; 3.1, 3.3, 3.7, 3.8 and 3.9 are not; 3.4 and 3.5 are parked; 3.12 (the home) is planned with its art delivered. The full remaining list is "What's left" in `docs/PARALLEL-PLAN.md`.
+> **2026-12-19:** every Phase 0, 1 and 2 item is built except 1.13 (parked by Josh) and 2.17 (family pot, never started). Of Phase 3: 3.2, 3.10 (as the kid Knight path, `docs/plans/28-paths.md`) and 3.11 are built; 3.3 was built the same day as seasons and festivals (`docs/plans/31-seasons-weather.md`); 3.1, 3.7, 3.8 and 3.9 are not; 3.4 and 3.5 are parked; 3.12 (the home) has H1 to H3 built (PR 133). The full remaining list is "What's left" in `docs/PARALLEL-PLAN.md`.
 
 Reviewed at commit `d55b5b2` (merge of PR #12, "Map: shallows, river water and cliffs"). The clone is shallow, so only that one commit of history was visible.
 
