@@ -24,7 +24,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `kid` | Kid board, picture sign-in, grown-up PIN | Sign in as her with the pictures; grown-up screens ask for the PIN | |
 | `questedit` | Edit a quest, set its Stars in the Quest Creator | Edit a step on a live chain; her progress stays | |
 | `dailyoff` | Built-in dailies off per hero (Admin) | Untick Dishes for her | |
-| `stylist` | Looks are tried on anywhere and kept at a town's Outfitter for 15 gold | Try a new hair style on the Me tab, walk to a town, keep it at the Outfitter; the gold goes down by 15 | |
+| `stylist` | From hero level 10, looks are tried on anywhere and kept at a town's Outfitter for 15 gold (below 10 the Me tab saves for free) | Below level 10: change a look on the Me tab and Save. From level 10: try a new hair style on the Me tab (gold "Not kept yet!" note), walk to a town, keep it at the Outfitter; the gold goes down by 15 | |
 | `nextquest` | "Good next quest" on the board | It picks an orange step in her lowest skill | |
 | `templates` | "Make one like it" on finished quests | Copy a finished chain; steps start at her skill | |
 | `activedays` | Days played, best week (never a broken streak for a kid) | | |

@@ -400,6 +400,10 @@ function looksHtml(look, lvl, admin) {
 }
 // switch 'stylist': looks are tried on anywhere but kept at the stylist in a town's Outfitter, for a small fee
 const STYLE_FEE = 15;
+// Josh's call: below this hero level the Me tab still saves looks for free, even with the stylist on
+const STYLE_FREE_BELOW = 10;
+const stylistNow = () => flag('stylist') && lvlFrom(state.xp).l >= STYLE_FREE_BELOW;
+const styleFee = () => (stylistNow() ? STYLE_FEE : 0);
 function ensureDraft() {
   if (draftFor !== active || !draft) {
     draft = { ...profile.look };
@@ -413,7 +417,7 @@ function renderLooks() {
   $('lkOpts').innerHTML = looksHtml(draft, lvlFrom(state.xp).c, false);
   const changed = JSON.stringify(draft) !== JSON.stringify(profile.look);
   $('lkSave').disabled = !changed;
-  $('lkSave').hidden = flag('stylist');
+  $('lkSave').hidden = stylistNow();
   $('lkUndo').disabled = !changed;
   const next = LOOK_SLOTS.flatMap(([slot]) => LOOK[slot].filter(o => o[2] > lvlFrom(state.xp).c)).sort(
     (a, b) => a[2] - b[2],
@@ -423,20 +427,27 @@ function renderLooks() {
     : next
       ? `Next unlock at level ${showLv(next[2])}: ${next[1]}.`
       : 'You have unlocked every look.';
-  if (flag('stylist'))
+  if (stylistNow())
     $('lkNext').textContent =
+      (changed ? 'Not kept yet! ' : '') +
       `Try looks on here. To keep one, visit the stylist at any town's Outfitter (${STYLE_FEE} gold). ` +
       $('lkNext').textContent;
+  else if (flag('stylist'))
+    $('lkNext').textContent =
+      `Looks are free to change here until level ${STYLE_FREE_BELOW}. After that, keep new ones at a town's Outfitter. ` +
+      $('lkNext').textContent;
+  $('lkNext').classList.toggle('lkwarn', stylistNow() && changed);
 }
 // the stylist's chair at the end of the Outfitter's sheet
 function stylistHtml() {
   if (!flag('stylist')) return '';
   ensureDraft();
   const changed = JSON.stringify(draft) !== JSON.stringify(profile.look);
-  const short = state.gold < STYLE_FEE;
-  return `<div class="sect">Stylist</div><p class="sub">Pick a new look and keep it for ${STYLE_FEE} gold. Looks you tried on from the Me tab are already here.</p>
+  const fee = styleFee(),
+    short = state.gold < fee;
+  return `<div class="sect">Stylist</div><p class="sub">${fee ? `Pick a new look and keep it for ${fee} gold.` : `Free until level ${STYLE_FREE_BELOW}: pick a new look and keep it.`} Looks you tried on from the Me tab are already here.</p>
   <div class="lookgrid"><div class="lprev">${heroSvg(draft, 120, false)}</div><div>${looksHtml(draft, lvlFrom(state.xp).c, false)}</div></div>
-  <div class="row" style="margin-top:10px"><button type="button" class="go" data-stylekeep ${!changed || short ? 'disabled' : ''}>${changed ? `Keep this look · ${STYLE_FEE} gold` : 'This is your look now'}</button><button type="button" class="ghost" data-styleundo ${changed ? '' : 'disabled'}>Undo</button></div>${changed && short ? '<p class="sub">Not enough gold yet.</p>' : ''}`;
+  <div class="row" style="margin-top:10px"><button type="button" class="go" data-stylekeep ${!changed || short ? 'disabled' : ''}>${changed ? `Keep this look · ${fee ? fee + ' gold' : 'free'}` : 'This is your look now'}</button><button type="button" class="ghost" data-styleundo ${changed ? '' : 'disabled'}>Undo</button></div>${changed && short ? '<p class="sub">Not enough gold yet.</p>' : ''}`;
 }
 
 // other modules change these through setters (an imported binding is read-only)
@@ -450,7 +461,10 @@ export function init() {
     if (editId) stopEdit();
   });
   onRender(renderLooks, { view: 'character' });
-  feature('stylist', "Stylist: try looks on anywhere, keep one at a town's Outfitter for a little gold");
+  feature(
+    'stylist',
+    "Stylist: from level 10, try looks on anywhere and keep one at a town's Outfitter for a little gold",
+  );
   feature('questedit', 'Quest Creator: edit a quest you made, and set its Stars');
   onRender(renderCreator);
   $('cfCancel').onclick = stopEdit;
@@ -643,9 +657,12 @@ export function init() {
       return render();
     }
     const b = e.target.closest('[data-stylekeep]');
-    if (!b || b.disabled || state.gold < STYLE_FEE) return;
-    state.gold -= STYLE_FEE;
-    state.log.unshift({ t: 'New look at the stylist', xp: 0, prof: null, ts: Date.now(), gold: -STYLE_FEE });
+    const fee = styleFee();
+    if (!b || b.disabled || state.gold < fee) return;
+    if (fee) {
+      state.gold -= fee;
+      state.log.unshift({ t: 'New look at the stylist', xp: 0, prof: null, ts: Date.now(), gold: -fee });
+    }
     profile.look = { ...draft };
     save();
     toast('New look kept');
