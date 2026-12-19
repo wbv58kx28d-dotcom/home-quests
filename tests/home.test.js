@@ -2,12 +2,15 @@
 // steps and pieces, the crafted pieces, and where pieces are drawn.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
   HOME_DEFAULTS,
   OWN_MAX,
+  earn,
+  keepsakes,
+  nextFrame,
   PIECES,
   ROOMS,
   ROOM_ORDER,
@@ -55,7 +58,7 @@ test('every piece has a kind, a size where it needs one, and its picture at that
     assert.ok(brief.includes('`' + id + '.png`'), `${id} is not in the art request`);
     const png = readFileSync(join(ROOT, `art/home/${id}.png`));
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [p.w, p.h], `${id} size`);
-    assert.ok(p.gold || p.craft, `${id} is neither bought nor crafted`);
+    assert.ok(p.gold || p.craft || p.ks, `${id} is neither bought, crafted nor earned`);
   }
   for (const r of Object.values(ROOMS)) assert.ok(existsSync(join(ROOT, `art/home/${r.bg}.png`)), r.bg);
   for (const s of STEPS) assert.ok(existsSync(join(ROOT, `art/home/${s.pic}.png`)), s.pic);
@@ -262,4 +265,91 @@ test('a save without a home loads with the defaults', () => {
     { PLACE: { hearth: {} }, PLACES: [{ id: 'hearth' }], roadLen: () => 1, GOLD_XP: 5 },
   );
   assert.deepEqual(m.home, HOME_DEFAULTS());
+});
+
+test('every delivered home picture is a piece, a room or an outside picture', () => {
+  const used = new Set([...Object.keys(PIECES), ...Object.values(ROOMS).map(r => r.bg), ...STEPS.map(s => s.pic)]);
+  for (const f of readdirSync(join(ROOT, 'art/home'))) assert.ok(used.has(f.replace('.png', '')), `${f} is not used`);
+});
+
+test('keepsakes at each threshold', () => {
+  const h = owned(1);
+  const k = (s, on = () => true, c, x) => keepsakes(s, h, on, c, x);
+  const books = n => ({ books: Array.from({ length: n }, (_, i) => ({ id: 'b' + i, done: true })) });
+  assert.deepEqual(k(books(0)), {});
+  assert.deepEqual(k(books(1)), { books_1: 1 });
+  assert.deepEqual(k(books(4)), { books_2: 1 });
+  assert.deepEqual(k(books(10)), { books_3: 1 });
+  assert.deepEqual(k({ books: [{ done: false }] }), {});
+  const days = n => ({ days: Object.fromEntries(Array.from({ length: n }, (_, i) => ['d' + i, 1])) });
+  assert.deepEqual(k(days(1)), { sill_plant_1: 1 });
+  assert.deepEqual(k(days(29)), { sill_plant_2: 1 });
+  assert.deepEqual(k(days(60)), { sill_plant_4: 1 });
+  assert.deepEqual(k({ cooked: { pancakes: 0 } }), {});
+  assert.deepEqual(k({ cooked: { pancakes: 2 } }), { family_dish: 1 });
+  assert.deepEqual(k({ map: { story: { done: ['vale', 'ash', 'nowhere'] } } }), { deco_vale: 1, deco_ash: 1 });
+  assert.deepEqual(k({ accepted: ['q1', 'q2', 'q3'], fin: ['q1', 'q3', 'x'] }), { ribbon_frame: 2 });
+  assert.deepEqual(
+    k({}, () => true, {}, { rungs: { math: 5, spelling: 4, reading: 9 } }),
+    { lesson_medals_2: 1 },
+  );
+  assert.deepEqual(k({ paths: { knight: { ch: 1 }, mage: { ch: 0 }, hearth: { ch: 2 } } }), { path_banner_knight: 1 });
+  assert.deepEqual(k({ songs: [{ t: 'a', st: 'can' }] }), {});
+  assert.deepEqual(k({ songs: [{ t: 'a', st: 'perf' }] }), { music_stand: 1 });
+  assert.deepEqual(k({ read: { bank: 5, all: 599 } }), {});
+  assert.deepEqual(k({ read: { bank: 5, all: 600 } }), { reading_lamp: 1 });
+  h.n = { win: 25, star: 24, rt: 20 };
+  assert.deepEqual(k({}), { trophy_cup: 1, routine_chart: 1 });
+  h.n.star = 25;
+  assert.ok(k({}).star_shelf);
+  // each needs its own switch on
+  assert.deepEqual(
+    k({ ...books(4), cooked: { a: 1 }, read: { all: 900 } }, f => f === 'recipes'),
+    {
+      family_dish: 1,
+      trophy_cup: 1,
+      star_shelf: 1,
+    },
+  );
+  // settings move the thresholds
+  assert.deepEqual(
+    k(books(2), () => true, { homeBooks: [1, 2, 3] }),
+    { books_2: 1, trophy_cup: 1, routine_chart: 1, star_shelf: 1 },
+  );
+});
+
+test('earn: counts never shrink, a growing piece keeps its newest stage and upgrades in place', () => {
+  const h = owned(1);
+  assert.deepEqual(earn(h, { books_1: 1, family_dish: 1 }), ['books_1', 'family_dish']);
+  assert.deepEqual(earn(h, { books_1: 1 }), []);
+  assert.ok(place(h, 'm.f2', 'books_1'));
+  assert.deepEqual(earn(h, { books_2: 1 }), ['books_2']);
+  assert.equal(h.put['m.f2'], 'books_2');
+  assert.equal(h.ks.books_1, undefined);
+  assert.equal(freeCount(h, 'books_2'), 0);
+  assert.deepEqual(earn(h, { books_1: 1 }), [], 'an older stage never comes back');
+  assert.deepEqual(earn(h, {}), []);
+  assert.equal(h.ks.family_dish, 1, 'nothing is taken back');
+  earn(h, { ribbon_frame: 1 });
+  assert.deepEqual(earn(h, { ribbon_frame: 3 }), ['ribbon_frame']);
+  assert.equal(freeCount(h, 'ribbon_frame'), 3);
+});
+
+test('reward frames each show their own reward; plaques and stands carry their pick', () => {
+  const h = owned(1);
+  h.fr = [{ p: 'bake' }, { p: 'bike' }];
+  earn(h, keepsakes({}, h));
+  assert.equal(freeCount(h, 'reward_frame'), 2);
+  assert.equal(nextFrame(h), 0);
+  assert.ok(place(h, 'm.w1', 'reward_frame'));
+  assert.equal(h.put['m.w1'], 'reward_frame:0');
+  assert.ok(place(h, 'm.w2', 'reward_frame'));
+  assert.equal(h.put['m.w2'], 'reward_frame:1');
+  assert.equal(nextFrame(h), -1);
+  takeAway(h, 'm.w1');
+  assert.equal(nextFrame(h), 0);
+  h.put['m.w3'] = 'plaque:wolf';
+  h.own.plaque = 1;
+  assert.equal(freeCount(h, 'plaque'), 0);
+  assert.equal(tidy(h), 0, 'a plaque with its trophy is kept');
 });

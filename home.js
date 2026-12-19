@@ -5,9 +5,16 @@
 import { lvlFrom, stateDefaults } from './rules.js';
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, esc } from './util.js';
+import { CLASS_ORDER } from './class-rules.js';
+import { SUBJECTS, lessonAt } from './lessons-rules.js';
+import { SET_REGIONS } from './sets-rules.js';
 import {
+  active,
   addView,
   adminCard,
+  afterAward,
+  chars,
+  gameDay,
   feature,
   flag,
   fs,
@@ -32,6 +39,7 @@ import {
 import { coin, shopExtra, shopGate } from './town.js';
 import {
   HOME_DEFAULTS,
+  KEEP_DEFAULTS,
   OWN_MAX,
   PIECES,
   ROOMS,
@@ -41,11 +49,15 @@ import {
   buyPieceWhy,
   buyStep,
   canBuyStep,
+  earn,
+  extraOf,
   fits,
   freeCount,
   homeOf,
   homeRecipes,
   isHolder,
+  isKeepsake,
+  keepsakes,
   layout,
   ownCount,
   pieceWhere,
@@ -109,7 +121,7 @@ function roomPicture(h, r) {
     }
     const img = `<img class="pix hpc${d.m ? ' hm' : ''}" src="art/home/${d.id}.png" alt="" style="${box(d.x, d.y, d.w, d.h)}">`;
     if (PIECES[d.id].k === 'rug' || PIECES[d.id].k === 'pond') flat += img;
-    else rest += img;
+    else rest += img + overlay(h, d);
   }
   const spots = spotsOf(h)
     .filter(s => s.room === r)
@@ -124,6 +136,31 @@ function roomPicture(h, r) {
     <svg class="hshade" viewBox="0 0 384 216" aria-hidden="true">${shadows}</svg>${rest}
     <svg class="hspots" viewBox="0 0 384 216" aria-hidden="true">${spots}</svg></div>`;
 }
+// what a placed plaque, armour stand or reward frame shows on it (H4)
+function overlay(h, d) {
+  const x = extraOf(h.put[d.spot]);
+  if (!x) return '';
+  if (d.id === 'plaque' && MONSTERS?.[x])
+    return `<img class="pix hov" src="art/mon/${x}.png" alt="" style="${box(d.x + 13, d.y + 10, 22, 22)}">`;
+  if (d.id === 'armour_stand') {
+    const ic = ITEMS[chestOf(x)]?.ic;
+    return ic
+      ? `<img class="pix hov" src="art/icons/${ic}.png" alt="" style="${box(d.x + 11, d.y + 20, 26, 26)}">`
+      : '';
+  }
+  if (d.id === 'reward_frame') {
+    const r = h.fr[+x];
+    if (!r) return '';
+    const inner = r.p ? `<img class="pix" src="art/reward/${r.p}.png" alt="">` : `<span>${esc(r.i || '🎁')}</span>`;
+    return `<div class="hov hframe${d.m ? ' hm' : ''}" style="${box(d.x + 16, d.y + 14, 16, 18)}">${inner}</div>`;
+  }
+  return '';
+}
+// the chest piece of a region's armour set she owns (any type), for the armour stand
+const chestOf = region =>
+  (state.inv || [])
+    .map(e => (typeof e === 'string' ? e : e?.id))
+    .find(id => ITEMS[id]?.set === region && ITEMS[id]?.slot === 'chest') || '';
 const spotLabel = (h, s) => `${s.say}: ${PIECES[String(h.put[s.id] || '').split(':')[0]]?.n || 'empty'}`;
 
 // ---------- My home ----------
@@ -159,7 +196,7 @@ function renderHome() {
     ${roomPicture(h, room)}
     <div class="hnew"><div class="sect">New for your home</div>${
       news.length
-        ? `<div class="hnewl">${news.map(id => `<span title="${esc(PIECES[id].n)}">${pic(id, 40)}<b>${freeCount(h, id)}</b>${esc(PIECES[id].n)}</span>`).join('')}</div><p class="sub">Tap an empty spot to place one.</p>`
+        ? `<div class="hnewl">${news.map(id => `<span class="${isKeepsake(id) ? 'hks' : ''}" title="${esc(PIECES[id].n)}">${pic(id, 40)}<b>${freeCount(h, id)}</b>${esc(PIECES[id].n)}${isKeepsake(id) ? '<i>keepsake</i>' : ''}</span>`).join('')}</div><p class="sub">Tap an empty spot to place one.</p>`
         : '<p class="sub">Everything you own is in its place. The Land office sells more, and the workshops make nicer pieces.</p>'
     }</div>
     <details class="hlist"><summary>Every spot in this room, as a list</summary>${spots
@@ -181,11 +218,51 @@ function picker(h, id) {
         ? `<div class="srow on">${pic(now, 44)}<div class="si"><b>${esc(PIECES[now].n)}</b><span>Here now${onTop ? ` · the ${esc(onTop.n.toLowerCase())} on it comes off too` : ''}</span></div><button class="ghost" data-hometake="${id}">Take it away</button></div>`
         : ''
     }
+    ${pickExtra(h, id, now)}
     ${
       opts.length
         ? `<div class="hpick">${opts.map(p => `<button type="button" data-homeput="${p}">${pic(p, 48)}<b>${esc(PIECES[p].n)}</b><span class="sub">${freeCount(h, p)} to place</span></button>`).join('')}</div>`
         : `<p class="sub">${now ? 'Nothing else you own fits here.' : 'Nothing you own fits here yet.'} ${pieceHint(s)}</p>`
     }</div>`;
+}
+// one more question for a plaque (which monster's part) or an armour stand (which set)
+function pickExtra(h, id, now) {
+  if (now === 'plaque') {
+    const parts = Object.keys(state.mats || {}).filter(
+      k => /^p_/.test(k) && state.mats[k] > 0 && MONSTERS?.[k.slice(2)],
+    );
+    return `<div class="sect">A trophy for the plaque</div>${
+      parts.length
+        ? `<p class="sub">It uses one monster part from your pack. Taking the plaque away gives the part back.</p><div class="hpick">${parts.map(k => `<button type="button" data-hometrophy="${k.slice(2)}"><img class="pix" src="art/mon/${k.slice(2)}.png" alt="" width="48" height="48"><b>${esc(MONSTERS[k.slice(2)].n)}</b><span class="sub">${state.mats[k]} in your pack</span></button>`).join('')}</div>`
+        : '<p class="sub">Win battles to collect monster parts, then come back to hang a trophy.</p>'
+    }`;
+  }
+  if (now === 'armour_stand') {
+    const sets = SET_REGIONS.filter(r => chestOf(r.id));
+    return `<div class="sect">Armour for the stand</div>${
+      sets.length
+        ? `<div class="hpick">${sets.map(r => `<button type="button" data-homearmour="${r.id}"><img class="pix" src="art/icons/${ITEMS[chestOf(r.id)].ic}.png" alt="" width="48" height="48"><b>${esc(r.n)}</b><span class="sub">Your chest piece</span></button>`).join('')}</div><p class="sub">Nothing is used up.</p>`
+        : '<p class="sub">Make the chest piece of a region’s armour set to show it here.</p>'
+    }`;
+  }
+  return '';
+}
+function setExtra(kind, x) {
+  const h = H(),
+    v = String(h.put[pick] || '').split(':')[0];
+  if (v !== kind) return;
+  if (kind === 'plaque') {
+    const k = 'p_' + x;
+    if (!(state.mats?.[k] > 0)) return;
+    const was = extraOf(h.put[pick]);
+    if (was) state.mats['p_' + was] = (+state.mats['p_' + was] || 0) + 1;
+    state.mats[k]--;
+    if (!state.mats[k]) delete state.mats[k];
+  } else if (!chestOf(x)) return;
+  h.put[pick] = `${kind}:${x}`;
+  pick = '';
+  save();
+  render();
 }
 const pieceHint = s =>
   s.k === 'garden' || s.k === 'pond'
@@ -201,6 +278,11 @@ function putPiece(id) {
 }
 function takeOff(spot) {
   const h = H();
+  const v = String(h.put[spot] || '');
+  if (v.startsWith('plaque:')) {
+    const k = 'p_' + extraOf(v);
+    state.mats[k] = (+state.mats[k] || 0) + 1;
+  }
   const gone = takeAway(h, spot);
   if (!gone.length) return;
   pick = '';
@@ -317,6 +399,48 @@ function buyPiece(id) {
   });
 }
 
+// ---------- keepsakes (H4) ----------
+// Worked out from the save each time the game draws; what is new arrives with a toast and waits in her things.
+// Tallies (wins, Stars, routine days) count only once the cottage is bought.
+const keepOn = f => (f === 'reward' || f === 'stars' || f === 'battle' ? true : flag(f));
+const lessonRungs = () =>
+  Object.fromEntries(
+    Object.keys(SUBJECTS).map(k => [k, lessonAt(k, state.lessons?.[k], chars[active]?.lessons?.[k]).i]),
+  );
+const keepCfg = () => Object.fromEntries(Object.keys(KEEP_DEFAULTS).map(k => [k, settings[k]]));
+function checkKeepsakes() {
+  if (!loaded || !on_()) return;
+  const h = H();
+  if (!h.t) return;
+  const fresh = earn(h, keepsakes(state, h, keepOn, keepCfg(), { rungs: lessonRungs() }));
+  if (!fresh.length) return;
+  save();
+  const one = PIECES[fresh[0]].n;
+  setTimeout(
+    () =>
+      toast(
+        fresh.length > 1
+          ? `${fresh.length} keepsakes for your home! Place them from My home.`
+          : `A keepsake for your home: ${one}! Place it from My home.`,
+      ),
+    1200,
+  );
+}
+const tally = (k, n = 1) => {
+  const h = H();
+  if (!on_() || !h.t) return;
+  h.n[k] = (+h.n[k] || 0) + n;
+};
+// a finished morning or evening routine counts once a day toward the routine chart
+function routineDay() {
+  const h = H();
+  if (!on_() || !h.t || !flag('routines')) return;
+  const day = gameDay();
+  if (h.n.rtd === day || !['d-morning', 'd-evening'].some(id => state.daily?.done?.includes(id))) return;
+  h.n.rtd = day;
+  h.n.rt = (+h.n.rt || 0) + 1;
+}
+
 // ---------- Admin and Test lab ----------
 const ADMIN_FIELDS = [
   ['homeTeaseLv', 'Level the “cottage for sale” card appears', 1, 60],
@@ -325,6 +449,11 @@ const ADMIN_FIELDS = [
     [`homeGold${i + 1}`, `${STEP_NAMES[i]}: gold`, 0, 5000],
   ]),
   ['homePricePct', 'Furniture prices at the Land office (% of the list price)', 10, 500],
+  ['homeMedalRungs', 'Lessons: rungs up a ladder for a medal', 1, 30],
+  ['homeStarShelf', 'Star shelf: Stars from real life after buying the cottage', 1, 500],
+  ['homeCupWins', 'Trophy cup: battles won after buying the cottage', 1, 500],
+  ['homeRoutineDays', 'Routine chart: days with a finished routine', 1, 365],
+  ['homeReadMin', 'Reading lamp: reading minutes in all', 15, 10000],
 ];
 function renderAdmin(body) {
   if (body.dataset.drawn) {
@@ -360,6 +489,18 @@ function labActs() {
       for (const id in PIECES) if (ownCount(h, id) < OWN_MAX) addPiece(h, id);
     }, 'One more of every piece'),
   );
+  labAct('homeKeep', labDo =>
+    labDo(() => {
+      const h = H();
+      if (!h.t) buyStep(h);
+      if (!h.fr.length) h.fr.push({ p: 'bake', i: '🧁', n: 'Baking together' });
+      const all = {};
+      for (const id in PIECES) if (isKeepsake(id)) all[id] = 1;
+      all.books_3 = all.sill_plant_4 = all.lesson_medals_3 = 1;
+      earn(h, all);
+      state.mats.p_wolf = (+state.mats.p_wolf || 0) + 1;
+    }, 'Every keepsake and earned piece, and a wolf part for the plaque'),
+  );
   labAct('homeClear', labDo =>
     labDo(() => {
       state.home = HOME_DEFAULTS();
@@ -381,6 +522,7 @@ export function init() {
       ]),
     ),
     homePricePct: 100,
+    ...KEEP_DEFAULTS,
   });
   // the crafted pieces join the recipe list before anything draws; craft.js shows them only while the home is on
   Object.assign(CRAFT, homeRecipes(WORKSHOPS, CRAFT_SKILL));
@@ -395,6 +537,19 @@ export function init() {
   onLeave(() => (pick = ''));
   shopExtra('landoffice', officeSheet);
   shopGate('landoffice', () => on_() && (H().t > 0 || level() >= num('homeTeaseLv')));
+  onRender(checkKeepsakes, 'before');
+  on('battleWin', () => tally('win'));
+  on('starsIn', ev => tally('star', Math.max(0, +ev?.n || 0)));
+  afterAward(ctx => {
+    if (ctx.stars > 0) tally('star', ctx.stars);
+    routineDay();
+  });
+  // a real reward handed over: a reward frame with its picture (at most homeRewardFrames)
+  on('claim', ev => {
+    const h = H();
+    if (!on_() || !h.t || h.fr.length >= (+settings.homeRewardFrames || 6)) return;
+    h.fr.push({ p: ev?.pic || '', i: ev?.icon || '', n: String(ev?.item || '').slice(0, 60) });
+  });
   on('craft', ev => {
     if (!ev?.home || !PIECES[ev.home]) return;
     addPiece(H(), ev.home);
@@ -412,6 +567,8 @@ export function init() {
     }
     if ((b = e.target.closest('[data-homeput]'))) return putPiece(b.dataset.homeput);
     if ((b = e.target.closest('[data-hometake]'))) return takeOff(b.dataset.hometake);
+    if ((b = e.target.closest('[data-hometrophy]'))) return setExtra('plaque', b.dataset.hometrophy);
+    if ((b = e.target.closest('[data-homearmour]'))) return setExtra('armour_stand', b.dataset.homearmour);
     if ((b = e.target.closest('[data-homeroom]'))) {
       room = b.dataset.homeroom;
       pick = '';
@@ -441,7 +598,7 @@ export function init() {
   labCard(
     'My home',
     `<p class="sub">Turn on "My home" under Features first (and Crafting for the workshop pieces). The Land office is in Hearthstead; its sign shows from level ${num('homeTeaseLv') || 18}.</p>
-    <div class="row"><button class="ghost" data-labact="homeCottage">Give the cottage</button><button class="ghost" data-labact="homeStep">Add the next room</button><button class="ghost" data-labact="homeAll">One of every piece</button><button class="ghost" data-labact="homeClear">Clear the home</button></div>`,
+    <div class="row"><button class="ghost" data-labact="homeCottage">Give the cottage</button><button class="ghost" data-labact="homeStep">Add the next room</button><button class="ghost" data-labact="homeAll">One of every piece</button><button class="ghost" data-labact="homeKeep">Every keepsake</button><button class="ghost" data-labact="homeClear">Clear the home</button></div>`,
   );
   labActs();
 }

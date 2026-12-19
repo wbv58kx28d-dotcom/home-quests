@@ -69,6 +69,37 @@ export const PIECES = {
   potion_shelf: P('Potion shelf', 'wall', 48, 48, {
     craft: ['herbalist', 2, { herb: 3, plank: 1, crystal: 1 }, 50],
   }),
+  // earned in the game (H4): never bought. A region's decoration when its story is finished; the cup at the 25th
+  // battle won after the home was bought
+  deco_vale: P('Hearth lantern', 'floor', 48, 48, { sz: 'small', ks: 'story' }),
+  deco_wood: P('Glowing log', 'floor', 48, 48, { sz: 'small', ks: 'story' }),
+  deco_coast: P('Ship in a bottle', 'top', 48, 48, { ks: 'story' }),
+  deco_plains: P('Harvest wreath', 'wall', 48, 48, { ks: 'story' }),
+  deco_crag: P('Crystal geode', 'floor', 48, 48, { sz: 'small', ks: 'story' }),
+  deco_ash: P('Obsidian brazier', 'floor', 48, 48, { sz: 'small', ks: 'story' }),
+  deco_peaks: P('Star globe', 'top', 48, 48, { ks: 'story' }),
+  trophy_cup: P('Trophy cup', 'top', 32, 32, { ks: 'battle' }),
+  // keepsakes from real life (H4): never bought, never crafted. ks: the switch that has to be on.
+  books_1: P('My bookshelf', 'floor', 48, 48, { sz: 'small', ks: 'library' }),
+  books_2: P('My bookshelf', 'floor', 48, 48, { sz: 'small', ks: 'library' }),
+  books_3: P('My bookshelf', 'floor', 48, 48, { sz: 'small', ks: 'library' }),
+  family_dish: P('Family dish', 'top', 32, 32, { ks: 'recipes' }),
+  ribbon_frame: P('Goal ribbon', 'wall', 48, 48, { ks: 'kidgoals' }),
+  reward_frame: P('Reward picture', 'wall', 48, 48, { ks: 'reward' }),
+  sill_plant_1: P('My plant', 'top', 32, 32, { ks: 'days' }),
+  sill_plant_2: P('My plant', 'top', 32, 32, { ks: 'days' }),
+  sill_plant_3: P('My plant', 'top', 32, 32, { ks: 'days' }),
+  sill_plant_4: P('My plant', 'top', 32, 32, { ks: 'days' }),
+  star_shelf: P('Star jar shelf', 'wall', 48, 48, { ks: 'stars' }),
+  lesson_medals_1: P('Medal board', 'wall', 48, 48, { ks: 'lessons' }),
+  lesson_medals_2: P('Medal board', 'wall', 48, 48, { ks: 'lessons' }),
+  lesson_medals_3: P('Medal board', 'wall', 48, 48, { ks: 'lessons' }),
+  path_banner_knight: P('Knight’s banner', 'wall', 48, 48, { ks: 'paths' }),
+  path_banner_ranger: P('Ranger’s banner', 'wall', 48, 48, { ks: 'paths' }),
+  path_banner_mage: P('Mage’s banner', 'wall', 48, 48, { ks: 'paths' }),
+  music_stand: P('Music stand', 'floor', 48, 80, { sz: 'small', ks: 'songbook' }),
+  routine_chart: P('Routine chart', 'wall', 48, 48, { ks: 'routines' }),
+  reading_lamp: P('Reading lamp', 'top', 32, 32, { ks: 'readtime' }),
 };
 export const OWN_MAX = 4; // of any bought or crafted piece
 export const isHolder = id => !!PIECES[id]?.tp;
@@ -158,9 +189,10 @@ export function roomSpots(r) {
 }
 
 // ---------- the save ----------
-// state.home: { t: steps bought (0-6), own: {piece: count}, put: {spot: piece}, fr: [], n: {} }.
-// fr (reward frames) and n (tallies) are kept for the keepsakes phase (H4).
-export const HOME_DEFAULTS = () => ({ t: 0, own: {}, put: {}, fr: [], n: {} });
+// state.home: { t: steps bought (0-6), own: {piece: count}, put: {spot: piece}, fr: [], n: {}, ks: {} }.
+// H4: ks = keepsakes and earned pieces she has ({piece: count}, never shrinks); fr = the reward of each reward
+// frame ({p: picture, i: emoji}); n = tallies counted from when the home was bought ({win, star, rt, rtd, at}).
+export const HOME_DEFAULTS = () => ({ t: 0, own: {}, put: {}, fr: [], n: {}, ks: {} });
 export function homeOf(s) {
   let h = s && s.home;
   if (!h || typeof h !== 'object' || Array.isArray(h)) h = HOME_DEFAULTS();
@@ -169,13 +201,16 @@ export function homeOf(s) {
   if (!h.put || typeof h.put !== 'object' || Array.isArray(h.put)) h.put = {};
   if (!Array.isArray(h.fr)) h.fr = [];
   if (!h.n || typeof h.n !== 'object' || Array.isArray(h.n)) h.n = {};
+  if (!h.ks || typeof h.ks !== 'object' || Array.isArray(h.ks)) h.ks = {};
   if (s) s.home = h;
   return h;
 }
 export const roomsOf = h => ROOM_ORDER.slice(0, Math.max(0, Math.min(STEPS.length, +h?.t || 0)));
 const base = v => String(v || '').split(':')[0];
 export const placedCount = (h, id) => Object.values(h?.put || {}).filter(v => base(v) === id).length;
-export const ownCount = (h, id) => Math.max(0, Math.floor(+h?.own?.[id] || 0));
+// what she has of a piece: bought or crafted (own) plus keepsakes earned (ks)
+export const ownCount = (h, id) =>
+  Math.max(0, Math.floor(+h?.own?.[id] || 0)) + Math.max(0, Math.floor(+h?.ks?.[id] || 0));
 // owned minus placed, never below zero
 export const freeCount = (h, id) => Math.max(0, ownCount(h, id) - placedCount(h, id));
 
@@ -226,7 +261,8 @@ export function place(h, spotId, id) {
   // a holder swapped for another holder keeps what was on top of it
   const top = isHolder(was) && isHolder(id) ? h.put[spotId + '.t'] : undefined;
   takeAway(h, spotId);
-  h.put[spotId] = id;
+  const fr = id === 'reward_frame' ? nextFrame(h) : -1;
+  h.put[spotId] = fr >= 0 ? `${id}:${fr}` : id;
   if (top !== undefined) h.put[spotId + '.t'] = top;
   return true;
 }
@@ -436,4 +472,105 @@ export function spotShape(spot, topAt = {}) {
     b0 = spot.b,
     [ea, eb] = spot.m ? [spot.ou, spot.al] : [spot.al, spot.ou];
   return pts([pt(a0, b0), pt(a0, b0 + eb), pt(a0 + ea, b0 + eb), pt(a0 + ea, b0)]);
+}
+
+// ---------- keepsakes and earned pieces (H4) ----------
+// One piece that grows: she has only its newest stage, and a placed older stage turns into it
+export const SERIES = [
+  ['books_1', 'books_2', 'books_3'],
+  ['sill_plant_1', 'sill_plant_2', 'sill_plant_3', 'sill_plant_4'],
+  ['lesson_medals_1', 'lesson_medals_2', 'lesson_medals_3'],
+];
+const seriesOf = id => SERIES.find(l => l.includes(id)) || null;
+// starting values, in settingDefaults (home.js) under these names
+export const KEEP_DEFAULTS = {
+  homeBooks: [1, 4, 10], // finished books for each bookshelf stage
+  homeDays: [1, 10, 30, 60], // active days for each plant stage
+  homeMedalRungs: 5, // rungs up a lesson ladder for a subject's medal
+  homeStarShelf: 25, // Stars from real life after the home was bought
+  homeCupWins: 25, // battles won after the home was bought
+  homeRoutineDays: 20, // days with a finished morning or evening routine
+  homeReadMin: 600, // reading minutes in all
+  homeGoalFrames: 4, // ribbon frames at most
+  homeRewardFrames: 6, // reward frames at most
+};
+const stage = (n, steps) => steps.filter(x => (+n || 0) >= x).length; // 0 = none yet
+const kcfg = c => ({ ...KEEP_DEFAULTS, ...Object.fromEntries(Object.entries(c || {}).filter(([, v]) => v != null)) });
+const arr = (v, d) =>
+  Array.isArray(v) && v.length === d.length && v.every(x => Number.isFinite(+x)) ? v.map(Number) : d;
+// What the save says she has earned, worked out fresh: {piece: count}. on(switch) says which switches are on.
+// x: what the save can't say by itself: {rungs: {subject: rung index}} (lessons work out their rung with a grown-up's
+// pick from Admin), {classes: [ids]} for the banners.
+export function keepsakes(s, h, on = () => true, c = {}, x = {}) {
+  const C = kcfg(c),
+    out = {},
+    n = h?.n || {};
+  const books = arr(c.homeBooks, KEEP_DEFAULTS.homeBooks),
+    days = arr(c.homeDays, KEEP_DEFAULTS.homeDays);
+  if (on('library')) {
+    const b = stage((s?.books || []).filter(x => x && x.done).length, books);
+    if (b) out['books_' + b] = 1;
+  }
+  if (on('recipes') && Object.values(s?.cooked || {}).some(v => +v > 0)) out.family_dish = 1;
+  if (on('kidgoals')) {
+    const fin = new Set(s?.fin || []);
+    const g = Math.min(+C.homeGoalFrames, (s?.accepted || []).filter(id => fin.has(id)).length);
+    if (g) out.ribbon_frame = g;
+  }
+  if ((h?.fr || []).length) out.reward_frame = Math.min(+C.homeRewardFrames, h.fr.length);
+  if (on('activedays')) {
+    const p = stage(Object.keys(s?.days || {}).length, days);
+    if (p) out['sill_plant_' + p] = 1;
+  }
+  if ((+n.star || 0) >= +C.homeStarShelf) out.star_shelf = 1;
+  if ((+n.win || 0) >= +C.homeCupWins) out.trophy_cup = 1;
+  if (on('story')) for (const r of s?.map?.story?.done || []) if (PIECES['deco_' + r]) out['deco_' + r] = 1;
+  if (on('lessons')) {
+    const m = Object.values(x.rungs || {}).filter(i => (+i || 0) >= +C.homeMedalRungs).length;
+    if (m) out['lesson_medals_' + Math.min(3, m)] = 1;
+  }
+  if (on('paths'))
+    for (const k of ['knight', 'ranger', 'mage']) if ((+s?.paths?.[k]?.ch || 0) >= 1) out['path_banner_' + k] = 1;
+  if (on('songbook') && (s?.songs || []).some(x => x && x.st === 'perf')) out.music_stand = 1;
+  if (on('routines') && (+n.rt || 0) >= +C.homeRoutineDays) out.routine_chart = 1;
+  if (on('readtime') && (+s?.read?.all || 0) >= +C.homeReadMin) out.reading_lamp = 1;
+  return out;
+}
+// Add what she has earned to h.ks. Nothing is taken back: a count only grows, and a piece that grows (SERIES)
+// keeps its newest stage, with any placed older stage turned into it. Returns the pieces that are new.
+export function earn(h, got) {
+  const fresh = [];
+  const ks = h.ks || (h.ks = {});
+  for (const [id, n] of Object.entries(got || {})) {
+    if (!PIECES[id]) continue;
+    const L = seriesOf(id);
+    if (L) {
+      const have = L.findIndex(x => ks[x] > 0),
+        want = L.indexOf(id);
+      if (have >= want) continue;
+      for (const x of L) delete ks[x];
+      ks[id] = 1;
+      for (const [k, v] of Object.entries(h.put)) if (L.includes(base(v))) h.put[k] = id;
+      fresh.push(id);
+      continue;
+    }
+    if ((+ks[id] || 0) < n) {
+      ks[id] = n;
+      fresh.push(id);
+    }
+  }
+  return fresh;
+}
+export const isKeepsake = id => !!PIECES[id]?.ks;
+// what a placed piece shows on top: 'plaque:<monster>', 'armour_stand:<region>', 'reward_frame:<i>'
+export const extraOf = v => String(v || '').split(':')[1] || '';
+// the reward frame a newly placed one shows: the first reward not already in a placed frame
+export function nextFrame(h) {
+  const used = new Set(
+    Object.values(h.put)
+      .filter(v => base(v) === 'reward_frame')
+      .map(extraOf),
+  );
+  for (let i = 0; i < (h.fr || []).length; i++) if (!used.has(String(i))) return i;
+  return -1;
 }

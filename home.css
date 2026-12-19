@@ -227,3 +227,34 @@
   object-fit: cover;
   image-rendering: pixelated;
 }
+/* H4: what a plaque, armour stand or reward frame shows */
+.hroom .hov {
+  position: absolute;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.hroom .hframe {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transform: skewY(-26.57deg);
+  font-size: 9px;
+}
+.hroom .hframe.hm {
+  transform: scaleX(-1) skewY(-26.57deg);
+}
+.hroom .hframe img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hnewl .hks {
+  border-color: var(--gold);
+}
+.hnewl i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--gold);
+  margin-left: 4px;
+}
