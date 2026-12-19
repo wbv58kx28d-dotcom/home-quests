@@ -5,6 +5,7 @@
 // hero, on the Admin card. The picks live on the hero's chars document (routines: {morning, evening}).
 import { doc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { esc } from './util.js';
+import { stateDefaults } from './rules.js';
 import { active, adminCard, chars, feature, flag, fs, isOwner, render, toast } from './core.js';
 import {
   ROUTINES,
@@ -42,7 +43,7 @@ function routineAdmin(body) {
   }
   if (body.contains(document.activeElement)) return;
   body.innerHTML =
-    `<p class="sub">Tick what belongs in each list, up to ${ROUTINE_MAX}. A list with nothing ticked is off for that hero. A kid's hero starts with the routines, Healthy body and Mind and heart; a grown-up's with Take care of you, Family time and Home and head. Its Stars land when every box is ticked.</p>` +
+    `<p class="sub">Tick what belongs in each list, up to ${ROUTINE_MAX}. A list with nothing ticked is off for that hero. A kid's hero starts with the routines, Healthy body and Share your day; a grown-up's with Take care of you, Family time and Home and head. Its Stars land when every box is ticked.</p>` +
     Object.entries(chars)
       .map(([id, c]) => {
         const nm = esc(c.name || id);
@@ -83,6 +84,7 @@ export function init() {
     'goodday',
     'Good-day dailies: tick lists for a baseline good day (Healthy body, Family time...), ticked a few at a time, Stars when all are done',
   );
+  stateDefaults({ good: { last: '', run: 0 } }); // the Good Day streak (plan 36, STATE_V 18)
   adminCard('aRoutines', 'Routines and good-day dailies', routineAdmin);
   document.addEventListener('change', e => {
     if (e.target.dataset?.rtset) routineToggle(e.target);

@@ -232,6 +232,33 @@ The roadmap's rule (2.5): for a kid, show days she was active and her best week,
 
 Wiring when delivered: add the three subject names to `KID_ART` in `kid.js` and use them for `SUBJECTS[k].icon` rows in `lessons.js`; the medal and the owl go on the result step of the lesson box.
 
+## 9. Plan 36: good-day dailies (18)
+
+**Requested 2026-12-19.** For `docs/plans/36-good-day-dailies.md` (switch `goodday`). Nothing waits on these: each tick box shows its emoji (`routines-rules.js`, `GOOD_ITEMS`) and each list its emoji tile. Same 64×64 brief as section 7.
+
+**Files:** `art/kid/d-<list>.png` for the five list tiles, `art/kid/rt-<id>.png` for the tick boxes. **Wiring:** take the delivered ids out of the "no picture yet" test in `routinePic` (`routines-rules.js`) and add the list ids to `KID_ART` in `kid.js`.
+
+| # | Name | Describe it as |
+|---|---|---|
+| 1 | `d-body` | A red apple, a water bottle and a small green leaf together (Healthy body) |
+| 2 | `d-mind` | Two speech bubbles, one with a heart and one with a star in it (Share your day) |
+| 3 | `d-self` | A steaming mug on a windowsill in morning sun (Take care of you) |
+| 4 | `d-family` | A grown-up's hand and a child's hand holding, a small heart above (Family time) |
+| 5 | `d-home` | A tidy cottage door with a broom leaning by it and a checklist pinned up (Home and head) |
+| 6 | `rt-water` | A child's water bottle, full, with a drop beside it |
+| 7 | `rt-fruit` | An apple and a carrot side by side |
+| 8 | `rt-hands` | Two small hands under a tap with soap bubbles |
+| 9 | `rt-highlow` | A sun and a little rain cloud side by side (best and hardest part of the day) |
+| 10 | `rt-grateful` | A small gift box with a heart tag |
+| 11 | `rt-water2` | Two tall water bottles side by side |
+| 12 | `rt-daylight` | A sun over a garden path |
+| 13 | `rt-sleep` | A pillow with a sleeping cap and a crescent moon |
+| 14 | `rt-oneone` | A grown-up and a child sitting together reading or playing a game, seen from behind |
+| 15 | `rt-meal` | A dinner table with plates, a phone turned face down at the edge |
+| 16 | `rt-reset` | A broom, a dustpan and a neat stack of folded cloths |
+| 17 | `rt-priority` | A target with an arrow in the bullseye |
+| 18 | `rt-plan` | A notebook open to a checklist with a pencil |
+
 ## Wiring (done 2026-12-17, `docs/plans/12-wire-delivered-art.md`)
 
 - Rewards: a picture grid in the reward editor saves `pic` beside `icon`; `treasure.js` and the kid board show `art/reward/<pic>.png` when it is set, the emoji when not. The names are `REWARD_PICS` in `rules.js`.

@@ -58,7 +58,7 @@ import {
   toast,
   views,
 } from './core.js';
-import { chainAvail, dailyList, questBlocked } from './board.js';
+import { chainAvail, dailyList, goodLine, questBlocked } from './board.js';
 import { jar, kidGoalInfo, rewardPic } from './treasure.js';
 import { colourOf } from './family.js';
 // a namespace import: petBoardLine() is the pets stream's, and the line stays away until it exists
@@ -562,7 +562,7 @@ function renderKid() {
         : 'All done today! Time for an adventure?');
   box.innerHTML = `${savingsHtml()}${petLine()}
  <div class="khead"><h2 class="kidh">Today</h2><span class="kcount">${doneN + waitN} of ${tiles.length}</span></div>
- ${paceLine()}
+ ${paceLine()}${goodLine(true)}
  ${tiles.length ? `<div class="segbar" aria-hidden="true">${st.map(x => `<i class="${x}"></i>`).join('')}</div>` : ''}
  <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}${lessonKid()}${festKid()}${songKid()}${thanksKid()}</div>
  ${daysKid()}
@@ -630,7 +630,7 @@ function renderTypes(box, tiles, waiting, foot) {
   const cards = typeCards(parts, { kid: true });
   box.innerHTML = `${savingsHtml()}
  <div class="khead"><h2 class="kidh">Quests</h2>${today.length ? `<span class="kcount">${left ? `${doneN} of ${today.length} today` : 'All done today!'}</span>` : ''}</div>
- ${paceLine()}
+ ${paceLine()}${goodLine(true)}
  ${cards || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}
  ${daysKid()}
  <h2 class="kidh">Play</h2>
@@ -666,7 +666,7 @@ function renderSplit(box, tiles, waiting, foot) {
     bonus = `${festKid()}${songKid()}${thanksKid()}`;
   box.innerHTML = `${savingsHtml()}${petLine()}
  <div class="khead"><h2 class="kidh">Today</h2>${today.length ? `<span class="kcount">${left ? `${doneN} of ${today.length}` : 'All done!'}</span>` : ''}</div>
- ${paceLine()}
+ ${paceLine()}${goodLine(true)}
  ${today.length ? `<div class="segbar" aria-hidden="true">${today.map(r => `<i class="${r.st}"></i>`).join('')}</div>` : ''}
  <div class="krows">${html(today)}${lesson}${tiles.length || lesson ? '' : '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}</div>
  ${

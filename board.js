@@ -63,7 +63,7 @@ import {
 } from './core.js';
 import { bookBlock, readOn, readQuest } from './reading.js';
 import { routineDailies, routineObjectives } from './routines.js';
-import { partXP, partsOf, routinePic } from './routines-rules.js';
+import { GOOD_IDS, goodBonus, goodDay, goodToNext, partXP, partsOf, routinePic } from './routines-rules.js';
 import { songBlock } from './songbook.js';
 import { pathsBlock } from './paths.js';
 import { lessonBlock } from './lessons.js';
@@ -166,17 +166,64 @@ function partsQuest(d) {
       state.daily.part = { ...(state.daily.part || {}), [d.id]: ticked };
       const all = ticked.length >= d.routine.length;
       if (all) state.daily.done.push(d.id);
-      award({
-        xp: partXP(r.xp, fresh.length, before.length, d.routine.length),
-        prof: d.prof,
-        diff: d.diff,
-        txt: all ? d.n : `${d.n}: ${ticked.length} of ${d.routine.length}`,
-        party: r.p,
-        day: true,
-        stars: all ? stars(d.id) : 0,
+      // each tick pays its share to its own skill (and stat), so reading-like ticks still grow the right stat;
+      // ticks of the same skill go together in one award. The Stars ride on the last award.
+      const groups = new Map();
+      for (const id of fresh) {
+        const it = d.routine.find(i => i[0] === id);
+        const key = (it[3] || d.prof) + ':' + (it[4] || '');
+        groups.set(key, [...(groups.get(key) || []), id]);
+      }
+      let n0 = before.length;
+      [...groups].forEach(([key, ids], gi) => {
+        const [prof, st] = key.split(':');
+        const last = gi === groups.size - 1;
+        award({
+          xp: partXP(r.xp, ids.length, n0, d.routine.length),
+          prof,
+          st: st || undefined,
+          diff: d.diff,
+          txt: all && last ? d.n : `${d.n}: ${ticked.length} of ${d.routine.length}`,
+          party: r.p,
+          day: true,
+          stars: all && last ? stars(d.id) : 0,
+          quiet: !last,
+        });
+        n0 += ids.length;
       });
+      if (all) goodDayCheck();
     },
   });
+}
+// Every good-day list done today: a Good Day. 3 in a row pays a bonus Star, 7 in a row 3 Stars and the
+// Good Week chest (plan 36).
+function goodDayCheck() {
+  const lists = dailyList().filter(x => GOOD_IDS.includes(x.id));
+  if (!flag('goodday') || !lists.length || !lists.every(x => state.daily.done.includes(x.id))) return;
+  const today = gameDay();
+  if (state.good?.last === today) return;
+  state.good = goodDay(state.good, today);
+  const b = goodBonus(state.good.run);
+  award({
+    xp: b.xp,
+    prof: null,
+    txt: b.chest
+      ? `Good Week! ${state.good.run} Good Days in a row: chest opened`
+      : `Good Day! ${state.good.run} in a row`,
+    stars: b.stars,
+    nofeed: !b.stars,
+  });
+}
+// the streak, under the dailies
+function goodLine(kid) {
+  if (!flag('goodday') || !dailyList().some(x => GOOD_IDS.includes(x.id))) return '';
+  const g = state.good || {},
+    y = gameDay();
+  const run = g.last && (g.last === y || goodDay(g, y).run > 1) ? +g.run || 0 : 0;
+  const next = goodToNext(run);
+  return kid
+    ? `<p class="kpace">🔥 Good Day streak: ${run}! ${next} more Good Day${next > 1 ? 's' : ''} for a bonus ★</p>`
+    : `<div class="note cachenote">Good Day streak: ${run} in a row · ${next} more for a bonus ★. Finish every good-day list to count the day.</div>`;
 }
 // a part-done list's pips, like a chain's steps
 const pips = p =>
@@ -217,6 +264,7 @@ function renderBoard() {
         });
       })
       .join('') +
+    goodLine() +
     `<div class="note cachenote">Weekly cache: active on ${Math.min(wk, 5)} of 5 days this week${state.cacheWk === ws ? ' · claimed' : ''}. ${wk >= 5 && state.cacheWk !== ws ? '<button class="go mini" data-cache>Open cache +100 XP</button>' : ''}</div>` +
     (profile.iron
       ? `<div class="row" style="margin-top:8px"><label style="flex:0 1 180px">Daily walk goal (miles)<input id="walkGoal" type="number" step="0.1" min="0.2" value="${state.walkGoal}"></label></div>`
@@ -1018,4 +1066,4 @@ export function init() {
   };
 }
 
-export { chainAvail, dailyList, armBtn, mo, openQuest, ov, qRow };
+export { chainAvail, dailyList, goodLine, armBtn, mo, openQuest, ov, qRow };

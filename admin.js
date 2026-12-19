@@ -65,7 +65,7 @@ const STAR_BUILTIN = [
   ['d-morning', 'Morning routine'],
   ['d-evening', 'Evening routine'],
   ['d-body', 'Healthy body (good day, all ticked)'],
-  ['d-mind', 'Mind and heart (good day, all ticked)'],
+  ['d-mind', 'Share your day (good day, all ticked)'],
   ['d-self', 'Take care of you (good day, all ticked)'],
   ['d-family', 'Family time (good day, all ticked)'],
   ['d-home', 'Home and head (good day, all ticked)'],
