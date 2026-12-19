@@ -37,6 +37,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 31 | Seasons, weather and a living map: the real calendar, today's weather, day and night, wind and rain on the map (switch `livemap`); festivals and a weather bonus in fights (switch `seasons`) | [31-seasons-weather.md](31-seasons-weather.md) | Planned |
 | 32 | Wire the delivered art, third pass: story, workshops, lessons, real-life bridges, cook mode, class battles, hero looks, pet tricks | [32-wire-delivered-art-3.md](32-wire-delivered-art-3.md) | Built |
 | 33 | Gathering spots on the new places (sprites drawn on the map) and fog by place, map review M7 (switch `placefog`) | [33-map-spots-fog.md](33-map-spots-fog.md) | Built |
+| 34 | Treasure for grown-ups: treat yourself at your own price, your own goal opens the Quest Creator (switch `growntreasure`) | [34-grown-treasure.md](34-grown-treasure.md) | Built |
 
 ## Battles
 

@@ -159,7 +159,7 @@ function startFromGoal(ask) {
   if (!ask || !grownUp()) return;
   stopEdit();
   const d = goalDraft(ask);
-  goalFrom = { id: ask.id, by: ask.by || 'their' };
+  goalFrom = { id: ask.id, by: ask.by || 'their', self: !!ask.self };
   $('cfName').value = d.n;
   $('cfProf').value = d.prof;
   $('cfType').value = d.type;
@@ -216,7 +216,7 @@ function formMode() {
   $('cfEditName').textContent = q
     ? 'Editing: ' + q.n
     : goalFrom
-      ? `${goalFrom.by}'s goal: set the steps${starsShown() ? ' and Stars' : ''}, then create it`
+      ? `${goalFrom.self ? 'Your' : goalFrom.by + "'s"} goal: set the steps${starsShown() ? ' and Stars' : ''}, then create it`
       : copyNote;
   $('cfGo').textContent = editId ? 'Save changes' : 'Create quest';
   // the type can't change: each type keeps its progress in a different place

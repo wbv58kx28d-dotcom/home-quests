@@ -753,3 +753,21 @@ test('feed words: a quest is "finished", a line that says what happened stands a
   assert.equal(R.feedWords('Reading', 30), 'finished Reading', 'a quest name that only starts like a verb');
   assert.equal(R.feedWords('reached level 4', 0), 'reached level 4');
 });
+
+test('grown-up treasure: a treat goes straight on their own shelf, a goal is a quest for them', () => {
+  const c = R.grownWishItem('  Concert   tickets ', 'music', '45', 'u1', 7);
+  assert.deepEqual(c, {
+    ok: true,
+    item: { icon: '🎁', name: 'Concert tickets', cost: 45, limit: '', for: 'u1', active: true, at: 7, pic: 'music' },
+  });
+  assert.equal(R.grownWishItem('Spa day', 'plush', 30, 'u1', 1).item.pic, undefined);
+  assert.equal(R.grownWishItem('x', 'music', 30, 'u1', 1).ok, false);
+  for (const bad of [0, 1000, '', 'abc']) assert.equal(R.grownWishItem('Spa day', '', bad, 'u1', 1).ok, false);
+  assert.equal(R.goalDraft({ name: 'Run a 5K', prof: 'fellow', self: true }).scope, 'me');
+  assert.equal(R.goalDraft({ name: 'Run a 5K', prof: 'fellow' }).scope, 'offer');
+  for (const [id, , prof] of R.GROWN_GOAL_PICS) {
+    assert.ok(R.goalPicOk(id), id);
+    assert.ok(['lore', 'fellow', 'bard', 'hearth', 'tink'].includes(prof));
+  }
+  for (const p of R.GROWN_WISH_PICS) assert.ok(R.rewardPicOk(p), p);
+});
