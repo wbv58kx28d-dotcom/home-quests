@@ -2,7 +2,7 @@
 
 One list of every piece of art the game is waiting for, so a Pixel Lab session can find it all in one place. Each row points to the doc that holds the full request (sizes, file names, prompts, style). Pixel Lab makes the art; Claude threads only post-process it (masks, palettes, atlases) and wire it into the code.
 
-**2026-12-20 (twelfth pass): everything asked for so far has been made (section 1 and 2 are empty).** Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** Nothing is left to make (section 2). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
+**2026-12-20: one new request open, the home-screen app icon (section 1). Everything asked for before it has been made (twelfth pass).** Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** Nothing is left to make (section 2). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
 
 ## Style for everything
 
@@ -10,7 +10,9 @@ Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparen
 
 ## 1. Open: needed now
 
-Nothing is open. Delivered on 2026-12-20 (twelfth pass): the 24 hero scene backdrops (`docs/ART-REQUESTS-SCENES.md`, `art/scene/`, wired, section 4) and the outside of Cloudclimb Tower, 62 lo-fi pictures (`docs/ART-REQUESTS-TOWER.md` section 4, `art/tower/`, wired, section 4). Delivered earlier on 2026-12-20 (tenth and eleventh passes) and listed in section 3: the My plants screen backdrops (`docs/ART-REQUESTS-NURSERY.md` section 6, now `art/plants/screen/`) and the cozy lo-fi windowsill with all 23 plant kinds (`docs/ART-REQUESTS-LOFI-SILL.md`, `art/lofi/`). The storybook's 12, the quest types' 14 and the home's 9 new keepsakes were made on 2026-12-19 and are in section 3 too.
+- **Home-screen app icon** (2026-12-20): one 128×128 opaque picture, three takes for Josh to pick. Full request: `docs/ART-REQUESTS-APPICON.md`. Already wired; a shield stand-in is in `art/app/` until then.
+
+Everything else is made. Delivered on 2026-12-20 (twelfth pass): the 24 hero scene backdrops (`docs/ART-REQUESTS-SCENES.md`, `art/scene/`, wired, section 4) and the outside of Cloudclimb Tower, 62 lo-fi pictures (`docs/ART-REQUESTS-TOWER.md` section 4, `art/tower/`, wired, section 4). Delivered earlier on 2026-12-20 (tenth and eleventh passes) and listed in section 3: the My plants screen backdrops (`docs/ART-REQUESTS-NURSERY.md` section 6, now `art/plants/screen/`) and the cozy lo-fi windowsill with all 23 plant kinds (`docs/ART-REQUESTS-LOFI-SILL.md`, `art/lofi/`). The storybook's 12, the quest types' 14 and the home's 9 new keepsakes were made on 2026-12-19 and are in section 3 too.
 
 ## 2. Open: later
 
