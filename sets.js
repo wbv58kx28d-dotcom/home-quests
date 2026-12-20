@@ -224,7 +224,7 @@ export function init() {
     labDo(() => {
       const k = new Set(C().known);
       for (const r of regions) storyTeaches(r).forEach(id => k.add(id));
-      for (const r of ups) k.add(upgradeId(r, 2));
+      for (const r of ups) for (let to = 2; to <= IMPROVE_MAX; to++) k.add(upgradeId(r, to));
       C().known = [...k];
     }, msg);
   labAct('setVale', labDo => teach(labDo, ['vale'], [], 'Hearthguard recipes learned'));
