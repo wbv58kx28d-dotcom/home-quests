@@ -82,13 +82,13 @@ test('kinds: 23, seven common and nine uncommon for sale, days by rarity', () =>
   assert.equal(Object.keys(PLANTS).length, 23);
   const common = seedShop().filter(k => PLANTS[k].r === 1);
   assert.deepEqual(common.sort(), ['aloe', 'daisy', 'fern', 'mint', 'philodendron', 'snake', 'succulent']);
-  for (const k of common) assert.deepEqual([PLANTS[k].days, PLANTS[k].gold], [7, 10]);
+  for (const k of common) assert.deepEqual([PLANTS[k].days, PLANTS[k].gold], [7, 25]);
   const unc = seedShop().filter(k => PLANTS[k].r === 2);
   assert.equal(unc.length, 9);
-  for (const k of unc) assert.deepEqual([PLANTS[k].days, PLANTS[k].gold, !!PLANTS[k].wild], [21, 40, true]);
+  for (const k of unc) assert.deepEqual([PLANTS[k].days, PLANTS[k].gold, !!PLANTS[k].wild], [21, 100, true]);
   assert.equal(seedShop().length, 16);
   assert.deepEqual(marketSeeds().sort(), ['fiddle', 'monstera', 'paradise']);
-  for (const k of marketSeeds()) assert.equal(PLANTS[k].mkt, 120);
+  for (const k of marketSeeds()) assert.equal(PLANTS[k].mkt, 300);
   // every kind can be come by somehow, but for the one that waits for the garden planter
   for (const [k, x] of Object.entries(PLANTS)) assert.ok(x.later || x.gold || x.mkt || x.wild, k);
   assert.deepEqual(

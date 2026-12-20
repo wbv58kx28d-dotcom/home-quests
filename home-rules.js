@@ -16,21 +16,21 @@
 const P = (n, k, w, h, o = {}) => ({ n, k, w, h, ...o });
 export const PIECES = {
   // bought, the plain set (H1)
-  bed_plain: P('Plain bed', 'floor', 96, 96, { sz: 'bed', gold: 40 }),
-  table_plain: P('Plain table', 'floor', 64, 64, { sz: 'mid', gold: 30, tp: 15 }),
-  chair_plain: P('Plain chair', 'floor', 48, 48, { sz: 'small', gold: 20 }),
-  stool: P('Stool', 'floor', 32, 32, { sz: 'small', gold: 10 }),
-  shelf_plain: P('Plain shelf', 'floor', 64, 96, { sz: 'side', gold: 35, tp: 32 }),
-  chest_plain: P('Storage chest', 'floor', 48, 48, { sz: 'small', gold: 30 }),
-  rug_plain: P('Rag rug', 'rug', 96, 48, { gold: 20 }),
-  candle: P('Candle', 'top', 32, 32, { gold: 10 }),
-  plant_pot: P('Potted plant', 'top', 32, 32, { gold: 10 }),
-  wall_picture: P('Hill painting', 'wall', 48, 48, { gold: 25 }),
-  wall_shelf: P('Wall shelf', 'wall', 48, 48, { gold: 25, tp: 14 }),
+  bed_plain: P('Plain bed', 'floor', 96, 96, { sz: 'bed', gold: 100 }),
+  table_plain: P('Plain table', 'floor', 64, 64, { sz: 'mid', gold: 75, tp: 15 }),
+  chair_plain: P('Plain chair', 'floor', 48, 48, { sz: 'small', gold: 50 }),
+  stool: P('Stool', 'floor', 32, 32, { sz: 'small', gold: 25 }),
+  shelf_plain: P('Plain shelf', 'floor', 64, 96, { sz: 'side', gold: 90, tp: 32 }),
+  chest_plain: P('Storage chest', 'floor', 48, 48, { sz: 'small', gold: 75 }),
+  rug_plain: P('Rag rug', 'rug', 96, 48, { gold: 50 }),
+  candle: P('Candle', 'top', 32, 32, { gold: 25 }),
+  plant_pot: P('Potted plant', 'top', 32, 32, { gold: 25 }),
+  wall_picture: P('Hill painting', 'wall', 48, 48, { gold: 65 }),
+  wall_shelf: P('Wall shelf', 'wall', 48, 48, { gold: 65, tp: 14 }),
   // the plant shelf (docs/plans/39-plant-nursery.md): holds three pots; plants.js draws and tends them
   plant_shelf: P('Plant shelf', 'floor', 64, 80, {
     sz: 'side',
-    gold: 40,
+    gold: 100,
     sw: 'nursery',
     per: 'room',
     ps: [
@@ -40,18 +40,18 @@ export const PIECES = {
     ],
   }),
   // bought once she has the garden (H3)
-  g_flowers: P('Flower bed', 'garden', 64, 64, { sz: 'side', gold: 25, step: 4 }),
-  g_veg: P('Vegetable patch', 'garden', 64, 64, { sz: 'side', gold: 30, step: 4 }),
-  g_lamp: P('Garden lamp', 'garden', 48, 80, { sz: 'small', gold: 30, step: 4 }),
-  g_scarecrow: P('Scarecrow', 'garden', 48, 80, { sz: 'small', gold: 35, step: 4 }),
-  g_bench: P('Garden bench', 'garden', 64, 64, { sz: 'side', gold: 40, step: 4 }),
-  g_birdbath: P('Birdbath', 'garden', 48, 48, { sz: 'small', gold: 40, step: 4 }),
-  g_tree: P('Apple tree', 'garden', 64, 96, { sz: 'side', gold: 50, step: 4 }),
-  g_pond: P('Pond', 'pond', 64, 32, { gold: 60, step: 4 }),
+  g_flowers: P('Flower bed', 'garden', 64, 64, { sz: 'side', gold: 65, step: 4 }),
+  g_veg: P('Vegetable patch', 'garden', 64, 64, { sz: 'side', gold: 75, step: 4 }),
+  g_lamp: P('Garden lamp', 'garden', 48, 80, { sz: 'small', gold: 75, step: 4 }),
+  g_scarecrow: P('Scarecrow', 'garden', 48, 80, { sz: 'small', gold: 90, step: 4 }),
+  g_bench: P('Garden bench', 'garden', 64, 64, { sz: 'side', gold: 100, step: 4 }),
+  g_birdbath: P('Birdbath', 'garden', 48, 48, { sz: 'small', gold: 100, step: 4 }),
+  g_tree: P('Apple tree', 'garden', 64, 96, { sz: 'side', gold: 125, step: 4 }),
+  g_pond: P('Pond', 'pond', 64, 32, { gold: 150, step: 4 }),
   // bought while pets are on; they stand indoors or in the garden
-  pet_bowl: P('Pet bowl', 'floor', 32, 32, { sz: 'small', gold: 10, garden: 1, sw: 'pets' }),
-  pet_toy: P('Pet toy', 'floor', 32, 32, { sz: 'small', gold: 15, garden: 1, sw: 'pets' }),
-  pet_bed: P('Pet basket', 'floor', 48, 48, { sz: 'small', gold: 30, garden: 1, sw: 'pets' }),
+  pet_bowl: P('Pet bowl', 'floor', 32, 32, { sz: 'small', gold: 25, garden: 1, sw: 'pets' }),
+  pet_toy: P('Pet toy', 'floor', 32, 32, { sz: 'small', gold: 40, garden: 1, sw: 'pets' }),
+  pet_bed: P('Pet basket', 'floor', 48, 48, { sz: 'small', gold: 75, garden: 1, sw: 'pets' }),
   // crafted at the workshops (H2). Tier 1 is known from the start and made in Hearthstead; tiers 2 and 3 are
   // taught by a real-life boss step in the workshop's skill (or bought) and made in its speciality town.
   plaque: P('Trophy plaque', 'wall', 48, 48, { craft: ['sawmill', 1, { plank: 1 }, 10] }),
