@@ -15,7 +15,7 @@ for i, k in enumerate(kinds):
         pl = L(f'plants/{n}.png'); y = by + r * 68 + 44; x = bx + 4
         S.alpha_composite(pot, (x, y)); S.alpha_composite(pl, (x + 16 - pl.width // 2, y + 6 - pl.height + 1))
 y0 = 2 * (4 * 68 + 14) + 4; x = 4
-for p in ['home/plant_shelf.png', 'home/g_planter.png', 'home/gardener_hat.png', 'home/watering_can_deco.png', 'home/watering_can_gold.png',
+for p in ['home/plant_shelf.png', '../art-src/plants/home/g_planter.png', '../art-src/plants/home/gardener_hat.png', '../art-src/plants/home/watering_can_deco.png', '../art-src/plants/home/watering_can_gold.png',
           'plants/pot_clay.png', 'plants/pot_painted.png', 'plants/pot_carved.png', 'plants/pot_glazed.png',
           'icons/watering_can.png', 'icons/seed_packet.png', 'icons/plant_food.png', 'icons/plant_tonic.png', 'icons/plant_book.png',
           'plants/thirsty.png', 'plants/sick.png', 'plants/fallen_leaves.png']:

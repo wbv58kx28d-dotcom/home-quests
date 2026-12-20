@@ -39,9 +39,11 @@ def out(k):
     if k in ('thirsty', 'sick'): return f'../../art/plants/{k}.png', (16, 16), 'wall'
     if k == 'fallen_leaves': return '../../art/plants/fallen_leaves.png', (32, 12), 'floor'
     if k == 'plant_shelf': return '../../art/home/plant_shelf.png', (64, 80), 'floor'
-    if k == 'g_planter': return '../../art/home/g_planter.png', (64, 48), 'floor'
-    if k == 'gardener_hat': return '../../art/home/gardener_hat.png', (48, 48), 'wall'
-    if k.startswith('watering_can_'): return f'../../art/home/{k}.png', (32, 32), 'floor'
+    # Home pieces with no code yet wait in art-src/plants/home (tests/home.test.js wants every art/home picture to be a piece);
+    # the thread that adds them to PIECES (plan 39 N2/N3) moves them to art/home.
+    if k == 'g_planter': return '../plants/home/g_planter.png', (64, 48), 'floor'
+    if k == 'gardener_hat': return '../plants/home/gardener_hat.png', (48, 48), 'wall'
+    if k.startswith('watering_can_'): return f'../plants/home/{k}.png', (32, 32), 'floor'
 if __name__ == '__main__':
     os.makedirs('../../art/plants', exist_ok=True); only = sys.argv[1:]
     for k, v in list(PICK.items()) + [(k, None) for k in EPICK]:

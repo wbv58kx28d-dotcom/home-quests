@@ -124,5 +124,5 @@ if __name__ == '__main__':
         for k in jobs: print(k, 'ok' if fetch(k) else 'waiting', flush=True)
 # The gold can is the deco can recoloured (queue: python3 nursery.py goldcan, after picking the deco can).
 if __name__ == '__main__' and sys.argv[1] == 'goldcan':
-    for sd in (1, 2, 3): go(f'watering_can_gold_e{sd}', 'edit_image_pro_flash', dict(image_base64=b64('../../art/home/watering_can_deco.png'), seed=sd, no_background=True,
+    for sd in (1, 2, 3): go(f'watering_can_gold_e{sd}', 'edit_image_pro_flash', dict(image_base64=b64('../plants/home/watering_can_deco.png'), seed=sd, no_background=True,
         description='The same watering can, same shape, size and place on the canvas, but made of shiny polished gold with warm yellow highlights, and one small white four-point sparkle near its top.'))
