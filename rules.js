@@ -26,19 +26,21 @@ const lvlOpen = xp => {
   return { l, into: xp - acc, need };
 };
 // The one-year curve: XP in all to reach each level, LEVEL_XP[n - 1] for level n. Sized for a year of
-// regular play (30 minutes of real-life quests a day, 5 days a week: about 33,000 XP), in the classic shape
-// where half the XP is earned by three quarters of the levels (level 45 of 60): 25·(n−1) + B·(n−1)^2.41,
-// rounded to tens. A yearly update appends levels to this list; it never changes the ones already here.
+// regular play as measured (a kid doing the daily lists, a chore and reading on school days: about 1,350 XP
+// a week with battle XP, docs/plans/41-slower-leveling.md). The early levels are deliberately slow so the
+// starting area is learned before it is out-levelled: level 10 in about two weeks, level 20 in about six.
+// Each level costs 260 + k·(n−2)^1.5 more than the last (k sized so level 60 is 70,000), rounded to tens;
+// level 45 sits at about 54% of the XP. A yearly update appends levels to this list.
 export const LEVEL_XP = [
-  0, 30, 60, 100, 150, 210, 280, 360, 460, 560, 690, 830, 980, 1150, 1330, 1540, 1760, 2000, 2250, 2530, 2820, 3140,
-  3480, 3830, 4210, 4610, 5030, 5470, 5930, 6420, 6930, 7460, 8020, 8600, 9200, 9830, 10480, 11160, 11870, 12600, 13360,
-  14140, 14950, 15780, 16650, 17540, 18450, 19400, 20370, 21370, 22410, 23460, 24550, 25670, 26820, 27990, 29200, 30440,
-  31700, 33000,
+  0, 260, 530, 800, 1090, 1390, 1710, 2040, 2400, 2780, 3180, 3600, 4060, 4530, 5040, 5570, 6130, 6730, 7350, 8010,
+  8710, 9430, 10190, 10990, 11830, 12700, 13620, 14570, 15560, 16590, 17670, 18790, 19950, 21150, 22400, 23700, 25040,
+  26430, 27860, 29340, 30880, 32460, 34090, 35770, 37500, 39280, 41120, 43010, 44950, 46950, 49000, 51100, 53270, 55480,
+  57760, 60090, 62480, 64930, 67430, 70000,
 ];
 export const LEVEL_CAP = LEVEL_XP.length;
 // The game's content (regions, places, gear, pet stages, looks, titles) is written on a scale of content
 // levels, 1 to 30. On the one-year curve CONTENT_AT says which hero level opens each content level, so the
-// map lasts the year (docs/plans/10-map-pacing.md): the four starter regions fill the first three months,
+// map lasts the year (docs/plans/10-map-pacing.md): the four starter regions fill the first four months,
 // then Ironcrag (written 12) opens at level 34, the Ashen Wastes (18) at 44 and Starfall (25) at 54.
 // `c` below is the hero's content level; everything that gates or scales on level reads `c`, and every
 // level number shown to a player goes through showLv(). A yearly update appends to this list too.
@@ -768,6 +770,12 @@ export const paceCfg = s => ({
   stars: Math.max(0, Math.round(+(s?.paceStars ?? PACE.stars)) || 0),
   pct: Math.max(0, Math.min(100, Math.round(+(s?.pacePct ?? PACE.pct)) || 0)),
 });
+// Grown-up XP rate (docs/plans/41-slower-leveling.md): on the year curve a grown-up hero earns this percent of
+// the XP a kid would for the same quest or battle, so the family levels at about the same pace. Gold is paid on
+// the full XP. 100 = same as a kid.
+export const GROWN_XP_PCT = 50;
+export const grownXpPct = s => Math.max(0, Math.min(200, Math.round(+(s?.grownXP ?? GROWN_XP_PCT)) || 0));
+export const grownXp = (xp, pct) => (xp > 0 && pct !== 100 ? Math.max(1, Math.round((xp * pct) / 100)) : xp);
 // what today's counted quests were worth so far, before any cut: log entries marked d, on or after `since` (ms).
 // dx / ds = the XP and Stars the quest was worth (the entry's own xp and stars are what was paid, and Stars
 // that wait for a grown-up's check are not in it at all)

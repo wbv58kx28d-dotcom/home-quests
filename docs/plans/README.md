@@ -43,6 +43,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 37 | Choose your starting weapon: a hero with no weapon picks a free sword, bow or staff, which starts her class (switch `firstweapon`, needs `classes`) | [37-first-weapon.md](37-first-weapon.md) | Built |
 | 39 | The plant shelf: pots, seeds and plants that grow with watered days, a daily to water them, plant food and tonic from herbs, wild seeds from gathering, a plant book (switch `nursery`, needs `home`) | [39-plant-nursery.md](39-plant-nursery.md) | N1 and N2 built; N3 open |
 | 40 | Cloudclimb Tower: a free practice arena on class battles, 100 floors that get harder (a hero level each to 60, then gear and skill floors), a chest on every new floor, the first 5 wins a day pay; gear rarity counts in class battles and Guardian trophies open Epic armour (switch `tower`, needs `classes`) | [40-tower.md](40-tower.md) | Built |
+| 41 | Slower leveling: a new year curve (level 10 in about two weeks, level 20 in about six, 70,000 XP to 60), grown-ups earn 50% XP (Admin number), and Admin can reset every hero at once | [41-slower-leveling.md](41-slower-leveling.md) | Built |
 
 ## Battles
 
@@ -92,6 +93,7 @@ This applies to every plan that touches XP, gold, AP or the level cap. The numbe
 - After that, **yearly updates** make the map bigger and raise the level cap.
 - The XP curve follows the classic-WoW shape: **half of all the XP to the cap is earned by three quarters of the way up** (level 45 of 60). Early levels come quickly, late ones slowly.
 - Decided 2026-12-17: regular play is 30 minutes of real-life quests a day, 5 days a week (about 33,000 XP a year), and the first cap is **level 60**. Game content keeps its 1 to 30 "content level" scale; shown levels come from the pacing table in [10-map-pacing.md](10-map-pacing.md). Details: [00-leveling.md](00-leveling.md).
+- Changed 2026-12-20 ([41-slower-leveling.md](41-slower-leveling.md)): real play measured at about 1,350 XP a week for a regular kid, so the curve now runs to 70,000 XP, the early levels are slower (level 10 in about two weeks, 20 in about six), and grown-ups earn 50% XP so the family levels together.
 - Real-life quests are the main source of XP, gold and AP, so the year is counted in real-life quests done, not in time spent in the game.
 
 ## Rules every build follows

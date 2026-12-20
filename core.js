@@ -17,6 +17,8 @@ import {
   stepStarKey,
   needsCheck,
   paceAward,
+  grownXp,
+  grownXpPct,
   paceCfg,
   paceUsed,
   tooNew,
@@ -1117,6 +1119,14 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
   state.gold += gold;
   if (gold) rb += ` · +${gold} gold`;
   ctx.notes.forEach(n => (rb += ` · ${n}`));
+  // a grown-up hero on the year curve earns settings.grownXP percent (rules.js grownXp); gold above is on the full XP
+  if (flag('levels') && !isKid() && xp > 0) {
+    const gp = grownXpPct(settings);
+    if (gp !== 100) {
+      xp = grownXp(xp, gp);
+      rb += ' · grown-up pace';
+    }
+  }
   if (sr) {
     state.stars = (state.stars || 0) + sr;
     rb += ` · +${sr} ★`;

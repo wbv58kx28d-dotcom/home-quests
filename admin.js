@@ -1,6 +1,6 @@
 // Home Quests: Admin (owner only): family, settings, Stars per quest.
 import { readCfg } from './reading-rules.js';
-import { CHECK_PROFS, fresh, paceCfg, RESET_GROUPS, resetState, STAR_MAX } from './rules.js';
+import { CHECK_PROFS, fresh, grownXpPct, paceCfg, RESET_GROUPS, resetState, STAR_MAX } from './rules.js';
 import {
   doc,
   setDoc,
@@ -112,6 +112,7 @@ function renderAdmin() {
   $('aPaceXP').value = paceCfg(settings).xp;
   $('aPaceStars').value = paceCfg(settings).stars;
   $('aPacePct').value = paceCfg(settings).pct;
+  $('aGrownXP').value = grownXpPct(settings);
   $('aUnlock').checked = !!settings.unlockAll;
   $('aRoad').value = settings.roadAP ?? 5;
   $('aApSteps').value = settings.apSteps || 1000;
@@ -158,6 +159,71 @@ function renderQuestsOld() {
       ).join(''),
   );
 }
+// a button that needs a second click (armed = the key of the button waiting for it)
+const two = (btn, key, label, run) => {
+  btn.onclick = async () => {
+    if (armed !== key) {
+      armed = key;
+      btn.textContent = label;
+      btn.classList.add('danger');
+      return;
+    }
+    await run();
+  };
+};
+// The reset parts ticked in the open dialog (RESET_GROUPS in rules.js)
+const resetTicks = () =>
+  `<div><div class="sect">Reset (for re-running the first weeks)</div><p class="sub">Ticked parts go back to a new hero's start. Name, look, kid tick, routines and anything not listed stay.</p>${RESET_GROUPS.map(([g, label, on]) => `<label class="check"><input type="checkbox" data-areset="${g}" ${on ? 'checked' : ''}> ${esc(label)}</label>`).join('')}</div>`;
+const tickedResets = () => [...mo.querySelectorAll('[data-areset]')].filter(x => x.checked).map(x => x.dataset.areset);
+// Reset the ticked groups of one hero, e.g. back to level 1 to re-run the first weeks.
+// Stars also deletes their reward asks (checks, buys, wishes, goals): an approved check would otherwise
+// pay its Stars again into the reset save. Family-wide things (quests, shop, house board, feed) stay.
+async function resetHero(id, groups) {
+  if (groups.includes('stars')) {
+    const mine = await getDocs(query(collection(fs, 'asks'), where('cid', '==', id)));
+    await Promise.all(mine.docs.filter(d => d.data().cid === id).map(d => deleteDoc(d.ref)));
+  }
+  await updateDoc(doc(fs, 'chars', id), {
+    state: resetState(chars[id] && chars[id].state, groups),
+    ...(groups.includes('level') ? { xp: 0, level: 1 } : {}),
+    adminRev: increment(1),
+    stateRev: increment(1),
+    rev: increment(1),
+  });
+}
+// Every hero in the family at once, with the same ticks (e.g. after the level curve changes)
+function adminResetAll() {
+  armed = '';
+  const n = Object.keys(chars).length;
+  mo.innerHTML = `<header><h2>Reset every hero</h2><button class="ghost" data-close>Close</button></header><div class="body" style="display:grid;gap:14px">
+  <p class="sub">The ticked parts go back to the start for all ${n} heroes, yours included.</p>
+  ${resetTicks()}
+  <div class="row"><button class="ghost" id="arAll">Reset ${n} heroes</button></div>
+  <div class="err" id="arErr"></div>
+ </div>`;
+  ov.classList.add('on');
+  two($('arAll'), 'resetall', `Click again to reset all ${n}`, async () => {
+    const groups = tickedResets();
+    if (!groups.length) {
+      $('arErr').textContent = 'Tick at least one part to reset.';
+      return;
+    }
+    const ids = Object.keys(chars);
+    const bad = [];
+    for (const id of ids)
+      await resetHero(id, groups).catch(err => bad.push(`${chars[id]?.name || id} (${err.code || 'error'})`));
+    if (bad.length) {
+      $('arErr').textContent = 'Could not reset: ' + bad.join(', ');
+      return;
+    }
+    ov.classList.remove('on');
+    toast(
+      groups.includes('level')
+        ? `All ${ids.length} heroes are back to level 1`
+        : `Reset done for all ${ids.length} heroes`,
+    );
+  });
+}
 function adminEdit(id) {
   const c = chars[id];
   if (!c) return;
@@ -170,7 +236,7 @@ function adminEdit(id) {
   <label class="check"><input type="checkbox" id="aeKid" ${c.kid ? 'checked' : ''}> This is a kid: real-life Stars wait for a grown-up's check (pick which skills in Game settings)</label>
   <div class="row"><label>Give or take XP<input id="aeXP" type="number" value="0" step="10"></label><label style="flex:2 1 200px">Reason (shows in their log)<input id="aeWhy" placeholder="Bonus for helping out"></label></div>
   <div><div class="sect">Look</div><div class="lookgrid"><div class="lprev" id="aPrev">${heroSvg(aDraft, 96, false)}</div><div id="aOpts">${looksHtml(aDraft, 99, true)}</div></div></div>
-  <div><div class="sect">Reset (for re-running the first weeks)</div><p class="sub">Ticked parts go back to a new hero's start. Name, look, kid tick, routines and anything not listed stay.</p>${RESET_GROUPS.map(([g, label, on]) => `<label class="check"><input type="checkbox" data-areset="${g}" ${on ? 'checked' : ''}> ${esc(label)}</label>`).join('')}</div>
+  ${resetTicks()}
   <div class="row"><button class="ghost" id="aeReset">Reset ticked parts</button><button class="ghost danger" id="aeDel" ${id === ownCid ? 'disabled' : ''}>Delete character</button></div>
   <div class="err" id="aeErr"></div>
  </div><div class="foot"><span class="sub">Changes reach them right away.</span><button class="go" id="aeSave">Save changes</button></div>`;
@@ -231,39 +297,14 @@ function adminEdit(id) {
       $('aeErr').textContent = 'Could not save: ' + (err.code || 'error');
     }
   };
-  const two = (btn, key, label, run) => {
-    btn.onclick = async () => {
-      if (armed !== key) {
-        armed = key;
-        btn.textContent = label;
-        btn.classList.add('danger');
-        return;
-      }
-      await run();
-    };
-  };
-  // Reset the ticked groups (RESET_GROUPS in rules.js), e.g. back to level 1 to re-run the first weeks.
-  // Stars also deletes their reward asks (checks, buys, wishes, goals): an approved check would otherwise
-  // pay its Stars again into the reset save. Family-wide things (quests, shop, house board, feed) stay.
   two($('aeReset'), 'reset:' + id, 'Click again to reset', async () => {
-    const groups = [...mo.querySelectorAll('[data-areset]')].filter(x => x.checked).map(x => x.dataset.areset);
+    const groups = tickedResets();
     if (!groups.length) {
       $('aeErr').textContent = 'Tick at least one part to reset.';
       return;
     }
     try {
-      if (groups.includes('stars')) {
-        const mine = await getDocs(query(collection(fs, 'asks'), where('cid', '==', id)));
-        await Promise.all(mine.docs.filter(d => d.data().cid === id).map(d => deleteDoc(d.ref)));
-      }
-      const c2 = chars[id] || c;
-      await updateDoc(doc(fs, 'chars', id), {
-        state: resetState(c2.state, groups),
-        ...(groups.includes('level') ? { xp: 0, level: 1 } : {}),
-        adminRev: increment(1),
-        stateRev: increment(1),
-        rev: increment(1),
-      });
+      await resetHero(id, groups);
       ov.classList.remove('on');
       toast(groups.includes('level') ? `${c.name} is back to level 1` : `Reset done for ${c.name}`);
     } catch (err) {
@@ -343,6 +384,7 @@ export function init() {
     if (!b || !isOwner) return;
     const D = b.dataset;
     if (D.aedit) adminEdit(D.aedit);
+    else if (b.id === 'aResetAll') adminResetAll();
     else if (D.agone) {
       const q = quests[D.agone];
       updateDoc(doc(fs, 'quests', q.id), { gone: !q.gone }).catch(err =>
@@ -393,6 +435,7 @@ export function init() {
       paceXP: Math.max(0, Math.min(2000, Math.round(+$('aPaceXP').value || 0))),
       paceStars: Math.max(0, Math.min(50, Math.round(+$('aPaceStars').value || 0))),
       pacePct: Math.max(0, Math.min(100, Math.round(+$('aPacePct').value || 0))),
+      grownXP: grownXpPct({ grownXP: $('aGrownXP').value || undefined }),
       unlockAll: $('aUnlock').checked,
       roadAP: Math.max(0, Math.min(50, +$('aRoad').value || 0)),
       apSteps: Math.max(100, Math.min(10000, +$('aApSteps').value || 1000)),
