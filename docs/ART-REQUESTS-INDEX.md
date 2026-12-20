@@ -10,7 +10,11 @@ Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparen
 
 ## 1. Open: needed now
 
-Nothing is open. The storybook's 12, the quest types' 14 and the home's 9 new keepsakes were made on 2026-12-19 (eighth Pixel Lab pass, `art-src/requests/pass8.py`, picks in `pick8.py`) and are in section 3.
+| What | Doc | Count | Until it lands |
+|---|---|---|---|
+| **Cozy lo-fi windowsill pilot** (2026-12-20): one front-on 320×180 room, four skies, four pots, the sprout and the seven common plants at 48×64, in a new locked palette (`art-src/lofi/palette.png`). Its own style section, not the general one below. | `docs/ART-REQUESTS-LOFI-SILL.md` sections 1-3 | 31 | The plant cards on the home page stay as they are |
+
+Before this, nothing was open: the storybook's 12, the quest types' 14 and the home's 9 new keepsakes were made on 2026-12-19 (eighth Pixel Lab pass, `art-src/requests/pass8.py`, picks in `pick8.py`) and are in section 3.
 
 ## 2. Open: later
 
