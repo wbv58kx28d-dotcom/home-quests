@@ -35,20 +35,48 @@ Same size and view as the region battle backdrops in `art/battle/` (a side-on st
 
 ## 4. The tower's outside, on its own page (open, asked 2026-12-20)
 
-**Not made yet.** The tower page (`tower.js`, `tower.css`) draws the tower in CSS today: one plain stone section per floor stacked 100 high, a runner with the floor numbers to its right, and a sky behind. These pictures replace the CSS drawing piece by piece; the layout stays. Each one is used only once it exists, so they can arrive in any order.
+**Not made yet.** The tower page (`tower.js`, `tower.css`) draws the tower in CSS today: one stone section per floor stacked 100 high, a runner with the floor numbers to its right, and a sky behind. These pictures replace the CSS drawing; the layout stays. Josh's calls (2026-12-20): repeated sections stacked on top of each other, **no windows**, tall grand floors, real variety between sections, and a themed set for each of the tower's ten parts.
 
-Style: the lo-fi locked palette (`art-src/lofi/palette.png`, 36 colours, no pure black, see `docs/ART-REQUESTS-LOFI-SILL.md`). Front-on, flat view, light from the upper left. No windows anywhere on the tower: Josh wants the sections plain so the stack reads cleanly. Transparent background unless it says otherwise.
+Style: the lo-fi locked palette (`art-src/lofi/palette.png`, 36 colours, no pure black, see `docs/ART-REQUESTS-LOFI-SILL.md`). Front-on, flat view, light from the upper left. Everything is drawn at half size and shown at 2×, like the windowsill scene. Transparent background unless it says otherwise. No hero or monster on any of them.
+
+### 4a. Sections: 50 pictures, five for each part
+
+Every section is **64×38**. The stone drum is the middle 56 pixels; the top 8 rows are a lip that runs the full 64 wide, 4 pixels past the drum each side. The drum is darker towards both edges so it reads round. Sections sit straight on top of each other in any order, so the bottom row of every drum must meet the lip of any other section of the same part without a seam, and the drum's outline must be the same in all fifty.
+
+Five sections per part, files `art/tower/z<part>_<kind>.png` with part 0 to 9:
+
+| Kind | Used on | What |
+|---|---|---|
+| `a` | plain floors | The part's wall in big dressed blocks, two courses |
+| `b` | plain floors | The same wall in smaller bricks, four courses, with a carved or coloured band across the middle |
+| `c` | plain floors | The same wall with two flat pilasters (upright strips) a quarter in from each side, and one small detail of the part's theme |
+| `guard` | every fifth floor | A grander wall: a gold-trimmed lip and a round crest plaque (gold ring, dark inside, about 22×22) in the middle. The page puts the Guardian's badge on the plaque, so leave it empty |
+| `ten` | every tenth floor | The grandest: the `guard` section with battlements standing 4 pixels above the lip (inside the 38 rows) and the theme at its richest |
+
+The ten parts, bottom to top. The detail should be small and sit on the wall; the stack must still read as one tower.
+
+| Part | Floors | Name | Stone | Theme details |
+|---|---|---|---|---|
+| 0 | 1 to 10 | Meadow Gate | Warm sandy stone | Ivy and moss creeping up the edges, a few small flowers on the lip |
+| 1 | 11 to 20 | Lantern Halls | Honey-brown stone | Small iron brackets with glowing lanterns, warm light pooled on the wall |
+| 2 | 21 to 30 | Windy Stairs | Pale weathered grey | Wind-worn edges, blue pennants and ribbons blown to the right |
+| 3 | 31 to 40 | Bell Loft | Grey stone with bronze trim | Small bronze bells hanging under the lip, rope loops |
+| 4 | 41 to 50 | Cloud Bridge | Cool blue-grey, damp | Wisps of cloud wrapping the edges, dew, a little white frost on the lip |
+| 5 | 51 to 60 | Thunder Gallery | Dark slate blue | Copper lightning rods and strips, a faint blue spark or two |
+| 6 | 61 to 70 | Sunset Terrace | Rose and peach lit stone | Terracotta tiles on the lip, trailing flowers, long warm light |
+| 7 | 71 to 80 | Moonlit Spire | Violet-grey moonstone | Silver inlay lines, pale glowing crescent marks |
+| 8 | 81 to 90 | Star Walk | Deep indigo stone | Tiny star-shaped inlays that glow, a thin silver band |
+| 9 | 91 to 100 | The Crown | Dark royal blue with gold | Gold lips on every section, gold filigree, small blue gems |
+
+### 4b. The rest: 12 pictures
 
 | File | Size | What | Look |
 |---|---|---|---|
-| `art/tower/section.png` | 104×46 | One floor of the tower. It is stacked on itself 100 times, so the top and bottom rows must meet without a seam | A round stone drum seen front-on: staggered blocks, darker towards both edges so it reads round, a slightly wider stone lip along the top 8 rows. Neutral warm grey, because the page tints it by part of the tower |
-| `art/tower/section_guard.png` | 104×46 | A Guardian floor (every fifth). Same size and outline as the plain section | The same drum with a gold band on the lip and a small gold crown-and-shield plaque in the middle. Still no window |
-| `art/tower/section_ten.png` | 104×46 | A part's last floor (every tenth). Same size and outline | The same drum with a thicker carved gold lip and a short blue pennant hanging at each side |
-| `art/tower/roof.png` | 136×120 | The top of the tower, sits on the highest section | A dark slate cone roof with a gold rim and a blue pennant on a pole. The bottom 104 pixels in the middle meet the section's lip |
-| `art/tower/base.png` | 136×72 | The foot of the tower, under floor 1 | A wider stone footing with an arched wooden door and two steps, a tuft of grass at each side |
-| `art/tower/plate_guard.png` | 72×30 | The number plate for a Guardian floor. The page writes the number on it | A dark plate with a gold rim, empty in the middle, a small notch on the left where the runner meets it |
-| `art/tower/banner_ten.png` | 168×40 | The banner for every tenth floor. The page writes the number and the part's name on it | A gold cloth banner with a swallow-tail on the right, a darker gold fold on the left, empty in the middle |
-| `art/tower/stud.png`, `stud_lit.png`, `stud_guard.png`, `stud_guard_lit.png` | 16×16 each | The marks on the runner | A round iron stud; the same lit gold; a diamond iron stud for Guardian floors; the same lit gold |
-| `art/tower/sky_1.png` to `sky_4.png` | 192×480 each, opaque | The sky behind the tower in four stretches, bottom to top. Each is stretched sideways and they are joined end to end, so the top rows of one match the bottom rows of the next | 1: meadow and soft hills at the bottom, pale blue day sky, small clouds. 2: higher day sky, bigger clouds, a few birds. 3: sunset, orange to rose, a low sun on the right. 4: deep blue night, stars, a moon on the right |
+| `art/tower/roof.png` | 80×72 | The top of the tower, sits on floor 100 | A dark slate cone roof with a gold rim and a blue pennant on a pole, in The Crown's colours. The bottom middle 64 pixels meet a section's lip |
+| `art/tower/base.png` | 80×36 | The foot of the tower, under floor 1 | A wider footing in Meadow Gate's stone with an arched wooden door, two steps, grass tufts at each side |
+| `art/tower/plate_guard.png` | 40×16 | The number plate for a Guardian floor. The page writes the number on it | A dark plate with a gold rim, empty in the middle |
+| `art/tower/banner_ten.png` | 88×22 | The banner for every tenth floor. The page writes the number and the part's name on it | A gold cloth banner with a swallow-tail on the right and a darker fold on the left, empty in the middle |
+| `art/tower/stud.png`, `stud_lit.png`, `stud_guard.png`, `stud_guard_lit.png` | 8×8 each | The marks on the runner | A round iron stud; the same lit gold; a diamond iron stud for Guardian floors; the same lit gold |
+| `art/tower/sky_1.png` to `sky_4.png` | 160×480 each, opaque | The sky behind the tower in four stretches, bottom to top. They are joined end to end, so the top rows of one match the bottom rows of the next, and the tower covers the middle third | 1: meadow and soft hills at the bottom, pale day sky, small clouds. 2: higher day sky, bigger clouds, a few birds. 3: sunset, orange to rose, a low sun on the right. 4: deep blue night, stars, a moon on the right |
 
-17 pictures. The first three sections, the roof and the base are the ones that change the look most.
+62 pictures in all. Order that helps most: part 0's five sections first as a style check, then the other nine parts, the roof and base, the skies, and the small pieces last.

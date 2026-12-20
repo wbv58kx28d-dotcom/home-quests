@@ -14,7 +14,7 @@ Nothing is open. Delivered on 2026-12-20 (tenth and eleventh passes) and listed 
 
 ## 2. Open: later
 
-Open: the outside of Cloudclimb Tower on its own page, 17 pictures on the lo-fi palette (`docs/ART-REQUESTS-TOWER.md` section 4; the page draws it in CSS until they land). The plant shelf's 87 and Cloudclimb Tower's 10 were made on 2026-12-20 (ninth pass) and are in section 3.
+Open: the outside of Cloudclimb Tower on its own page, 62 pictures on the lo-fi palette (a themed set of five sections for each of the ten parts, plus roof, base, number plates and sky) (`docs/ART-REQUESTS-TOWER.md` section 4; the page draws it in CSS until they land). The plant shelf's 87 and Cloudclimb Tower's 10 were made on 2026-12-20 (ninth pass) and are in section 3.
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 
