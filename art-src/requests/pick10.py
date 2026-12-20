@@ -27,7 +27,7 @@ def save(a, p): os.makedirs(os.path.dirname(p), exist_ok=True); Image.fromarray(
 def board_parts(a):
     # split a take into its top face, front edge and the bracket strip below it
     y0, y1, x0, x1 = bbox(a); a = a[y0:y1 + 1, x0:x1 + 1]
-    w = (a[..., 3] > 24).sum(1); full = np.nonzero(w >= a.shape[1] - 2)[0]
+    w = (a[..., 3] > 24).sum(1); full = np.nonzero(w >= a.shape[1] * 0.9)[0]
     edge_end = full.max()  # last full-width row: the bottom of the front edge
     lum = a[..., :3].mean(2); rowl = [lum[y][a[y, :, 3] > 24].mean() for y in range(a.shape[0])]
     # the front edge starts at its light upper line: the brightest row in the lower part of the board
@@ -55,8 +55,10 @@ def make_board(a, width, bx):
     return out
 # Second try (2026-12-20, pass10b.py): redrawn with Josh's three cozy window pictures as style references.
 # First try: BOARD ('board_3', 1), light boards by edit, window ('window', 2), walls *_n2, floor_t5.
-BOARD = ('board_3_b', 2)  # oak take; all three widths are cut from it so they match
-LIGHT = ('board_3_light_b', 2)  # cream painted take, cut the same way
+# Second try's picks: BOARD ('board_3_b', 2), LIGHT ('board_3_light_b', 2), window ('window_b12', 1), walls *_b12/_b11/_b12, floor_b11.
+# Third try (pass10c.py): matched to the home's own rooms, which Josh asked for.
+BOARD = ('board_3_c21', 3)  # dark timber with curled iron brackets; all three widths are cut from it so they match
+LIGHT = ('board_3_light_c21', 2)  # pale oak with iron brackets, cut the same way
 BRACKETS = {168: (16, 151), 116: (16, 99), 64: (32,)}  # clear of the pot middles 34, 84, 134
 # ---- the window: frame 96 wide, rows 0-99; sill the full 112, top face 100-108, edge 109-114 ----
 def make_window(a):
@@ -67,8 +69,8 @@ def make_window(a):
     sx = np.nonzero(m[sill + 2])[0]; s = a[sill:y1 + 1, sx.min():sx.max() + 1]
     s = resize_cols(resize_rows(s, (0, s.shape[0] - 1), 15), 112)
     out = np.zeros((120, 112, 4)); out[:100, 8:104] = frame; out[100:115] = s; return out
-WALL = {'wall_evening': 'wall_evening_b12', 'wall_morning': 'wall_morning_b11', 'wall_sage': 'wall_sage_b12'}
-EDIT = {'window_day': 'window_day_e11'}  # an edit of the picked window, so the frames match
+WALL = {'wall_evening': 'wall_evening_c22_x2', 'wall_morning': 'wall_morning_c21', 'wall_sage': 'wall_sage_c22_x2'}  # x: cracks cleaned by edit
+EDIT = {}  # window_day (e21) is an edit of the raw window take, fitted the same way below  # an edit of the picked window, so the frames match
 BADGE = {'badge_frostfire': 4, 'badge_blossom': 0, 'badge_midsummer': 6, 'badge_harvest': 11}
 DECO = {'deco_frostfire': 1, 'deco_blossom': 0, 'deco_midsummer': 1, 'deco_harvest': 1}
 def curtain(a):
@@ -85,14 +87,15 @@ if __name__ == '__main__':
     for k, wd in (('board_3', 168), ('board_2', 116), ('board_1', 64)): save(make_board(a, wd, BRACKETS[wd]), f'{S}{k}.png')
     a = load(*LIGHT)
     for k, wd in (('board_3', 168), ('board_2', 116), ('board_1', 64)): save(make_board(a, wd, BRACKETS[wd]), f'{S}{k}_light.png')
-    save(make_window(load('window_b12', 1)), f'{S}window.png')
+    save(make_window(load('window_c22', 3)), f'{S}window.png')
+    save(make_window(load('window_day_e21')), f'{S}window_day.png')
     for k, c in WALL.items():
         a = load(c); a[..., 3] = 255; save(a, f'{S}{k}.png')
     for k, c in EDIT.items():
         if os.path.exists(f'cand/p10/{c}/00.png'): save(load(c), f'{S}{k}.png')
     save(curtain(load('window_curtain_r', 3)), f'{S}window_curtain.png')
     a = load('hanger_r', 5); a[a[..., 3] <= 24] = 0; save(a, f'{S}hanger.png')
-    # floor: drawn as wall + skirting + boards on 192x64; keep the skirting (rows 30-42, cut to 6) and 18 rows of boards under it
-    a = load('floor_b11'); a[..., 3] = 255; save(np.concatenate([a[[30, 32, 34, 38, 41, 42]], a[43:61]]), f'{S}floor.png')
+    # floor: drawn as wall + skirting beam + boards on 192x64; keep the beam (rows 36-43, cut to 6) and 18 rows of boards under it
+    a = load('floor_c21'); a[..., 3] = 255; save(np.concatenate([a[[36, 37, 39, 41, 42, 43]], a[44:62]]), f'{S}floor.png')
     for k, i in BADGE.items(): save(fit(k, i, (64, 64)), f'{F}{k}.png')
     for k, i in DECO.items(): save(fit(k, i, (160, 128)), f'{F}{k}.png')
