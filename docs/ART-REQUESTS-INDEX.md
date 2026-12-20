@@ -10,11 +10,7 @@ Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparen
 
 ## 1. Open: needed now
 
-| What | Doc | Count | Until it lands |
-|---|---|---|---|
-| **Cozy lo-fi windowsill pilot** (2026-12-20): one front-on 320×180 room, four skies, four pots, the sprout and the seven common plants at 48×64, in a new locked palette (`art-src/lofi/palette.png`). Its own style section, not the general one below. | `docs/ART-REQUESTS-LOFI-SILL.md` sections 1-3 | 31 | The plant cards on the home page stay as they are |
-
-Before this, nothing was open: the storybook's 12, the quest types' 14 and the home's 9 new keepsakes were made on 2026-12-19 (eighth Pixel Lab pass, `art-src/requests/pass8.py`, picks in `pick8.py`) and are in section 3.
+Nothing is open. Delivered on 2026-12-20 (tenth and eleventh passes) and listed in section 3: the My plants screen backdrops (`docs/ART-REQUESTS-NURSERY.md` section 6, now `art/plants/screen/`) and the cozy lo-fi windowsill with all 23 plant kinds (`docs/ART-REQUESTS-LOFI-SILL.md`, `art/lofi/`). The storybook's 12, the quest types' 14 and the home's 9 new keepsakes were made on 2026-12-19 and are in section 3 too.
 
 ## 2. Open: later
 
@@ -26,6 +22,8 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 | What | Where it is | What the code still does |
 |---|---|---|
+| **Cozy lo-fi windowsill** (2026-12-20, eleventh pass): `sill_room` 320×180, four skies, four sill pots (`pots.json` gives each pot's soil point), the sprout and all 23 kinds at three sizes, 48×64 | `art/lofi/`, palette `art-src/lofi/palette.png` | **In use**: the My plants page draws its shelves as windowsills (`docs/ART-REQUESTS-LOFI-SILL.md` section 4). The isometric home keeps `art/plants/` |
+| My plants screen backdrops (tenth pass): 3 layouts × 3 walls | `art/plants/screen/` | Not used: the lo-fi windowsill took their place on the My plants page |
 | The plant shelf (2026-12-20, ninth pass): shelf and garden planter, 4 pots, the sprout and 23 plants at three sizes, 5 icons, 6 small pieces (87) | `art/plants/`, `art/home/plant_shelf.png`, `art-src/plants/home/` (`g_planter`, `watering_can_deco`, `watering_can_gold`, `gardener_hat`: move them to `art/home/` when they join `PIECES`, since `tests/home.test.js` wants every picture there to be a piece), `art/icons/watering_can.png`, `seed_packet.png`, `plant_food.png`, `plant_tonic.png`, `plant_book.png` | Plan 39 N1 draws `shelf_plain` and the windowsill plants as stand-ins; the droop script (thirsty and sick copies) is not run yet. Notes at the top of `docs/ART-REQUESTS-NURSERY.md` |
 | Quest types: 7 reward symbols and the Battle button picture (2026-12-19, eighth pass) | `art/icons/rw_*.png`, `art/kid/qt-battle.png` | **In use** (plan 35 steps 3 and 4): the symbols on the quest type headers and the "I need" chips (`questtypes`), the picture on the Battle screen and its buttons (`battlehub`) |
 | More home keepsakes: medal boards (3), class path banners (3), music stand, routine chart, reading lamp (2026-12-19, eighth pass) | `art/home/` | The home is not built yet (H4) |

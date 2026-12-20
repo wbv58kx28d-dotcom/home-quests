@@ -101,3 +101,54 @@ One shared sprout, then three sizes for each kind: `_2` young (a few leaves, abo
 | [x] | `art/home/watering_can_deco.png` | 32×32 | A watering can to stand on a table (a `top` piece; plant book reward) |
 | [x] | `art/home/gardener_hat.png` | 48×48 | A straw gardener's hat hung on the left wall (a `wall` piece; plant book reward) |
 | [x] | `art/home/watering_can_gold.png` | 32×32 | The same watering can in gold with a sparkle (a `top` piece; plant book reward) |
+
+## 6. The My plants screen (front view): walls, boards, a window
+
+**New, 2026-12-20. Not delivered.** 14 pictures. Josh picked the look from mock-ups: a cozy sunlit wall with plain wall shelves, seen **from the front and a little above**, the same camera as the pots (their rims show as an ellipse and the left and right sides match). **Not isometric**, unlike the home's furniture. His reference was three succulents on a wall shelf against a warm orange wall with a diagonal band of late sun.
+
+The screen is built from layers so the shelves can be laid out in more than one way: a wall, then boards and a window placed over it by the game, then the pots and plants standing on them. Look at `art-src/plants/screen-layouts-ref.png` first: three layouts made with rough stand-ins (`screen-layouts-ref.py`). The camera, sizes and where the pots stand are right in it; the wall, wood and window are placeholders to be beaten.
+
+Rules for every picture here:
+
+- Pixel Lab "Storybook detail", the same pixel size as `art/plants/pot_clay.png` (a pot is 32 px wide; a board is drawn to that scale, no bigger pixels).
+- Light from the **upper left, in front of the wall**.
+- **No plants, no pots, no shadows of plants** anywhere: the game adds each plant and makes its shadow from the plant's own shape, so it follows the plant as it grows or droops.
+- **No shadow under a board or the sill on the wall** either (the game darkens the wall under them, so a board works on any wall). Shading on the wood itself is wanted.
+- Files go in `art/plants/screen/`.
+
+### Walls (192×256, no transparency)
+
+A bare inside wall filling the whole canvas, nothing on it and no floor: only plaster or panelling and light. Keep the texture gentle, so plants read clearly in front of it, and keep it free of anything with a fixed place (no nails, pictures or cracks that a board might half cover).
+
+| | File | What |
+|---|---|---|
+| [ ] | `wall_evening.png` | Warm orange plaster in late sun. A darker dusky-mauve shade falls across the upper right corner with a soft diagonal edge, as in the reference. **Make this one first.** |
+| [ ] | `wall_morning.png` | Pale cream plaster with the soft light of a four-pane window thrown across it at a slant |
+| [ ] | `wall_sage.png` | Sage green board panelling (upright boards about 22 px wide), a band of soft light down the left side |
+
+### Boards (transparent, the top face seen from above)
+
+A plain wall shelf. From the top of the canvas: **9 rows of top face** (the wood seen from above, the back edge a touch darker where it meets the wall), then a **6 row front edge** with a light upper line and a dark lower line, then its brackets reaching down to row 27. The board fills the full width of the canvas. Pots stand with their feet on **row 5**, so that row must be clear, flat wood all the way along.
+
+| | File | Canvas | What |
+|---|---|---|---|
+| [ ] | `board_3.png` | 168×32 | Room for three pots (their middles at x 34, 84, 134). Two brackets, clear of those. Warm walnut wood with grain along its length. |
+| [ ] | `board_2.png` | 116×32 | Room for two pots (x 34, 84). Two brackets. |
+| [ ] | `board_1.png` | 64×32 | Room for one pot (x 32). One bracket in the middle. |
+| [ ] | `board_3_light.png`, `board_2_light.png`, `board_1_light.png` | as above | The same three in pale honey wood with black iron brackets |
+
+### A window with a sill (transparent outside the frame)
+
+| | File | Canvas | What |
+|---|---|---|---|
+| [ ] | `window.png` | 112×120 | A cozy wooden window, four panes, seen from the front. The frame is 96 wide, centred, from the top of the canvas down to row 99. Through the glass: an evening sky over soft far hills, warm and simple, nothing sharp enough to fight the plants in front of it. Under it a **deep sill the full 112 wide**, drawn like a board: top face rows 100 to 108, front edge rows 109 to 114. Two pots stand on it (middles at x 30 and 82, feet on row 105), so the lower panes sit behind them. |
+| [ ] | `window_day.png` | 112×120 | The same window with a bright morning sky and green hills, for the morning and sage walls |
+| [ ] | `window_curtain.png` | 112×120 | Only a pair of short gathered curtains and their rail, to lay over either window: tied back to the sides, covering no more than 14 px of glass at each side and nothing below row 70. Cream linen. |
+
+### A floor and a hanger
+
+| | File | Canvas | What |
+|---|---|---|---|
+| [ ] | `floor.png` | 192×24 | A skirting board (the top 6 rows) and a strip of wooden floorboards seen from the same camera, to lay along the bottom of any wall. A big floor pot will stand on it later. |
+| [ ] | `hanger.png` | 32×72 | A knotted cord plant hanger, to hold one of the 32×24 pots: a small ceiling hook at the top centre, cords coming down to a cradle. Only the cords that pass **in front of** the pot and the hook and cords above it: the pot sits with its top at row 48, and the game draws the pot first and this over it. |
+
