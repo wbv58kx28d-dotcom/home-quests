@@ -1,6 +1,17 @@
 // Home Quests: Admin (owner only): family, settings, Stars per quest.
 import { readCfg } from './reading-rules.js';
-import { CHECK_PROFS, fresh, grownXpPct, paceCfg, RESET_GROUPS, resetState, STAR_MAX } from './rules.js';
+import {
+  CHECK_PROFS,
+  DIF_NAME,
+  DIFS,
+  difDefault,
+  difPct,
+  fresh,
+  paceCfg,
+  RESET_GROUPS,
+  resetState,
+  STAR_MAX,
+} from './rules.js';
 import {
   doc,
   setDoc,
@@ -112,7 +123,9 @@ function renderAdmin() {
   $('aPaceXP').value = paceCfg(settings).xp;
   $('aPaceStars').value = paceCfg(settings).stars;
   $('aPacePct').value = paceCfg(settings).pct;
-  $('aGrownXP').value = grownXpPct(settings);
+  for (const d of DIFS) $('aDif_' + d).value = difPct(settings, d);
+  $('aDifKid').value = difDefault(true, settings);
+  $('aDifGrown').value = difDefault(false, settings);
   $('aUnlock').checked = !!settings.unlockAll;
   $('aRoad').value = settings.roadAP ?? 5;
   $('aApSteps').value = settings.apSteps || 1000;
@@ -234,6 +247,7 @@ function adminEdit(id) {
   <label>Login email (leave empty for a character without a login)<input id="aeEmail" type="email" value="${esc(c.email || '')}" ${c.email === myEmail ? 'disabled' : ''}></label>
   <label class="check"><input type="checkbox" id="aeIron" ${c.iron ? 'checked' : ''}> Iron Path workouts</label>
   <label class="check"><input type="checkbox" id="aeKid" ${c.kid ? 'checked' : ''}> This is a kid: real-life Stars wait for a grown-up's check (pick which skills in Game settings)</label>
+  <label>Difficulty: how much XP and gold they earn<select id="aeDif"><option value="">Default (${DIF_NAME[difDefault(!!c.kid, settings)]} for a ${c.kid ? 'kid' : 'grown-up'})</option>${DIFS.map(d => `<option value="${d}" ${c.dif === d ? 'selected' : ''}>${DIF_NAME[d]} (${difPct(settings, d)}%)</option>`).join('')}</select></label>
   <div class="row"><label>Give or take XP<input id="aeXP" type="number" value="0" step="10"></label><label style="flex:2 1 200px">Reason (shows in their log)<input id="aeWhy" placeholder="Bonus for helping out"></label></div>
   <div><div class="sect">Look</div><div class="lookgrid"><div class="lprev" id="aPrev">${heroSvg(aDraft, 96, false)}</div><div id="aOpts">${looksHtml(aDraft, 99, true)}</div></div></div>
   ${resetTicks()}
@@ -266,6 +280,7 @@ function adminEdit(id) {
       // a kid's hero has no workout plan (the tick box is cleared when "This is a kid" is ticked)
       iron: $('aeIron').checked && !$('aeKid').checked,
       kid: $('aeKid').checked,
+      dif: $('aeDif').value,
       look: { ...aDraft },
       adminRev: increment(1),
     };
@@ -435,7 +450,9 @@ export function init() {
       paceXP: Math.max(0, Math.min(2000, Math.round(+$('aPaceXP').value || 0))),
       paceStars: Math.max(0, Math.min(50, Math.round(+$('aPaceStars').value || 0))),
       pacePct: Math.max(0, Math.min(100, Math.round(+$('aPacePct').value || 0))),
-      grownXP: grownXpPct({ grownXP: $('aGrownXP').value || undefined }),
+      difPct: Object.fromEntries(DIFS.map(d => [d, difPct({ difPct: { [d]: $('aDif_' + d).value || undefined } }, d)])),
+      difKid: $('aDifKid').value,
+      difGrown: $('aDifGrown').value,
       unlockAll: $('aUnlock').checked,
       roadAP: Math.max(0, Math.min(50, +$('aRoad').value || 0)),
       apSteps: Math.max(100, Math.min(10000, +$('aApSteps').value || 1000)),

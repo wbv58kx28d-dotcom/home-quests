@@ -374,7 +374,9 @@ test('state.fin: fresh saves have it and old saves gain it', () => {
 });
 
 // ---------- the one-year level curve (docs/plans/00-leveling.md, slowed in 41-slower-leveling.md) ----------
-const YEAR_XP = 70000;
+const YEAR_XP = 105000;
+// a regular kid's week (1,350 XP as measured) on Easy, 150% (docs/plans/43-difficulty.md)
+const EASY_WEEK = 1350 * 1.5;
 test('level table: 60 levels, a year of XP, always rising, each level a little longer than the last', () => {
   assert.equal(LEVEL_CAP, 60);
   assert.equal(LEVEL_XP[0], 0);
@@ -385,12 +387,12 @@ test('level table: 60 levels, a year of XP, always rising, each level a little l
     assert.ok(steps[i] >= steps[i - 1] - 10, `level ${i + 2} is shorter than the one before`);
   // the table is 260·(n−1) + k·Σ m^1.5 rounded to tens
   const S = n => Array.from({ length: Math.max(0, n - 1) }, (_, m) => m ** 1.5).reduce((a, b) => a + b, 0);
-  const k = (YEAR_XP - 260 * 59) / S(60);
-  LEVEL_XP.forEach((v, i) => assert.ok(Math.abs(v - (260 * i + k * S(i + 1))) <= 10, `level ${i + 1}`));
+  const k = (YEAR_XP - 390 * 59) / S(60);
+  LEVEL_XP.forEach((v, i) => assert.ok(Math.abs(v - (390 * i + k * S(i + 1))) <= 10, `level ${i + 1}`));
 });
 
-test('level table: a regular week (1,350 XP) reaches level 10 in about two weeks and 20 in about six', () => {
-  const wk = n => LEVEL_XP[n - 1] / 1350;
+test('level table: a regular kid on Easy reaches level 10 in about two weeks and 20 in about six', () => {
+  const wk = n => LEVEL_XP[n - 1] / EASY_WEEK;
   assert.ok(wk(10) >= 1.8 && wk(10) <= 2.5, `level 10 in week ${wk(10).toFixed(1)}`);
   assert.ok(wk(20) >= 5 && wk(20) <= 7, `level 20 in week ${wk(20).toFixed(1)}`);
   assert.ok(wk(60) >= 48 && wk(60) <= 56, `level 60 in week ${wk(60).toFixed(1)}`);
@@ -402,8 +404,8 @@ test('level table: level 45 of 60 is about half of all the XP', () => {
 });
 
 test('lvlYear: every level edge, the content level, and the top', () => {
-  assert.deepEqual(lvlYear(0), { l: 1, c: 1, into: 0, need: 260 });
-  assert.deepEqual(lvlYear(259), { l: 1, c: 1, into: 259, need: 260 });
+  assert.deepEqual(lvlYear(0), { l: 1, c: 1, into: 0, need: 390 });
+  assert.deepEqual(lvlYear(389), { l: 1, c: 1, into: 389, need: 390 });
   for (let n = 2; n < LEVEL_CAP; n++) {
     assert.equal(lvlYear(LEVEL_XP[n - 1]).l, n);
     assert.equal(lvlYear(LEVEL_XP[n - 1] - 1).l, n - 1);
@@ -451,11 +453,12 @@ test('the live curve: off is the first curve unchanged, on is the year curve wit
   }
 });
 
-test('a year of regular play reaches the top: the four daily lists, a chore and reading, 5 days a week', () => {
-  // measured in the playthrough sim (docs/plans/41-slower-leveling.md): 260 days; the game half adds about 27%
+test('a year of regular play on Easy reaches the top: the four daily lists, a chore and reading, 5 days a week', () => {
+  // measured in the playthrough sim (docs/plans/41-slower-leveling.md): 260 days; the game half adds about 27%;
+  // a kid plays on Easy, 150% (docs/plans/43-difficulty.md)
   const realDay = 4 * quote(10, { allObj: 1 }) + quote(14, { allObj: 1 }) + quote(15) + 12; // + chain steps, averaged
   const real = 260 * realDay;
-  const total = real / 0.73;
+  const total = (1.5 * real) / 0.73;
   assert.ok(Math.abs(total - YEAR_XP) / YEAR_XP < 0.1, `a regular year earns ${Math.round(total)} XP`);
 });
 
@@ -780,17 +783,41 @@ test('grown-up treasure: a treat goes straight on their own shelf, a goal is a q
   for (const p of R.GROWN_WISH_PICS) assert.ok(R.rewardPicOk(p), p);
 });
 
-// ---------- grown-up XP rate (docs/plans/41-slower-leveling.md) ----------
-test('grown-up XP rate: 50% by default, set in Admin, never rounds a quest to nothing', async () => {
-  const { grownXp, grownXpPct, GROWN_XP_PCT } = await import('../rules.js');
-  assert.equal(GROWN_XP_PCT, 50);
-  assert.equal(grownXpPct({}), 50);
-  assert.equal(grownXpPct(undefined), 50);
-  assert.equal(grownXpPct({ grownXP: 100 }), 100);
-  assert.equal(grownXpPct({ grownXP: 0 }), 0);
-  assert.equal(grownXpPct({ grownXP: 999 }), 200);
-  assert.equal(grownXp(30, 50), 15);
-  assert.equal(grownXp(1, 50), 1);
-  assert.equal(grownXp(30, 100), 30);
-  assert.equal(grownXp(0, 50), 0);
+// ---------- difficulty (docs/plans/43-difficulty.md) ----------
+test('difficulty: Easy 150 / Normal 100 / Hard 75 by default, Admin numbers, kids start on Easy and grown-ups on Hard', async () => {
+  const { DIFS, DIF_PCT, difPct, difOf, difDefault, difAmt } = await import('../rules.js');
+  assert.deepEqual(DIFS, ['easy', 'normal', 'hard']);
+  assert.deepEqual(DIF_PCT, { easy: 150, normal: 100, hard: 75 });
+  assert.equal(difPct({}, 'easy'), 150);
+  assert.equal(difPct(undefined, 'hard'), 75);
+  assert.equal(difPct({}, 'bogus'), 100);
+  assert.equal(difPct({ difPct: { easy: 125 } }, 'easy'), 125);
+  assert.equal(difPct({ difPct: { easy: 125 } }, 'normal'), 100);
+  assert.equal(difPct({ difPct: { hard: 999 } }, 'hard'), 300);
+  assert.equal(difPct({ difPct: { hard: -5 } }, 'hard'), 0);
+  assert.equal(difPct({ difPct: { hard: 'x' } }, 'hard'), 75);
+  // the hero's own pick wins; otherwise the default for their kind
+  assert.equal(difOf({ kid: true }, {}), 'easy');
+  assert.equal(difOf({}, {}), 'hard');
+  assert.equal(difOf({ kid: true, dif: 'hard' }, {}), 'hard');
+  assert.equal(difOf({ dif: '' }, {}), 'hard');
+  assert.equal(difOf({ dif: 'nope', kid: true }, {}), 'easy');
+  assert.equal(difOf(undefined, {}), 'hard');
+  assert.equal(difOf({}, { difGrown: 'normal' }), 'normal');
+  assert.equal(difOf({ kid: true }, { difKid: 'normal' }), 'normal');
+  assert.equal(difDefault(false, { difGrown: 'junk' }), 'hard');
+  // amounts: never round an earned amount down to nothing, 0% pays nothing
+  assert.equal(difAmt(20, 150), 30);
+  assert.equal(difAmt(20, 75), 15);
+  assert.equal(difAmt(1, 75), 1);
+  assert.equal(difAmt(1, 0), 0);
+  assert.equal(difAmt(20, 100), 20);
+  assert.equal(difAmt(0, 150), 0);
+  assert.equal(difAmt(-10, 150), -10);
+});
+
+test('difficulty: a grown-up on Hard levels as fast as plan 41 had them at 50% on the old curve', () => {
+  // 2,250 a week (3,000 at 75%) on 105,000 is the same share of the year as 1,500 on 70,000
+  const wk = n => LEVEL_XP[n - 1] / (3000 * 0.75);
+  assert.ok(wk(60) >= 44 && wk(60) <= 50, `level 60 in week ${wk(60).toFixed(1)}`);
 });

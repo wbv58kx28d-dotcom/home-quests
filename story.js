@@ -28,6 +28,7 @@ import {
   settings,
   state,
   toast,
+  difEarn,
 } from './core.js';
 import { lvlFrom } from './rules.js';
 import { ico } from './town.js';
@@ -90,7 +91,7 @@ function here() {
 // the end of a story: pay, teach a recipe, tell the family, show the ending
 function finish(st) {
   const R = REGION[st.id];
-  const gold = num('storyGold');
+  const gold = difEarn(num('storyGold'));
   state.gold += gold;
   const msg = award({ xp: storyXp(settings, flag('levels')), txt: `Story: ${st.n}`, nohit: true, quiet: true });
   let recipe = '';
