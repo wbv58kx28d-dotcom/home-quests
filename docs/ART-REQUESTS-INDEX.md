@@ -14,9 +14,8 @@ Nothing is open. The storybook's 12, the quest types' 14 and the home's 9 new ke
 
 ## 2. Open: later
 
-| What | Count | Request | Needed for |
-|---|---|---|---|
-| The plant shelf: the shelf and garden planter, 4 pots, 23 plants at three sizes and a shared sprout, 5 icons, 6 small pieces | 87 | `docs/ART-REQUESTS-NURSERY.md` | Plan 39 (`docs/plans/39-plant-nursery.md`). Not urgent: nothing shows before level 20, and the build starts with stand-ins. Sections 1, 2, the sprout and the seven common plants (28) are enough for the first build |
+Nothing is open. The plant shelf's 87 were made on 2026-12-20 (ninth pass) and are in section 3.
+
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 
@@ -24,6 +23,7 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 | What | Where it is | What the code still does |
 |---|---|---|
+| The plant shelf (2026-12-20, ninth pass): shelf and garden planter, 4 pots, the sprout and 23 plants at three sizes, 5 icons, 6 small pieces (87) | `art/plants/`, `art/home/plant_shelf.png`, `g_planter.png`, `watering_can_deco.png`, `watering_can_gold.png`, `gardener_hat.png`, `art/icons/watering_can.png`, `seed_packet.png`, `plant_food.png`, `plant_tonic.png`, `plant_book.png` | Plan 39 N1 draws `shelf_plain` and the windowsill plants as stand-ins; the droop script (thirsty and sick copies) is not run yet. Notes at the top of `docs/ART-REQUESTS-NURSERY.md` |
 | Quest types: 7 reward symbols and the Battle button picture (2026-12-19, eighth pass) | `art/icons/rw_*.png`, `art/kid/qt-battle.png` | **In use** (plan 35 steps 3 and 4): the symbols on the quest type headers and the "I need" chips (`questtypes`), the picture on the Battle screen and its buttons (`battlehub`) |
 | More home keepsakes: medal boards (3), class path banners (3), music stand, routine chart, reading lamp (2026-12-19, eighth pass) | `art/home/` | The home is not built yet (H4) |
 | Armour base icons with colour masks (cloth, leather, metal × head, chest, hands, feet) | `art/icons/armour/` | **In use** (plan 16): `art-src/armour/sets.py` recolours them into the 84 set icons, `art/icons/set_<region>_<type>_<slot>.png` |
