@@ -10,7 +10,11 @@ Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparen
 
 ## 1. Open: needed now
 
-Nothing is open. The storybook's 12, the quest types' 14 and the home's 9 new keepsakes were made on 2026-12-19 (eighth Pixel Lab pass, `art-src/requests/pass8.py`, picks in `pick8.py`) and are in section 3.
+| What | Count | Doc | Notes |
+|---|---|---|---|
+| The My plants screen (front view, not isometric): 3 walls, 6 shelf boards, 3 window pieces, a floor strip, a plant hanger | 14 | `docs/ART-REQUESTS-NURSERY.md` section 6 | New 2026-12-20. Look at `art-src/plants/screen-layouts-ref.png` first. `wall_evening`, the three walnut boards and `window` first (5 pictures) |
+
+Nothing else is open. The storybook's 12, the quest types' 14 and the home's 9 new keepsakes were made on 2026-12-19 (eighth Pixel Lab pass, `art-src/requests/pass8.py`, picks in `pick8.py`) and are in section 3.
 
 ## 2. Open: later
 
