@@ -4,7 +4,7 @@
 // trial and raises the skill cap like the trial did. board.js draws pathsBlock(), kid.js pathsKid(), hero.js
 // pathProfCard(k) in place of the trial card, and the Trainer's Hall lists every path with the trainer's lines.
 import { esc } from './util.js';
-import { award, feature, flag, isKid, loaded, profile, quote, starTag, stars, state, toast } from './core.js';
+import { award, feature, flag, isKid, loaded, profile, quoteShow, starTag, stars, state, toast } from './core.js';
 import { stateDefaults } from './rules.js';
 import { CLASS_ORDER } from './class-rules.js';
 import { openQuest, qRow } from './board.js';
@@ -72,7 +72,7 @@ function chapterCard(o) {
         icon: iconOf(o),
         col,
         nm: esc(s.t),
-        meta: `${s.min} min · about ${quote(s.min, { allObj: 1 })} XP${starTag('path')}`,
+        meta: `${s.min} min · about ${quoteShow(s.min, { allObj: 1 })} XP${starTag('path')}`,
         btn: `<button class="qb" data-pathgo="${o.id}:${i}">Start</button>`,
       });
     })
@@ -82,7 +82,7 @@ function chapterCard(o) {
     col: BOSS_COL,
     nm: 'Boss: ' + esc(C.b.n),
     meta: st.bossReady
-      ? `${quote(C.b.min, { boss: 1 })} XP · ${what(o)}${starTag('path-boss')}`
+      ? `${quoteShow(C.b.min, { boss: 1 })} XP · ${what(o)}${starTag('path-boss')}`
       : 'Unlocks when every session in this chapter is done',
     cls: st.bossReady ? '' : 'lock',
     btn: st.bossReady ? `<button class="qb" data-pathboss="${o.id}">Fight</button>` : '',

@@ -34,6 +34,7 @@ import {
   toast,
   toastTxt,
   withUndo,
+  difEarn,
 } from './core.js';
 import { qRow } from './board.js';
 import { setDraft } from './creator.js';
@@ -585,7 +586,7 @@ function renderMap() {
       done = (state.qm || []).includes(QM.id),
       there = m.at === QM.at && !m.to,
       rw = qmReward(QM, qmCap()),
-      pay = `${rw.xp} XP${rw.gold ? ` + ${rw.gold} gold` : ''}`;
+      pay = `${difEarn(rw.xp)} XP${rw.gold ? ` + ${difEarn(rw.gold)} gold` : ''}`;
     h =
       `<div class="card" id="qmCard"><header>${ico('scroll', 22)}<h2>${esc(QM.n)}</h2><span class="badge">Map quest</span></header><div class="body"><p>${esc(QM.d || '')}</p>
    <p class="sub">At ${esc(P?.n || '?')} · ${pay} for getting there</p>${qmLinkHtml(QM)}
@@ -832,13 +833,14 @@ function completeQM(id) {
     selQM = '';
     const rw = qmReward(q, qmCap());
     const msg = award({ xp: rw.xp, prof: null, txt: `Map quest: ${q.n}` });
-    if (rw.gold) {
-      state.gold += rw.gold;
-      state.log[0].gold = (state.log[0].gold || 0) + rw.gold;
+    const rg = difEarn(rw.gold);
+    if (rg) {
+      state.gold += rg;
+      state.log[0].gold = (state.log[0].gold || 0) + rg;
     }
     const link = qmLink(q, { mine: myQuests(), house: houseQuests(), offers: offers() }, state.prog, state.fin);
     const next = link.st === 'board' || link.st === 'offer' ? ` · Now do “${link.quest.n}” for real!` : '';
-    if (rw.gold || next) toast(msg + (rw.gold ? ` · +${rw.gold} gold` : '') + next);
+    if (rg || next) toast(msg + (rg ? ` · +${rg} gold` : '') + next);
     save();
     render();
   });

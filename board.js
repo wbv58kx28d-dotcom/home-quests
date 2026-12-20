@@ -44,6 +44,8 @@ import {
   partyMul,
   profile,
   quote,
+  quoteShow,
+  difEarn,
   render,
   rested,
   save,
@@ -241,14 +243,14 @@ function dailyRow(d, done) {
   const meta = d.meta
     ? esc(d.meta)
     : d.road
-      ? `+${apf(AP.road())} AP on the road · ${quote(d.min, { allObj: 1 })} XP`
+      ? `+${apf(AP.road())} AP on the road · ${quoteShow(d.min, { allObj: 1 })} XP`
       : d.walk
-        ? `Walk ${state.walkGoal} miles · ${d.min * 2}+ XP · Endurance`
+        ? `Walk ${state.walkGoal} miles · ${difEarn(d.min * 2)}+ XP · Endurance`
         : d.parts?.n
           ? `${d.parts.n} of ${d.parts.of} ticked · Stars when all are done${pips(d.parts)}`
           : d.routine
-            ? `${d.routine.length} to tick${d.parts ? ', any time today' : ''} · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`
-            : `${d.min} min · ${quote(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
+            ? `${d.routine.length} to tick${d.parts ? ', any time today' : ''} · ${quoteShow(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`
+            : `${d.min} min · ${quoteShow(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
   const sm = starTag(d.id, d.prof);
   return qRow({
     icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
@@ -300,7 +302,7 @@ function renderBoard() {
         icon: 'iron',
         col: s.p.k === 'str' ? '#ff8a2a' : s.p.k === 'walk' ? '#e3b35b' : '#62c96d',
         nm: esc(s.p.t),
-        meta: `${s.p.f} · ${s.p.min} min · about ${quote(s.p.min, { allObj: 1 })} XP · circuit ${s.circ}${starTag('iron')}`,
+        meta: `${s.p.f} · ${s.p.min} min · about ${quoteShow(s.p.min, { allObj: 1 })} XP · circuit ${s.circ}${starTag('iron')}`,
         btn: `<button class="qb" data-iron="${s.i}">Start</button>`,
       }),
     }));
@@ -309,7 +311,7 @@ function renderBoard() {
     ironHtml = `<p class="sub">Chapter ${state.iron.ch + 1} of ${IRONCH.length}, ${ch.circ} circuit${ch.circ > 1 ? 's' : ''}. ${ch.n}: ${PHASES[ch.ph].eff} ${done.size} of ${seq.length} quests done.</p>
   <div class="steps">${seq.map(s => `<i class="${done.has(s.i) ? 'f' : ''}" title="${esc(s.p.t)}"></i>`).join('')}${ch.boss ? '<i class="b" title="Boss"></i>' : ''}</div>
   ${avRows.map(r => r.html).join('')}
-  ${ch.boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + ch.boss.n, meta: av.length ? 'Unlocks when every quest in this chapter is done' : `${quote(ch.boss.min, { boss: 1 })} XP · chapter finale${starTag('iron-boss')}`, cls: av.length ? 'lock' : '', btn: av.length ? '' : '<button class="qb" data-ironboss>Fight</button>' }) : av.length ? '' : `<button class="go" data-ironnext>Finish Deload and start Iron Path ${ROMAN[Math.min(7, state.iron.tier)]}</button>`}`;
+  ${ch.boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + ch.boss.n, meta: av.length ? 'Unlocks when every quest in this chapter is done' : `${quoteShow(ch.boss.min, { boss: 1 })} XP · chapter finale${starTag('iron-boss')}`, cls: av.length ? 'lock' : '', btn: av.length ? '' : '<button class="qb" data-ironboss>Fight</button>' }) : av.length ? '' : `<button class="go" data-ironnext>Finish Deload and start Iron Path ${ROMAN[Math.min(7, state.iron.tier)]}</button>`}`;
     $('iron').innerHTML = qt ? '' : ironHtml;
   }
   const mq = myQuests().filter(q => q.type !== 'daily');
@@ -549,7 +551,7 @@ function repRow(q) {
     icon: q.prof,
     col: PROF[q.prof].c,
     nm: `<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,
-    meta: `${PROF[q.prof].n} · ${st.min} min · ${quote(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${starTag(q.id, q.prof)} · you've done it ${state.reps[q.id] || 0}×${(x => (x ? '<br>' + x : ''))(extraOf(q))}`,
+    meta: `${PROF[q.prof].n} · ${st.min} min · ${quoteShow(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${starTag(q.id, q.prof)} · you've done it ${state.reps[q.id] || 0}×${(x => (x ? '<br>' + x : ''))(extraOf(q))}`,
     // a tool beside the button (the limit box) makes two controls: keep them in one cell, so on a phone they
     // drop under the words together (style.css) and the words keep their width
     btn: (t => (t ? `<div class="row qtools">${t}${b}</div>` : b))(tools.map(f => f(q) || '').join('')),
@@ -610,12 +612,12 @@ function chainBlock(q) {
        icon: q.prof,
        col: P.c,
        nm: `<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(x.s.n)}`,
-       meta: `${x.s.min} min · ${quote(x.s.min, { allObj: 1, party: q.party })} XP · difficulty ${x.s.diff}${starTag(q.id, q.prof)}`,
+       meta: `${x.s.min} min · ${quoteShow(x.s.min, { allObj: 1, party: q.party })} XP · difficulty ${x.s.diff}${starTag(q.id, q.prof)}`,
        btn: `<button class="qb" data-step="${esc(q.id)}:${x.i}">Start</button>`,
      });
    })
    .join('')}
- ${boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + esc(boss.s.n), meta: nonBoss.length ? 'Unlocks when the other steps are done' : `${quote(boss.s.min, { boss: 1, party: q.party })} XP · ${boss.s.min} min${starTag(stepStarKey(q.id, true, settings.stars))}`, cls: nonBoss.length ? 'lock' : '', btn: nonBoss.length ? '' : `<button class="qb" data-step="${esc(q.id)}:${boss.i}">Fight</button>` }) : ''}
+ ${boss ? qRow({ icon: 'boss', col: '#e05656', nm: 'Boss: ' + esc(boss.s.n), meta: nonBoss.length ? 'Unlocks when the other steps are done' : `${quoteShow(boss.s.min, { boss: 1, party: q.party })} XP · ${boss.s.min} min${starTag(stepStarKey(q.id, true, settings.stars))}`, cls: nonBoss.length ? 'lock' : '', btn: nonBoss.length ? '' : `<button class="qb" data-step="${esc(q.id)}:${boss.i}">Fight</button>` }) : ''}
  </div></div>`;
 }
 // every step of a chain is done, counting steps the family did on the shared board

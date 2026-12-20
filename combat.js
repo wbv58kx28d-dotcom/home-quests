@@ -29,6 +29,7 @@ import {
   state,
   statTotal,
   toast,
+  difEarn,
 } from './core.js';
 import { apAtLeast, r1, showLv, stateDefaults } from './rules.js';
 import { classPath, gateLine } from './paths-rules.js';
@@ -219,7 +220,7 @@ function victory(id, how) {
   const { left } = lootToPack(got); // a full pack leaves the rest behind (economy G1)
   // battle rewards scale with the challenge picked (×0.75 / ×1 / ×1.25); a passive win pays as before
   const mul = how === 'battle' ? battleMul(state.prefs.math || 'medium', settings) : 1;
-  const bonus = Math.round((e.max / 10) * mul);
+  const bonus = difEarn(Math.round((e.max / 10) * mul));
   state.gold += bonus;
   state.wins = (state.wins || 0) + 1;
   const msg = award({
@@ -1173,6 +1174,7 @@ function huntWin(mul) {
     bt.foes.map(f => f.m),
   );
   const { left } = lootToPack(got);
+  gold = difEarn(gold); // difficulty (docs/plans/43-difficulty.md)
   state.gold += gold;
   state.wins = (state.wins || 0) + bt.foes.length;
   const lead = MONSTERS[bt.foes[0].m];
@@ -1322,6 +1324,7 @@ function towerWin(mul, kind) {
     }
   }
   const { left } = lootToPack(got);
+  gold = difEarn(gold); // difficulty (docs/plans/43-difficulty.md)
   state.gold += gold;
   state.tower = afterWin(n, state.tower, gameDay(), kind.paid);
   if (kind.paid) {
@@ -1478,9 +1481,11 @@ export function init() {
   // a new day's monsters wander in: once-a-day work, out of the drawing path (1.7)
   onTick(spawnEncounters);
   onTick(rollBounty);
-  // finished quests also wear down the monster you're targeting
+  // finished quests also wear down the monster you're targeting (on the XP before difficulty, so Easy earns more
+  // per fight but doesn't fight faster)
   afterAward(ctx => {
-    const hit = !ctx.nohit && ctx.xp > 0 ? encHit(Math.round(ctx.xp / 2), 'quests') : '';
+    const x = ctx.baseXp ?? ctx.xp;
+    const hit = !ctx.nohit && x > 0 ? encHit(Math.round(x / 2), 'quests') : '';
     if (hit) ctx.notes.push(hit);
   });
   onRender(renderMonsters, { view: 'board' });

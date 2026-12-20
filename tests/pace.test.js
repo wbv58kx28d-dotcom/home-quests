@@ -1,5 +1,5 @@
 // Map pacing (docs/plans/10-map-pacing.md): on the year curve the map lasts the year. A regular week is
-// about 1,350 XP as measured (docs/plans/41-slower-leveling.md).
+// about 1,350 XP as measured (docs/plans/41-slower-leveling.md), played on Easy at 150% (43-difficulty.md).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { parseImport } from '../editor-rules.js';
 import { placeLv } from '../travel-rules.js';
 import { loadSite } from './load.js';
 
-const WEEK_XP = 1350;
+const WEEK_XP = 1350 * 1.5;
 // the regular-play week in which a content level opens
 const weekOf = c => LEVEL_XP[CONTENT_AT[c - 1] - 1] / WEEK_XP;
 const { g } = loadSite();

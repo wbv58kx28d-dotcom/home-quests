@@ -131,7 +131,10 @@
       <div class="row"><label>Daily quests reset at<select id="aReset"></select></label><label>Party bonus (%)<input id="aParty" type="number" min="0" max="100" step="5"></label></div>
       <div class="row"><label>Kid daily XP at full rate (0 = no limit)<input id="aPaceXP" type="number" min="0" max="2000" step="10"></label><label>Kid Stars a day from daily quests (0 = no limit)<input id="aPaceStars" type="number" min="0" max="50"></label></div>
       <label>Past those, a kid's daily quests pay (%)<input id="aPacePct" type="number" min="0" max="100" step="5"></label>
-      <label>Grown-up XP, as a share of a kid's (%)<input id="aGrownXP" type="number" min="0" max="200" step="5"></label>
+      <div class="sect">Difficulty: XP and gold earned (%)</div>
+      <p class="sub">Each hero plays on Easy, Normal or Hard (pick it when you edit a character). Prices are the same for everyone.</p>
+      <div class="row"><label>Easy<input id="aDif_easy" type="number" min="0" max="300" step="5"></label><label>Normal<input id="aDif_normal" type="number" min="0" max="300" step="5"></label><label>Hard<input id="aDif_hard" type="number" min="0" max="300" step="5"></label></div>
+      <div class="row"><label>Kids start on<select id="aDifKid"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label><label>Grown-ups start on<select id="aDifGrown"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label></div>
       <label>Map style<select id="aMapStyle"><option value="pixel">Storybook (Pixel Lab art)</option><option value="classic">Classic pixel (drawn)</option><option value="atlas">Parchment atlas</option><option value="night">Night realm</option></select></label>
       <div class="sect">Action Points (travel)</div>
       <div class="row"><label>Steps per AP<input id="aApSteps" type="number" min="100" max="10000" step="100"></label><label>Quest minutes per AP<input id="aApMin" type="number" min="1" max="120"></label></div>

@@ -43,6 +43,7 @@ service cloud.firestore {
         && request.resource.data.get('stateRev', 0) == resource.data.get('stateRev', 0)
         && request.resource.data.get('grants', []) == resource.data.get('grants', [])
         && request.resource.data.get('kid', false) == resource.data.get('kid', false)
+        && request.resource.data.get('dif', '') == resource.data.get('dif', '')
         && request.resource.data.get('rev', 0) == resource.data.get('rev', 0) + 1);
       allow delete: if isOwner();
     }

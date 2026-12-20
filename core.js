@@ -17,8 +17,9 @@ import {
   stepStarKey,
   needsCheck,
   paceAward,
-  grownXp,
-  grownXpPct,
+  difAmt,
+  difOf,
+  difPct,
   paceCfg,
   paceUsed,
   tooNew,
@@ -85,6 +86,7 @@ let settings = {
 //   onReady(fn)                  once after sign-in, when the first render is done
 //   beforeAward(fn), afterAward(fn)  fn(ctx) around paying a reward. ctx = {xp, prof, st, diff, txt, party,
 //                                boss, stars, nohit, quiet, real, notes: []}. Before: may change ctx.xp / ctx.stars.
+//                                After: ctx.xp is what was paid, ctx.baseXp the same before the hero's difficulty.
 //                                quiet: no toast of its own (game play, or a caller that words its own toast);
 //                                real: a quiet award that is real life all the same (the kitchen helper's).
 //                                award({nofeed}) writes no feed line (a thank-you: the giver's line said it).
@@ -331,6 +333,11 @@ const questOk = q => questShape(q, PROF);
 const stars = k => starsFor(k, settings.stars); // Stars a real-life quest pays (Admin sets them)
 const stepStars = (id, boss) => stars(stepStarKey(id, boss, settings.stars)); // a chain step; a boss may pay its own
 const isKid = () => !!chars[active]?.kid;
+// the XP and gold share for the hero playing now (rules.js difOf / difPct, docs/plans/43-difficulty.md)
+const difNow = () => difPct(settings, difOf(chars[active], settings));
+// an amount of XP or gold scaled by the hero's difficulty: gold paid outside award() (battle bonus, story, map
+// quests...) and XP shown before it is earned
+export const difEarn = g => difAmt(Math.round(+g || 0), difNow());
 // does this skill's Stars wait for a grown-up's check for the hero playing now (Admin picks the skills)
 const checkFor = prof => needsCheck(prof, isKid(), settings.checkProfs);
 // Daily pace for the hero in play (rules.js paceAward): null when the switch is off or the hero is a grown-up
@@ -1065,6 +1072,9 @@ const quote = (min, o = {}) =>
     bossMin: settings.bossXP ?? 150,
     bossPerMin: settings.bossXPMin ?? 2,
   });
+// what a quest tile shows: the XP the hero playing now will get, difficulty included. Only for showing: award()
+// applies the difficulty itself, so the XP passed to it comes from quote()
+const quoteShow = (min, o = {}) => difAmt(quote(min, o), difNow());
 // nocheck: these Stars never wait for a grown-up's check (a lesson's test is its own check)
 // day: a daily quest (daily, routine, repeatable chore, lesson, reading): it counts toward a kid's daily pace
 function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofeed, nocheck, day, stars: sr }) {
@@ -1115,18 +1125,13 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
   beforeHooks.forEach(f => f(ctx));
   xp = Math.round(+ctx.xp || 0);
   sr = Math.max(0, Math.round(+ctx.stars || 0));
+  // difficulty scales the XP (after the kid pace cut, so the cap stays in base XP) and the gold that comes with it
+  const baseXp = xp;
+  xp = difAmt(xp, difNow());
   const gold = xp > 0 ? Math.floor(xp / GOLD_XP) : 0;
   state.gold += gold;
   if (gold) rb += ` · +${gold} gold`;
   ctx.notes.forEach(n => (rb += ` · ${n}`));
-  // a grown-up hero on the year curve earns settings.grownXP percent (rules.js grownXp); gold above is on the full XP
-  if (flag('levels') && !isKid() && xp > 0) {
-    const gp = grownXpPct(settings);
-    if (gp !== 100) {
-      xp = grownXp(xp, gp);
-      rb += ' · grown-up pace';
-    }
-  }
   if (sr) {
     state.stars = (state.stars || 0) + sr;
     rb += ` · +${sr} ★`;
@@ -1160,7 +1165,7 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
   state.log = state.log.slice(0, 300);
   state.days[gameDay()] = (state.days[gameDay()] || 0) + 1;
   if (!nofeed) feed(txt, xp); // nofeed: the family feed already has this (the giver's thank-you line)
-  Object.assign(ctx, { xp, stars: sr, notes: [] });
+  Object.assign(ctx, { xp, baseXp, stars: sr, notes: [] });
   afterHooks.forEach(f => f(ctx));
   const after = lvlFrom(state.xp).l;
   let msg = `+${xp} XP${sk}${rb}`;
@@ -1314,6 +1319,7 @@ export {
   profile,
   quests,
   quote,
+  quoteShow,
   render,
   rested,
   save,

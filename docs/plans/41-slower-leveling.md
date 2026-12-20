@@ -1,5 +1,8 @@
 # 41. Slower leveling, especially levels 1 to 20
 
+> Changed 2026-12-20 by [43-difficulty.md](43-difficulty.md): the grown-up XP rate is replaced by difficulty
+> settings, and the curve below is now ×1.5 (105,000 XP to 60) so a kid on Easy keeps this pace.
+
 Asked 2026-12-20: "In one day I've nearly gotten to level 10 without trying." The goal is to slow leveling down
 across the board, and most of all in the first 20 levels, so nobody out-levels the starting area before they
 know the game.
