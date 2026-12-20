@@ -53,7 +53,10 @@ def make_board(a, width, bx):
     for x in bx:
         x0 = x - sp.shape[1] // 2; m = sp[..., 3] > 24; reg = out[15:28, x0:x0 + sp.shape[1]]; reg[m] = sp[m]
     return out
-BOARD = ('board_3', 1)  # walnut take; all three widths are cut from it so they match
+# Second try (2026-12-20, pass10b.py): redrawn with Josh's three cozy window pictures as style references.
+# First try: BOARD ('board_3', 1), light boards by edit, window ('window', 2), walls *_n2, floor_t5.
+BOARD = ('board_3_b', 2)  # oak take; all three widths are cut from it so they match
+LIGHT = ('board_3_light_b', 2)  # cream painted take, cut the same way
 BRACKETS = {168: (16, 151), 116: (16, 99), 64: (32,)}  # clear of the pot middles 34, 84, 134
 # ---- the window: frame 96 wide, rows 0-99; sill the full 112, top face 100-108, edge 109-114 ----
 def make_window(a):
@@ -64,8 +67,8 @@ def make_window(a):
     sx = np.nonzero(m[sill + 2])[0]; s = a[sill:y1 + 1, sx.min():sx.max() + 1]
     s = resize_cols(resize_rows(s, (0, s.shape[0] - 1), 15), 112)
     out = np.zeros((120, 112, 4)); out[:100, 8:104] = frame; out[100:115] = s; return out
-WALL = {'wall_evening': 'wall_evening_n2', 'wall_morning': 'wall_morning_n2', 'wall_sage': 'wall_sage_n2'}
-EDIT = {'board_3_light': 'board_3_light_e1', 'board_2_light': 'board_2_light_e1', 'board_1_light': 'board_1_light_e1', 'window_day': 'window_day_e1'}
+WALL = {'wall_evening': 'wall_evening_b12', 'wall_morning': 'wall_morning_b11', 'wall_sage': 'wall_sage_b12'}
+EDIT = {'window_day': 'window_day_e11'}  # an edit of the picked window, so the frames match
 BADGE = {'badge_frostfire': 4, 'badge_blossom': 0, 'badge_midsummer': 6, 'badge_harvest': 11}
 DECO = {'deco_frostfire': 1, 'deco_blossom': 0, 'deco_midsummer': 1, 'deco_harvest': 1}
 def curtain(a):
@@ -80,13 +83,16 @@ def fit(k, i, size, ground=False):
 if __name__ == '__main__':
     a = load(*BOARD)
     for k, wd in (('board_3', 168), ('board_2', 116), ('board_1', 64)): save(make_board(a, wd, BRACKETS[wd]), f'{S}{k}.png')
-    save(make_window(load('window', 2)), f'{S}window.png')
+    a = load(*LIGHT)
+    for k, wd in (('board_3', 168), ('board_2', 116), ('board_1', 64)): save(make_board(a, wd, BRACKETS[wd]), f'{S}{k}_light.png')
+    save(make_window(load('window_b12', 1)), f'{S}window.png')
     for k, c in WALL.items():
         a = load(c); a[..., 3] = 255; save(a, f'{S}{k}.png')
-    for k, c in EDIT.items(): save(load(c), f'{S}{k}.png')
+    for k, c in EDIT.items():
+        if os.path.exists(f'cand/p10/{c}/00.png'): save(load(c), f'{S}{k}.png')
     save(curtain(load('window_curtain_r', 3)), f'{S}window_curtain.png')
     a = load('hanger_r', 5); a[a[..., 3] <= 24] = 0; save(a, f'{S}hanger.png')
-    # floor: drawn as wall + skirting + boards on 192x64; keep the skirting (rows 27-36, cut to 6) and 18 rows of boards under it
-    a = load('floor_t5'); a[..., 3] = 255; save(np.concatenate([a[[27, 28, 29, 32, 35, 36]], a[37:55]]), f'{S}floor.png')
+    # floor: drawn as wall + skirting + boards on 192x64; keep the skirting (rows 30-42, cut to 6) and 18 rows of boards under it
+    a = load('floor_b11'); a[..., 3] = 255; save(np.concatenate([a[[30, 32, 34, 38, 41, 42]], a[43:61]]), f'{S}floor.png')
     for k, i in BADGE.items(): save(fit(k, i, (64, 64)), f'{F}{k}.png')
     for k, i in DECO.items(): save(fit(k, i, (160, 128)), f'{F}{k}.png')
