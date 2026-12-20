@@ -65,6 +65,7 @@ let view,
 
 const cap = () => towerSet(settings, 'towerDaily');
 const elIc = (k, px = 18) => `<img class="pix elic" src="art/icons/el_${k}.png" alt="" width="${px}" height="${px}">`;
+const GUARD_IMG = '<img class="pix" src="art/icons/tower_guard.png" alt="" width="20" height="20">';
 const mon = (id, px, cls = '') =>
   `<img class="pix ${cls}" src="art/mon/${id}.png" alt="" width="${px}" height="${px}" loading="lazy">`;
 
@@ -85,7 +86,7 @@ function floorRow(n, best, next) {
  <button type="button" class="twblock" data-twsel="${n}" aria-label="${label}" aria-pressed="${n === selFloor(best, next)}">
   <span class="twnum">${n}</span>
   <span class="twwin">${who}</span>
-  <span class="twmark" aria-hidden="true">${done ? '✓' : guard ? '♛' : ''}</span>
+  <span class="twmark" aria-hidden="true">${done ? '✓' : guard ? GUARD_IMG : ''}</span>
  </button>
 </li>`;
 }
@@ -124,15 +125,15 @@ function detail(n, best, next) {
   ].filter(Boolean);
   const chestLine = done
     ? `<p class="twchestline open">Chest opened. ${left ? 'Fighting it again pays a small reward.' : 'Fighting it again is practice for today.'}</p>`
-    : `<p class="twchestline"><img class="pix" src="art/icons/abil_loot.png" alt="" width="20" height="20">Chest: ${esc(chest.join(', '))}</p>`;
+    : `<p class="twchestline"><img class="pix" src="art/icons/${guard ? 'tower_chest_guard' : 'tower_chest'}.png" alt="" width="20" height="20">Chest: ${esc(chest.join(', '))}</p>`;
   const soft =
     flv > lv
       ? `<p class="sub">These monsters are level ${flv} and your ${esc(CLASSES[cls].n)} is level ${lv}, so your hits land softer.</p>`
       : '';
   const btn = lock
-    ? `<p class="twlock">${esc(lock)}.</p>`
+    ? `<p class="twlock">${/tomorrow/.test(lock) ? '<img class="pix" src="art/icons/tower_stairs.png" alt="" width="32" height="32">' : ''}${esc(lock)}.</p>`
     : `<button type="button" class="go" data-tower="${n}">${done ? 'Fight again' : n === next ? `Climb floor ${n}` : 'Fight'}</button>`;
-  return `<div class="twdhead"><div><div class="twdzone">${esc(ZONES[zoneOf(n)])}</div><h3>Floor ${n}${guard ? ' <span class="badge tg">Guardian</span>' : ''}</h3></div><span class="badge">${done ? 'Cleared' : n === next ? 'Next' : 'Locked'}</span></div>
+  return `<div class="twdhead"><div><div class="twdzone">${esc(ZONES[zoneOf(n)])}</div><h3>Floor ${n}${guard ? ' <span class="badge tg"><img class="pix" src="art/icons/tower_guard.png" alt="" width="16" height="16">Guardian</span>' : ''}</h3></div><span class="badge">${done ? 'Cleared' : n === next ? 'Next' : 'Locked'}</span></div>
  <div class="twfoes">${rows}</div><p class="sub">Monsters of level ${flv}${foes.length > 1 && !mist ? `, ${foes.length} at once` : ''}.</p>${chestLine}${soft}${btn}`;
 }
 
@@ -146,8 +147,12 @@ function goals(best) {
   const g = find(isGuardian),
     tr = find(n => chestTrophies(n) > 0),
     rc = flag('craft') ? find(n => chestRecipeTier(n) > 0) : 0;
-  if (g) out.push(['♛', `Next Guardian: floor ${g}`]);
-  if (tr) out.push(['★', `Next ${MATS[TROPHY]}: floor ${tr}`]);
+  if (g) out.push([GUARD_IMG, `Next Guardian: floor ${g}`]);
+  if (tr)
+    out.push([
+      '<img class="pix" src="art/icons/trophy.png" alt="" width="20" height="20">',
+      `Next ${MATS[TROPHY]}: floor ${tr}`,
+    ]);
   if (rc) out.push(['✎', `Next crafting recipe: floor ${rc}`]);
   return out.map(([i, t]) => `<li><span aria-hidden="true">${i}</span>${esc(t)}</li>`).join('');
 }
@@ -177,7 +182,7 @@ function draw() {
   const floors = Array.from({ length: TOWER_TOP }, (_, i) => floorRow(TOWER_TOP - i, best, next)).join('');
   const keep = view.querySelector('.twscroll')?.scrollTop;
   view.innerHTML = `<div class="twpage">
- <div class="twtop"><a class="twback" href="#battlehub">‹ Battle</a><div><h2>${TOWER_NAME}</h2><p class="sub">${best ? `Floor ${best} of ${TOWER_TOP} cleared` : 'Unclimbed'} · ${!cap() ? 'practice only today' : left ? `${left} of ${cap()} rewards left today` : 'today’s rewards are won'}</p></div></div>
+ <div class="twtop"><a class="twback" href="#battlehub">‹ Battle</a><img class="pix twpic" src="art/kid/tower.png" alt="" width="56" height="56"><div><h2>${TOWER_NAME}</h2><p class="sub">${best ? `Floor ${best} of ${TOWER_TOP} cleared` : 'Unclimbed'} · ${!cap() ? 'practice only today' : left ? `${left} of ${cap()} rewards left today` : 'today’s rewards are won'}</p></div></div>
  <div class="twbar" role="img" aria-label="Floor ${best} of ${TOWER_TOP}"><i style="width:${(100 * best) / TOWER_TOP}%"></i><span style="left:${(100 * LEVEL_FLOORS) / TOWER_TOP}%"></span></div>
  <div class="twcols">
   <div class="twscroll" id="twScroll"><ol class="twr" reversed>

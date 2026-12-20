@@ -61,8 +61,8 @@ const MATS = {
 };
 // A material's icon is art/icons/<key>.png, the monster parts too (p_<monster>.png, docs/ART-REQUESTS-COMBAT.md).
 // A new material with no picture yet borrows the nearest one with a line here.
-// trophy: the bounty poster stands in until its own picture arrives (docs/ART-REQUESTS-TOWER.md)
-const MAT_ICON = { trophy: 'bounty' };
+// materials whose icon file has another name (none today: the Guardian trophy has art/icons/trophy.png)
+const MAT_ICON = {};
 const matIc = k => MAT_ICON[k] || k;
 const WEAK_TXT = { steps: 'steps', quests: 'finished quests', battle: 'active battles' };
 const ENC_MAX = 3,

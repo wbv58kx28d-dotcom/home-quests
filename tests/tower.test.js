@@ -358,3 +358,19 @@ test('a class far under a floor’s level almost never clears it: the climb asks
       assert.ok(r.win <= 0.15, `${cls} floor ${n}: wins ${r.win}`);
     }
 });
+
+test('every floor has a battle backdrop, and the tower art is on disk', async () => {
+  const { existsSync } = await import('node:fs');
+  const { towerBackdrop } = await import('../tower-rules.js');
+  const at = f => existsSync(new URL(`../${f}`, import.meta.url));
+  assert.equal(towerBackdrop(1), 'tower_1');
+  assert.equal(towerBackdrop(30), 'tower_1');
+  assert.equal(towerBackdrop(31), 'tower_2');
+  assert.equal(towerBackdrop(60), 'tower_2');
+  assert.equal(towerBackdrop(61), 'tower_3');
+  assert.equal(towerBackdrop(100), 'tower_3');
+  for (let n = 1; n <= 100; n++) assert.ok(at(`art/battle/${towerBackdrop(n)}.png`), `floor ${n}`);
+  for (const f of ['cloudclimb', 'tower_chest', 'tower_chest_guard', 'tower_guard', 'tower_stairs', 'trophy'])
+    assert.ok(at(`art/icons/${f}.png`), f);
+  assert.ok(at('art/kid/tower.png'));
+});

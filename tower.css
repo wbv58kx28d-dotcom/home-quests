@@ -467,3 +467,20 @@
     animation: none !important;
   }
 }
+
+/* Cloudclimb art (docs/ART-REQUESTS-TOWER.md): the tower by the page title, the Guardian crown, the chests and the
+   roped-off stairs sit inline with their words */
+.twpic {
+  flex: none;
+}
+.twmark img {
+  display: block;
+}
+.twgoals span img,
+.twlock img {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.twgoals span img {
+  margin-right: 0;
+}
