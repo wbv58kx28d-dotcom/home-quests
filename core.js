@@ -168,7 +168,8 @@ export const mapActors = (w, id) => {
   return '';
 };
 export const sceneBubble = fn => bubbles.push(fn);
-// the region of the map the hero is in: the scene strip, banners and battles use its art/battle/<region>.png
+// the region of the map the hero is in: banners and battles use its art/battle/<region>.png (the scene behind
+// the hero follows the town and the hour too: scene.js)
 export const sceneRegion = () => PLACE[state?.map?.at]?.r || 'vale';
 // id: another family hero's id, for the figure that stands beside them (the party scene); left out = the player
 export const sceneActors = (size, id) => actors.map(f => f(size, id) || '').join('');
@@ -524,7 +525,6 @@ function renderAll() {
   tick();
   preRenderers.forEach(f => f());
   const L = lvlFrom(state.xp);
-  $('scene').style.backgroundImage = `url(art/battle/${sceneRegion()}.png)`;
   $('heroSpr').innerHTML = heroSvg(profile.look, 48, false);
   $('scenePet').innerHTML = sceneActors(56);
   $('name').textContent = profile.name;

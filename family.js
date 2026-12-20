@@ -12,7 +12,6 @@ import {
   onRender,
   memberExtras,
   sceneActors,
-  sceneRegion,
   settings,
   shift,
   state,
@@ -20,6 +19,7 @@ import {
   weekStart,
 } from './core.js';
 import { apf } from './travel.js';
+import { sceneLightHtml, sceneStyle } from './scene.js';
 
 // each family member's colour (name tags, feed names, avatar rings), by the order their heroes were made
 const MEMBER_C = ['#ff8a2a', '#8fc8ff', '#c49bff', '#62c96d', '#ff6b7a', '#f4c34f'];
@@ -69,7 +69,7 @@ function renderBanner() {
   const ws = weekStart();
   const partyN = state.log.filter(l => l.party && dkey(new Date(l.ts - shift())) >= ws).length;
   $('famBanner').innerHTML =
-    `<div class="scene famscene" style="background-image:url(art/battle/${sceneRegion()}.png)"><div class="fparty">${heroes}</div><span class="pill whopill">Your party</span><div class="pills"><span class="a">➤ ${apf(state.map.ap)} AP</span></div></div>`;
+    `<div class="scene famscene" style="${sceneStyle()}">${sceneLightHtml()}<div class="fparty">${heroes}</div><span class="pill whopill">Your party</span><div class="pills"><span class="a">➤ ${apf(state.map.ap)} AP</span></div></div>`;
   $('famBonus').innerHTML =
     `<img class="pix" src="art/icons/mugs.png" alt="" width="40" height="40"><div><div class="nm">Quests done together give everyone +${Math.round(+settings.partyPct || 0)}% XP</div><div class="sub">Party quests this week</div></div><b class="fnum">${partyN}</b>`;
 }

@@ -278,6 +278,36 @@ svg.spr {
   display: block;
   filter: drop-shadow(0 3px 0 #0006);
 }
+/* the light of the hour over the scene (scene.js, switch `livemap`): the picture multiplied by --tint, and a warm
+   lantern glow (--glow 0..1) around where the hero stands so she stays easy to see at night. First in the box,
+   so the hero, pills and bubble paint over it. */
+.scenelight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--tint, #fff);
+  mix-blend-mode: multiply;
+  transition: background-color 2s;
+}
+.scenelight::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 150px 110px at 50% 92%, rgba(255, 196, 120, 0.55), transparent 70%);
+  mix-blend-mode: screen;
+  opacity: var(--glow, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scenelight {
+    transition: none;
+  }
+}
+.ahero {
+  position: relative;
+}
+.ahero svg.hero {
+  position: relative;
+}
 .scene .actors:empty,
 #scenePet:empty {
   display: none;
