@@ -71,11 +71,20 @@ function moreOpen(open) {
   b.setAttribute('aria-expanded', String(open));
 }
 
+const safeDecode = t => {
+  try {
+    return decodeURIComponent(t);
+  } catch {
+    return t;
+  }
+};
+
 function route() {
   let h = location.hash.slice(1);
-  const sm = h.match(/^steps-(\d{1,6})$/);
+  // #steps-N is today's total; #steps7-<list> is the week form ("YYYY-MM-DD=total" per day) that catches up missed days
+  const sm = h.match(/^steps-(\d{1,6})$/) || h.match(/^steps7-(.+)$/);
   if (sm) {
-    pendingSteps = +sm[1];
+    pendingSteps = h.startsWith('steps7-') ? { week: safeDecode(sm[1]) } : +sm[1];
     h = 'map';
     history.replaceState(null, '', location.pathname + '#map');
     if (loaded) takePending();

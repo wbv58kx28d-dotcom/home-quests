@@ -131,3 +131,44 @@ test('a planned route is saved, and places that are gone drop out of it', () => 
   assert.deepEqual(mergeState({ map: { at: 'hearth', visited: ['hearth'] } }, W).map.route, []);
   assert.deepEqual(mergeState({ map: { at: 'hearth', route: 'bad', visited: ['hearth'] } }, W).map.route, []);
 });
+
+test('parseStepWeek: reads the Shortcut week list whatever the separators', async () => {
+  const { parseStepWeek } = await import('../travel-rules.js');
+  assert.deepEqual(parseStepWeek('2026-12-20=2500,2026-12-19=8,012.4\n2026-12-18: 0'), {
+    '2026-12-20': 2500,
+    '2026-12-19': 8012,
+    '2026-12-18': 0,
+  });
+  assert.deepEqual(
+    parseStepWeek('2026-12-20=10,2026-12-20=900'),
+    { '2026-12-20': 900 },
+    'a repeated day keeps the higher',
+  );
+  assert.deepEqual(parseStepWeek(''), {});
+  assert.deepEqual(parseStepWeek('2026-12-20=999999'), {}, 'silly totals are dropped');
+});
+
+test('stepsToCredit: only new steps, only recent days, never before the hero started', async () => {
+  const { stepsToCredit, stepXp } = await import('../travel-rules.js');
+  const stored = { '2026-12-10': 4000, '2026-12-18': 3000, '2026-12-20': 500 };
+  const report = {
+    '2026-12-21': 50,
+    '2026-12-20': 2500,
+    '2026-12-19': 6000,
+    '2026-12-18': 3000,
+    '2026-12-17': 7000,
+    '2026-12-13': 9000,
+  };
+  assert.deepEqual(stepsToCredit(stored, report, '2026-12-20'), [
+    { day: '2026-12-17', prev: 0, total: 7000 },
+    { day: '2026-12-19', prev: 0, total: 6000 },
+    { day: '2026-12-20', prev: 500, total: 2500 },
+  ]);
+  // the same report again brings nothing new
+  const after = { ...stored, '2026-12-17': 7000, '2026-12-19': 6000, '2026-12-20': 2500 };
+  assert.deepEqual(stepsToCredit(after, report, '2026-12-20'), []);
+  // a hero with no steps yet only gets today
+  assert.deepEqual(stepsToCredit({}, report, '2026-12-20'), [{ day: '2026-12-20', prev: 0, total: 2500 }]);
+  assert.equal(stepXp(500, 2500), 10);
+  assert.equal(stepXp(19000, 30000), 5, 'the 100 a day cap holds per day');
+});

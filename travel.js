@@ -1,7 +1,18 @@
 // Home Quests: World map, camera and travel.
 import { r1, apAtLeast, lvlFrom, showLv, showLvTop, turnRefund as refundOf } from './rules.js';
 import { $, esc } from './util.js';
-import { QM_CAP, fogHoles, placeLv, planRoute, qmLink, qmReward, routeNext } from './travel-rules.js';
+import {
+  QM_CAP,
+  fogHoles,
+  parseStepWeek,
+  placeLv,
+  planRoute,
+  qmLink,
+  qmReward,
+  routeNext,
+  stepXp,
+  stepsToCredit,
+} from './travel-rules.js';
 import {
   active,
   award,
@@ -295,22 +306,37 @@ function arrive(join) {
   if (first) emit('discover', { place: p.id });
   routeOn(first);
 }
-function logSteps(total) {
-  total = Math.max(0, Math.round(total));
+// `src` is today's total (typed in, or #steps-N) or { week } from the Shortcut's week list. Each day keeps the highest
+// total it has seen and only the steps above that count, so running the Shortcut again never counts a step twice.
+function logSteps(src) {
   const day = gameDay(),
     m = state.map;
-  const prev = m.steps[day] || 0;
-  if (total <= prev) {
-    toast(`Today's ${prev.toLocaleString()} steps are already counted`);
+  const report =
+    typeof src === 'object' && src ? parseStepWeek(src.week) : { [day]: Math.max(0, Math.round(+src || 0)) };
+  const todo = stepsToCredit(m.steps, report, day);
+  if (!todo.length) {
+    const prev = m.steps[day] || 0;
+    toast(prev ? `Today's ${prev.toLocaleString()} steps are already counted` : 'No new steps to count');
     return;
   }
-  m.steps[day] = total;
+  let walked = 0,
+    xp = 0;
+  for (const x of todo) {
+    m.steps[x.day] = x.total;
+    walked += x.total - x.prev;
+    xp += stepXp(x.prev, x.total);
+  }
   const ks = Object.keys(m.steps).sort();
-  if (ks.length > 60) delete m.steps[ks[0]];
-  const xp = Math.min(100, Math.floor(total / 200)) - Math.min(100, Math.floor(prev / 200));
-  if (xp > 0) award({ xp, prof: null, st: 'END', txt: `Walked ${(total - prev).toLocaleString()} steps`, nohit: true });
-  earnAP((total - prev) / AP.steps(), 'steps', xp > 0);
-  const hit = encHit(Math.floor(((total - prev) / 100) * (1 + 0.01 * statPts('END'))), 'steps');
+  while (ks.length > 60) delete m.steps[ks.shift()];
+  const back = todo.filter(x => x.day !== day).length;
+  const txt = `Walked ${walked.toLocaleString()} steps${back ? ` (caught up ${back} earlier day${back > 1 ? 's' : ''})` : ''}`;
+  if (xp > 0) award({ xp, prof: null, st: 'END', txt, nohit: true });
+  else toast(txt);
+  if (!earnAP(walked / AP.steps(), 'steps', true)) {
+    save();
+    render();
+  }
+  const hit = encHit(Math.floor((walked / 100) * (1 + 0.01 * statPts('END'))), 'steps');
   if (hit) {
     toast(toastTxt + ' · ' + hit);
     save();
@@ -641,13 +667,15 @@ function renderMap() {
   <p class="sub" style="margin-top:6px">Enter your total for today; only the new steps count. Every ${AP.steps().toLocaleString()} steps earn 1 AP, and every 200 steps give 1 XP (up to 100 a day).</p>
   <details><summary>Send steps from an iPhone automatically</summary><ol class="howto">
    <li>Open <b>Shortcuts</b>, tap <b>+</b>, and name it "Log quest steps".</li>
-   <li>Add <b>Find Health Samples</b>: Type is <b>Steps</b>, add the filter <b>Start Date is Today</b>.</li>
-   <li>Add <b>Calculate Statistics</b>: <b>Sum</b> of the Health Samples.</li>
-   <li>Add <b>Round Number</b> to the ones place.</li>
-   <li>Add <b>URL</b> and type <code id="stepUrl">${esc(siteUrl)}#steps-</code>, then insert the <b>Rounded Number</b> right after it.</li>
+   <li>Add <b>Find Health Samples</b>: Type is <b>Steps</b>, add the filter <b>Start Date is in the last 7 days</b>, and set <b>Group By</b> to <b>Day</b>.</li>
+   <li>Add <b>Repeat with Each</b> over the Health Samples. Inside it:
+    <ul><li>Add <b>Round Number</b> on the <b>Repeat Item</b>, to the ones place.</li>
+    <li>Add <b>Text</b>: insert <b>Repeat Item</b>, tap it, pick <b>Start Date</b> with a <b>Custom</b> date format of <code>yyyy-MM-dd</code>, type <code>=</code>, then insert the <b>Rounded Number</b>.</li></ul></li>
+   <li>After <b>End Repeat</b>, add <b>Combine Text</b>: Repeat Results, with <b>Custom</b> separator <code>;</code></li>
+   <li>Add <b>URL</b> and type <code id="stepUrl">${esc(siteUrl)}#steps7-</code>, then insert the <b>Combined Text</b> right after it.</li>
    <li>Add <b>Open URLs</b>. Run it once and allow Health access.</li>
    <li>Optional: in the <b>Automation</b> tab, add a daily <b>Time of Day</b> automation (say 8 PM) set to <b>Run Immediately</b> that runs this shortcut.</li>
-  </ol><p class="sub">It opens the site signed in on that phone and credits that person's own character. Android: type your steps in above.</p></details></div></div>`;
+  </ol><p class="sub">It sends the last 7 days, so a day you missed, or a walk after the last run, is caught up next time. Running it again never counts a step twice. It opens the site signed in on that phone and credits that person's own character. Android: type your steps in above.</p></details></div></div>`;
   const opened = [...$('mapPanel').querySelectorAll('details')].map(d => d.open);
   if (setHTML('mapPanel', h))
     $('mapPanel')
