@@ -6,8 +6,11 @@
 import { packHp } from './class-rules.js';
 
 export const TOWER_NAME = 'Cloudclimb Tower';
-// the top floor: one floor for each class level
+// The top floor: one floor for each class level today. An expansion that raises the class cap adds floors by
+// raising this number alone: every rule below works for any floor, and the floors already built stay as they are.
 export const TOWER_TOP = 30;
+// the floors the sixteen monsters are spread over; floors above it meet the last regions' monsters, tougher
+const SPREAD = 30;
 
 // Admin numbers, with their starting values
 export const TOWER_DEFAULTS = {
@@ -61,7 +64,7 @@ const GUARD_HP = 1.4,
 // with a little wobble, so two floors in a row rarely share an element; pack mates are its neighbours.
 export function floorFoes(n) {
   n = clampFloor(n);
-  const at = Math.round(((n - 1) / (TOWER_TOP - 1)) * (N - 1)) + [0, -2, 1, -1, 2][n % 5];
+  const at = Math.round(((Math.min(n, SPREAD) - 1) / (SPREAD - 1)) * (N - 1)) + [0, -2, 1, -1, 2][n % 5];
   const idx = i => Math.max(0, Math.min(N - 1, i));
   const pack = floorPack(n),
     guard = isGuardian(n);
