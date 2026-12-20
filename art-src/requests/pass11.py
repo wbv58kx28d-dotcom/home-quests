@@ -66,6 +66,22 @@ KINDS = {
  'fern': 'a full arching green fern with curled new fronds',
  'daisy': 'a clump of white daisies with yellow middles on green stems',
  'mint': 'bushy bright green mint with small pale purple flower spikes',
+ 'sunflower': 'one tall sunflower, its big yellow head facing the viewer',
+ 'peacelily': 'a peace lily: dark glossy pointed leaves with three white hooded flowers held above them',
+ 'scindapsus': 'a satin pothos: matt dark green heart-shaped leaves splashed with silver, trailing over both sides',
+ 'rubber': 'a rubber plant: an upright stem with large thick oval very dark glossy green leaves with a burgundy underside, one red sheath at the tip',
+ 'prayer': 'a red prayer plant: low spreading oval leaves, green with a darker feathered middle and bright red veins, a few leaves folded upward',
+ 'pearls': 'string of pearls: long hanging strings of small round green beads spilling down both sides to the bottom corners',
+ 'lavender': 'ONE single grey-green lavender mound with many purple flower spikes, not repeated',
+ 'pine': 'a little bonsai pine with a bent trunk and flat pads of needles',
+ 'thrift': 'sea thrift: a grassy cushion with round pink flower heads on thin stems',
+ 'monstera': 'a monstera: three or four big split and holed deep green leaves on long stalks, one new leaf still rolled',
+ 'fiddle': 'a fiddle leaf fig: a slim trunk with large violin-shaped wavy bright green leaves with pale veins, like a little indoor tree',
+ 'paradise': 'a bird of paradise: tall paddle leaves like a small banana plant with one orange and blue crane-shaped flower',
+ 'moonflower': 'a twining vine with large white trumpet flowers and a faint blue glow',
+ 'ember': 'an ember bloom: a very dark plum-green leaved plant with flowers like glowing coals, orange and red',
+ 'starlily': 'a tall lily with silver-blue star-shaped flowers and a few sparkles',
+ 'heartwood': 'a small heartwood tree with a thick trunk and a round crown of heart-shaped leaves with pink blossom',
 }
 CANVAS = {4: (40, 64), 3: (40, 44), 2: (40, 24)}  # padded to 48x64 by pick11.py (4 px clear each side)
 def plant_args(k, s, ref4=None):

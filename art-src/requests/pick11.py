@@ -18,8 +18,14 @@ def snap(im, opaque=False):
     return im
 def cand(k, i): return Image.open(f'cand/p11/{k}/{i:02d}.png').convert('RGBA')
 BEST = {'pot_clay_c': 3, 'pot_painted_c': 2, 'pot_carved_c': 19, 'pot_glazed_c': 10, 'succulent_4': 2, 'snake_4': 8, 'aloe_4': 0, 'philodendron_4': 11,
-        'fern_4': 2, 'daisy_4': 2, 'mint_4': 7, 'sprout': 0}
+        'fern_4': 2, 'daisy_4': 2, 'mint_4': 7, 'sprout': 0,
+        'sunflower_4': 1, 'peacelily_4': 2, 'scindapsus_4': 4, 'rubber_4': 3, 'prayer_4': 1, 'pearls_4': 3, 'lavender_4': 6, 'pine_4': 2,
+        'thrift_4': 0, 'monstera_4': 3, 'fiddle_4': 0, 'paradise_4': 0, 'moonflower_4': 3, 'ember_4': 4, 'starlily_4': 2, 'heartwood_4': 0}
 GROW = {'succulent_3': 2, 'snake_3': 6, 'aloe_3': 2, 'philodendron_3': 8, 'fern_3': 0, 'daisy_3': 0, 'mint_3': 3,
+        'sunflower_3': 2, 'peacelily_3': 8, 'scindapsus_3': 0, 'rubber_3': 4, 'prayer_3': 0, 'pearls_3': 0, 'lavender_3': 3, 'pine_3': 3,
+        'thrift_3': 0, 'monstera_3': 3, 'fiddle_3': 0, 'paradise_3': 8, 'moonflower_3': 1, 'ember_3': 6, 'starlily_3': 6, 'heartwood_3': 1,
+        'peacelily_2': 2, 'scindapsus_2': 0, 'rubber_2': 6, 'prayer_2': 1, 'pearls_2': 5, 'lavender_2': 2, 'pine_2': 4, 'thrift_2': 0,
+        'monstera_2': 11, 'fiddle_2': 3, 'paradise_2': 0, 'ember_2': 4, 'starlily_2': 2, 'heartwood_2': 7, 'sunflower_2b': 1, 'moonflower_2b': 6,
         'succulent_2': 9, 'snake_2': 2, 'aloe_2': 3, 'philodendron_2': 4, 'fern_2': 3, 'daisy_2': 6, 'mint_2': 4}
 def stem_x(im):
     a = im.getchannel('A'); bb = a.getbbox(); y = bb[3] - 1
@@ -59,7 +65,7 @@ def soil():
         out[k] = {'soil': [20, {'pot_carved': 14, 'pot_glazed': 15}.get(k, top + i + 1)]}  # one row into the soil line (two checked by eye)
     json.dump(out, open(O + 'pots.json', 'w'), indent=1); print(out)
 def grow():
-    for k, i in GROW.items(): im = snap(plant(cand(k, i))); im.save(O + k + '.png'); print(k, im.getchannel('A').getbbox())
+    for k, i in GROW.items(): im = snap(plant(cand(k, i))); k = k[:-1] if k.endswith('_2b') else k; im.save(O + k + '.png'); print(k, im.getchannel('A').getbbox())
 if __name__ == '__main__':
     w = sys.argv[1:]
     if 'best' in w or 'all' in w: best()
