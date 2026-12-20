@@ -1,12 +1,26 @@
 // The plant shelf (docs/plans/39-plant-nursery.md, N1): sizes, watering, dry days, sickness, shrinking, making
-// up missed days, planting, and how the shelf sits in the home.
+// up missed days, planting, and how the shelf sits in the home. N2: plant food, tonic, picking, wild seeds,
+// what the workshops make, and the pictures.
 import { test } from 'node:test';
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import {
+  MAKES,
   PLANTS,
   PLANT_DEFAULTS,
   POTS,
   SHELF,
+  canPick,
+  cure,
+  daysToPick,
+  feed,
+  feedWhy,
+  make,
+  makeWhy,
+  marketSeeds,
+  pick,
+  seedFrom,
+  seedRoll,
   anyToWater,
   bookOf,
   catchUp,
@@ -61,10 +75,23 @@ const grow = (pl, from, n) => {
   for (let i = 0; i < n; i++) waterAll(pl, D(from + i));
 };
 
-test('kinds: 23, seven common ones for sale, days by rarity', () => {
+test('kinds: 23, seven common and nine uncommon for sale, days by rarity', () => {
   assert.equal(Object.keys(PLANTS).length, 23);
-  assert.deepEqual(seedShop().sort(), ['aloe', 'daisy', 'fern', 'mint', 'philodendron', 'snake', 'succulent']);
-  for (const k of seedShop()) assert.equal(PLANTS[k].days, 7);
+  const common = seedShop().filter(k => PLANTS[k].r === 1);
+  assert.deepEqual(common.sort(), ['aloe', 'daisy', 'fern', 'mint', 'philodendron', 'snake', 'succulent']);
+  for (const k of common) assert.deepEqual([PLANTS[k].days, PLANTS[k].gold], [7, 10]);
+  const unc = seedShop().filter(k => PLANTS[k].r === 2);
+  assert.equal(unc.length, 9);
+  for (const k of unc) assert.deepEqual([PLANTS[k].days, PLANTS[k].gold, !!PLANTS[k].wild], [21, 40, true]);
+  assert.equal(seedShop().length, 16);
+  assert.deepEqual(marketSeeds().sort(), ['fiddle', 'monstera', 'paradise']);
+  for (const k of marketSeeds()) assert.equal(PLANTS[k].mkt, 120);
+  // every kind can be come by somehow, but for the one that waits for the garden planter
+  for (const [k, x] of Object.entries(PLANTS)) assert.ok(x.later || x.gold || x.mkt || x.wild, k);
+  assert.deepEqual(
+    Object.keys(PLANTS).filter(k => PLANTS[k].later),
+    ['heartwood'],
+  );
   assert.equal(PLANTS.sunflower.days, 21);
   assert.equal(PLANTS.monstera.days, 42);
   assert.equal(PLANTS.starlily.days, 90);
@@ -293,4 +320,127 @@ test('no Stars from the game tick; the switch has a group', () => {
   assert.equal(STAR_DEFAULTS['d-plants'], 0);
   assert.equal(STAR_DEFAULTS['d-plants-real'], 1);
   assert.ok(FEATURE_GROUPS.some(g => g.flags.includes('nursery')));
+});
+
+// ---------- N2 ----------
+test('plant food: a watered day counts double, once a day, not for a dry, sick or full-grown plant', () => {
+  const { h, pl } = home('sunflower');
+  plant(pl, h.put, 'm.f2.p1', 'sunflower', 'clay', D(1));
+  assert.equal(feedWhy(pl, 'm.f2.p1', D(1)), 'none');
+  pl.sup.food = 2;
+  assert.equal(feedWhy(pl, 'm.f2.p1', D(1)), 'dry');
+  waterAll(pl, D(1));
+  assert.equal(feed(pl, 'm.f2.p1', D(1)), '');
+  assert.equal(pl.at['m.f2.p1'].g, 2);
+  assert.equal(feedWhy(pl, 'm.f2.p1', D(1)), 'fed');
+  assert.equal(feed(pl, 'm.f2.p1', D(1)), false);
+  assert.equal(pl.sup.food, 1);
+  pl.at['m.f2.p1'].s = 1;
+  waterAll(pl, D(2));
+  assert.equal(feedWhy(pl, 'm.f2.p1', D(2)), 'sick');
+  pl.at['m.f2.p1'].s = 0;
+  pl.at['m.f2.p1'].g = 21;
+  assert.equal(feedWhy(pl, 'm.f2.p1', D(2)), 'best');
+});
+
+test('tonic cures a sick plant at once; it does nothing for a well one', () => {
+  const { h, pl } = home();
+  plant(pl, h.put, 'm.f2.p1', 'daisy', 'clay', D(1));
+  pl.sup.tonic = 1;
+  assert.equal(cure(pl, 'm.f2.p1'), false);
+  for (let i = 0; i < 4; i++) dryDay(pl.at['m.f2.p1']);
+  assert.equal(health(pl.at['m.f2.p1']), 'sick');
+  assert.equal(cure(pl, 'm.f2.p1'), true);
+  assert.equal(health(pl.at['m.f2.p1']), 'ok');
+  assert.equal(pl.at['m.f2.p1'].d, 0);
+  assert.equal(pl.sup.tonic, undefined);
+  for (let i = 0; i < 4; i++) dryDay(pl.at['m.f2.p1']);
+  assert.equal(cure(pl, 'm.f2.p1'), false);
+});
+
+test('picking: every 7 watered days at its best (10 rare, 21 showpiece), a unit and sometimes a seed', () => {
+  const { h, pl } = home('mint');
+  plant(pl, h.put, 'm.f2.p1', 'mint', 'clay', D(1));
+  grow(pl, 1, 7);
+  const p = pl.at['m.f2.p1'];
+  assert.equal(stageOf(p), 4);
+  assert.equal(canPick(p), false);
+  assert.equal(daysToPick(p), 7);
+  grow(pl, 8, 6);
+  assert.equal(pick(pl, 'm.f2.p1'), null);
+  grow(pl, 14, 1);
+  assert.equal(canPick(p), true);
+  const before = pl.seeds.mint;
+  assert.deepEqual(pick(pl, 'm.f2.p1', 0.5), { mat: PLANTS.mint.give, n: 1, seed: false });
+  assert.equal(canPick(p), false);
+  assert.equal(pl.seeds.mint, before);
+  p.h = 7;
+  assert.equal(pick(pl, 'm.f2.p1', 0.05).seed, true);
+  assert.equal(pl.seeds.mint, before + 1);
+  // a sick plant gives nothing
+  p.h = 7;
+  p.s = 1;
+  assert.equal(canPick(p), false);
+  assert.equal(daysToPick({ k: 'monstera', g: 42, h: 3 }), 7);
+  assert.equal(daysToPick({ k: 'starlily', g: 90, h: 0 }), 21);
+  // what a plant gives is a real material
+  for (const [k, x] of Object.entries(PLANTS)) assert.ok(typeof x.give === 'string' && x.give, k);
+});
+
+test('wild seeds: 6% a unit of herbs, 4% elsewhere, new kinds first, never past nine of a kind', () => {
+  const { pl } = home();
+  const seq = list => {
+    let i = 0;
+    return () => list[i++ % list.length];
+  };
+  assert.deepEqual(seedRoll(pl, 'herb', 3, seq([0.5])), []);
+  assert.deepEqual(seedRoll(pl, 'herb', 1, seq([0.059, 0])), ['peacelily']);
+  assert.deepEqual(seedRoll(pl, 'herb', 1, seq([0.061, 0])), []);
+  assert.deepEqual(seedRoll(pl, 'grain', 1, seq([0.039, 0])), ['sunflower']);
+  assert.deepEqual(seedRoll(pl, 'grain', 1, seq([0.041, 0])), []);
+  assert.deepEqual(seedRoll(pl, 'iron', 5, seq([0])), []);
+  assert.deepEqual(seedRoll(pl, 'star', 1, seq([0, 0])), ['starlily']);
+  // a peace lily is in hand now, so the other two herb kinds fill 6 of the pool's 7 places
+  assert.deepEqual(seedRoll(pl, 'herb', 1, seq([0, 0.2])), ['scindapsus']);
+  pl.seeds.sunflower = 9;
+  assert.deepEqual(seedRoll(pl, 'grain', 1, seq([0, 0])), []);
+  assert.equal(pl.seeds.sunflower, 9);
+  assert.match(seedFrom('lavender', { herb: 'Bramble Crossing' }), /Bramble Crossing/);
+});
+
+test('the workshops make plant food, tonic and two pots from what she gathers', () => {
+  const { pl } = home();
+  const by = Object.fromEntries(MAKES.map(m => [m.id, m]));
+  assert.deepEqual(Object.keys(by).sort(), ['carved', 'food', 'glazed', 'tonic']);
+  assert.deepEqual([by.food.mats, by.food.gold, by.food.cnt], [{ herb: 1, grain: 1 }, 1, 3]);
+  assert.deepEqual([by.tonic.mats, by.tonic.gold], [{ herb: 2 }, 2]);
+  const mats = { herb: 3, grain: 1 };
+  assert.equal(makeWhy(pl, by.food, { herb: 1 }, 50), 'mat:grain');
+  assert.equal(makeWhy(pl, by.food, mats, 0), 'gold');
+  assert.equal(makeWhy(pl, by.food, mats, 50), '');
+  assert.equal(make(pl, by.food, mats), 1);
+  assert.deepEqual(mats, { herb: 2 });
+  assert.equal(pl.sup.food, 3);
+  assert.equal(make(pl, by.tonic, mats), 2);
+  assert.deepEqual([mats, pl.sup.tonic], [{}, 1]);
+  pl.sup.food = 28;
+  assert.equal(makeWhy(pl, by.food, { herb: 1, grain: 1 }, 50), 'max');
+  const m2 = { ...by.carved.mats };
+  assert.equal(makeWhy(pl, by.carved, m2, 50), '');
+  make(pl, by.carved, m2);
+  assert.equal(pl.pots.carved, 1);
+  for (const id of ['carved', 'glazed']) assert.ok(!POTS[id].gold, 'a made pot is not sold');
+});
+
+test('the pictures: every kind has its three sizes, each with a thirsty and a sick copy and its fallen leaves', () => {
+  const has = f => assert.ok(existsSync(new URL('../art/' + f, import.meta.url)), f);
+  for (const k of Object.keys(PLANTS)) {
+    for (const s of [2, 3, 4])
+      for (const f of [`plants/${k}_${s}.png`, `plants/dry/${k}_${s}_t.png`, `plants/dry/${k}_${s}_s.png`]) has(f);
+    has(`plants/dry/${k}_leaves.png`);
+  }
+  for (const f of ['sprout', 'dry/sprout_t', 'dry/sprout_s', 'thirsty', 'sick']) has(`plants/${f}.png`);
+  for (const id of Object.keys(POTS)) has(`plants/pot_${id}.png`);
+  has('home/plant_shelf.png');
+  for (const f of ['watering_can', 'seed_packet', 'plant_food', 'plant_tonic', 'plant_book']) has(`icons/${f}.png`);
 });

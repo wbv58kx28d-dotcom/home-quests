@@ -1,6 +1,7 @@
 /* The plant shelf (plan 39): a pot with its plant, the shelf's sheet, the My plants strip, the plant book. */
 /* A pot and the plant over it. The box is 32 wide and 58 tall in art pixels: the pot (32x24) at the bottom,
-   the plant (32x40) standing 6 px into the pot's mouth. A stand-in picture has a pot of its own (.fb). */
+   the plant (32x40) standing 6 px into the pot's mouth. A thirsty or sick plant is its drooped copy from
+   art/plants/dry/ with a bubble; a sick one has fallen leaves (32x12) round the pot. */
 .plpic {
   position: relative;
   display: block;
@@ -20,37 +21,16 @@
 .plpic .plpl {
   bottom: 31.034%;
   height: 68.966%;
-  transform-origin: 50% 100%;
 }
-.plpic.fb {
-  aspect-ratio: 1;
-}
-.plpic.fb .plpl {
+.plpic .plleaf {
   bottom: 0;
-  height: 100%;
+  height: 20.69%;
 }
-/* thirsty: yellowed and leaning over. sick: pale and sunk. (art-src/plants/droop.py replaces this bend with
-   drawn copies once the plant art lands.) */
-.plpic.thirsty .plpl {
-  filter: sepia(0.55) saturate(0.85) hue-rotate(-12deg);
-  transform: skewX(-9deg) scaleY(0.88);
-}
-.plpic.sick .plpl {
-  filter: grayscale(0.65) brightness(1.12) sepia(0.25);
-  transform: skewX(-15deg) scaleY(0.74);
-}
-.plbub {
-  position: absolute;
-  right: -18%;
-  top: 6%;
-  font-style: normal;
-  font-size: 12px;
-  line-height: 1;
-  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
-}
-.plpic.big .plbub {
-  font-size: 18px;
-  right: 0;
+.plpic .plbub {
+  left: auto;
+  right: -24%;
+  top: 2%;
+  width: 50%;
 }
 /* in the room picture */
 .plin {
@@ -58,9 +38,9 @@
   pointer-events: none;
 }
 .plin .plbub {
-  font-size: clamp(7px, 2.2vw, 13px);
   right: -45%;
-  top: 0;
+  top: -6%;
+  width: 64%;
 }
 /* the sheet on a shelf */
 .plrow {
@@ -221,4 +201,27 @@
   width: 44px;
   height: 44px;
   font-size: 26px;
+}
+
+/* N2: what she can do for one plant, her plant food and tonic, the book's hints */
+.plhint {
+  min-height: 0 !important;
+  color: var(--gold);
+}
+.plsup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.plsup img {
+  flex: none;
+}
+.plbk > span:not(.got) .plseed {
+  filter: brightness(0) invert(0.45);
+}
+.plbk small + small {
+  font-size: 11px;
 }
