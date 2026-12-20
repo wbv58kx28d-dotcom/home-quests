@@ -10,7 +10,8 @@
 // sw: a switch that must be on (pet things need pets). tp: a holder's top spot, px down from the picture's top.
 // craft: [workshop, tier, materials, gold fee] for the pieces made at the workshops (H2).
 // art: a delivered picture that stands in until this piece's own is drawn. per: 'room' = one in each indoor room.
-// ps: where the pots of a plant shelf stand (plan 39), px from the top middle of its picture, back to front.
+// ps: where the pots of a plant shelf stand (plan 39): the bottom middle of each pot, px across from the
+// picture's middle and down from its top, back to front (measured on art/home/plant_shelf.png's three steps).
 // sw: 'nursery' pieces are sold only while that switch is on.
 const P = (n, k, w, h, o = {}) => ({ n, k, w, h, ...o });
 export const PIECES = {
@@ -27,16 +28,15 @@ export const PIECES = {
   wall_picture: P('Hill painting', 'wall', 48, 48, { gold: 25 }),
   wall_shelf: P('Wall shelf', 'wall', 48, 48, { gold: 25, tp: 14 }),
   // the plant shelf (docs/plans/39-plant-nursery.md): holds three pots; plants.js draws and tends them
-  plant_shelf: P('Plant shelf', 'floor', 64, 96, {
+  plant_shelf: P('Plant shelf', 'floor', 64, 80, {
     sz: 'side',
     gold: 40,
     sw: 'nursery',
     per: 'room',
-    art: 'shelf_plain',
     ps: [
-      [13, 26],
-      [0, 32],
-      [-13, 38],
+      [8, 28],
+      [-1, 46],
+      [-9, 65],
     ],
   }),
   // bought once she has the garden (H3)

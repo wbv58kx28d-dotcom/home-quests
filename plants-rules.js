@@ -4,17 +4,19 @@
 //
 // The save is state.home.pl (inside the home's key, so no STATE_V bump):
 //   at:    {slot: {k: kind, p: pot, g: watered days grown, w: last watered day, b: day planted, d: dry days in a
-//           row, s: 1 if sick, m: watered days in a row while sick, x: sizes lost in this dry spell}}
-//   seeds: {kind: count}     pots: {pot: count} not in use     book: {kind: {d: day first at its best, n: times}}
+//           row, s: 1 if sick, m: watered days in a row while sick, x: sizes lost in this dry spell,
+//           f: the day it was last fed, h: watered days at its best since the last picking}}
+//   seeds: {kind: count}     pots: {pot: count} not in use     sup: {food, tonic}     book: {kind: {d: day first at its best, n: times}}
 //   day:   the last game day the dry days were counted up to     gift: 1 once the first shelf's free pot is given
 // A slot is "<the shelf's spot>.p1" to ".p3".
 
 // ---------- the kinds ----------
 // r: rarity (1 common, 2 uncommon, 3 rare, 4 showpiece). days: watered days to its best size. gold: the seed's
-// price at the Land office. leafy: grown for its leaves, so its last size is "at its best", not "in bloom".
-// N1 sells the seven common kinds; the others arrive with N2 (wild seeds, the market) and are listed here so
-// the plant book and the art have one list.
-const K = (n, r, o = {}) => ({ n, r, days: [0, 7, 21, 42, 90][r], ...o });
+// price at the Land office. mkt: its price at the Crossroads Keep market (never found). wild: the material whose
+// gathering can turn its seed up. give: what a plant at its best gives when picked. leafy: grown for its leaves,
+// so its last size is "at its best", not "in bloom". later: not in the game yet (the Heartwood tree needs the
+// garden planter, N3).
+const K = (n, r, o = {}) => ({ n, r, days: [0, 7, 21, 42, 90][r], give: 'herb', ...o });
 export const PLANTS = {
   succulent: K('Succulent', 1, { gold: 10 }),
   snake: K('Snake plant', 1, { gold: 10, leafy: 1 }),
@@ -23,28 +25,84 @@ export const PLANTS = {
   fern: K('Fern', 1, { gold: 10, leafy: 1 }),
   daisy: K('Daisy', 1, { gold: 10 }),
   mint: K('Mint', 1, { gold: 10 }),
-  sunflower: K('Sunflower', 2, { later: 1 }),
-  peacelily: K('Peace lily', 2, { later: 1 }),
-  scindapsus: K('Scindapsus', 2, { later: 1, leafy: 1 }),
-  rubber: K('Rubber plant', 2, { later: 1, leafy: 1 }),
-  prayer: K('Red prayer plant', 2, { later: 1, leafy: 1 }),
-  pearls: K('String of pearls', 2, { later: 1, leafy: 1 }),
-  lavender: K('Lavender', 2, { later: 1 }),
-  pine: K('Little pine', 2, { later: 1, leafy: 1 }),
-  thrift: K('Sea thrift', 2, { later: 1 }),
-  monstera: K('Monstera', 3, { later: 1, leafy: 1 }),
-  fiddle: K('Fiddle leaf fig', 3, { later: 1, leafy: 1 }),
-  paradise: K('Bird of paradise', 3, { later: 1 }),
-  moonflower: K('Moonflower', 3, { later: 1 }),
-  ember: K('Ember bloom', 3, { later: 1 }),
-  starlily: K('Star lily', 4, { later: 1 }),
-  heartwood: K('Heartwood tree', 4, { later: 1 }),
+  sunflower: K('Sunflower', 2, { gold: 40, wild: 'grain', give: 'grain' }),
+  peacelily: K('Peace lily', 2, { gold: 40, wild: 'herb' }),
+  scindapsus: K('Scindapsus', 2, { gold: 40, wild: 'herb', leafy: 1 }),
+  rubber: K('Rubber plant', 2, { gold: 40, wild: 'wood', give: 'wood', leafy: 1 }),
+  prayer: K('Red prayer plant', 2, { gold: 40, wild: 'wood', give: 'wood', leafy: 1 }),
+  pearls: K('String of pearls', 2, { gold: 40, wild: 'fish', leafy: 1 }),
+  lavender: K('Lavender', 2, { gold: 40, wild: 'herb' }),
+  pine: K('Little pine', 2, { gold: 40, wild: 'wood', give: 'wood', leafy: 1 }),
+  thrift: K('Sea thrift', 2, { gold: 40, wild: 'fish' }),
+  monstera: K('Monstera', 3, { mkt: 120, leafy: 1 }),
+  fiddle: K('Fiddle leaf fig', 3, { mkt: 120, leafy: 1 }),
+  paradise: K('Bird of paradise', 3, { mkt: 120 }),
+  moonflower: K('Moonflower', 3, { wild: 'crystal', give: 'crystal' }),
+  ember: K('Ember bloom', 3, { wild: 'obsidian', give: 'obsidian' }),
+  starlily: K('Star lily', 4, { wild: 'star', give: 'star' }),
+  heartwood: K('Heartwood tree', 4, { later: 1, give: 'wood' }),
 };
+// where a kind's seed comes from, for the plant book. spots: {material: place name} for the found ones.
+export function seedFrom(k, spots = {}) {
+  const p = PLANTS[k];
+  if (!p) return '';
+  if (p.later) return 'Coming with the garden planter';
+  const found = p.wild ? `Found while gathering ${spots[p.wild] || p.wild}` : '';
+  if (p.mkt) return 'Sold at the market in Crossroads Keep';
+  if (p.gold && found) return `${found}, or sold at the Land office`;
+  return found || 'Sold at the Land office';
+}
 export const RARITY = ['', 'Common', 'Uncommon', 'Rare', 'Showpiece'];
+// gold: sold at the Land office. make: [workshop, materials, gold fee] for the two made at a workshop.
 export const POTS = {
   clay: { n: 'Clay pot', gold: 10 },
   painted: { n: 'Painted pot', gold: 20 },
+  carved: { n: 'Carved pot', make: ['sawmill', { plank: 1 }, 5] },
+  glazed: { n: 'Glazed pot', make: ['glassworks', { crystal: 1 }, 10] },
 };
+// What herbs are for (N2), made at the Herbalist: plant food (a watered day counts double) and plant tonic
+// (cures a sick plant at once). Kept with her seeds (pl.sup), not in the pack.
+export const SUPPLIES = {
+  food: { n: 'Plant food', make: ['herbalist', { herb: 1, grain: 1 }, 1], cnt: 3 },
+  tonic: { n: 'Plant tonic', make: ['herbalist', { herb: 2 }, 2], cnt: 1 },
+};
+export const SUP_MAX = 30;
+// everything made at a workshop for the plants: [{id, kind: 'sup' | 'pot', n, ws, mats, gold, cnt}]
+export const MAKES = [
+  ...Object.entries(SUPPLIES).map(([id, x]) => ({
+    id,
+    kind: 'sup',
+    n: x.n,
+    ws: x.make[0],
+    mats: x.make[1],
+    gold: x.make[2],
+    cnt: x.cnt,
+  })),
+  ...Object.entries(POTS)
+    .filter(([, x]) => x.make)
+    .map(([id, x]) => ({ id, kind: 'pot', n: x.n, ws: x.make[0], mats: x.make[1], gold: x.make[2], cnt: 1 })),
+];
+// '' when it can be made; otherwise 'mat:<material>', 'gold' or 'max'
+export function makeWhy(pl, m, mats, gold, pct = 100) {
+  for (const [k, n] of Object.entries(m.mats)) if (int(mats?.[k]) < n) return 'mat:' + k;
+  if ((+gold || 0) < priceOf(m.gold, pct)) return 'gold';
+  if (m.kind === 'sup' && int(pl.sup[m.id]) + m.cnt > SUP_MAX) return 'max';
+  if (m.kind === 'pot' && potCount(pl) >= POT_MAX) return 'max';
+  return '';
+}
+// Make it: takes the materials from mats (changed in place) and returns the gold fee to take.
+export function make(pl, m, mats, pct = 100) {
+  for (const [k, n] of Object.entries(m.mats)) {
+    mats[k] = int(mats[k]) - n;
+    if (mats[k] <= 0) delete mats[k];
+  }
+  const bag = m.kind === 'sup' ? pl.sup : pl.pots;
+  bag[m.id] = int(bag[m.id]) + m.cnt;
+  return priceOf(m.gold, pct);
+}
+// every pot she has, planted or not
+export const potCount = pl =>
+  Object.values(pl?.pots || {}).reduce((a, n) => a + int(n), 0) + Object.keys(pl?.at || {}).length;
 export const SHELF = 'plant_shelf'; // the home piece that holds the pots (home-rules.js PIECES)
 export const SHELF_POTS = 3;
 // starting values, in settingDefaults (plants.js) under these names
@@ -57,18 +115,21 @@ export const PLANT_DEFAULTS = {
   plantCatchAP: 0.5, // AP a plant a missed day
   plantCatchGold: 3, // or gold a plant a missed day
   plantPricePct: 100, // seed and pot prices, % of the list price
+  plantSeedPctHerb: 6, // chance a gathered unit of herbs turns up a seed, %
+  plantSeedPct: 4, // the same at every other spot, %
+  plantPickSeedPct: 10, // chance a picking gives one more seed of its kind, %
 };
 const cfg = c => ({ ...PLANT_DEFAULTS, ...Object.fromEntries(Object.entries(c || {}).filter(([, v]) => v != null)) });
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const int = v => Math.max(0, Math.floor(+v || 0));
 
 // ---------- the save ----------
-export const PL_DEFAULTS = () => ({ at: {}, seeds: {}, pots: {}, book: {}, day: '', gift: 0 });
+export const PL_DEFAULTS = () => ({ at: {}, seeds: {}, pots: {}, sup: {}, book: {}, day: '', gift: 0 });
 // h: state.home. Returns h.pl, made whole.
 export function plOf(h) {
   let pl = h && h.pl;
   if (!obj(pl)) pl = PL_DEFAULTS();
-  for (const k of ['at', 'seeds', 'pots', 'book']) if (!obj(pl[k])) pl[k] = {};
+  for (const k of ['at', 'seeds', 'pots', 'sup', 'book']) if (!obj(pl[k])) pl[k] = {};
   if (typeof pl.day !== 'string') pl.day = '';
   for (const [slot, p] of Object.entries(pl.at)) if (!obj(p) || !PLANTS[p.k]) delete pl.at[slot];
   if (h) h.pl = pl;
@@ -199,16 +260,97 @@ function waterOne(pl, p, day, c) {
     p.m = 0;
     return 'mended';
   }
+  return growBy(pl, p, 1, day);
+}
+// n more days of growth. At its best, the days count toward the next picking instead.
+function growBy(pl, p, n, day) {
   const was = stageOf(p);
-  p.g = Math.min(PLANTS[p.k].days, int(p.g) + 1);
+  if (was === 4) {
+    p.h = int(p.h) + n;
+    return '';
+  }
+  p.g = Math.min(PLANTS[p.k].days, int(p.g) + n);
   const now = stageOf(p);
   if (now === was) return '';
   if (now === 4) {
     const b = pl.book[p.k] || (pl.book[p.k] = { d: day, n: 0 });
     b.n = int(b.n) + 1;
+    p.h = 0;
     return 'best';
   }
   return 'grew';
+}
+
+// ---------- plant food and tonic (N2) ----------
+// '' when this plant can be fed today; otherwise 'none' (no food), 'dry' (water it first), 'fed', 'sick', 'best'
+export function feedWhy(pl, slot, today) {
+  const p = pl.at[slot];
+  if (!p) return 'none';
+  if (int(pl.sup.food) < 1) return 'none';
+  if (p.s) return 'sick';
+  if (stageOf(p) === 4) return 'best';
+  if (p.w !== today) return 'dry';
+  if (p.f === today) return 'fed';
+  return '';
+}
+// Feed one plant: today's watered day counts double. Returns 'grew', 'best' or '' (false if it can't be fed).
+export function feed(pl, slot, today) {
+  if (feedWhy(pl, slot, today)) return false;
+  const p = pl.at[slot];
+  pl.sup.food--;
+  if (!pl.sup.food) delete pl.sup.food;
+  p.f = today;
+  return growBy(pl, p, 1, today);
+}
+// Tonic cures a sick plant at once, and its dry spell is over.
+export function cure(pl, slot) {
+  const p = pl.at[slot];
+  if (!p || !p.s || int(pl.sup.tonic) < 1) return false;
+  pl.sup.tonic--;
+  if (!pl.sup.tonic) delete pl.sup.tonic;
+  p.s = 0;
+  p.m = 0;
+  p.d = 0;
+  p.x = 0;
+  return true;
+}
+
+// ---------- picking (N2) ----------
+// A plant at its best has something to pick every 7 watered days (10 rare, 21 showpiece).
+export const pickEvery = k => [0, 7, 7, 10, 21][PLANTS[k]?.r || 1];
+export const canPick = p => !!p && !p.s && stageOf(p) === 4 && int(p.h) >= pickEvery(p.k);
+export const daysToPick = p => Math.max(0, pickEvery(p.k) - int(p.h));
+// Pick it: {mat, n, seed}. rnd: a number from 0 to 1 for the extra seed. The caller puts mat in the pack.
+export function pick(pl, slot, rnd = 1, c) {
+  const p = pl.at[slot];
+  if (!canPick(p)) return null;
+  const C = cfg(c),
+    K0 = PLANTS[p.k];
+  p.h = 0;
+  const seed = rnd * 100 < +C.plantPickSeedPct && int(pl.seeds[p.k]) < SEED_MAX;
+  if (seed) pl.seeds[p.k] = int(pl.seeds[p.k]) + 1;
+  return { mat: K0.give, n: p.k === 'heartwood' ? 2 : 1, seed };
+}
+
+// ---------- wild seeds (N2) ----------
+// Gathering n units of a material: each has a small chance of turning up a seed that grows where that material
+// does. Where a material has several kinds, the ones not in her plant book yet are three times as likely.
+// rnd(): a number from 0 to 1. Returns the kinds found (added to pl.seeds).
+export function seedRoll(pl, mat, n, rnd = Math.random, c) {
+  const C = cfg(c),
+    kinds = Object.keys(PLANTS).filter(k => PLANTS[k].wild === mat && !PLANTS[k].later),
+    pct = mat === 'herb' ? +C.plantSeedPctHerb : +C.plantSeedPct,
+    found = [];
+  if (!kinds.length) return found;
+  for (let i = 0; i < int(n); i++) {
+    if (rnd() * 100 >= pct) continue;
+    const pool = kinds.flatMap(k => (pl.book[k] || int(pl.seeds[k]) ? [k] : [k, k, k]));
+    const k = pool[Math.min(pool.length - 1, Math.floor(rnd() * pool.length))];
+    if (int(pl.seeds[k]) >= SEED_MAX) continue;
+    pl.seeds[k] = int(pl.seeds[k]) + 1;
+    found.push(k);
+  }
+  return found;
 }
 // Water everything that hasn't been watered today. Returns {n, grew, mended, best}: n plants watered and the
 // slots that changed.
@@ -241,15 +383,10 @@ export function doCatchUp(pl, today, c) {
   const { list } = catchUp(pl, c);
   const out = { n: list.length, best: [] };
   for (const p of list) {
-    const was = stageOf(p);
-    p.g = Math.min(PLANTS[p.k].days, int(p.g) + int(p.d));
+    const what = growBy(pl, p, int(p.d), today);
     p.d = 0;
     p.x = 0;
-    if (was < 4 && stageOf(p) === 4) {
-      const b = pl.book[p.k] || (pl.book[p.k] = { d: today, n: 0 });
-      b.n = int(b.n) + 1;
-      out.best.push(p.k);
-    }
+    if (what === 'best') out.best.push(p.k);
   }
   return out;
 }
@@ -258,6 +395,8 @@ export function doCatchUp(pl, today, c) {
 export const priceOf = (gold, pct = 100) =>
   Math.max(1, Math.round(((+gold || 0) * (Number.isFinite(+pct) ? +pct : 100)) / 100));
 export const seedShop = () => Object.keys(PLANTS).filter(k => PLANTS[k].gold && !PLANTS[k].later);
+// the three big house plants, sold only at the market in Crossroads Keep
+export const marketSeeds = () => Object.keys(PLANTS).filter(k => PLANTS[k].mkt && !PLANTS[k].later);
 export const SEED_MAX = 9,
   POT_MAX = 19;
 // The first shelf comes with a clay pot and a daisy seed, once.

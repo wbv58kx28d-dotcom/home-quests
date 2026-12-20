@@ -58,7 +58,7 @@ test('every piece has a kind, a size where it needs one, and its picture at that
     // a piece waiting for its art (the plant shelf, plan 39) is drawn with a delivered stand-in at that size
     const file = p.art || id;
     assert.ok(existsSync(join(ROOT, `art/home/${file}.png`)), `no art/home/${file}.png`);
-    assert.ok((p.art ? nursery : brief).includes(id + '.png`'), `${id} is not in the art request`);
+    assert.ok((brief + nursery).includes(id + '.png`'), `${id} is not in the art request`);
     const png = readFileSync(join(ROOT, `art/home/${file}.png`));
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [p.w, p.h], `${id} size`);
     assert.ok(p.gold || p.craft || p.ks, `${id} is neither bought, crafted nor earned`);

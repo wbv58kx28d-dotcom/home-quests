@@ -1,6 +1,8 @@
-// Home Quests: the plant shelf (docs/plans/39-plant-nursery.md, phase N1). A shelf for the home that holds three
-// pots; seeds grow a day for each day they are watered, through four sizes. A plant nobody waters droops, then is
-// sick, then shrinks back a size; it never dies. Days on which nobody in the family played don't count as dry.
+// Home Quests: the plant shelf (docs/plans/39-plant-nursery.md, phases N1 and N2). A shelf for the home that holds
+// three pots; seeds grow a day for each day they are watered, through four sizes. A plant nobody waters droops,
+// then is sick, then shrinks back a size; it never dies. Days on which nobody in the family played don't count as
+// dry. N2: plant food and tonic made from herbs at the Herbalist, seeds found while gathering, the uncommon and
+// rare kinds, and picking from a plant at its best.
 // Behind flag('nursery'), which needs the home. Rules and data in plants-rules.js; the save is state.home.pl.
 // No Stars or XP come from plants. The one exception is a grown-up's choice: a hero ticked "Waters real plants
 // too" in Admin gets a real-life daily, which pays like any other and waters the shelf when it is done.
@@ -20,6 +22,7 @@ import {
   labAct,
   labCard,
   loaded,
+  on,
   onRender,
   render,
   save,
@@ -31,11 +34,15 @@ import {
   withUndo,
 } from './core.js';
 import { apf } from './travel.js';
-import { coin } from './town.js';
+import { coin, shopExtra } from './town.js';
+import { SPOTS } from './gather-rules.js';
+import { packRoom } from './gather.js';
+import { workshopsIn } from './craft-rules.js';
 import { dailySource } from './board.js';
 import { homeHook, homePick, homeSpot } from './home.js';
 import { PIECES, addPiece, buyStep, homeOf, ownCount, place, placedCount, spotsOf } from './home-rules.js';
 import {
+  MAKES,
   PLANTS,
   PLANT_DEFAULTS,
   POTS,
@@ -45,18 +52,31 @@ import {
   SHELF,
   anyToWater,
   bookOf,
+  canPick,
   catchUp,
   clearSlot,
+  cure,
   daysToNext,
+  daysToPick,
   doCatchUp,
   dryDay,
+  feed,
+  feedWhy,
   gift,
   health,
+  make,
+  makeWhy,
+  marketSeeds,
   needsWater,
+  pick,
+  pickEvery,
   plOf,
   plant,
   playedDays,
+  potCount,
   priceOf,
+  seedFrom,
+  seedRoll,
   seedShop,
   settle,
   shelfOf,
@@ -79,41 +99,23 @@ const DAILY_ID = 'd-plants',
 const low = s => String(s).toLowerCase();
 
 // ---------- pictures ----------
-// A pot, and the plant over it (art/plants/, docs/ART-REQUESTS-NURSERY.md). Until that art lands a missing file
-// falls back to the windowsill plant of the same size, which has a pot of its own. A file that failed once is
-// remembered, so it is asked for only once.
-const missing = new Set();
-const potSrc = pot => `art/plants/pot_${pot}.png`;
-const plantSrc = p => `art/plants/${stageOf(p) === 1 ? 'sprout' : `${p.k}_${stageOf(p)}`}.png`;
-const standIn = st => `art/home/sill_plant_${st}.png`;
-const BUBBLE = { thirsty: '💧', sick: '🩹' };
+// A pot, and the plant over it (art/plants/, docs/ART-REQUESTS-NURSERY.md). A thirsty or sick plant is drawn with
+// its drooped copy (art/plants/dry/, made by art-src/plants/droop.py) and a bubble; a sick one has fallen leaves
+// round its pot.
+const fileOf = p => (stageOf(p) === 1 ? 'sprout' : `${p.k}_${stageOf(p)}`);
 function plantPic(p, cls = '') {
-  const st = stageOf(p),
-    hp = health(p),
-    src = plantSrc(p),
-    fb = missing.has(src);
-  const pot = fb || missing.has(potSrc(p.p)) ? '' : `<img class="pix plpot" src="${potSrc(p.p)}" data-plfb="" alt="">`;
-  return `<span class="plpic ${hp}${fb ? ' fb' : ''} ${cls}">${pot}<img class="pix plpl" src="${fb ? standIn(st) : src}" ${fb ? '' : `data-plfb="${standIn(st)}"`} alt="">${BUBBLE[hp] ? `<i class="plbub" aria-hidden="true">${BUBBLE[hp]}</i>` : ''}</span>`;
+  const hp = health(p),
+    f = fileOf(p),
+    src = hp === 'ok' ? `art/plants/${f}.png` : `art/plants/dry/${f}_${hp === 'sick' ? 's' : 't'}.png`;
+  return `<span class="plpic ${hp} ${cls}"><img class="pix plpot" src="art/plants/pot_${p.p}.png" alt="">${
+    hp === 'sick' ? `<img class="pix plleaf" src="art/plants/dry/${p.k}_leaves.png" alt="">` : ''
+  }<img class="pix plpl" src="${src}" alt="">${hp === 'ok' ? '' : `<img class="pix plbub" src="art/plants/${hp}.png" alt="">`}</span>`;
 }
-const seedPic = (k, sz = 40) => {
-  const src = `art/plants/${k}_4.png`,
-    fb = missing.has(src);
-  return `<img class="pix plseed" src="${fb ? standIn(4) : src}" ${fb ? '' : `data-plfb="${standIn(4)}"`} alt="" width="${sz}" height="${sz}">`;
-};
-function artMissing(e) {
-  const img = e.target;
-  if (!(img instanceof HTMLImageElement) || img.dataset.plfb === undefined) return;
-  missing.add(img.getAttribute('src'));
-  const fb = img.dataset.plfb;
-  delete img.dataset.plfb;
-  if (!fb) return (img.hidden = true);
-  img.src = fb;
-  const box = img.closest('.plpic');
-  if (box) {
-    box.classList.add('fb');
-    box.querySelector('.plpot')?.setAttribute('hidden', '');
-  }
-}
+const seedPic = (k, sz = 40) =>
+  `<img class="pix plseed" src="art/plants/${k}_4.png" alt="" width="${sz}" height="${sz}">`;
+const potPic = (k, sz = 44) =>
+  `<img class="pix plseed" src="art/plants/pot_${k}.png" alt="" width="${sz}" height="${sz}">`;
+const ico = (n, sz = 44) => `<img class="pix" src="art/icons/${n}.png" alt="" width="${sz}" height="${sz}">`;
 
 // ---------- the days ----------
 // everybody's played days: mine, and the other heroes' as the family list already has them
@@ -167,6 +169,8 @@ function waterNow() {
   if (r.best.length) bits.push(`your ${names(pl, r.best)} is at its best! It is in your plant book`);
   else if (r.grew.length) bits.push(`your ${names(pl, r.grew)} grew a size`);
   if (r.mended.length) bits.push(`your ${names(pl, r.mended)} is well again`);
+  const ripe = Object.keys(pl.at).filter(s => canPick(pl.at[s]) && +pl.at[s].h === pickEvery(pl.at[s].k));
+  if (ripe.length) bits.push(`your ${names(pl, ripe)} has something to pick`);
   save();
   render();
   toast(bits.join(' · '));
@@ -228,9 +232,7 @@ function overlay(h, d, box) {
       const p = pl.at[`${d.spot}.p${i + 1}`];
       if (!p) return '';
       const cx = d.x + d.w / 2 + (d.m ? -dx : dx);
-      // a stand-in picture is square, with a pot of its own
-      const tall = missing.has(plantSrc(p)) ? 20 : 36.25;
-      return `<div class="plin" style="${box(cx - 10, d.y + dy - tall, 20, tall)}">${plantPic(p)}</div>`;
+      return `<div class="plin" style="${box(cx - 10, d.y + dy - 36.25, 20, 36.25)}">${plantPic(p)}</div>`;
     })
     .join('');
 }
@@ -242,7 +244,12 @@ const statusLine = (p, today) => {
   }
   if (hp === 'thirsty') return 'Thirsty! It needs water';
   const n = daysToNext(p);
-  const next = n ? `Bigger in ${n} watered day${n > 1 ? 's' : ''}` : 'As big as it gets';
+  const dp = daysToPick(p);
+  const next = n
+    ? `Bigger in ${n} watered day${n > 1 ? 's' : ''}`
+    : canPick(p)
+      ? 'Something to pick!'
+      : `Something to pick in ${dp} watered day${dp > 1 ? 's' : ''}`;
   return needsWater(p, today) ? next : `Watered today · ${low(next)}`;
 };
 let planting = ''; // the slot whose seed list is open
@@ -257,15 +264,32 @@ function sheet(h, spotId, pieceId) {
     .map((s, i) => {
       const p = pl.at[s];
       return p
-        ? `<div class="plcard">${plantPic(p, 'big')}<b>${esc(PLANTS[p.k].n)}</b><span class="sub">${esc(stageName(p))} · ${esc(statusLine(p, today))}</span><button type="button" class="ghost mini" data-plclear="${s}">Clear the pot</button></div>`
+        ? `<div class="plcard">${plantPic(p, 'big')}<b>${esc(PLANTS[p.k].n)}</b><span class="sub">${esc(stageName(p))} · ${esc(statusLine(p, today))}</span>${tend(pl, s, p, today)}<button type="button" class="ghost mini" data-plclear="${s}">Clear the pot</button></div>`
         : `<div class="plcard empty"><span class="plhole" aria-hidden="true"></span><b>Place ${i + 1}</b><span class="sub">Empty</span><button type="button" class="${planting === s ? 'ghost' : 'go'} mini" data-plslot="${s}">${planting === s ? 'Not now' : 'Plant a seed'}</button></div>`;
     })
     .join('');
   return `<div class="sect">Your plants</div><div class="plrow">${cards}</div>
     ${planting ? seedList(pl) : ''}
-    <div class="plact">${waterBtn(pl)}</div>${catchHtml(pl)}
+    <div class="plact">${waterBtn(pl)}</div>${catchHtml(pl)}${supLine(pl)}
     <p class="sub">Water them every day and they grow. Seeds and pots are sold at the Land office in Hearthstead.</p>`;
 }
+// what she can do for one plant right now: pick, feed, give tonic
+function tend(pl, slot, p, today) {
+  if (canPick(p)) return `<button type="button" class="go mini" data-plpick="${slot}">Pick</button>`;
+  if (p.s)
+    return +pl.sup.tonic > 0
+      ? `<button type="button" class="go mini" data-plcure="${slot}">Give tonic</button>`
+      : '<span class="sub plhint">Plant tonic from the Herbalist cures it at once</span>';
+  const why = feedWhy(pl, slot, today);
+  if (!why) return `<button type="button" class="go mini" data-plfeed="${slot}">Feed</button>`;
+  if (why === 'dry' && +pl.sup.food > 0) return '<span class="sub plhint">Water it, then you can feed it</span>';
+  if (why === 'fed') return '<span class="sub plhint">Fed today: it grew two days</span>';
+  return '';
+}
+const supLine = pl =>
+  +pl.sup.food || +pl.sup.tonic
+    ? `<p class="plsup">${ico('plant_food', 24)} Plant food: <b>${+pl.sup.food || 0}</b> ${ico('plant_tonic', 24)} Tonic: <b>${+pl.sup.tonic || 0}</b></p>`
+    : '<p class="sub plsup">The Herbalist makes plant food (a watered day counts double) and tonic for a sick plant, from herbs.</p>';
 let potPick = 'clay',
   bookOpen = false; // the plant book stays open across redraws
 function seedList(pl) {
@@ -292,28 +316,43 @@ function body(h) {
     ? `<div class="plstrip">${list.map(([s, p]) => `<button type="button" class="plchip" data-homespot="${shelfOf(s)}" title="${esc(PLANTS[p.k].n)}: ${esc(statusLine(p, today))}">${plantPic(p)}<span>${esc(PLANTS[p.k].n)}</span></button>`).join('')}</div>`
     : '<p class="sub">Your shelf is empty. Tap it in the room to plant a seed.</p>';
   return `<div class="plhome"><div class="sect">My plants</div>${row}
-    <div class="plact">${waterBtn(pl)}</div>${catchHtml(pl)}
+    <div class="plact">${waterBtn(pl)}</div>${catchHtml(pl)}${list.length ? supLine(pl) : ''}
     <details class="plbook"${bookOpen ? ' open' : ''}><summary>Plant book: ${got} of ${book.length}</summary><div class="plbk">${book
       .map(
         b =>
-          `<span class="${b.got ? 'got' : ''}" title="${esc(b.got ? `First grown ${b.d}` : 'Not grown yet')}">${b.got ? seedPic(b.k, 40) : '<i aria-hidden="true">?</i>'}<b>${esc(b.n)}</b><small>${RARITY[PLANTS[b.k].r]}${b.times > 1 ? ` · ${b.times} grown` : ''}</small></span>`,
+          `<span class="${b.got ? 'got' : ''}">${seedPic(b.k, 40)}<b>${esc(b.n)}</b><small>${RARITY[PLANTS[b.k].r]}${b.times > 1 ? ` · ${b.times} grown` : ''}</small><small>${esc(b.got ? `First grown ${b.d}` : seedFrom(b.k, spotNames()))}</small></span>`,
       )
-      .join(
-        '',
-      )}</div><p class="sub">A plant is written in when it first reaches its best size. More kinds of seed are on their way.</p></details></div>`;
+      .join('')}</div><p class="sub">A plant is written in when it first reaches its best size.</p></details></div>`;
 }
+// where each material is gathered, for the plant book's hints: {herb: 'herbs at Bramble Crossing', ...}
+const MAT_WORD = {
+  herb: 'herbs',
+  grain: 'grain',
+  wood: 'wood',
+  fish: 'fish',
+  crystal: 'crystal',
+  obsidian: 'obsidian',
+  star: 'star crystal',
+};
+const spotNames = () => {
+  const out = { ...MAT_WORD };
+  for (const [id, s] of Object.entries(SPOTS))
+    if (PLACE[id] && out[s.mat] === MAT_WORD[s.mat]) out[s.mat] += ` at ${PLACE[id].n}`;
+  return out;
+};
 // at the Land office: pots and seeds, once she has a shelf
 function office(h) {
   if (!on_() || !ownCount(h, SHELF)) return '';
   const pl = PL(),
     g = state.gold;
   const potsHeld = k => (+pl.pots[k] || 0) + Object.values(pl.at).filter(p => p.p === k).length;
-  const allPots = Object.keys(POTS).reduce((a, k) => a + potsHeld(k), 0);
+  const allPots = potCount(pl);
   let out = '<div class="sect">Pots and seeds</div><p class="sub">For your plant shelf. A seed needs a pot.</p>';
   out += Object.entries(POTS)
+    .filter(([, p]) => p.gold)
     .map(([k, p]) => {
       const pr = price(p.gold);
-      return `<div class="srow"><span class="plic" aria-hidden="true">🪴</span><div class="si"><b>${esc(p.n)}</b><span>You have ${potsHeld(k)}</span></div>${
+      return `<div class="srow">${potPic(k)}<div class="si"><b>${esc(p.n)}</b><span>You have ${potsHeld(k)}</span></div>${
         allPots >= POT_MAX
           ? '<button disabled>Enough</button>'
           : `<button class="buy" data-plbuy="pot:${k}" ${g >= pr ? '' : 'disabled'}>${coin(pr)}</button>`
@@ -325,7 +364,7 @@ function office(h) {
       const p = PLANTS[k],
         pr = price(p.gold),
         n = +pl.seeds[k] || 0;
-      return `<div class="srow">${seedPic(k, 44)}<div class="si"><b>${esc(p.n)} seed</b><span>${p.days} watered days to its best${pl.book[k] ? ' · in your plant book' : ''}${n ? ` · you have ${n}` : ''}</span></div>${
+      return `<div class="srow">${seedPic(k, 44)}<div class="si"><b>${esc(p.n)} seed</b><span>${RARITY[p.r]} · ${p.days} watered days to its best${pl.book[k] ? ' · in your plant book' : ''}${n ? ` · you have ${n}` : ''}</span></div>${
         n >= SEED_MAX
           ? `<button disabled>Have ${SEED_MAX}</button>`
           : `<button class="buy" data-plbuy="seed:${k}" ${g >= pr ? '' : 'disabled'}>${coin(pr)}</button>`
@@ -337,8 +376,10 @@ function office(h) {
 function buy(what) {
   const [kind, k] = String(what).split(':');
   const item = kind === 'pot' ? POTS[k] : PLANTS[k];
-  if (!on_() || !inHearth() || !item?.gold || (kind === 'seed' && item.later)) return;
-  const pr = price(item.gold);
+  const mkt = kind === 'mseed';
+  if (!on_() || !item || item.later) return;
+  if (mkt ? !(state.map?.at === MARKET_AT && !state.map?.to && item.mkt) : !(inHearth() && item.gold)) return;
+  const pr = price(mkt ? item.mkt : item.gold);
   if (state.gold < pr) return toast('Not enough gold yet');
   const label = kind === 'pot' ? low(item.n) : `${low(item.n)} seed`;
   withUndo(() => {
@@ -351,6 +392,129 @@ function buy(what) {
     save();
     render();
   });
+}
+// ---------- the workshops and the market (N2) ----------
+// On the Workshops sheet: what this town's workshops make for the plants. At Crossroads Keep: the market's seeds.
+function workshopRows({ town }) {
+  const h = H();
+  if (!on_() || !ownCount(h, SHELF)) return '';
+  const pl = PL(),
+    here = workshopsIn(town, WORKSHOP_AT),
+    pct = settings.plantPricePct ?? 100;
+  const makes = MAKES.filter(m => here[m.ws]);
+  let out = '';
+  if (makes.length)
+    out +=
+      '<div class="sect">For your plants</div>' +
+      makes
+        .map(m => {
+          const why = makeWhy(pl, m, state.mats, state.gold, pct);
+          const needs = Object.entries(m.mats)
+            .map(([k, n]) => `${n} ${esc(low(MATS[k] || k))} (${+state.mats?.[k] || 0})`)
+            .join(', ');
+          const does =
+            m.id === 'food'
+              ? 'Makes 3. A watered day counts double'
+              : m.id === 'tonic'
+                ? 'Cures a sick plant at once'
+                : 'A pot for your plant shelf';
+          const have = m.kind === 'sup' ? +pl.sup[m.id] || 0 : +pl.pots[m.id] || 0;
+          return `<div class="srow">${m.kind === 'pot' ? potPic(m.id) : ico(m.id === 'food' ? 'plant_food' : 'plant_tonic')}<div class="si"><b>${esc(m.n)}</b><span>${does} · needs ${needs}${have ? ` · you have ${have}` : ''}</span></div><button class="buy" data-plmake="${m.kind}:${m.id}" ${why ? 'disabled' : ''}>${why === 'max' ? 'Enough' : coin(priceOf(m.gold, pct))}</button></div>`;
+        })
+        .join('');
+  if (town === MARKET_AT)
+    out +=
+      '<div class="sect">Seeds at the market</div><p class="sub">Three big house plants that are sold nowhere else. They take about six weeks of watering.</p>' +
+      marketSeeds()
+        .map(k => {
+          const p = PLANTS[k],
+            pr = price(p.mkt),
+            n = +pl.seeds[k] || 0;
+          return `<div class="srow">${seedPic(k, 44)}<div class="si"><b>${esc(p.n)} seed</b><span>${RARITY[p.r]} · ${p.days} watered days to its best${pl.book[k] ? ' · in your plant book' : ''}${n ? ` · you have ${n}` : ''}</span></div><button class="buy" data-plbuy="mseed:${k}" ${state.gold >= pr && n < SEED_MAX ? '' : 'disabled'}>${coin(pr)}</button></div>`;
+        })
+        .join('');
+  return out;
+}
+function makeIt(what) {
+  const [kind, id] = String(what).split(':');
+  const m = MAKES.find(x => x.kind === kind && x.id === id);
+  const town = state.map?.at,
+    pct = settings.plantPricePct ?? 100;
+  if (!on_() || !m || state.map?.to || !workshopsIn(town, WORKSHOP_AT)[m.ws]) return;
+  const why = makeWhy(PL(), m, state.mats, state.gold, pct);
+  if (why)
+    return toast(
+      why === 'gold'
+        ? 'Not enough gold'
+        : why === 'max'
+          ? 'You have plenty already'
+          : `Needs more ${low(MATS[why.slice(4)] || why.slice(4))}`,
+    );
+  withUndo(() => {
+    const fee = make(PL(), m, state.mats, pct);
+    state.gold -= fee;
+    state.log.unshift({ t: `Made ${low(m.n)} for your plants`, xp: 0, prof: null, ts: Date.now(), gold: -fee });
+    toast(
+      m.kind === 'sup'
+        ? `Made ${m.cnt > 1 ? m.cnt + ' ' : ''}${low(m.n)}. Use it from your shelf in My home.`
+        : `Made a ${low(m.n)}.`,
+    );
+    save();
+    render();
+  });
+}
+// ---------- feeding, tonic, picking, wild seeds (N2) ----------
+function feedIt(slot) {
+  const pl = PL(),
+    p = pl.at[slot];
+  const r = feed(pl, slot, gameDay());
+  if (r === false) return toast('It can’t be fed right now');
+  save();
+  render();
+  toast(
+    r === 'best'
+      ? `Your ${low(PLANTS[p.k].n)} is at its best! It is in your plant book`
+      : r === 'grew'
+        ? `Fed! Your ${low(PLANTS[p.k].n)} grew a size`
+        : `Fed! Your ${low(PLANTS[p.k].n)} grew an extra day`,
+  );
+}
+function cureIt(slot) {
+  const pl = PL(),
+    p = pl.at[slot];
+  if (!cure(pl, slot)) return;
+  save();
+  render();
+  toast(`The tonic worked. Your ${low(PLANTS[p.k].n)} is well again.`);
+}
+function pickIt(slot) {
+  const pl = PL(),
+    p = pl.at[slot];
+  if (!canPick(p)) return;
+  if (packRoom() < 1) return toast('Your pack is full. It will wait for you.');
+  const got = pick(pl, slot, Math.random(), cfg());
+  if (!got) return;
+  state.mats[got.mat] = (+state.mats[got.mat] || 0) + Math.min(got.n, packRoom());
+  save();
+  render();
+  toast(
+    `Picked ${got.n === 1 ? 'some' : got.n} ${low(MATS[got.mat] || got.mat)} from your ${low(PLANTS[p.k].n)}${got.seed ? ', and a seed!' : ''}`,
+  );
+}
+// gathering can turn up a seed that grows where that material does
+function onGather(ev) {
+  if (!on_() || !ownCount(H(), SHELF)) return;
+  const pl = PL(),
+    found = seedRoll(pl, ev?.mat, ev?.n, Math.random, cfg());
+  if (!found.length) return;
+  const list = [...new Set(found)].map(k => low(PLANTS[k].n)).join(' and ');
+  setTimeout(
+    () =>
+      toast(
+        `You found ${found.length > 1 ? `${found.length} seeds (${list})` : `a ${list} seed`}! Plant ${found.length > 1 ? 'them' : 'it'} on your shelf.`,
+      ),
+    1500,
+  );
 }
 function plantSeed(kind) {
   const h = H(),
@@ -380,7 +544,7 @@ function dailies() {
   if (!loaded || !on_() || !H().t) return [];
   const pl = PL();
   if (!Object.keys(pl.at).length) return [];
-  const pic = 'art/home/plant_pot.png';
+  const pic = 'art/icons/watering_can.png';
   if (real())
     return [
       {
@@ -421,6 +585,9 @@ const ADMIN_FIELDS = [
   ['plantCatchAP', 'Making up a day: AP a plant', 0, 10, 0.1],
   ['plantCatchGold', 'Making up a day: gold a plant', 0, 100, 1],
   ['plantPricePct', 'Seed and pot prices (% of the list price)', 10, 500, 1],
+  ['plantSeedPctHerb', 'Chance of a seed from each unit of herbs gathered (%)', 0, 100, 1],
+  ['plantSeedPct', 'Chance of a seed from each unit gathered elsewhere (%)', 0, 100, 1],
+  ['plantPickSeedPct', 'Chance a picking gives a seed of its kind (%)', 0, 100, 1],
 ];
 function renderAdmin(body) {
   if (body.contains(document.activeElement)) return;
@@ -469,8 +636,10 @@ function labActs() {
       gift(pl);
       pl.pots.clay = Math.max(3, +pl.pots.clay || 0);
       pl.pots.painted = Math.max(1, +pl.pots.painted || 0);
-      for (const k of seedShop()) pl.seeds[k] = Math.max(1, +pl.seeds[k] || 0);
-    }, 'A plant shelf in the main room, pots and one of each common seed'),
+      for (const k in PLANTS) if (!PLANTS[k].later) pl.seeds[k] = Math.max(1, +pl.seeds[k] || 0);
+      pl.sup.food = Math.max(6, +pl.sup.food || 0);
+      pl.sup.tonic = Math.max(2, +pl.sup.tonic || 0);
+    }, 'A plant shelf in the main room, pots, a seed of every kind, plant food and tonic'),
   );
   labAct('plWet', labDo =>
     labDo(
@@ -515,9 +684,10 @@ export function init() {
   settingDefaults({ ...PLANT_DEFAULTS });
   homeHook({ overlay, sheet, body, office });
   dailySource(dailies);
+  shopExtra('workshop', workshopRows);
+  on('gather', onGather);
   onRender(look, 'before');
   onRender(helpCard, { view: 'help' });
-  document.addEventListener('error', artMissing, true);
   document.addEventListener(
     'toggle',
     e => {
@@ -540,6 +710,10 @@ export function init() {
     }
     if ((b = e.target.closest('[data-plseed]'))) return plantSeed(b.dataset.plseed);
     if ((b = e.target.closest('[data-plclear]'))) return clearPot(b.dataset.plclear);
+    if ((b = e.target.closest('[data-plfeed]'))) return feedIt(b.dataset.plfeed);
+    if ((b = e.target.closest('[data-plcure]'))) return cureIt(b.dataset.plcure);
+    if ((b = e.target.closest('[data-plpick]'))) return pickIt(b.dataset.plpick);
+    if ((b = e.target.closest('[data-plmake]')) && !b.disabled) return makeIt(b.dataset.plmake);
     if ((b = e.target.closest('[data-plbuy]')) && !b.disabled) return buy(b.dataset.plbuy);
   });
   adminCard('plantAdmin', 'The plant shelf', renderAdmin);
