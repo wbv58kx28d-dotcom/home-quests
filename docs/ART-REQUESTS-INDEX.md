@@ -22,7 +22,6 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 | What | Where it is | What the code still does |
 |---|---|---|
-| Cloudclimb Tower (2026-12-20, ninth pass): 6 icons, 3 battle backdrops, the kid board picture | `art/icons/cloudclimb.png`, `tower_chest.png`, `tower_chest_guard.png`, `tower_guard.png`, `trophy.png`, `tower_stairs.png`, `art/battle/tower_1.png` to `_3.png`, `art/kid/tower.png` | Plan 40 still shows its stand-ins (`tower.png`, `abil_loot.png`, `bounty.png`, a text Guardian badge) |
 | The plant shelf (2026-12-20, ninth pass): shelf and garden planter, 4 pots, the sprout and 23 plants at three sizes, 5 icons, 6 small pieces (87) | `art/plants/`, `art/home/plant_shelf.png`, `art-src/plants/home/` (`g_planter`, `watering_can_deco`, `watering_can_gold`, `gardener_hat`: move them to `art/home/` when they join `PIECES`, since `tests/home.test.js` wants every picture there to be a piece), `art/icons/watering_can.png`, `seed_packet.png`, `plant_food.png`, `plant_tonic.png`, `plant_book.png` | Plan 39 N1 draws `shelf_plain` and the windowsill plants as stand-ins; the droop script (thirsty and sick copies) is not run yet. Notes at the top of `docs/ART-REQUESTS-NURSERY.md` |
 | Quest types: 7 reward symbols and the Battle button picture (2026-12-19, eighth pass) | `art/icons/rw_*.png`, `art/kid/qt-battle.png` | **In use** (plan 35 steps 3 and 4): the symbols on the quest type headers and the "I need" chips (`questtypes`), the picture on the Battle screen and its buttons (`battlehub`) |
 | More home keepsakes: medal boards (3), class path banners (3), music stand, routine chart, reading lamp (2026-12-19, eighth pass) | `art/home/` | The home is not built yet (H4) |
@@ -35,6 +34,8 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 | Hero battle loop with bow and staff | `art/heroes_battle.png`, `BATTLE_ART` | **In use** when one of the six is equipped |
 
 ## 4. Done and in use
+
+- Wired 2026-12-20 (ninth pass art, plan 40): Cloudclimb Tower's sign on its card, a floor's chest and the Guardian's gilded chest, the Guardian crown badge and floor mark, the trophy in the pack and on the tower page's goals, the roped-off stairs beside "the stairs up open again tomorrow", the three battle backdrops by floor (`towerBackdrop` in `tower-rules.js`: 1-30, 31-60, 61-100), and `art/kid/tower.png` beside the tower page's title (the kid board has no tower card of its own).
 
 - Wired 2026-12-19 (eighth pass art):
   - Storybook: the book on the kid board's Play card, the New chapter ribbon, a vignette per chapter (page and contents; the emoji shows if a file is missing), and the vine frame round the printed cover.

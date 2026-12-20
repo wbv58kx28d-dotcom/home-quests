@@ -97,6 +97,7 @@ import {
   floorLock,
   freshTower,
   isGuardian,
+  towerBackdrop,
   nextFloor,
   paidLeft,
   pickRecipe,
@@ -348,7 +349,8 @@ function renderBattle() {
     R = REGION[M.r];
   const pet = sceneActors(matchMedia('(min-width: 700px)').matches ? 120 : 88); // 80 px art: the hero's is twice that
   const diff = state.prefs.math || 'medium';
-  $('battle').innerHTML = `<div class="bw"><div class="bscene" style="background-image:url(art/battle/${M.r}.png)">
+  $('battle').innerHTML =
+    `<div class="bw"><div class="bscene" style="background-image:url(art/battle/${bt.tower ? towerBackdrop(bt.tower.n) : M.r}.png)">
   <div class="tbar"><button class="tback" data-bflee>‹ Run away</button><div class="bdiff segtabs" role="radiogroup" aria-label="Challenge">${['easy', 'medium', 'hard'].map(k => `<button type="button" role="radio" data-bdiff="${k}" class="${diff === k ? 'on' : ''}" aria-checked="${diff === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
   ${pet ? `<div class="ftr bpet">${pet}</div>` : ''}<p class="bubble bcheer" id="bCheer">${pet ? "Let's do this!" : ''}</p><span class="pill num bstreak" id="bStreak" hidden></span>
   <div class="ftr hero"><div class="fsp" id="bHero">${battleHero()}</div></div>
@@ -1203,9 +1205,13 @@ const towerOn = () => flag('tower') && flag('classes') && !!state.map;
 const towerDay = () => towerSet(settings, 'towerDaily');
 // stand-ins until the tower's own pictures arrive (docs/ART-REQUESTS-TOWER.md): the Stormwatch tower icon and
 // the loot ability's bag
-const TOWER_PIC = 'art/icons/tower.png';
-const CHEST_PIC = 'art/icons/abil_loot.png';
-const towerImg = (src, px) => `<img class="pix" src="${src}" alt="" width="${px}" height="${px}">`;
+const TOWER_PIC = 'art/icons/cloudclimb.png';
+// a floor's chest; a Guardian's is bigger and gilded
+const chestPic = n => (isGuardian(n) ? 'art/icons/tower_chest_guard.png' : 'art/icons/tower_chest.png');
+const STAIRS_PIC = 'art/icons/tower_stairs.png';
+const towerImg = (src, px) => `<img class="pix twic" src="${src}" alt="" width="${px}" height="${px}">`;
+// "The stairs up open again tomorrow" gets the roped-off stair; other locks stay text
+const lockPic = lock => (/tomorrow/.test(lock) ? towerImg(STAIRS_PIC, 24) : '');
 function floorRow(n) {
   const foes = floorFoes(n),
     lead = MONSTERS[foes[0].m],
@@ -1225,7 +1231,7 @@ function floorRow(n) {
     chestTrophies(n) ? esc(MATS[TROPHY]) : '',
     chestRecipeTier(n) && flag('craft') ? 'a crafting recipe' : '',
   ].filter(Boolean);
-  return `<div class="q mon twnext${isGuardian(n) ? ' guard' : ''}"><img class="pix" src="art/mon/${lead.id}.png" alt="" width="56" height="56"><div><div class="nm">Floor ${n}: ${who}${isGuardian(n) ? ' <span class="badge tg">Guardian</span>' : ''}</div><div class="mt">Monsters of level ${flv} · ${elIc(el.id, 18)}${el.n} · ${elIc(strong.id, 18)}${strong.n} is strong against it</div><div class="mt twchest">${towerImg(CHEST_PIC, 18)}Chest: ${chest.join(', ')}</div>${flv > lv ? `<div class="mt">Your ${esc(CLASSES[myClass()].n)} is level ${lv}, so hits land softer up here.</div>` : ''}${lock ? `<div class="mt twlock">${esc(lock)}.</div>` : ''}</div>${lock ? '' : `<div class="mbtn"><button class="qb" data-tower="${n}">Climb</button></div>`}</div>`;
+  return `<div class="q mon twnext${isGuardian(n) ? ' guard' : ''}"><img class="pix" src="art/mon/${lead.id}.png" alt="" width="56" height="56"><div><div class="nm">Floor ${n}: ${who}${isGuardian(n) ? ' <span class="badge tg"><img class="pix" src="art/icons/tower_guard.png" alt="" width="16" height="16">Guardian</span>' : ''}</div><div class="mt">Monsters of level ${flv} · ${elIc(el.id, 18)}${el.n} · ${elIc(strong.id, 18)}${strong.n} is strong against it</div><div class="mt twchest">${towerImg(chestPic(n), 18)}Chest: ${chest.join(', ')}</div>${flv > lv ? `<div class="mt">Your ${esc(CLASSES[myClass()].n)} is level ${lv}, so hits land softer up here.</div>` : ''}${lock ? `<div class="mt twlock">${lockPic(lock)}${esc(lock)}.</div>` : ''}</div>${lock ? '' : `<div class="mbtn"><button class="qb" data-tower="${n}">Climb</button></div>`}</div>`;
 }
 function towerCard() {
   if (!towerOn()) return '';
@@ -1349,7 +1355,7 @@ function towerWin(mul, kind) {
       : `Floor ${n} cleared again. You find ${loot.join(', ')}`;
   const more =
     (kind.first
-      ? `<p class="clsup twopen">${towerImg(CHEST_PIC, 32)}<b>${isGuardian(n) ? 'The Guardian’s chest opens!' : 'A new floor!'}</b></p>`
+      ? `<p class="clsup twopen">${towerImg(chestPic(n), 32)}<b>${isGuardian(n) ? 'The Guardian’s chest opens!' : 'A new floor!'}</b></p>`
       : '') +
     (recipe ? `<p class="clsup"><b>New crafting recipe:</b> ${esc(recipe)}.</p>` : '') +
     `<p class="sub twleft">${
