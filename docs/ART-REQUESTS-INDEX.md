@@ -14,8 +14,11 @@ Nothing is open. The storybook's 12, the quest types' 14 and the home's 9 new ke
 
 ## 2. Open: later
 
-Nothing is open. The plant shelf's 87 were made on 2026-12-20 (ninth pass) and are in section 3.
+| What | Count | Request | Needed for |
+|---|---|---|---|
+| Cloudclimb Tower: 5 icons, 3 battle backdrops, 1 kid board picture | 9 | `docs/ART-REQUESTS-TOWER.md` | Plan 40 (`docs/plans/40-tower.md`). Not urgent: the tower is built and plays with stand-ins (`tower.png`, `abil_loot.png`) |
 
+The plant shelf's 87 were made on 2026-12-20 (ninth pass) and are in section 3.
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 
