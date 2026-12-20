@@ -125,15 +125,22 @@ test('an improved piece keeps its place and stays worn; Rare is the top for now'
   assert.equal(out.gold, 20);
   assert.equal(s.inv[1], 'set_vale_metal_chest'); // the input is untouched
   const rare = piece(out.inv[1], ITEMS);
-  assert.equal(IMPROVE_MAX, 2);
-  assert.equal(improveCost(rare, ITEMS[rare.id]), null);
+  // Rare to Epic is live too and needs a Guardian trophy from Cloudclimb Tower; Legendary is not reachable yet
+  assert.equal(IMPROVE_MAX, 3);
+  const toEpic = improveCost(rare, ITEMS[rare.id]);
+  assert.equal(toEpic.to, 3);
+  assert.equal(toEpic.mats.trophy, 1);
+  assert.equal(toEpic.up, 'up-vale-3');
+  const epic = { ...rare, r: 3 };
+  assert.equal(improveCost(epic, ITEMS[epic.id]), null);
   assert.deepEqual(improveCheck(null, {}), [{ k: 'max' }]);
 });
 
 test('a boss step teaches the Rare step of a told region in that skill', () => {
   assert.equal(upgradeFor('hearth', REGIONS, [], []), null); // story not told
   assert.deepEqual(upgradeFor('hearth', REGIONS, ['vale'], []), { region: 'vale', r: 2, id: 'up-vale-2' });
-  assert.equal(upgradeFor('hearth', REGIONS, ['vale'], ['up-vale-2']), null);
+  assert.deepEqual(upgradeFor('hearth', REGIONS, ['vale'], ['up-vale-2']), { region: 'vale', r: 3, id: 'up-vale-3' });
+  assert.equal(upgradeFor('hearth', REGIONS, ['vale'], ['up-vale-2', 'up-vale-3']), null);
   assert.equal(upgradeFor('bard', REGIONS, ['vale'], []), null);
 });
 

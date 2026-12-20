@@ -185,6 +185,30 @@ export function damage({ pow, tier = 1, g = SOLID, cls, att, monEl, lv, monLv })
 export const landed = (dmg, hp, g, last) => Math.min(dmg, g === GLANCE && last ? Math.max(0, hp - 1) : hp);
 
 export const heroMax = (base, cls) => Math.round(base * (cls === 'knight' ? 1.2 : 1));
+
+// ---------- what gear is worth in a class battle ----------
+// Gear's stat points are capped at half the real-life stat, which leaves a full Epic outfit worth only a few
+// percent. So in a class battle the gear itself counts too: the weapon's rarity scales every hit, and each
+// piece of armour adds health by its rarity. Normal gear adds nothing, so a hero in plain gear fights as before.
+// Index: Normal, Uncommon, Rare, Epic, Legendary.
+export const GEAR_DMG = [0, 0.1, 0.2, 0.32, 0.45];
+export const GEAR_HP = [0, 0.03, 0.06, 0.09, 0.12];
+// the slots that count as armour for health
+export const ARMOUR_SLOTS_HP = ['head', 'chest', 'hands', 'feet', 'offhand'];
+const rar = r => Math.max(0, Math.min(GEAR_DMG.length - 1, Math.round(+r || 0)));
+// An old piece protects less: full worth while its item level is within a fifth of the hero's level (on the
+// content scale, 1 to 30), down to a quarter for one far behind.
+export const gearFit = (ilvl, lv) => Math.max(0.25, Math.min(1, (+ilvl || 1) / (0.8 * Math.max(1, +lv || 1))));
+export const weaponMul = r => 1 + GEAR_DMG[rar(r)];
+// worn: {slot: {r, ilvl}} (gear-rules wornPieces); lv: the hero's content level
+export function armourMul(worn, lv) {
+  let m = 1;
+  for (const sl of ARMOUR_SLOTS_HP) {
+    const p = worn?.[sl];
+    if (p) m += GEAR_HP[rar(p.r)] * gearFit(p.ilvl, lv);
+  }
+  return Math.round(m * 1000) / 1000;
+}
 // the lead monster winds up a big hit on every third monsters' turn
 export const windsUp = turn => turn > 0 && turn % 3 === 0;
 // What a monster's hit takes. A normal hit lands (a Knight shrugs off 15%). A big hit is 150%, and the block

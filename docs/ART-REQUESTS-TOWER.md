@@ -12,6 +12,7 @@ The tower is our own place: a tall, friendly stone tower that rises out of a mea
 | `art/icons/tower_chest.png` | A floor's chest, 48×48 | A small wooden chest with brass bands, lid open, a soft gold glow | `art/icons/abil_loot.png` |
 | `art/icons/tower_chest_guard.png` | A Guardian's chest, 48×48 | The same chest, bigger and gilded, with a blue gem on the lock | `art/icons/abil_loot.png` |
 | `art/icons/tower_guard.png` | The Guardian badge, 24×24 | A small gold crown over a shield | A text badge |
+| `art/icons/trophy.png` | The Guardian trophy, a material in the pack, 48×48 | A small gold cup with a blue gem, a laurel round its foot | `art/icons/bounty.png` |
 | `art/icons/tower_stairs.png` | "The stairs open tomorrow", 48×48 | A stone spiral stair with a rope across it and a little moon sign | Text only |
 
 ## 2. Battle backdrops
@@ -20,9 +21,9 @@ Same size and view as the region battle backdrops in `art/battle/` (a side-on st
 
 | File | Floors | Look |
 |---|---|---|
-| `art/battle/tower_1.png` | 1 to 10 | A round stone hall, tall arched windows showing green hills, banners, torchlight |
-| `art/battle/tower_2.png` | 11 to 20 | The same hall higher up: windows full of clouds and birds, blue banners, cooler light |
-| `art/battle/tower_3.png` | 21 to 30 | An open platform above the clouds at sunset, low stone rail, stars starting to show |
+| `art/battle/tower_1.png` | 1 to 30 | A round stone hall, tall arched windows showing green hills, banners, torchlight |
+| `art/battle/tower_2.png` | 31 to 60 | The same hall higher up: windows full of clouds and birds, blue banners, cooler light |
+| `art/battle/tower_3.png` | 61 to 100 | An open platform above the clouds at sunset, low stone rail, stars starting to show |
 
 ## 3. Kid board picture
 

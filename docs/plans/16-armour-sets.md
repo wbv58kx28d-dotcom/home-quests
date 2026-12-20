@@ -38,7 +38,7 @@ All generated, so a set is one line and a new region costs nothing but a colour.
 
 - `storyDone {region}` teaches all 12 recipes of that region (the three types; there are no classes and pieces mix). The story's ending lists it. *Open question to Josh; built this way.*
 - **Rare:** a real-life boss step in the region's own skill (the Vale's is Hearthkeeping), once that region's story is told, teaches "improve the Hearthguard set to Rare". Like other earned recipes it can be bought instead (the Rare recipe price, `recipeGold3`), at a workshop that could do the work.
-- **Epic and Legendary** are in the table (`IMPROVE`) but not reachable: Epic wants an elite monster's trophy and Legendary a long real-life achievement, and neither exists yet. The Armoury says nothing about them until they do.
+- **Epic** is reachable since plan 40: the step needs a Guardian trophy from Cloudclimb Tower (floor 30 up). **Legendary** is in the table (`IMPROVE`) but not reachable: it wants a long real-life achievement that doesn't exist yet, and the Armoury says nothing about it until it does.
 
 ## Improving
 
@@ -47,7 +47,7 @@ At the workshop of the piece's type in its speciality town (Port Brine's Tailor,
 | To | Skill | Region material | Base | Gold |
 |---|---|---|---|---|
 | Rare | 20 | 4 | 2 | 80 |
-| Epic (later) | 45 | 6 | 3 | 200, and a trophy |
+| Epic | 45 | 6 | 3 | 200, and a trophy |
 | Legendary (later) | 70 | 8 | 4 | 500, and 3 star crystal |
 
 The piece becomes a piece of its own in `state.inv` (`{uid, id, r, ilvl}`, the form the Armoury already reads); if she was wearing it, she still is.
