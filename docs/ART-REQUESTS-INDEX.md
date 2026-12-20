@@ -10,7 +10,7 @@ Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparen
 
 ## 1. Open: needed now
 
-- **Home-screen app icon** (2026-12-20): one 128×128 opaque picture, three takes for Josh to pick. Full request: `docs/ART-REQUESTS-APPICON.md`. Already wired; a shield stand-in is in `art/app/` until then.
+- **Home-screen app icon** (2026-12-20): one 128×128 opaque picture; eight ideas mocked in `art-src/appicon/mockups/`, Josh picks. Full request: `docs/ART-REQUESTS-APPICON.md`. Already wired; a shield stand-in is in `art/app/` until then.
 
 Everything else is made. Delivered on 2026-12-20 (twelfth pass): the 24 hero scene backdrops (`docs/ART-REQUESTS-SCENES.md`, `art/scene/`, wired, section 4) and the outside of Cloudclimb Tower, 62 lo-fi pictures (`docs/ART-REQUESTS-TOWER.md` section 4, `art/tower/`, wired, section 4). Delivered earlier on 2026-12-20 (tenth and eleventh passes) and listed in section 3: the My plants screen backdrops (`docs/ART-REQUESTS-NURSERY.md` section 6, now `art/plants/screen/`) and the cozy lo-fi windowsill with all 23 plant kinds (`docs/ART-REQUESTS-LOFI-SILL.md`, `art/lofi/`). The storybook's 12, the quest types' 14 and the home's 9 new keepsakes were made on 2026-12-19 and are in section 3 too.
 

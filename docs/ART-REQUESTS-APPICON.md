@@ -13,13 +13,20 @@ One square picture, **opaque** (no transparency: iOS fills see-through parts wit
 - **Reads at 60 px:** one bold subject, a dark outline, a warm bright background that stands out among other apps (not near-black like the page). Orange `#ff8a2a` or gold `#ffc94a` with the subject in cream, brown and steel would match the game's buttons.
 - **No words or letters.** iOS writes the name ("Quests") under the icon.
 
-Make three takes so Josh (and his daughter) can pick:
+Josh finds the shield boring (2026-12-20) and wants to try several. Rough mockups of eight ideas, built from the game's own Pixel Lab art on a plain background, are in `art-src/appicon/mockups/` (`A.png` to `H.png`, 180×180, and `home-screen-light-dark.png` with all eight on an iPhone grid). They show the idea and the colours; the real icon should be drawn for the frame, with the subject filling the safe area, not a small sprite pasted on.
 
-| Take | File | Idea |
-|---|---|---|
-| A | `art-src/appicon/take-a.png` | A rolled quest scroll, half open, with a big gold star on it |
-| B | `art-src/appicon/take-b.png` | The round wooden shield (today's stand-in) with a gold star in the middle and a short sword behind it |
-| C | `art-src/appicon/take-c.png` | The hero's head and shoulders (default look, from `art/heroes_*.png`) with a gold star badge in the corner |
+| Take | File | Idea | Background | Built from |
+|---|---|---|---|---|
+| A | `art-src/appicon/take-a.png` | A rolled quest scroll with a red wax seal | Orange to deep orange | `art/kid/board.png` |
+| B | `art-src/appicon/take-b.png` | Round red-and-gold shield with a star, two crossed swords behind | Royal blue to navy | `art/kid/qt-battle.png` |
+| C | `art-src/appicon/take-c.png` | The little green dragon popping out of a gold trophy, grinning | Teal | `art/kid/boss.png` |
+| D | `art-src/appicon/take-d.png` | A happy gold star with a face and a sparkle | Purple night sky | `art/kid/pin-star.png` |
+| E | `art-src/appicon/take-e.png` | Cloudclimb Tower in its cloud, flag on top | Sky blue | `art/kid/tower.png` |
+| F | `art-src/appicon/take-f.png` | The red storybook with a gold star and ribbon | Warm cream to amber | `art/kid/storybook.png` |
+| G | `art-src/appicon/take-g.png` | A green hill with a winding path and a red flag on top | Sky blue to sunset peach | `art/kid/qt-path.png` |
+| H | `art-src/appicon/take-h.png` | The orange scaled dragon egg, maybe with a crack of light | Deep purple | `art/icons/egg_dragon.png` |
+
+Make the ones Josh picks (he may pick two or three to compare on the real phone); if he hasn't picked, make all eight.
 
 ## Files the game uses (Claude makes these from the picked take)
 
