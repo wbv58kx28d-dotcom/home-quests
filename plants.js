@@ -11,6 +11,7 @@ import { doc, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.5.
 import { $, esc } from './util.js';
 import {
   active,
+  addView,
   adminCard,
   chars,
   feature,
@@ -23,6 +24,7 @@ import {
   labCard,
   loaded,
   on,
+  onLeave,
   onRender,
   render,
   save,
@@ -40,7 +42,7 @@ import { packRoom } from './gather.js';
 import { workshopsIn } from './craft-rules.js';
 import { dailySource } from './board.js';
 import { homeHook, homePick, homeSpot } from './home.js';
-import { PIECES, addPiece, buyStep, homeOf, ownCount, place, placedCount, spotsOf } from './home-rules.js';
+import { PIECES, ROOMS, addPiece, buyStep, homeOf, ownCount, place, placedCount, spotsOf } from './home-rules.js';
 import {
   MAKES,
   PLANTS,
@@ -83,6 +85,12 @@ import {
   slotsOf,
   stageName,
   stageOf,
+  SILL,
+  SILL_LIGHT,
+  SILL_SOIL,
+  sillPlaces,
+  skyAt,
+  stageStart,
   tidyPlants,
   waterAll,
 } from './plants-rules.js';
@@ -116,6 +124,137 @@ const seedPic = (k, sz = 40) =>
 const potPic = (k, sz = 44) =>
   `<img class="pix plseed" src="art/plants/pot_${k}.png" alt="" width="${sz}" height="${sz}">`;
 const ico = (n, sz = 44) => `<img class="pix" src="art/icons/${n}.png" alt="" width="${sz}" height="${sz}">`;
+
+// ---------- the windowsill (My plants) ----------
+// Each shelf is a window with its pots on the sill, in the cozy lo-fi set (art/lofi/, docs/ART-REQUESTS-LOFI-SILL.md):
+// the sky by the device clock under a room picture whose glass is clear, the pots and plants on the sill, and the
+// time of day laid over the room and plants (not the sky). Drawn on a canvas at 320x180 and scaled up whole.
+const LOFI = 'art/lofi/';
+const lofiFile = p => {
+  const hp = health(p),
+    f = fileOf(p);
+  return hp === 'ok' ? `${LOFI}${f}.png` : `${LOFI}dry/${f}_${hp === 'sick' ? 's' : 't'}.png`;
+};
+const soilOf = pot => SILL_SOIL[pot] || SILL_SOIL.clay;
+// a pot and its plant as plain pictures, 48 wide and 80 tall in art pixels: for the detail and anywhere outside the scene
+function lofiPic(p) {
+  const [, sy] = soilOf(p.p);
+  return `<span class="pllo ${health(p)}"><img class="pix" src="${lofiFile(p)}" alt="" style="bottom:${((28 - sy) / 80) * 100}%">${
+    health(p) === 'sick' ? `<img class="pix pllf" src="${LOFI}dry/${p.k}_leaves.png" alt="">` : ''
+  }<img class="pix plpo" src="${LOFI}pot_${p.p}.png" alt=""></span>`;
+}
+const pct = (a, b) => `${((a / b) * 100).toFixed(3)}%`;
+// the hour can be set for a look: ?sky=night
+const skyNow = () => {
+  const q = new URLSearchParams(location.search).get('sky');
+  return SILL_LIGHT[q] ? q : skyAt(new Date().getHours());
+};
+function sillHtml(spot, mine, pl, today, sky) {
+  const xs = sillPlaces(mine.length),
+    draw = [];
+  const spots = mine
+    .map((s, i) => {
+      const p = pl.at[s],
+        x = xs[i],
+        box = `left:${pct(x - 24, SILL.w)};width:${pct(48, SILL.w)};top:${pct(SILL.floor - 80, SILL.h)};height:${pct(80, SILL.h)}`;
+      if (!p)
+        return `<button type="button" class="plsp empty${s === planting ? ' on' : ''}" style="${box}" data-plslot="${s}" aria-label="Place ${i + 1}: empty. Plant a seed"><span class="plplus" aria-hidden="true">+</span><span class="plname">Plant a seed</span></button>`;
+      draw.push({
+        pl: lofiFile(p),
+        pot: `${LOFI}pot_${p.p}.png`,
+        x,
+        soil: soilOf(p.p),
+        lf: health(p) === 'sick' ? `${LOFI}dry/${p.k}_leaves.png` : '',
+      });
+      const hp = health(p);
+      return `<button type="button" class="plsp${s === sel ? ' on' : ''}" style="${box}" data-plsel="${s}" aria-pressed="${s === sel}" aria-label="${esc(PLANTS[p.k].n)}: ${esc(statusLine(p, today))}">${
+        hp === 'ok' ? '' : `<img class="pix plbub" src="art/plants/${hp}.png" alt="">`
+      }${canPick(p) ? '<em>Pick!</em>' : ''}<span class="plname">${esc(PLANTS[p.k].n)}</span></button>`;
+    })
+    .join('');
+  const motes = SILL_LIGHT[sky].shaft ? `<span class="plmotes" aria-hidden="true">${'<i></i>'.repeat(6)}</span>` : '';
+  return `<div class="plsill ${sky}" data-plsill="${esc(JSON.stringify({ sky, draw }))}"><canvas width="${SILL.w}" height="${SILL.h}" aria-hidden="true"></canvas>${motes}<span class="plroom">${esc(roomOf(spot))}</span>${spots}</div>`;
+}
+const picCache = new Map();
+const pic = src => {
+  if (!picCache.has(src))
+    picCache.set(
+      src,
+      new Promise(res => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = () => res(null);
+        i.src = src;
+      }),
+    );
+  return picCache.get(src);
+};
+async function paintSill(box) {
+  let d;
+  try {
+    d = JSON.parse(box.dataset.plsill);
+  } catch {
+    return;
+  }
+  const cv = box.querySelector('canvas'),
+    L = SILL_LIGHT[d.sky] || SILL_LIGHT.day;
+  if (!cv) return;
+  const [sky, room, ...rest] = await Promise.all([
+    pic(`${LOFI}sky_${d.sky}.png`),
+    pic(`${LOFI}sill_room.png`),
+    ...d.draw.flatMap(o => [pic(o.pl), pic(o.pot), o.lf ? pic(o.lf) : null]),
+  ]);
+  if (!box.isConnected) return;
+  // the room and its plants on a layer of their own, so the time of day tints them and not the sky
+  const lay = document.createElement('canvas');
+  lay.width = SILL.w;
+  lay.height = SILL.h;
+  const g = lay.getContext('2d');
+  if (room) g.drawImage(room, 0, 0);
+  d.draw.forEach((o, i) => {
+    const [pl, pot, lf] = rest.slice(i * 3, i * 3 + 3),
+      px = o.x - 20,
+      py = SILL.floor - 28;
+    if (pl) g.drawImage(pl, px + o.soil[0] - 24, py + o.soil[1] - 64);
+    if (pot) g.drawImage(pot, px, py);
+    if (lf) g.drawImage(lf, px, py + 15);
+  });
+  if (L.mul) {
+    const keep = document.createElement('canvas');
+    keep.width = SILL.w;
+    keep.height = SILL.h;
+    keep.getContext('2d').drawImage(lay, 0, 0);
+    g.globalCompositeOperation = 'multiply';
+    g.fillStyle = L.mul;
+    g.fillRect(0, 0, SILL.w, SILL.h);
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(keep, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+  }
+  const c = cv.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  c.clearRect(0, 0, SILL.w, SILL.h);
+  if (sky) c.drawImage(sky, 0, 0);
+  c.drawImage(lay, 0, 0);
+  if (L.shaft) {
+    // the window's light: a soft glow falling from the glass over the sill and toward the room
+    c.globalCompositeOperation = 'screen';
+    const gr = c.createLinearGradient(0, 12, 0, SILL.h);
+    gr.addColorStop(0, `rgba(255,244,214,0)`);
+    gr.addColorStop(0.55, `rgba(255,244,214,${L.shaft})`);
+    gr.addColorStop(1, 'rgba(255,244,214,0)');
+    c.fillStyle = gr;
+    c.beginPath();
+    c.moveTo(73, 12);
+    c.lineTo(246, 12);
+    c.lineTo(290, SILL.h);
+    c.lineTo(30, SILL.h);
+    c.closePath();
+    c.fill();
+    c.globalCompositeOperation = 'source-over';
+  }
+}
+const paintSills = () => document.querySelectorAll('#v-plants .plsill').forEach(paintSill);
 
 // ---------- the days ----------
 // everybody's played days: mine, and the other heroes' as the family list already has them
@@ -304,26 +443,104 @@ function seedList(pl) {
       : `<p class="sub">It goes in your ${esc(low(POTS[potPick].n))}.</p>`;
   return `<div class="sect">Which seed?</div>${potRow}<div class="hpick">${seeds.map(k => `<button type="button" data-plseed="${k}">${seedPic(k, 48)}<b>${esc(PLANTS[k].n)}</b><span class="sub">${pl.seeds[k]} seed${pl.seeds[k] > 1 ? 's' : ''} · ${PLANTS[k].days} days</span></button>`).join('')}</div>`;
 }
-// on the My home card: every plant at a glance, the watering can, the plant book
+// on the My home card: every plant at a glance and the way to the plants screen
 function body(h) {
   if (!on_() || !placedCount(h, SHELF)) return '';
   const pl = PL(),
     today = gameDay(),
     list = Object.entries(pl.at);
+  const row = list.length
+    ? `<div class="plstrip">${list.map(([s, p]) => `<a class="plchip" href="#plants" title="${esc(PLANTS[p.k].n)}: ${esc(statusLine(p, today))}">${plantPic(p)}<span>${esc(PLANTS[p.k].n)}</span></a>`).join('')}</div>`
+    : '<p class="sub">Your shelf is empty.</p>';
+  return `<div class="plhome"><div class="sect">My plants</div>${row}
+    <div class="plact">${waterBtn(pl)}<a class="ghost plgo" href="#plants">Open My plants ›</a></div></div>`;
+}
+const bookHtml = pl => {
   const book = bookOf(pl),
     got = book.filter(b => b.got).length;
-  const row = list.length
-    ? `<div class="plstrip">${list.map(([s, p]) => `<button type="button" class="plchip" data-homespot="${shelfOf(s)}" title="${esc(PLANTS[p.k].n)}: ${esc(statusLine(p, today))}">${plantPic(p)}<span>${esc(PLANTS[p.k].n)}</span></button>`).join('')}</div>`
-    : '<p class="sub">Your shelf is empty. Tap it in the room to plant a seed.</p>';
-  return `<div class="plhome"><div class="sect">My plants</div>${row}
-    <div class="plact">${waterBtn(pl)}</div>${catchHtml(pl)}${list.length ? supLine(pl) : ''}
-    <details class="plbook"${bookOpen ? ' open' : ''}><summary>Plant book: ${got} of ${book.length}</summary><div class="plbk">${book
-      .map(
-        b =>
-          `<span class="${b.got ? 'got' : ''}">${seedPic(b.k, 40)}<b>${esc(b.n)}</b><small>${RARITY[PLANTS[b.k].r]}${b.times > 1 ? ` · ${b.times} grown` : ''}</small><small>${esc(b.got ? `First grown ${b.d}` : seedFrom(b.k, spotNames()))}</small></span>`,
-      )
-      .join('')}</div><p class="sub">A plant is written in when it first reaches its best size.</p></details></div>`;
+  return `<details class="plbook"${bookOpen ? ' open' : ''}><summary>${ico('plant_book', 28)} Plant book: ${got} of ${book.length}</summary><div class="plbk">${book
+    .map(
+      b =>
+        `<span class="${b.got ? 'got' : ''}">${seedPic(b.k, 40)}<b>${esc(b.n)}</b><small>${RARITY[PLANTS[b.k].r]}${b.times > 1 ? ` · ${b.times} grown` : ''}</small><small>${esc(b.got ? `First grown ${b.d}` : seedFrom(b.k, spotNames()))}</small></span>`,
+    )
+    .join('')}</div><p class="sub">A plant is written in when it first reaches its best size.</p></details>`;
+};
+
+// ---------- My plants: the screen of its own ----------
+// Every shelf straight on, nothing but the plants. Tap one to look after it; tap an empty place to plant.
+let sel = ''; // the slot she is looking at
+const roomOf = spot => ROOMS[String(spot).split('.')[0]]?.n || 'Home';
+// how far along this plant is to its best size, 0 to 100
+const pctOf = p => Math.round((Math.min(+p.g || 0, PLANTS[p.k].days) / PLANTS[p.k].days) * 100);
+function detail(pl, slot, today) {
+  const p = pl.at[slot];
+  if (!p) return '';
+  const K = PLANTS[p.k],
+    st = stageOf(p),
+    marks = [2, 3].map(n => `<i style="left:${Math.round((stageStart(p.k, n) / K.days) * 100)}%"></i>`).join('');
+  return `<div class="pldet"><div class="pldh">${lofiPic(p)}<div><b>${esc(K.n)}</b><span class="sub">${RARITY[K.r]} · ${esc(stageName(p))}${st < 4 ? ` · day ${+p.g || 0} of ${K.days}` : ''}</span>
+      <div class="plbar" role="img" aria-label="${pctOf(p)}% grown"><span style="width:${pctOf(p)}%"></span>${marks}</div>
+      <span class="plstat ${health(p)}">${esc(statusLine(p, today))}</span></div></div>
+    <div class="plact">${tend(pl, slot, p, today)}<button type="button" class="ghost mini" data-plclear="${slot}">Clear the pot</button></div></div>`;
 }
+function renderPlants() {
+  const sec = $('v-plants');
+  if (!sec || !loaded) return;
+  const card = inner =>
+    (sec.innerHTML = `<div class="card plpage"><header><h2>My plants</h2><a class="ghost mini" href="#home">My home</a></header><div class="body">${inner}</div></div>`);
+  if (!on_()) return card('<p class="empty">Plants aren’t open yet. A grown-up can switch them on in Admin.</p>');
+  const h = H(),
+    pl = PL(),
+    today = gameDay(),
+    slots = slotsOf(h.put);
+  if (!slots.length)
+    return card(
+      `<div class="plnone">${ico('watering_can', 64)}<p><b>Grow something!</b></p><p class="sub">${h.t ? (ownCount(h, SHELF) ? 'Put your plant shelf against a wall in My home, then come back here.' : 'The Land office in Hearthstead sells a plant shelf, pots and seeds.') : 'Plants live on a shelf in your home. First comes the cottage, from the Land office in Hearthstead.'}</p></div>`,
+    );
+  if (sel && !slots.includes(sel)) sel = '';
+  if (planting && !slots.includes(planting)) planting = '';
+  const shelves = [...new Set(slots.map(shelfOf))];
+  const n = Object.keys(pl.at).length,
+    dry = Object.values(pl.at).filter(p => needsWater(p, today)).length;
+  const sky = skyNow();
+  const rows = shelves
+    .map(spot => {
+      const mine = slots.filter(s => shelfOf(s) === spot);
+      const open = mine.includes(sel) ? sel : mine.includes(planting) ? planting : '';
+      return `<div class="plwin">${sillHtml(spot, mine, pl, today, sky)}${open && open === sel ? detail(pl, sel, today) : ''}${open && open === planting ? `<div class="pldet">${seedList(pl)}</div>` : ''}</div>`;
+    })
+    .join('');
+  const seeds = Object.entries(pl.seeds).filter(([k, v]) => PLANTS[k] && v > 0),
+    pots = Object.entries(pl.pots).filter(([k, v]) => POTS[k] && v > 0);
+  const things =
+    seeds.length || pots.length
+      ? `<div class="sect">In your things</div><div class="plthings">${seeds.map(([k, v]) => `<span>${seedPic(k, 28)} ${esc(PLANTS[k].n)} seed × ${v}</span>`).join('')}${pots.map(([k, v]) => `<span>${potPic(k, 28)} ${esc(POTS[k].n)} × ${v}</span>`).join('')}</div>`
+      : '';
+  card(`<p class="sub plsum">${n ? `${n} plant${n > 1 ? 's' : ''} growing${dry ? ` · ${dry} to water today` : ' · all watered today'}` : 'Nothing is growing yet. Tap a place to plant a seed.'}</p>
+    <div class="plact">${waterBtn(pl)}</div>${catchHtml(pl)}
+    ${rows}
+    ${supLine(pl)}${things}
+    ${bookHtml(pl)}
+    <p class="sub">Water them every day and they grow. Seeds and pots are sold at the Land office in Hearthstead; a new shelf fits in each room of your home.</p>`);
+  paintSills();
+}
+// on the Me tab: the way in
+function meCard() {
+  const box = $('plantsCard');
+  if (!box) return;
+  const h = H();
+  if (!on_() || !h.t || !ownCount(h, SHELF)) return void (box.hidden = true);
+  const pl = PL(),
+    today = gameDay(),
+    list = Object.values(pl.at),
+    dry = list.filter(p => needsWater(p, today)).length,
+    pk = list.filter(canPick).length;
+  box.hidden = false;
+  box.innerHTML = `<a class="hcard go plme" href="#plants">${ico('watering_can', 48)}<div><b>My plants</b><span class="sub">${list.length ? `${list.length} growing${dry ? ` · ${dry} to water` : ' · all watered'}${pk ? ` · ${pk} to pick` : ''}` : 'Nothing is growing yet'}</span></div><span class="hgo" aria-hidden="true">›</span></a>`;
+}
+const onPlants = () => location.hash === '#plants';
+// redraw after a tap that only changes what is open
+const redraw = () => (onPlants() ? render() : homeSpot(homePick()));
 // where each material is gathered, for the plant book's hints: {herb: 'herbs at Bramble Crossing', ...}
 const MAT_WORD = {
   herb: 'herbs',
@@ -520,6 +737,7 @@ function plantSeed(kind) {
   const h = H(),
     pl = PL();
   if (!planting || !plant(pl, h.put, planting, kind, potPick, gameDay())) return toast('That can’t be planted there');
+  if (onPlants()) sel = planting;
   planting = '';
   save();
   render();
@@ -683,6 +901,16 @@ export function init() {
   feature('nursery', 'Plant shelf: pots, seeds and plants that grow with each watered day (needs My home; no Stars)');
   settingDefaults({ ...PLANT_DEFAULTS });
   homeHook({ overlay, sheet, body, office });
+  // a screen of its own, opened from the Me tab and from My home; no nav link, like My home
+  addView('plants', 'My plants');
+  document.querySelector('#nav a[href="#plants"]')?.setAttribute('hidden', '');
+  ($('homeCard') || $('meTabs'))?.insertAdjacentHTML('afterend', '<div id="plantsCard" hidden></div>');
+  onRender(renderPlants, { view: 'plants' });
+  onRender(meCard, { view: 'character' });
+  onLeave(() => {
+    sel = '';
+    planting = '';
+  });
   dailySource(dailies);
   shopExtra('workshop', workshopRows);
   on('gather', onGather);
@@ -702,11 +930,17 @@ export function init() {
     if ((b = e.target.closest('[data-plcatch]')) && !b.disabled) return payCatchUp(b.dataset.plcatch);
     if ((b = e.target.closest('[data-plslot]'))) {
       planting = planting === b.dataset.plslot ? '' : b.dataset.plslot;
-      return homeSpot(homePick());
+      sel = '';
+      return redraw();
     }
     if ((b = e.target.closest('[data-plpot]'))) {
       potPick = b.dataset.plpot;
-      return homeSpot(homePick());
+      return redraw();
+    }
+    if ((b = e.target.closest('[data-plsel]'))) {
+      sel = sel === b.dataset.plsel ? '' : b.dataset.plsel;
+      planting = '';
+      return render();
     }
     if ((b = e.target.closest('[data-plseed]'))) return plantSeed(b.dataset.plseed);
     if ((b = e.target.closest('[data-plclear]'))) return clearPot(b.dataset.plclear);

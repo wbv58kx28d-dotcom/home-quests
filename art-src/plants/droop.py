@@ -11,6 +11,8 @@ Whole pixels only, no smoothing, so it stays pixel art.
   art-src/plants/droop-check.png   every kind, every size: well, thirsty, sick, side by side (look at it)
 
 Run from the repo root after plant art changes:  python3 art-src/plants/droop.py
+The lo-fi windowsill set (48x64 plants, docs/ART-REQUESTS-LOFI-SILL.md):  python3 art-src/plants/droop.py art/lofi
+  (same outputs under art/lofi/dry/, check sheet art-src/plants/droop-check-lofi.png)
 Needs Pillow only. A kind that bends badly gets its own numbers in BEND below.
 """
 import colorsys
@@ -21,7 +23,9 @@ import sys
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-SRC = os.path.join(ROOT, 'art', 'plants')
+PLANTS = os.path.join(ROOT, 'art', 'plants')
+SRC = os.path.join(ROOT, sys.argv[1]) if len(sys.argv) > 1 else PLANTS
+LOFI = SRC != PLANTS
 OUT = os.path.join(SRC, 'dry')
 SKIP = {'fallen_leaves', 'thirsty', 'sick'}
 
@@ -134,8 +138,10 @@ def main():
         for f in glob.glob(os.path.join(SRC, '*.png'))
         if not os.path.basename(f).startswith('pot_')
     )
-    names = [n for n in names if n not in SKIP]
-    fallen = Image.open(os.path.join(SRC, 'fallen_leaves.png'))
+    names = [n for n in names if n not in SKIP and (n == 'sprout' or n.rsplit('_', 1)[-1] in ('2', '3', '4'))]
+    fallen = Image.open(os.path.join(PLANTS, 'fallen_leaves.png'))
+    if LOFI:  # the sill pots are 40 wide: the leaves a little wider, whole pixels
+        fallen = fallen.resize((40, 15), Image.NEAREST)
     rows = []
     kinds = {}
     for n in names:
@@ -153,22 +159,26 @@ def main():
         leaves(fallen, col).save(os.path.join(OUT, kind + '_leaves.png'))
     # the check sheet: a kind a row, its sizes across, each as well | thirsty | sick over a clay pot
     pot = Image.open(os.path.join(SRC, 'pot_clay.png')).convert('RGBA')
+    sx, sy = (20, 12) if LOFI else (16, 6)  # where the plant's bottom centre stands on the pot
     by = {}
     for n, im, t, s in rows:
         by.setdefault(n.rsplit('_', 1)[0] if n != 'sprout' else 'sprout', []).append((n, im, t, s))
-    cw, chh = 50, 84
+    cw, chh = (60, 100) if LOFI else (50, 84)
     sheet = Image.new('RGBA', (cw * 9 + 8, chh * len(by) + 8), (58, 54, 66, 255))
     for r, (kind, lst) in enumerate(sorted(by.items())):
         for c, (n, im, t, s) in enumerate(lst):
             for k, pic in enumerate((im, t, s)):
-                x = 4 + (c * 3 + k) * cw + (cw - 32) // 2
-                y = 4 + r * chh + chh - 24 - 2
-                sheet.alpha_composite(pot, (x, y))
-                sheet.alpha_composite(pic, (x + 16 - pic.width // 2, y + 6 - pic.height))
+                x = 4 + (c * 3 + k) * cw + (cw - pot.width) // 2
+                y = 4 + r * chh + chh - pot.height - 2
+                if not LOFI:
+                    sheet.alpha_composite(pot, (x, y))
+                sheet.alpha_composite(pic, (x + sx - pic.width // 2, y + sy - pic.height))
+                if LOFI:  # the sill pots have a rim in front of the stem
+                    sheet.alpha_composite(pot, (x, y))
                 if k == 2 and kind in kinds:  # the leaves fall once it is sick
-                    sheet.alpha_composite(Image.open(os.path.join(OUT, kind + '_leaves.png')), (x, y + 12))
+                    sheet.alpha_composite(Image.open(os.path.join(OUT, kind + '_leaves.png')), (x, y + (pot.height - 13 if LOFI else 12)))
     sheet = sheet.resize((sheet.width * 2, sheet.height * 2), Image.NEAREST)
-    sheet.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'droop-check.png'))
+    sheet.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'droop-check-lofi.png' if LOFI else 'droop-check.png'))
     print(f'{len(rows)} pictures, {len(kinds)} leaf overlays -> {os.path.relpath(OUT, ROOT)}')
 
 
