@@ -373,29 +373,37 @@ test('state.fin: fresh saves have it and old saves gain it', () => {
   assert.deepEqual(mergeState({ v: 5, fin: ['q'] }, WORLD).fin, ['q']);
 });
 
-// ---------- the one-year level curve (docs/plans/00-leveling.md) ----------
-const YEAR_XP = 33000;
+// ---------- the one-year level curve (docs/plans/00-leveling.md, slowed in 41-slower-leveling.md) ----------
+const YEAR_XP = 70000;
 test('level table: 60 levels, a year of XP, always rising, each level a little longer than the last', () => {
   assert.equal(LEVEL_CAP, 60);
   assert.equal(LEVEL_XP[0], 0);
   assert.equal(LEVEL_XP[LEVEL_CAP - 1], YEAR_XP);
   const steps = LEVEL_XP.slice(1).map((v, i) => v - LEVEL_XP[i]);
-  assert.ok(steps[0] >= 30, 'the first level is at least a short session');
+  assert.ok(steps[0] >= 200, 'level 2 takes about a day of regular play');
   for (let i = 1; i < steps.length; i++)
-    assert.ok(steps[i] >= steps[i - 1], `level ${i + 2} is shorter than the one before`);
-  // the table is the formula 25·(n−1) + B·(n−1)^2.41 rounded to tens
-  const B = (YEAR_XP - 25 * 59) / 59 ** 2.41;
-  LEVEL_XP.forEach((v, i) => assert.ok(Math.abs(v - (25 * i + B * i ** 2.41)) <= 10, `level ${i + 1}`));
+    assert.ok(steps[i] >= steps[i - 1] - 10, `level ${i + 2} is shorter than the one before`);
+  // the table is 260·(n−1) + k·Σ m^1.5 rounded to tens
+  const S = n => Array.from({ length: Math.max(0, n - 1) }, (_, m) => m ** 1.5).reduce((a, b) => a + b, 0);
+  const k = (YEAR_XP - 260 * 59) / S(60);
+  LEVEL_XP.forEach((v, i) => assert.ok(Math.abs(v - (260 * i + k * S(i + 1))) <= 10, `level ${i + 1}`));
 });
 
-test('level table: level 45 of 60 is half of all the XP (within 2%)', () => {
+test('level table: a regular week (1,350 XP) reaches level 10 in about two weeks and 20 in about six', () => {
+  const wk = n => LEVEL_XP[n - 1] / 1350;
+  assert.ok(wk(10) >= 1.8 && wk(10) <= 2.5, `level 10 in week ${wk(10).toFixed(1)}`);
+  assert.ok(wk(20) >= 5 && wk(20) <= 7, `level 20 in week ${wk(20).toFixed(1)}`);
+  assert.ok(wk(60) >= 48 && wk(60) <= 56, `level 60 in week ${wk(60).toFixed(1)}`);
+});
+
+test('level table: level 45 of 60 is about half of all the XP', () => {
   const f = LEVEL_XP[45 - 1] / YEAR_XP;
-  assert.ok(f > 0.48 && f < 0.52, `level 45 is at ${Math.round(100 * f)}%`);
+  assert.ok(f > 0.48 && f < 0.56, `level 45 is at ${Math.round(100 * f)}%`);
 });
 
 test('lvlYear: every level edge, the content level, and the top', () => {
-  assert.deepEqual(lvlYear(0), { l: 1, c: 1, into: 0, need: 30 });
-  assert.deepEqual(lvlYear(29), { l: 1, c: 1, into: 29, need: 30 });
+  assert.deepEqual(lvlYear(0), { l: 1, c: 1, into: 0, need: 260 });
+  assert.deepEqual(lvlYear(259), { l: 1, c: 1, into: 259, need: 260 });
   for (let n = 2; n < LEVEL_CAP; n++) {
     assert.equal(lvlYear(LEVEL_XP[n - 1]).l, n);
     assert.equal(lvlYear(LEVEL_XP[n - 1] - 1).l, n - 1);
@@ -443,11 +451,11 @@ test('the live curve: off is the first curve unchanged, on is the year curve wit
   }
 });
 
-test('a year of regular play reaches the top: 30 minutes of quests a day, 5 days a week', () => {
-  // two 15-minute quests with every objective ticked, 260 days; the game half adds about 30% of the total
-  const realDay = 2 * quote(15, { allObj: 1 }) + 9; // + bosses, welcome-back double XP and reading, averaged
+test('a year of regular play reaches the top: the four daily lists, a chore and reading, 5 days a week', () => {
+  // measured in the playthrough sim (docs/plans/41-slower-leveling.md): 260 days; the game half adds about 27%
+  const realDay = 4 * quote(10, { allObj: 1 }) + quote(14, { allObj: 1 }) + quote(15) + 12; // + chain steps, averaged
   const real = 260 * realDay;
-  const total = real / 0.7;
+  const total = real / 0.73;
   assert.ok(Math.abs(total - YEAR_XP) / YEAR_XP < 0.1, `a regular year earns ${Math.round(total)} XP`);
 });
 
@@ -770,4 +778,19 @@ test('grown-up treasure: a treat goes straight on their own shelf, a goal is a q
     assert.ok(['lore', 'fellow', 'bard', 'hearth', 'tink'].includes(prof));
   }
   for (const p of R.GROWN_WISH_PICS) assert.ok(R.rewardPicOk(p), p);
+});
+
+// ---------- grown-up XP rate (docs/plans/41-slower-leveling.md) ----------
+test('grown-up XP rate: 50% by default, set in Admin, never rounds a quest to nothing', async () => {
+  const { grownXp, grownXpPct, GROWN_XP_PCT } = await import('../rules.js');
+  assert.equal(GROWN_XP_PCT, 50);
+  assert.equal(grownXpPct({}), 50);
+  assert.equal(grownXpPct(undefined), 50);
+  assert.equal(grownXpPct({ grownXP: 100 }), 100);
+  assert.equal(grownXpPct({ grownXP: 0 }), 0);
+  assert.equal(grownXpPct({ grownXP: 999 }), 200);
+  assert.equal(grownXp(30, 50), 15);
+  assert.equal(grownXp(1, 50), 1);
+  assert.equal(grownXp(30, 100), 30);
+  assert.equal(grownXp(0, 50), 0);
 });

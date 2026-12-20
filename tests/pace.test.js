@@ -1,5 +1,5 @@
 // Map pacing (docs/plans/10-map-pacing.md): on the year curve the map lasts the year. A regular week is
-// 5 play days at about 127 XP (docs/plans/00-leveling.md), so a week is 635 XP.
+// about 1,350 XP as measured (docs/plans/41-slower-leveling.md).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { parseImport } from '../editor-rules.js';
 import { placeLv } from '../travel-rules.js';
 import { loadSite } from './load.js';
 
-const WEEK_XP = 635;
+const WEEK_XP = 1350;
 // the regular-play week in which a content level opens
 const weekOf = c => LEVEL_XP[CONTENT_AT[c - 1] - 1] / WEEK_XP;
 const { g } = loadSite();
@@ -26,16 +26,16 @@ test('no content level is more than four and a half weeks after the one before',
     assert.ok(weekOf(c) - weekOf(c - 1) <= 4.5, `content level ${c} comes ${weekOf(c) - weekOf(c - 1)} weeks later`);
 });
 
-test('the regions open across the year: starters in the first quarter, then about a season each', () => {
+test('the regions open across the year: starters in the first four months, then about a season each', () => {
   const open = Object.fromEntries(g('REGIONS').map(r => [r.id, weekOf(r.lv)]));
   // [region, opens no earlier than week, no later than week]
   const want = [
     ['vale', 0, 0],
-    ['wood', 0.5, 2],
-    ['coast', 2, 4],
-    ['plains', 5, 8],
-    ['crag', 11, 15],
-    ['ash', 24, 28],
+    ['wood', 1.5, 3],
+    ['coast', 4, 6],
+    ['plains', 7, 10],
+    ['crag', 13, 18],
+    ['ash', 24, 29],
     ['peaks', 39, 44],
   ];
   assert.equal(want.length, g('REGIONS').length, 'a new region needs a week here');
