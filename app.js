@@ -52,6 +52,7 @@ import { init as home } from './home.js';
 import { init as plants } from './plants.js';
 import { init as firstweapon } from './firstweapon.js';
 import { init as herostart } from './herostart.js';
+import { init as scene } from './scene.js';
 
 core();
 board();
@@ -102,5 +103,6 @@ book();
 home();
 plants();
 herostart();
+scene();
 firstweapon();
 kid();

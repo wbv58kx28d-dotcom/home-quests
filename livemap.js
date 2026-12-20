@@ -103,6 +103,13 @@ export function todaySky() {
   const weather = weatherNow(d, so.season);
   return { ...so, ph, night: ph.phase === 'night', weather, date: d };
 }
+// the time of day alone, for the hero scene behind the player (scene.js): the Test lab's pinned hour and the
+// Always daytime setting count, the way they do on the map
+export function phaseNow() {
+  const d = new Date(now());
+  if (labSky.hour != null) d.setHours(labSky.hour, 0, 0, 0);
+  return dayPhase(d, !!sky().alwaysDay);
+}
 export { festivalOn, weatherElement };
 
 // ---------- the effects mask and the season layer ----------
@@ -754,7 +761,7 @@ function drawAdmin(body) {
   <div id="skyHits"></div>
   ${s.lat != null ? `<p class="sub">Home: <b>${esc(s.town || '')}</b> (${(+s.lat).toFixed(2)}, ${(+s.lon).toFixed(2)}).</p>` : ''}
   <label class="row"><input type="checkbox" data-skyset="real" ${s.real !== false ? 'checked' : ''}> Use the real weather at home</label>
-  <label class="row"><input type="checkbox" data-skyset="alwaysDay" ${s.alwaysDay ? 'checked' : ''}> Always daytime on the map (no night)</label>`;
+  <label class="row"><input type="checkbox" data-skyset="alwaysDay" ${s.alwaysDay ? 'checked' : ''}> Always daytime on the map and behind the hero (no night)</label>`;
 }
 function saveSky(o) {
   setSettings({ ...settings, sky: { ...sky(), ...o } });
@@ -762,6 +769,7 @@ function saveSky(o) {
     .then(() => toast('Saved'))
     .catch(err => toast('Could not save: ' + (err.code || 'error')));
   mapSky(true);
+  window.dispatchEvent(new Event('hq-sky'));
 }
 
 export function init() {
@@ -829,6 +837,9 @@ export function init() {
     labAct('sky-w-' + w, () => ((labSky.weather = w === 'real' ? '' : w), mapSky(true))),
   );
   [7, 12, 18, 22, 'real'].forEach(h =>
-    labAct('sky-h-' + h, () => ((labSky.hour = h === 'real' ? null : h), mapSky(true))),
+    labAct(
+      'sky-h-' + h,
+      () => ((labSky.hour = h === 'real' ? null : h), mapSky(true), window.dispatchEvent(new Event('hq-sky'))),
+    ),
   );
 }

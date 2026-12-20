@@ -21,11 +21,11 @@ import {
   statInfo,
   statSource,
   sceneActors,
-  sceneRegion,
   state,
   toast,
 } from './core.js';
 import { ico } from './town.js';
+import { sceneLightHtml, sceneStyle } from './scene.js';
 import { wearLock } from './combat.js';
 import { setLines } from './sets.js';
 import {
@@ -135,7 +135,7 @@ function slotBtn(sl, w, better) {
 }
 function wornGrid(w, better) {
   return `<div class="adoll"><div class="acolx">${DOLL_L.map(sl => slotBtn(sl, w, better)).join('')}</div>
-  <div class="ahero" style="background-image:url(art/battle/${sceneRegion()}.png)">${heroSvg(profile.look, 96, false)}</div>
+  <div class="ahero" style="${sceneStyle()}">${sceneLightHtml()}${heroSvg(profile.look, 96, false)}</div>
   <div class="acolx">${DOLL_R.map(sl => slotBtn(sl, w, better)).join('')}</div></div>
   <div class="alow">${DOLL_LOW.map(sl => slotBtn(sl, w, better)).join('')}</div>`;
 }
