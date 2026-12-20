@@ -2,7 +2,7 @@
 
 For the scene behind the hero on every screen (`scene-rules.js`, PR 168). Today that scene shows a town's own picture in the 6 towns, the tower hall on the Cloudclimb Tower page, and the region's battle picture everywhere else. So 22 of the 28 places on the map share their region's picture. Josh chose on 2026-12-20 to give every landmark and camp its own backdrop, and to redo the two town pictures that put the hero over water or lava.
 
-Not urgent: the game works today with the region pictures as stand-ins.
+**Delivered and wired 2026-12-20 (twelfth Pixel Lab pass): all 24.** Made by `art-src/requests/pass12.py` (each drawn with its region's battle backdrop as the reference), picks in `pick12.py` (two takes each; takes with a white frame or words on a sign were dropped). All are 256×144 and fully opaque. In `PLACE_ART`; `tests/scene.test.js` checks every file is on disk.
 
 ## Style and size
 
@@ -50,6 +50,6 @@ Files go in `art/scene/<id>.png`. The id is the place's id in `world.js`.
 | `art/scene/brine.png` | Brine (coast) | The harbour town from the dockside: a wide wooden quay across the bottom, boats and the lighthouse behind |
 | `art/scene/cinder.png` | Cinder (ash) | The dark fortress town from street level (not from above): a cobbled street across the bottom, lava glowing between buildings behind |
 
-## 3. Wiring (code, after delivery)
+## 3. Wiring (done 2026-12-20)
 
 Add each delivered id to `PLACE_ART` in `scene-rules.js` (`id: 'scene/<id>.png'`). `PLACE_ART` is checked before the town picture, so `brine` and `cinder` there override `art/town/`. `tests/scene.test.js` should check every listed file is on disk.

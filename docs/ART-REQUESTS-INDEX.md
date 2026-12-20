@@ -2,7 +2,7 @@
 
 One list of every piece of art the game is waiting for, so a Pixel Lab session can find it all in one place. Each row points to the doc that holds the full request (sizes, file names, prompts, style). Pixel Lab makes the art; Claude threads only post-process it (masks, palettes, atlases) and wire it into the code.
 
-**2026-12-19: everything asked for so far has been made (section 1 and 2 are empty).** 2026-12-20: one new request, the hero scene backdrops (section 1). Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** Nothing is left to make (section 2). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
+**2026-12-20 (twelfth pass): everything asked for so far has been made (section 1 and 2 are empty).** Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** Nothing is left to make (section 2). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
 
 ## Style for everything
 
@@ -10,13 +10,11 @@ Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparen
 
 ## 1. Open: needed now
 
-One request is open, at the end of this section. Delivered on 2026-12-20 (tenth and eleventh passes) and listed in section 3: the My plants screen backdrops (`docs/ART-REQUESTS-NURSERY.md` section 6, now `art/plants/screen/`) and the cozy lo-fi windowsill with all 23 plant kinds (`docs/ART-REQUESTS-LOFI-SILL.md`, `art/lofi/`). The storybook's 12, the quest types' 14 and the home's 9 new keepsakes were made on 2026-12-19 and are in section 3 too.
-
-**Open 2026-12-20: hero scene backdrops**, 24 pictures at 256×144 (22 landmarks and camps, plus hero-scene versions of Brine and Cinder), in `art/scene/`. Full request: `docs/ART-REQUESTS-SCENES.md`. Josh's pick: give every place its own backdrop behind the hero.
+Nothing is open. Delivered on 2026-12-20 (twelfth pass): the 24 hero scene backdrops (`docs/ART-REQUESTS-SCENES.md`, `art/scene/`, wired, section 4) and the outside of Cloudclimb Tower, 62 lo-fi pictures (`docs/ART-REQUESTS-TOWER.md` section 4, `art/tower/`, section 3). Delivered earlier on 2026-12-20 (tenth and eleventh passes) and listed in section 3: the My plants screen backdrops (`docs/ART-REQUESTS-NURSERY.md` section 6, now `art/plants/screen/`) and the cozy lo-fi windowsill with all 23 plant kinds (`docs/ART-REQUESTS-LOFI-SILL.md`, `art/lofi/`). The storybook's 12, the quest types' 14 and the home's 9 new keepsakes were made on 2026-12-19 and are in section 3 too.
 
 ## 2. Open: later
 
-Open: the outside of Cloudclimb Tower on its own page, 62 pictures on the lo-fi palette (a themed set of five sections for each of the ten parts, plus roof, base, number plates and sky) (`docs/ART-REQUESTS-TOWER.md` section 4; the page draws it in CSS until they land). The plant shelf's 87 and Cloudclimb Tower's 10 were made on 2026-12-20 (ninth pass) and are in section 3.
+Nothing is open. The outside of Cloudclimb Tower (62) was made on 2026-12-20 (twelfth pass) and is in section 3. The plant shelf's 87 and Cloudclimb Tower's 10 were made on 2026-12-20 (ninth pass) and are in section 3.
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 
@@ -24,6 +22,7 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 | What | Where it is | What the code still does |
 |---|---|---|
+| **The outside of Cloudclimb Tower** (2026-12-20, twelfth pass): 50 sections 64×38 (`z<part>_<a/b/c/guard/ten>`), roof 80×72, base 80×36, Guardian plate, tenth-floor banner, 4 runner studs, 4 skies 160×480, all on the lo-fi palette | `art/tower/`, check sheets in `art-src/requests/sheet12.py` | The tower page still draws the tower in CSS (`tower.css`). Every section has the exact same outline (lip rows 0-7 full width, drum x 4-59), so any two stack without a seam; `ten` has merlons on rows 0-3 and its lip on rows 4-7. The Guardian plaque is centred at x 31.5, y 23, about 22 across, empty. The skies' end rows share one colour, so they join end to end (sky_1 at the bottom). Notes in `docs/ART-REQUESTS-TOWER.md` section 4 |
 | **Cozy lo-fi windowsill** (2026-12-20, eleventh pass): `sill_room` 320×180, four skies, four sill pots (`pots.json` gives each pot's soil point), the sprout and all 23 kinds at three sizes, 48×64 | `art/lofi/`, palette `art-src/lofi/palette.png` | **In use**: the My plants page draws its shelves as windowsills (`docs/ART-REQUESTS-LOFI-SILL.md` section 4). The isometric home keeps `art/plants/` |
 | My plants screen backdrops (tenth pass): 3 layouts × 3 walls | `art/plants/screen/` | Not used: the lo-fi windowsill took their place on the My plants page |
 | The plant shelf (2026-12-20, ninth pass): shelf and garden planter, 4 pots, the sprout and 23 plants at three sizes, 5 icons, 6 small pieces (87) | `art/plants/`, `art/home/plant_shelf.png`, `art-src/plants/home/` (`g_planter`, `watering_can_deco`, `watering_can_gold`, `gardener_hat`: move them to `art/home/` when they join `PIECES`, since `tests/home.test.js` wants every picture there to be a piece), `art/icons/watering_can.png`, `seed_packet.png`, `plant_food.png`, `plant_tonic.png`, `plant_book.png` | Plan 39 N1 draws `shelf_plain` and the windowsill plants as stand-ins; the droop script (thirsty and sick copies) is not run yet. Notes at the top of `docs/ART-REQUESTS-NURSERY.md` |
@@ -39,6 +38,7 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 ## 4. Done and in use
 
+- Hero scene backdrops (`docs/ART-REQUESTS-SCENES.md`, twelfth pass): 22 landmarks and camps plus street-level Brine and Cinder, in `PLACE_ART` (`scene-rules.js`), so every place on the map has its own picture behind the hero.
 - Seasonal festivals (`docs/ART-REQUESTS-SEASONS.md`, tenth pass): 4 keepsake badges on the festival card, the kid board and the keepsake toast; 4 Hearthstead decorations on the map while a festival runs (needs `livemap` and `seasons`).
 - Wired 2026-12-20 (ninth pass art, plan 40): Cloudclimb Tower's sign on its card, a floor's chest and the Guardian's gilded chest, the Guardian crown badge and floor mark, the trophy in the pack and on the tower page's goals, the roped-off stairs beside "the stairs up open again tomorrow", the three battle backdrops by floor (`towerBackdrop` in `tower-rules.js`: 1-30, 31-60, 61-100), and `art/kid/tower.png` beside the tower page's title (the kid board has no tower card of its own).
 
