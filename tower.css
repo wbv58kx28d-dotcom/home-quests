@@ -1,0 +1,469 @@
+/* Cloudclimb Tower's own page (docs/plans/40-tower.md, switch `tower`): the whole tower from the meadow to the
+   stars, one row a floor, with the open floor's card beside it (under it on a phone). */
+.twpage {
+  display: grid;
+  gap: 12px;
+  max-width: 980px;
+}
+.twtop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.twtop h2 {
+  font:
+    700 28px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: var(--gold);
+  margin: 0;
+}
+.twtop .sub {
+  margin: 2px 0 0;
+}
+.twback {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* how far up she is; the notch marks floor 60, where the level floors end */
+.twbar {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--line);
+  overflow: hidden;
+}
+.twbar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #6fbf5a, #f4c34f, #b77cf2);
+}
+.twbar span {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--ink);
+  opacity: 0.6;
+}
+.twcols {
+  display: grid;
+  gap: 12px;
+}
+.twside {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+/* the sky the tower stands in: stars at the top, a sunset band at the gear floors, day below, grass at the foot */
+.twscroll {
+  height: min(58vh, 560px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overscroll-behavior: contain;
+  background: #0b0d2a;
+}
+.twr {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 2%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 78% 4%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 34% 7%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 88% 10%, #ffe9a8 99%, transparent),
+    radial-gradient(1px 1px at 8% 13%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 22% 17%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 92% 20%, #fff 99%, transparent),
+    radial-gradient(1px 1px at 15% 24%, #fff 99%, transparent),
+    linear-gradient(
+      180deg,
+      #0b0d2a 0%,
+      #1b1748 14%,
+      #3f2a6b 24%,
+      #8a4a7a 31%,
+      #e2875a 37%,
+      #f2c27a 41%,
+      #8fcdf0 50%,
+      #a9dbf6 80%,
+      #cdeefc 97%,
+      #6fae4e 97.2%,
+      #4f8f3c 100%
+    );
+}
+.twrow {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 60px;
+}
+.twrow.guard {
+  height: 72px;
+}
+/* a floor: a stone block with a number plaque, a window and a mark */
+.twblock {
+  --stone: #8f8676;
+  --trim: #6f6658;
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px 1fr 30px;
+  align-items: center;
+  width: 210px;
+  height: 100%;
+  padding: 0 6px;
+  border: 0;
+  border-left: 4px solid var(--trim);
+  border-right: 4px solid var(--trim);
+  border-top: 2px solid rgb(255 255 255 / 18%);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 46px, rgb(0 0 0 / 16%) 46px 48px),
+    linear-gradient(180deg, transparent 48%, rgb(0 0 0 / 16%) 48% 52%, transparent 52%), var(--stone);
+}
+.twrow.guard .twblock {
+  width: 246px;
+  border-top: 6px solid var(--gold);
+  box-shadow: 0 -4px 0 -1px rgb(0 0 0 / 30%);
+}
+.twrow.z0 .twblock {
+  --stone: #9a8f78;
+  --trim: #776c57;
+}
+.twrow.z1 .twblock {
+  --stone: #94897a;
+  --trim: #70675a;
+}
+.twrow.z2 .twblock {
+  --stone: #8b8a82;
+  --trim: #686760;
+}
+.twrow.z3 .twblock {
+  --stone: #83888c;
+  --trim: #5f666b;
+}
+.twrow.z4 .twblock {
+  --stone: #8a96a3;
+  --trim: #65717e;
+}
+.twrow.z5 .twblock {
+  --stone: #6f7f96;
+  --trim: #4f5d73;
+}
+.twrow.z6 .twblock {
+  --stone: #8b6f86;
+  --trim: #694f65;
+}
+.twrow.z7 .twblock {
+  --stone: #5f5a8c;
+  --trim: #433f69;
+}
+.twrow.z8 .twblock {
+  --stone: #45457a;
+  --trim: #2e2e58;
+}
+.twrow.z9 .twblock {
+  --stone: #33305f;
+  --trim: #f4c34f;
+}
+.twnum {
+  justify-self: start;
+  min-width: 34px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 45%);
+  font:
+    700 18px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  text-align: center;
+}
+.twwin {
+  justify-self: center;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  min-width: 56px;
+  height: 46px;
+  padding: 0 6px;
+  border-radius: 22px 22px 4px 4px;
+  background: #1c1a26;
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 40%);
+  overflow: hidden;
+}
+.twrow.guard .twwin {
+  height: 56px;
+}
+.twrow.done .twwin {
+  background: radial-gradient(circle at 50% 70%, #ffe08a, #e79a3a 75%);
+}
+.twbeat {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+.twq {
+  align-self: center;
+  font:
+    700 24px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: #cfd6ff;
+}
+.twmark {
+  justify-self: end;
+  font-size: 20px;
+  color: var(--gold);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 60%);
+}
+.twrow.done .twmark {
+  color: #9df08f;
+}
+/* floors far above are in mist */
+.twrow.mist .twblock {
+  filter: saturate(0.5) brightness(0.85);
+}
+.twrow.mist::after {
+  content: '';
+  position: absolute;
+  inset: 8px 6% 8px 6%;
+  border-radius: 30px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 22%) 30%, rgb(255 255 255 / 22%) 70%, transparent);
+  pointer-events: none;
+}
+/* the floor she climbs next glows, and her hero stands beside it */
+.twrow.here .twblock {
+  box-shadow:
+    0 0 0 3px var(--acc),
+    0 0 18px 4px rgb(255 138 42 / 60%);
+  z-index: 1;
+}
+.twrow.sel .twblock {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+  z-index: 2;
+}
+.twyou {
+  position: absolute;
+  right: calc(50% + 112px);
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+  font-size: 12px;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+  animation: twbob 1.6s ease-in-out infinite;
+}
+.twrow.guard .twyou {
+  right: calc(50% + 130px);
+}
+.twyouhero {
+  display: block;
+  line-height: 0;
+}
+.twyou b {
+  max-width: 70px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--acc);
+  color: #1b1a1e;
+  text-shadow: none;
+}
+@keyframes twbob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+/* a sign where each part of the tower begins */
+.twzone {
+  position: absolute;
+  left: calc(50% + 112px);
+  bottom: 6px;
+  max-width: calc(50% - 116px);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+/* a few clouds drift past the middle floors */
+.twrow:nth-child(11n + 5)::before,
+.twrow:nth-child(13n + 9)::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  left: 3%;
+  width: 54px;
+  height: 16px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow:
+    16px -8px 0 2px #fff,
+    34px -2px 0 0 #fff;
+  opacity: 0.55;
+  pointer-events: none;
+  animation: twdrift 14s ease-in-out infinite alternate;
+}
+.twrow:nth-child(13n + 9)::before {
+  left: auto;
+  right: 12%;
+  animation-duration: 19s;
+}
+@keyframes twdrift {
+  to {
+    transform: translateX(18px);
+  }
+}
+/* the roof with its pennant, and the door in the grass */
+.twroof {
+  position: relative;
+  height: 120px;
+}
+.twspire {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  border-left: 113px solid transparent;
+  border-right: 113px solid transparent;
+  border-bottom: 84px solid #2a2752;
+  filter: drop-shadow(0 -2px 0 #f4c34f);
+}
+.twflag {
+  position: absolute;
+  left: 50%;
+  bottom: 84px;
+  width: 3px;
+  height: 30px;
+  background: #f4c34f;
+}
+.twflag::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 0;
+  border-left: 20px solid #4a9bf0;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+}
+.twdoor {
+  display: flex;
+  justify-content: center;
+  height: 70px;
+}
+.twdoor span {
+  width: 218px;
+  height: 46px;
+  border-left: 4px solid #776c57;
+  border-right: 4px solid #776c57;
+  background: radial-gradient(ellipse 22px 34px at 50% 100%, #3a2a1c 98%, transparent), #9a8f78;
+}
+/* the open floor's card */
+.twdhead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.twdhead h3 {
+  margin: 0 0 6px;
+  font:
+    700 24px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+}
+.twdzone {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.twfoes {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+.twfoe {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.twfoe span {
+  display: block;
+  font-size: 13px;
+  color: var(--dim);
+}
+.twchestline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  color: var(--gold);
+  font-weight: 700;
+}
+.twchestline.open {
+  color: var(--dim);
+  font-weight: 400;
+}
+.twdetail .go {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+}
+.twdetail .twlock {
+  margin: 8px 0 0;
+}
+.twme {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+.twgoals {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.twgoals span {
+  display: inline-block;
+  width: 22px;
+  color: var(--gold);
+}
+/* the tower card on the Battle screen opens the page */
+.twopenpage {
+  margin-top: 12px;
+}
+@media (min-width: 820px) {
+  .twcols {
+    grid-template-columns: minmax(360px, 1fr) minmax(300px, 380px);
+    align-items: start;
+  }
+  .twscroll {
+    height: calc(100vh - 230px);
+    min-height: 420px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .twyou,
+  .twrow::before {
+    animation: none !important;
+  }
+}

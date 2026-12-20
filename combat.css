@@ -1574,3 +1574,7 @@ button.pkind.fwbtn .sub {
 .twgear {
   margin: 10px 0 0;
 }
+a.twtitle {
+  color: inherit;
+  text-decoration: none;
+}

@@ -1254,11 +1254,11 @@ function towerCard() {
         )
         .join('')}</div>`
     : '';
-  return `<div class="card towercard"><header>${towerImg(TOWER_PIC, 24)}<h2>${TOWER_NAME}</h2><span class="badge">${best ? `Floor ${best} of ${TOWER_TOP}` : 'Unclimbed'}</span></header><div class="body"><p class="sub">Free fights, no AP. Every floor is harder than the last and has a chest the first time. The top floors take the best gear and sharp play. ${today}</p>${
+  return `<div class="card towercard"><header>${towerImg(TOWER_PIC, 24)}<h2><a class="twtitle" href="#tower">${TOWER_NAME}</a></h2><span class="badge">${best ? `Floor ${best} of ${TOWER_TOP}` : 'Unclimbed'}</span></header><div class="body"><p class="sub">Free fights, no AP. Every floor is harder than the last and has a chest the first time. The top floors take the best gear and sharp play. ${today}</p>${
     next
       ? floorRow(next)
       : `<p class="bounty done">${towerImg(TOWER_PIC, 32)}<span><b>You stand at the top of ${TOWER_NAME}.</b> Every floor is yours to fight again.</span></p>`
-  }${gearLine}${floors}</div></div>`;
+  }${gearLine}${floors}<div class="row twopenpage"><a class="qb ghost qtlink" href="#tower">See the whole tower</a></div></div></div>`;
 }
 function openTower(n) {
   if (!towerOn() || (bt && !bt.over)) return;
