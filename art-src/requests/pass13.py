@@ -30,3 +30,15 @@ if __name__ == '__main__':
                 go(f'{k}_s{sd}', 'create_image_pro', dict(description=P + d, width=128, height=128, no_background=False, seed=sd, reference_images=refs(t, art)))
     else:
         for k in jobs: print(k, 'ok' if fetch(k) else 'waiting', flush=True)
+# Josh (2026-12-20) liked B3 best: four variations of it, drawn with the picked b3 as the reference.
+V2 = {
+ 'b3a': 'The same blue and gold kite shield with a single steel sword standing behind it pointing straight up, drawn BIGGER and bolder so the shield fills most of the icon. The same warm sunset gradient background, peach and orange to pink.',
+ 'b3b': 'The same blue and gold kite shield, now with a bold gold star in its middle, the single steel sword standing behind it pointing straight up. Warm sunset background with a big soft glowing sun low behind the shield and a few small pink clouds.',
+ 'b3c': 'The same blue and gold kite shield with a single steel sword standing behind it pointing straight up, a bright sparkle glinting on the sword tip. Background: a dusk sky, deep blue at the top fading to warm orange at the bottom, a few small stars.',
+ 'b3d': 'The same blue and gold kite shield with a single steel sword standing behind it pointing straight up, the shield standing on a small green grassy hilltop at the bottom. Warm sunset gradient background, peach and orange to pink.',
+}
+if __name__ == '__main__' and sys.argv[1] == 'queue2':
+    ref = [{'base64': b64('../appicon/b3.png'), 'usage': 'THIS icon, which Josh picked: keep its shield, sword, outline, pixel style and colours; change only what the description says'},
+           {'base64': b64('../../art/kid/qt-battle.png'), 'usage': 'the game\'s own art: match its pixel art style, outline and shading'}]
+    for sd in (1, 2):
+        for k, d in V2.items(): go(f'{k}_s{sd}', 'create_image_pro', dict(description=P + d, width=128, height=128, no_background=False, seed=sd, reference_images=ref))

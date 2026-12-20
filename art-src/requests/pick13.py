@@ -3,6 +3,7 @@
 # and a home-screen check: all eight with iOS-style rounded corners at phone size, on a light and a dark wallpaper.
 import sys
 from PIL import Image, ImageDraw
+PICK2 = {'b3a': 's1/02', 'b3b': 's1/00', 'b3c': 's1/00', 'b3d': 's1/00'}  # Josh's B3, four variations (2026-12-20)
 PICK = {'a1': 's2/03', 'a2': 's1/03', 'a3': 's1/03', 'a4': 's1/01', 'b1': 's2/01', 'b2': 's2/02', 'b3': 's2/00', 'b4': 's1/00'}
 def edges(im):
     # some takes have a 1-2 px dark line along an edge: replace an edge line that differs a lot from the line 2 px in
@@ -26,18 +27,24 @@ if __name__ == '__main__':
     for k, v in PICK.items():
         s, i = v.split('/'); im = Image.open(f'cand/p13/{k}_{s}/{i}.png').convert('RGB')
         assert im.size == (128, 128); im = edges(im); im.save(f'../appicon/{k}.png'); ims[k] = im
+    if len(sys.argv) > 1 and sys.argv[1] == 'b3':
+        # the four B3 variations next to the original B3
+        ims = {'b3': Image.open('../appicon/b3.png').convert('RGB')}
+        for k, v in PICK2.items():
+            s, i = v.split('/'); im = edges(Image.open(f'cand/p13/{k}_{s}/{i}.png').convert('RGB')); im.save(f'../appicon/{k}.png'); ims[k] = im
+        sys.argv = sys.argv[1:]
     if len(sys.argv) > 1:
         S, G = 120, 54  # 60 pt icons at 2x
-        W = 4 * S + 5 * G
-        c = Image.new('RGB', (2 * W, 2 * (S + 50) + G), 'white'); d = ImageDraw.Draw(c)
+        n_ = len(ims); cols = 4 if n_ == 8 else n_; W = cols * S + (cols + 1) * G
+        rows = (n_ + cols - 1) // cols; c = Image.new('RGB', (2 * W, rows * (S + 50) + G), 'white'); d = ImageDraw.Draw(c)
         for side, top, bot in ((0, (176, 210, 236), (238, 222, 205)), (1, (22, 24, 40), (48, 30, 52))):
             for y in range(c.height):
                 t = y / c.height; d.line((side * W, y, side * W + W - 1, y), fill=tuple(int(top[j] * (1 - t) + bot[j] * t) for j in range(3)))
             for n, (k, im) in enumerate(ims.items()):
-                x = side * W + G + (n % 4) * (S + G); y = G // 2 + (n // 4) * (S + 50)
+                x = side * W + G + (n % cols) * (S + G); y = G // 2 + (n // cols) * (S + 50)
                 c.paste(rounded(im, S), (x, y), rounded(im, S))
                 d.text((x + S // 2 - 6, y + S + 8), k, fill='black' if side == 0 else 'white')
         c.save(f'{sys.argv[1]}/home-screen.png')
-        big = Image.new('RGB', (8 * 260 + 20, 280), (30, 30, 34))
+        big = Image.new('RGB', (n_ * 260 + 20, 280), (30, 30, 34))
         for n, im in enumerate(ims.values()): big.paste(im.resize((256, 256), Image.NEAREST), (10 + n * 260, 12))
         big.save(f'{sys.argv[1]}/icons-2x.png')
