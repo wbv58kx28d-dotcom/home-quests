@@ -172,3 +172,25 @@ test('stepsToCredit: only new steps, only recent days, never before the hero sta
   assert.equal(stepXp(500, 2500), 10);
   assert.equal(stepXp(19000, 30000), 5, 'the 100 a day cap holds per day');
 });
+
+test('parseStepWeek: plain Health counts, oldest first, the last is today', async () => {
+  const { parseStepWeek } = await import('../travel-rules.js');
+  const txt = '1170 count;2216 count;2735 count;0 count;2827 count;5273 count;5433 count;6539 count';
+  assert.deepEqual(parseStepWeek(txt, '2026-12-20'), {
+    '2026-12-13': 1170,
+    '2026-12-14': 2216,
+    '2026-12-15': 2735,
+    '2026-12-16': 0,
+    '2026-12-17': 2827,
+    '2026-12-18': 5273,
+    '2026-12-19': 5433,
+    '2026-12-20': 6539,
+  });
+  assert.deepEqual(parseStepWeek('1,170 count\n6,539.4 count', '2026-03-01'), {
+    '2026-02-28': 1170,
+    '2026-03-01': 6539,
+  });
+  assert.deepEqual(parseStepWeek('1170 count, 6539 count', '2026-12-20'), { '2026-12-19': 1170, '2026-12-20': 6539 });
+  assert.deepEqual(parseStepWeek('500', '2026-12-20'), { '2026-12-20': 500 });
+  assert.deepEqual(parseStepWeek('500'), {}, 'counts need to know today');
+});

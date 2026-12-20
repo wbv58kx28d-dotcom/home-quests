@@ -1,6 +1,6 @@
 // Home Quests: World map, camera and travel.
 import { r1, apAtLeast, lvlFrom, showLv, showLvTop, turnRefund as refundOf } from './rules.js';
-import { $, esc } from './util.js';
+import { $, dkey, esc } from './util.js';
 import {
   QM_CAP,
   fogHoles,
@@ -22,6 +22,7 @@ import {
   flag,
   fxSum,
   gameDay,
+  now,
   headerChip,
   houseQuests,
   labAct,
@@ -312,7 +313,9 @@ function logSteps(src) {
   const day = gameDay(),
     m = state.map;
   const report =
-    typeof src === 'object' && src ? parseStepWeek(src.week) : { [day]: Math.max(0, Math.round(+src || 0)) };
+    typeof src === 'object' && src
+      ? parseStepWeek(src.week, dkey(new Date(now())))
+      : { [day]: Math.max(0, Math.round(+src || 0)) };
   const todo = stepsToCredit(m.steps, report, day);
   if (!todo.length) {
     const prev = m.steps[day] || 0;
@@ -667,12 +670,9 @@ function renderMap() {
   <p class="sub" style="margin-top:6px">Enter your total for today; only the new steps count. Every ${AP.steps().toLocaleString()} steps earn 1 AP, and every 200 steps give 1 XP (up to 100 a day).</p>
   <details><summary>Send steps from an iPhone automatically</summary><ol class="howto">
    <li>Open <b>Shortcuts</b>, tap <b>+</b>, and name it "Log quest steps".</li>
-   <li>Add <b>Find Health Samples</b>: Type is <b>Steps</b>, add the filter <b>Start Date is in the last 7 days</b>, and set <b>Group By</b> to <b>Day</b>.</li>
-   <li>Add <b>Repeat with Each</b> over the Health Samples. Inside it:
-    <ul><li>Add <b>Round Number</b> on the <b>Repeat Item</b>, to the ones place.</li>
-    <li>Add <b>Text</b>: insert <b>Repeat Item</b>, tap it, pick <b>Start Date</b> with a <b>Custom</b> date format of <code>yyyy-MM-dd</code>, type <code>=</code>, then insert the <b>Rounded Number</b>.</li></ul></li>
-   <li>After <b>End Repeat</b>, add <b>Combine Text</b>: Repeat Results, with <b>Custom</b> separator <code>;</code></li>
-   <li>Add <b>URL</b> and type <code id="stepUrl">${esc(siteUrl)}#steps7-</code>, then insert the <b>Combined Text</b> right after it.</li>
+   <li>Add <b>Find Health Samples</b>: Type is <b>Steps</b>, filter <b>Start Date is in the last 7 days</b>, <b>Group by Day</b>, turn on <b>Fill Missing</b>, <b>Sort by Start Date</b>, <b>Oldest First</b>.</li>
+   <li>Add <b>Combine Text</b>: the Health Samples, with <b>Custom</b> separator <code>;</code></li>
+   <li>Add <b>URL</b> (or Text) and type <code id="stepUrl">${esc(siteUrl)}#steps7-</code>, then insert the <b>Combined Text</b> right after it.</li>
    <li>Add <b>Open URLs</b>. Run it once and allow Health access.</li>
    <li>Optional: in the <b>Automation</b> tab, add a daily <b>Time of Day</b> automation (say 8 PM) set to <b>Run Immediately</b> that runs this shortcut.</li>
   </ol><p class="sub">It sends the last 7 days, so a day you missed, or a walk after the last run, is caught up next time. Running it again never counts a step twice. It opens the site signed in on that phone and credits that person's own character. Android: type your steps in above.</p></details></div></div>`;

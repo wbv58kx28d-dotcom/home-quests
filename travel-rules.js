@@ -101,21 +101,38 @@ export function fogHoles({ visited = [], roads = [], place = {}, here = null, pt
   return out.map(([x, y, r]) => [Math.round(x), Math.round(y), r]);
 }
 
-// Steps from the iPhone Shortcut (week form): a list of "YYYY-MM-DD=total" pairs, one per day, in any order and
-// with any separators the Shortcut leaves between them. Returns { day: total } with whole, non-negative totals;
-// a day listed twice keeps its higher total.
-export function parseStepWeek(txt) {
+const dayNum = k => Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) / 864e5;
+const dayKey = n => new Date(n * 864e5).toISOString().slice(0, 10);
+// Steps from the iPhone Shortcut (week form). Two shapes are read:
+//  - dated pairs, "YYYY-MM-DD=total", in any order with any separators;
+//  - plain daily counts as Health lists them grouped by day, oldest first, the last one being `today`
+//    ("1170 count;2216 count;...;6539 count"). Days with no steps must be listed as 0 (Health's Fill Missing).
+// Returns { day: total } with whole, non-negative totals; a day listed twice keeps its higher total.
+export function parseStepWeek(txt, today) {
+  txt = String(txt || '');
   const out = {};
-  const re = /(\d{4}-\d{2}-\d{2})\D*?(\d{1,3}(?:,\d{3}(?![\d-]))+(?:\.\d+)?|\d+(?:\.\d+)?)/g;
-  let m;
-  while ((m = re.exec(String(txt || '')))) {
-    const n = Math.round(+m[2].replace(/,/g, ''));
-    if (Number.isFinite(n) && n >= 0 && n <= 200000) out[m[1]] = Math.max(out[m[1]] || 0, n);
+  const keep = (d, n) => {
+    n = Math.round(n);
+    if (Number.isFinite(n) && n >= 0 && n <= 200000) out[d] = Math.max(out[d] || 0, n);
+  };
+  if (/\d{4}-\d{2}-\d{2}/.test(txt)) {
+    const re = /(\d{4}-\d{2}-\d{2})\D*?(\d{1,3}(?:,\d{3}(?![\d-]))+(?:\.\d+)?|\d+(?:\.\d+)?)/g;
+    let m;
+    while ((m = re.exec(txt))) keep(m[1], +m[2].replace(/,/g, ''));
+    return out;
   }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today || '')) return out;
+  let parts = txt.split(/[;\n|]/);
+  if (parts.length < 2) parts = txt.split(/,\s*(?!\d{3}(?!\d))/);
+  const nums = parts
+    .map(p => p.replace(/(\d),(?=\d{3}(?!\d))/g, '$1').match(/\d+(?:\.\d+)?/))
+    .filter(Boolean)
+    .map(m => +m[0]);
+  const t = dayNum(today);
+  nums.forEach((n, i) => keep(dayKey(t - (nums.length - 1 - i)), n));
   return out;
 }
 
-const dayNum = k => Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) / 864e5;
 // Which days of a step report bring new steps. `stored` is { day: total already counted }, `today` the game day.
 // Only days in the last `back` days count, never a day after today, and never a day before this hero first
 // logged steps (so a new hero does not get last week's walking). Each day credits only what is above its stored
