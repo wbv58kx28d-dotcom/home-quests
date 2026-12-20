@@ -1,16 +1,25 @@
 // Pure rules for Cloudclimb Tower (docs/plans/40-tower.md, switch `tower`): no DOM, no Firebase, no globals.
 // combat.js imports these; tests/tower.test.js checks them. The tower is a free practice arena on top of class
-// battles: a fight there costs no AP, every floor is one level harder than the one below, a new floor pays a
-// chest once, and a cleared floor can be fought again for small rewards. Only the first few wins of a day pay
-// anything, so the tower stays a game to play and never replaces real-life quests. It never pays Stars or hero XP.
+// battles: a fight there costs no AP, every floor is harder than the one below, a new floor pays a chest once,
+// and a cleared floor can be fought again for small rewards. Only the first few wins of a day pay anything, so
+// the tower stays a game to play and never replaces real-life quests. It never pays Stars or hero XP.
+// The balance Josh asked for (2026-12-20): a hero clears the floor of her own level with moderate gear and
+// moderate play, a level 60 hero in Epic gear clears floor 60 easily, and floors 90 to 100 take the best gear,
+// the best abilities and near perfect play. tests/tower.test.js holds each of those with a fight simulation.
 import { packHp } from './class-rules.js';
 
 export const TOWER_NAME = 'Cloudclimb Tower';
-// The top floor: one floor for each class level today. An expansion that raises the class cap adds floors by
-// raising this number alone: every rule below works for any floor, and the floors already built stay as they are.
-export const TOWER_TOP = 30;
-// the floors the sixteen monsters are spread over; floors above it meet the last regions' monsters, tougher
-const SPREAD = 30;
+// The floors. Up to LEVEL_FLOORS a floor is a hero level: floor n is for a hero of level n, and its monsters
+// are that level's (on the content scale, 1 to 30, the way CONTENT_AT in rules.js opens the map). Above it
+// the monsters stay at the top level and only get tougher, so the last floors ask for the best gear, the
+// best abilities and near perfect play. An expansion that raises the level cap raises both numbers.
+export const TOWER_TOP = 100;
+export const LEVEL_FLOORS = 60;
+// the hero level that opens each content level (rules.js CONTENT_AT; tests/tower.test.js holds them equal)
+export const FLOOR_AT = [
+  1, 4, 7, 10, 14, 18, 21, 24, 27, 30, 32, 34, 36, 38, 39, 41, 43, 44, 46, 48, 49, 51, 52, 53, 54, 55, 56, 57, 58, 60,
+];
+const LV_TOP = FLOOR_AT.length;
 
 // Admin numbers, with their starting values
 export const TOWER_DEFAULTS = {
@@ -45,34 +54,73 @@ export const TOWER_MONSTERS = [
 ];
 const N = TOWER_MONSTERS.length;
 const clampFloor = n => Math.max(1, Math.min(TOWER_TOP, Math.round(+n) || 1));
+// the monsters' level on a floor (1 to 30): the level the class-level rule reads
+export function floorLv(n) {
+  n = clampFloor(n);
+  let c = 1;
+  while (c < LV_TOP && n >= FLOOR_AT[c]) c++;
+  return c;
+}
+// the same as a smooth number, so every floor is a little harder than the one below even inside one level
+export function floorGrade(n) {
+  n = clampFloor(n);
+  const c = floorLv(n);
+  if (c >= LV_TOP) return LV_TOP;
+  return c + (n - FLOOR_AT[c - 1]) / (FLOOR_AT[c] - FLOOR_AT[c - 1]);
+}
+// How much tougher than a map monster of its level a floor's monsters are. It climbs gently to the last
+// level floor (a hero there is expected to wear gear of her level) and steeply above it.
+export const TOUGH = { at60: 0.45, above: 0.065, atkAt60: 0.25, atkAbove: 0.032 };
+export function floorTough(n) {
+  n = clampFloor(n);
+  const up = Math.min(n, LEVEL_FLOORS) / LEVEL_FLOORS,
+    over = Math.max(0, n - LEVEL_FLOORS);
+  return { hp: 1 + TOUGH.at60 * up + TOUGH.above * over, atk: 1 + TOUGH.atkAt60 * up + TOUGH.atkAbove * over };
+}
 // every fifth floor is a Guardian: one big monster with a bigger chest
 export const isGuardian = n => clampFloor(n) % 5 === 0;
-// how many monsters stand on a floor: a pair on floors 13, 18, 23, 28 and three on 24 and 29
+// How many monsters stand on a floor. Pairs come in at floor 23 (floors ending in 3 and 8) and trios at 44
+// (ending in 4 and 9), about when a class's harder single hits and its hit-everyone abilities open. Above the
+// level floors the floors ending in 2 and 7 are pairs as well.
 export function floorPack(n) {
   n = clampFloor(n);
-  if (n >= 20 && n % 5 === 4) return 3;
-  if (n >= 10 && n % 5 === 3) return 2;
+  if (n >= 44 && n % 5 === 4) return 3;
+  if (n >= 23 && n % 5 === 3) return 2;
+  if (n > LEVEL_FLOORS && n % 5 === 2) return 2;
   return 1;
 }
-// One monster's health and attack at a floor's level, on the line the map's own monsters sit on (a Gray Wolf at
-// level 1 has 60 and 10, a Frost Wyvern at 25 has 320 and 30).
-export const floorHp = n => Math.round(50 + 10.5 * clampFloor(n));
-export const floorAtk = n => Math.round(9.5 + 0.9 * clampFloor(n));
+// One monster's health and attack on a floor: the line the map's own monsters sit on (a Gray Wolf at level 1
+// has 60 and 10, a Frost Wyvern at 25 has 320 and 30), times the floor's toughness.
+export const floorHp = n => Math.round((50 + 10.5 * floorGrade(n)) * floorTough(n).hp);
+export const floorAtk = n => Math.round((9.5 + 0.9 * floorGrade(n)) * floorTough(n).atk);
 const GUARD_HP = 1.4,
-  GUARD_ATK = 1.1;
+  GUARD_ATK = 1.1,
+  TRIO_HP = 0.55,
+  ELITE_HP = 1.3;
 // The floor's monsters, the same every time: [{m, lv, hp, max, atk}]. The lead climbs through TOWER_MONSTERS
-// with a little wobble, so two floors in a row rarely share an element; pack mates are its neighbours.
+// with a little wobble, so two floors in a row rarely share an element; pack mates are its neighbours. Above
+// the level floors the lead comes from the last six in turn.
 export function floorFoes(n) {
   n = clampFloor(n);
-  const at = Math.round(((Math.min(n, SPREAD) - 1) / (SPREAD - 1)) * (N - 1)) + [0, -2, 1, -1, 2][n % 5];
+  const at =
+    n > LEVEL_FLOORS
+      ? N - 6 + ((n * 5) % 6)
+      : Math.round(((n - 1) / (LEVEL_FLOORS - 1)) * (N - 1)) + [0, -2, 1, -1, 2][n % 5];
   const idx = i => Math.max(0, Math.min(N - 1, i));
   const pack = floorPack(n),
     guard = isGuardian(n);
+  // above the level floors a monster standing alone is an elite, so no floor up there is a breather
+  const solo = pack === 1 && !guard && n > LEVEL_FLOORS ? ELITE_HP : 1;
   return Array.from({ length: pack }, (_, i) => {
-    const hp = guard ? Math.round(floorHp(n) * GUARD_HP) : packHp(floorHp(n), pack);
+    // three at once hit often, so each of a trio has a little less health than a hunted pack's would
+    const hp = guard
+      ? Math.round(floorHp(n) * GUARD_HP)
+      : pack === 3
+        ? Math.round(floorHp(n) * TRIO_HP)
+        : Math.round(packHp(floorHp(n), pack) * solo);
     return {
       m: TOWER_MONSTERS[idx(at + (i === 1 ? -1 : i === 2 ? 1 : 0))],
-      lv: n,
+      lv: floorLv(n),
       hp,
       max: hp,
       atk: Math.round(floorAtk(n) * (guard ? GUARD_ATK : 1)),
@@ -116,17 +164,25 @@ export function afterWin(n, t, day, paid) {
 
 // ---------- rewards ----------
 // A new floor's chest: gold that grows with the floor (double on a Guardian floor), the lead monster's loot,
-// its own part on a Guardian floor, and a crafting recipe on floors 10, 20 and 30.
-export const chestGold = (n, pct = 100) => Math.round(((3 + 2 * clampFloor(n)) * (isGuardian(n) ? 2 : 1) * pct) / 100);
+// its own part on a Guardian floor, a Guardian trophy from floor 30 up (the Epic step of improving armour
+// needs one), and a crafting recipe on every twentieth floor.
+export const chestGold = (n, pct = 100) =>
+  Math.round(((3 + 0.5 * clampFloor(n)) * (isGuardian(n) ? 2 : 1) * pct) / 100);
 export const chestLoot = n => (isGuardian(n) ? 3 : 2); // units of the lead monster's loot
 export const chestParts = n => (isGuardian(n) ? 2 : 0); // of the Guardian's own part
-// the highest recipe tier a floor's chest teaches (0 = none)
-export const chestRecipeTier = n => (clampFloor(n) % 10 === 0 ? (n >= 20 ? 3 : 2) : 0);
-// a paid win on a cleared floor: a quarter of a wandering monster's gold for each monster (half a hunt's)
-export const replayGold = (foes, mul = 1, pct = 100) =>
-  Math.round((foes.reduce((s, f) => s + (+f.max || 0), 0) / 40) * mul * (pct / 100));
-// the highest recipe tier a replay may teach by chance: none under floor 10
-export const replayRecipeTier = n => (n >= 20 ? 3 : n >= 10 ? 2 : 0);
+export const TROPHY = 'trophy'; // the material key (MATS in battle.js)
+export const TROPHY_FLOOR = 30;
+export const chestTrophies = n => (isGuardian(n) && n >= TROPHY_FLOOR ? (n > LEVEL_FLOORS ? 2 : 1) : 0);
+// the chance in % that a paid win on a cleared Guardian floor (30 and up) finds another trophy
+export const replayTrophyPct = n => (isGuardian(n) && n >= TROPHY_FLOOR ? 10 : 0);
+// the highest recipe tier a floor's chest teaches (0 = none): Uncommon on floor 20, up to Rare from 40
+export const chestRecipeTier = n => (clampFloor(n) % 20 === 0 ? (n >= 40 ? 3 : 2) : 0);
+// a paid win on a cleared floor: a quarter of a wandering monster's gold for each monster (half a hunt's),
+// counted on the map monsters' own health so the tower's tougher monsters don't pay more
+export const replayGold = (n, mul = 1, pct = 100) =>
+  Math.round(((50 + 10.5 * floorGrade(n)) * floorPack(n) * mul * pct) / 4000);
+// the highest recipe tier a replay may teach by chance: none under floor 20
+export const replayRecipeTier = n => (n >= 40 ? 3 : n >= 20 ? 2 : 0);
 // class XP from a tower win, from a hunt's
 export const towerXp = (huntXp, paid, pct = 50) => (paid ? Math.max(1, Math.round((huntXp * pct) / 100)) : 0);
 // A recipe the tower may teach: one she doesn't know yet, taught by a boss step (never a story's), at or under

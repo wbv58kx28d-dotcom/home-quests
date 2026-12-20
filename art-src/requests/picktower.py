@@ -4,7 +4,7 @@ from PIL import Image
 sys.path.insert(0, '.')
 from picknursery import clean
 ICON = {'cloudclimb': ('cloudclimb', 9, 48), 'tower_chest': ('tower_chest', 15, 48), 'tower_chest_guard': ('tower_chest_guard', 12, 48),
-        'tower_stairs': ('tower_stairs', 1, 48), 'tower_guard': ('tower_guard', 2, 24)}
+        'tower_stairs': ('tower_stairs', 1, 48), 'trophy': ('trophy', 0, 48), 'tower_guard': ('tower_guard', 2, 24)}
 # Backdrops (256x144, opaque). Pro returned them half transparent: tower_1 is an edit of take s2 with a clean floor (f2), which also filled it in; tower_3's first sky came out black, so it was redrawn (r3);
 # tower_2 is an edit of the picked tower_1, so the hall matches.
 BD = {'tower_1': 'tower_1_f2/00', 'tower_2': 'tower_2_e4/00', 'tower_3': 'tower_3_r3/00'}

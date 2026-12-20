@@ -9,6 +9,7 @@ ICONS = {
  'cloudclimb': (48, 'a tall friendly pale stone tower with a small blue pennant on top, warm lit windows, its top half hidden in a small fluffy white cloud'),
  'tower_chest': (48, 'a small wooden treasure chest with brass bands, its lid open, a soft gold glow rising from inside'),
  'tower_chest_guard': (48, 'a bigger gilded treasure chest with gold bands and a blue gem on its lock, lid open, a soft gold glow rising from inside'),
+ 'trophy': (48, 'a small gold trophy cup with two handles and a blue gem on its front, a green laurel wreath round its foot'),
  'tower_stairs': (48, 'a stone spiral staircase with a red rope hung across its bottom step and a little hanging wooden sign with a crescent moon on it'),
 }
 BADGE = ('Tiny bold game UI badge, 24x24 pixel art, ONE simple chunky shape that fills the canvas, thick dark outline, flat bright colour with one highlight, '
@@ -40,4 +41,4 @@ if __name__ == '__main__':
             go('kid_tower', 'create_image_pro', dict(description=KIDP + 'a tall friendly stone tower seen from below, climbing up into a big white cloud, warm lit windows and a blue pennant, a tiny hero standing at its arched wooden door on green grass.',
                 width=128, height=128, no_background=True, seed=1, reference_images=KREF))
     else:
-        for k in [k for k in jobs if k.startswith(('tower', 'cloudclimb', 'kid_tower'))]: print(k, 'ok' if fetch(k) else 'waiting', flush=True)
+        for k in [k for k in jobs if k.startswith(('tower', 'cloudclimb', 'kid_tower', 'trophy'))]: print(k, 'ok' if fetch(k) else 'waiting', flush=True)

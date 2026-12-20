@@ -141,8 +141,8 @@ export function setFx(counts, regions) {
 }
 
 // ---------- improving ----------
-// IMPROVE[r]: what raising a piece TO rarity r takes. Rare is live; Epic and Legendary wait for elites and long
-// real-life achievements (IMPROVE_MAX).
+// IMPROVE[r]: what raising a piece TO rarity r takes. Rare and Epic are live: Epic needs a Guardian trophy from
+// Cloudclimb Tower (floor 30 up, plan 40). Legendary waits for a long real-life achievement (IMPROVE_MAX).
 export const IMPROVE = [
   null,
   null,
@@ -150,7 +150,7 @@ export const IMPROVE = [
   { skill: 45, mat: 6, base: 3, gold: 200, extra: { trophy: 1 } },
   { skill: 70, mat: 8, base: 4, gold: 500, extra: { star: 3 } },
 ];
-export const IMPROVE_MAX = 2;
+export const IMPROVE_MAX = 3;
 export const upgradeId = (region, r) => `up-${region}-${r}`;
 
 // What the next step for this piece takes: null when it isn't a set piece or is as good as it gets.
