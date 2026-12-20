@@ -1,0 +1,26 @@
+{
+ "pot_clay": {
+  "soil": [
+   20,
+   12
+  ]
+ },
+ "pot_painted": {
+  "soil": [
+   20,
+   13
+  ]
+ },
+ "pot_carved": {
+  "soil": [
+   20,
+   14
+  ]
+ },
+ "pot_glazed": {
+  "soil": [
+   20,
+   15
+  ]
+ }
+}
