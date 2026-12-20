@@ -33,7 +33,7 @@ if __name__ == '__main__':
         for k, v in PICK2.items():
             s, i = v.split('/'); im = edges(Image.open(f'cand/p13/{k}_{s}/{i}.png').convert('RGB')); im.save(f'../appicon/{k}.png'); ims[k] = im
         sys.argv = sys.argv[1:]
-    if len(sys.argv) > 1:
+    if len(sys.argv) > 1 and sys.argv[1] != 'export':
         S, G = 120, 54  # 60 pt icons at 2x
         n_ = len(ims); cols = 4 if n_ == 8 else n_; W = cols * S + (cols + 1) * G
         rows = (n_ + cols - 1) // cols; c = Image.new('RGB', (2 * W, rows * (S + 50) + G), 'white'); d = ImageDraw.Draw(c)
@@ -48,3 +48,23 @@ if __name__ == '__main__':
         big = Image.new('RGB', (n_ * 260 + 20, 280), (30, 30, 34))
         for n, im in enumerate(ims.values()): big.paste(im.resize((256, 256), Image.NEAREST), (10 + n * 260, 12))
         big.save(f'{sys.argv[1]}/icons-2x.png')
+# The final icon (Josh, 2026-12-20): B3b with B3a's compass-star badge and a softer sun, an edit of b3b (take b3e_s2).
+FINAL = 'b3e_s2/00'
+def pad(im, size):
+    # grow the canvas by repeating the edge rows and columns outward, so the sky runs to every edge
+    o = (size - im.width) // 2; out = Image.new('RGB', (size, size)); out.paste(im, (o, o)); W = im.width
+    for x in range(size):
+        sx = min(W - 1, max(0, x - o))
+        for y in range(size):
+            sy = min(W - 1, max(0, y - o))
+            if not (o <= x < o + W and o <= y < o + W): out.putpixel((x, y), im.getpixel((sx, sy)))
+    return out
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == 'export':
+    im = edges(Image.open(f'cand/p13/{FINAL}.png').convert('RGB')); im.save('../appicon/b3e.png'); im.save('../appicon/final.png')
+    A = '../../art/app/'
+    im.resize((512, 512), Image.NEAREST).save(A + 'icon-512.png')
+    # 180 and 192 are nearest-neighbour scales (1.4x, 1.5x): padding with repeated edges streaked the sun's glow, and the shield got small
+    im.resize((192, 192), Image.NEAREST).save(A + 'icon-192.png')
+    im.resize((180, 180), Image.NEAREST).save(A + 'apple-touch-icon.png')
+    im.resize((32, 32), Image.BOX).save(A + 'favicon-32.png')
+    print('exported', FINAL)

@@ -42,3 +42,11 @@ if __name__ == '__main__' and sys.argv[1] == 'queue2':
            {'base64': b64('../../art/kid/qt-battle.png'), 'usage': 'the game\'s own art: match its pixel art style, outline and shading'}]
     for sd in (1, 2):
         for k, d in V2.items(): go(f'{k}_s{sd}', 'create_image_pro', dict(description=P + d, width=128, height=128, no_background=False, seed=sd, reference_images=ref))
+# Josh (2026-12-20): B3b, but with the ornate compass-star badge of B3/B3a on the shield, and a softer sun. Edits of the picked b3b.
+E3 = ('Keep this icon exactly as it is (the kite shield, the sword, the sunset, the layout, the pixel style), with two changes: '
+      '1) replace the plain gold star on the shield with the ornate gold compass-star badge from the reference: a round gold medallion with an eight-pointed gold star burst and a small star in its middle; '
+      '2) make the sun behind the shield softer and less intense: smaller and dimmer, a gentle warm glow in peach and soft orange, not a bright white-yellow disc. No text.')
+if __name__ == '__main__' and sys.argv[1] == 'edit3':
+    for sd in (1, 2, 3):
+        go(f'b3e_s{sd}', 'edit_image_pro_flash', dict(image_base64=b64('../appicon/b3b.png'), method='reference', description=E3, seed=sd, no_background=False,
+           reference_image={'base64': b64('../appicon/b3a.png'), 'usage_description': 'copy the ornate gold compass-star badge on this shield'}))
