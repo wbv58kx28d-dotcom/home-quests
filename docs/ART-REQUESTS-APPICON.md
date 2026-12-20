@@ -43,6 +43,8 @@ Make **four variations of A and four of B** (eight files). Keep the shared rules
 
 Claude then shows all eight on the light and dark home-screen mock for Josh to pick one.
 
+**Delivered 2026-12-20 (thirteenth Pixel Lab pass): all eight**, `art-src/appicon/a1.png` to `b4.png`, 128×128, opaque. Made by `art-src/requests/pass13.py` (8 takes each, the mockup and the source art as references), picks in `pick13.py` (takes with a frame round the picture were dropped, and stray dark lines along an edge were cleaned). The home-screen check with all eight, light and dark: `art-src/appicon/home-screen-variations.png`. **Waiting on Josh's pick**; then the four `art/app/` files below are made from it.
+
 ## Files the game uses (Claude makes these from the picked take)
 
 | Path | Size | Used by |
