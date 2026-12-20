@@ -225,3 +225,188 @@
 .plbk small + small {
   font-size: 11px;
 }
+
+/* My plants: the screen of its own. Each shelf straight on: a wall, a board, three plants standing on it. */
+.plpage header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.plpage .plsum {
+  margin: 0 0 8px;
+}
+.plwall {
+  margin-top: 14px;
+  padding: 10px 10px 12px;
+  border-radius: var(--rad);
+  border: 2px solid var(--line);
+  background: linear-gradient(#f3dfb4, #e8cf9c);
+}
+.plroom {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(60, 36, 14, 0.75);
+  color: #fbeed2;
+  font-size: 12px;
+  font-weight: 700;
+}
+.plshelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  align-items: end;
+  padding: 0 6px;
+  /* the board the pots stand on, and its shadow on the wall */
+  border-bottom: 12px solid #8a5a2b;
+  box-shadow:
+    0 3px 0 #5c3a18,
+    0 10px 8px -4px rgba(60, 36, 14, 0.45);
+  margin-bottom: 12px;
+}
+.plspot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  position: relative;
+  min-height: 44px;
+  padding: 6px 2px 0;
+  background: none;
+  border: 2px solid transparent;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  color: #3c240e;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.plspot .plpic {
+  width: min(100%, 128px);
+  order: 2;
+}
+.plspot > span:not(.plpic):not(.plplus) {
+  order: 1;
+  margin-bottom: 2px;
+}
+.plspot.on {
+  border-color: var(--gold);
+  background: rgba(255, 255, 255, 0.35);
+}
+.plspot em {
+  position: absolute;
+  top: 26px;
+  left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #1b1408;
+  font-style: normal;
+  font-size: 11px;
+}
+.plspot.empty {
+  min-height: 96px;
+  color: rgba(60, 36, 14, 0.75);
+}
+.plplus {
+  order: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 4px 0 8px;
+  border: 2px dashed rgba(60, 36, 14, 0.5);
+  border-radius: 50%;
+  font-size: 24px;
+}
+.pldet {
+  padding: 10px;
+  border-radius: var(--rad);
+  background: var(--pan);
+  border: 2px solid var(--line);
+}
+.pldh {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.pldh .plpic {
+  flex: none;
+  width: 64px;
+}
+.pldh > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.plbar {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.plbar span {
+  display: block;
+  height: 100%;
+  background: var(--ok, #5cc46a);
+}
+.plbar i {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--bg, #14141a);
+}
+.plstat {
+  font-size: 14px;
+}
+.plstat.thirsty,
+.plstat.sick {
+  color: var(--gold);
+  font-weight: 700;
+}
+.pldet .plact {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.plthings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.plthings span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.plnone {
+  text-align: center;
+  padding: 16px 8px;
+}
+.plme > img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+#plantsCard {
+  margin-top: 8px;
+}
+.plbook summary img {
+  margin-right: 6px;
+}
+a.plchip {
+  color: var(--ink);
+  text-decoration: none;
+  border: 2px solid var(--line);
+  border-radius: var(--rad);
+  background: var(--pan);
+}
