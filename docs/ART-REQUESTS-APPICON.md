@@ -26,7 +26,22 @@ Josh finds the shield boring (2026-12-20) and wants to try several. Rough mockup
 | G | `art-src/appicon/take-g.png` | A green hill with a winding path and a red flag on top | Sky blue to sunset peach | `art/kid/qt-path.png` |
 | H | `art-src/appicon/take-h.png` | The orange scaled dragon egg, maybe with a crack of light | Deep purple | `art/icons/egg_dragon.png` |
 
-Make the ones Josh picks (he may pick two or three to compare on the real phone); if he hasn't picked, make all eight.
+## Josh's pick (2026-12-20): variations of A and B
+
+Make **four variations of A and four of B** (eight files). Keep the shared rules above (128×128, opaque, full bleed, subject in the middle 96×96, no words). Each variation should differ in a way you can see at phone size, not just a shade:
+
+| File | Variation |
+|---|---|
+| `art-src/appicon/a1.png` | A as mocked: scroll with red wax seal, tilted, on an orange gradient. Bigger, filling the safe area |
+| `art-src/appicon/a2.png` | A half-unrolled scroll showing a big gold star or check mark on the paper, warm gold background |
+| `art-src/appicon/a3.png` | Scroll with a quill tucked behind it and a few sparkles, deep red background |
+| `art-src/appicon/a4.png` | Scroll tied with a ribbon, a small gold coin and a star tumbling out, teal background |
+| `art-src/appicon/b1.png` | B as mocked: red-and-gold star shield with two crossed swords, royal blue background. Bigger |
+| `art-src/appicon/b2.png` | Wooden round shield (today's stand-in) with a big gold star painted on it, orange background |
+| `art-src/appicon/b3.png` | Kite shield in blue and gold with a single sword behind it, pointing up, warm sunset background |
+| `art-src/appicon/b4.png` | Star shield with a green laurel wreath around it (no swords), deep purple background |
+
+Claude then shows all eight on the light and dark home-screen mock for Josh to pick one.
 
 ## Files the game uses (Claude makes these from the picked take)
 
