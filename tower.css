@@ -108,14 +108,14 @@
    beside it on a runner. Columns: room for her hero, the tower, the runner, the number. */
 .twrow {
   position: relative;
-  height: 46px;
+  height: 76px;
 }
 .twblock {
   --stone: #8f8676;
   --trim: #6f6658;
   --lit: #f4c34f;
   display: grid;
-  grid-template-columns: minmax(58px, 0.7fr) 104px 34px minmax(150px, 1.5fr);
+  grid-template-columns: minmax(14px, 0.55fr) 128px 34px minmax(150px, 1.5fr);
   align-items: stretch;
   width: 100%;
   height: 100%;
@@ -127,27 +127,93 @@
   text-align: left;
   cursor: pointer;
 }
-/* the section: a drum of stone with a lip at its top, lit from the left */
+/* the section: a drum of stone with a lip at its top, lit from the left. Three kinds of wall take turns
+   (big blocks, small bricks, blocks between two pilasters) so the stack doesn't read as one stamp. */
 .twsec {
+  --wall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='60'%3E%3Cpath fill='%23000' fill-opacity='.17' d='M0 0h32v2H0zM0 30h32v2H0zM0 2h2v28H0zM16 32h2v28h-2z'/%3E%3Cpath fill='%23fff' fill-opacity='.09' d='M0 2h32v1H0zM0 32h32v1H0z'/%3E%3C/svg%3E");
   position: relative;
   background:
-    linear-gradient(90deg, rgb(255 255 255 / 20%), transparent 30%, transparent 55%, rgb(0 0 0 / 34%)),
-    repeating-linear-gradient(90deg, transparent 0 24px, rgb(0 0 0 / 14%) 24px 26px) 0 12px / 100% 17px no-repeat,
-    repeating-linear-gradient(90deg, transparent 0 11px, rgb(0 0 0 / 14%) 11px 13px, transparent 13px 26px) 0 29px /
-      100% 17px no-repeat,
-    linear-gradient(180deg, transparent 28px, rgb(0 0 0 / 14%) 28px 30px, transparent 30px),
+    linear-gradient(90deg, rgb(255 255 255 / 20%), transparent 30%, transparent 55%, rgb(0 0 0 / 36%)),
+    var(--wall) 0 16px,
+    var(--stone);
+}
+.twrow.v1 .twsec {
+  --wall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='30'%3E%3Cpath fill='%23000' fill-opacity='.17' d='M0 0h22v2H0zM0 15h22v2H0zM0 2h2v13H0zM11 17h2v13h-2z'/%3E%3Cpath fill='%23fff' fill-opacity='.09' d='M0 2h22v1H0zM0 17h22v1H0z'/%3E%3C/svg%3E");
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 20%), transparent 30%, transparent 55%, rgb(0 0 0 / 36%)),
+    linear-gradient(180deg, transparent 43px, var(--trim) 43px 49px, transparent 49px),
+    var(--wall) 0 16px,
+    var(--stone);
+}
+.twrow.v2 .twsec {
+  --wall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath fill='%23000' fill-opacity='.17' d='M0 0h40v2H0zM0 20h40v2H0zM0 2h2v18H0zM20 22h2v18h-2z'/%3E%3Cpath fill='%23fff' fill-opacity='.09' d='M0 2h40v1H0zM0 22h40v1H0z'/%3E%3C/svg%3E");
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 20%), transparent 30%, transparent 55%, rgb(0 0 0 / 36%)),
+    linear-gradient(
+      90deg,
+      transparent 16px,
+      rgb(0 0 0 / 20%) 16px 18px,
+      rgb(255 255 255 / 16%) 18px 30px,
+      rgb(0 0 0 / 20%) 30px 32px,
+      transparent 32px 96px,
+      rgb(0 0 0 / 20%) 96px 98px,
+      rgb(255 255 255 / 12%) 98px 110px,
+      rgb(0 0 0 / 20%) 110px 112px,
+      transparent 112px
+    ),
+    var(--wall) 0 16px,
     var(--stone);
 }
 .twsec::before {
   content: '';
   position: absolute;
-  left: -7px;
-  right: -7px;
+  left: -8px;
+  right: -8px;
   top: 0;
-  height: 11px;
+  height: 16px;
   border-radius: 3px;
-  background: linear-gradient(90deg, rgb(255 255 255 / 26%), transparent 35%, rgb(0 0 0 / 30%)), var(--trim);
-  box-shadow: 0 3px 0 rgb(0 0 0 / 22%);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 22%) 0 3px, transparent 3px 11px, rgb(0 0 0 / 22%) 11px),
+    linear-gradient(90deg, rgb(255 255 255 / 26%), transparent 35%, rgb(0 0 0 / 30%)), var(--trim);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 24%);
+  z-index: 1;
+}
+/* a Guardian's floor: a gold lip and the Guardian's crest on the wall. Every tenth adds battlements. */
+.twrow.guard .twsec::before {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 40%) 0 3px, transparent 3px 11px, rgb(0 0 0 / 25%) 11px),
+    linear-gradient(90deg, #f8d477, #d99a2b 60%, #a8741c);
+}
+.twrow.ten .twsec::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: -9px;
+  height: 9px;
+  background: repeating-linear-gradient(90deg, #e2a93a 0 14px, transparent 14px 26px);
+  filter: drop-shadow(0 -1px 0 rgb(0 0 0 / 25%));
+  z-index: 1;
+}
+.twcrest {
+  position: absolute;
+  left: 50%;
+  top: 23px;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--lit);
+  border-radius: 50%;
+  background: rgb(27 26 30 / 62%);
+}
+.twcrest img {
+  width: 28px;
+  height: 28px;
+}
+.twrow.mist .twcrest img {
+  filter: brightness(0) invert(0.75);
 }
 .twrow.z0 .twblock {
   --stone: #a3967c;
@@ -349,45 +415,22 @@
   outline: 3px solid var(--gold);
   outline-offset: -3px;
 }
-.twleft {
-  position: relative;
-}
-.twyou {
-  position: absolute;
-  right: 12px;
-  bottom: 0;
-  display: grid;
-  justify-items: center;
-  font-size: 12px;
-  color: #fff;
-  animation: twbob 1.6s ease-in-out infinite;
-}
-.twyouhero {
-  display: block;
-  line-height: 0;
-}
-.twyou b {
-  max-width: 70px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 0 4px;
+.twhere {
+  padding: 1px 7px;
   border-radius: 6px;
   background: var(--acc);
   color: #1b1a1e;
-}
-@keyframes twbob {
-  50% {
-    transform: translateY(-5px);
-  }
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 /* a few clouds drift past the middle floors */
 .twrow:nth-child(11n + 5)::before,
 .twrow:nth-child(13n + 9)::before {
   content: '';
   position: absolute;
-  top: 14px;
-  left: 3%;
+  top: 30px;
+  left: 1%;
   width: 54px;
   height: 16px;
   border-radius: 16px;
@@ -413,10 +456,10 @@
 .twroof,
 .twdoor {
   display: grid;
-  grid-template-columns: minmax(58px, 0.7fr) 104px 34px minmax(150px, 1.5fr);
+  grid-template-columns: minmax(14px, 0.55fr) 128px 34px minmax(150px, 1.5fr);
 }
 .twroof {
-  height: 130px;
+  height: 170px;
   align-items: end;
 }
 .twroof > span {
@@ -429,15 +472,15 @@
   left: 50%;
   bottom: 0;
   transform: translateX(-50%);
-  border-left: 62px solid transparent;
-  border-right: 62px solid transparent;
-  border-bottom: 92px solid #2a2752;
+  border-left: 76px solid transparent;
+  border-right: 76px solid transparent;
+  border-bottom: 122px solid #2a2752;
   filter: drop-shadow(0 -2px 0 #f4c34f);
 }
 .twflag {
   position: absolute;
   left: 50%;
-  bottom: 92px;
+  bottom: 122px;
   width: 3px;
   height: 30px;
   background: #f4c34f;
@@ -456,8 +499,8 @@
 }
 .twdoor span {
   grid-column: 2;
-  margin: 0 -9px;
-  height: 52px;
+  margin: 0 -12px;
+  height: 60px;
   border-radius: 3px 3px 0 0;
   background:
     radial-gradient(ellipse 20px 36px at 50% 100%, #3a2a1c 98%, transparent),
@@ -552,7 +595,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .twyou,
   .twrow::before {
     animation: none !important;
   }

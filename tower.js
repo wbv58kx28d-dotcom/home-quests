@@ -81,12 +81,12 @@ function floorRow(n, best, next) {
     mist = inMist(n, best);
   const label = `Floor ${n}${guard ? ', a Guardian floor' : ''}${done ? ', cleared' : here ? ', your next floor' : mist ? ', hidden in mist' : ''}`;
   const on = n === selFloor(best, next);
-  return `<li class="twrow z${zoneOf(n)}${guard ? ' guard' : ''}${ten ? ' ten' : ''}${done ? ' done' : ''}${here ? ' here' : ''}${mist ? ' mist' : ''}${on ? ' sel' : ''}" id="twf${n}">
+  return `<li class="twrow z${zoneOf(n)}${guard ? ' guard' : ` v${n % 3}`}${ten ? ' ten' : ''}${done ? ' done' : ''}${here ? ' here' : ''}${mist ? ' mist' : ''}${on ? ' sel' : ''}" id="twf${n}">
  <button type="button" class="twblock" data-twsel="${n}" aria-label="${label}" aria-pressed="${on}">
-  <span class="twleft">${here ? `<span class="twyou"><span class="twyouhero">${heroSvg(profile.look, 40, false)}</span><b>${esc(profile.name || 'You')}</b></span>` : ''}</span>
-  <span class="twsec" aria-hidden="true"></span>
+  <span class="twleft"></span>
+  <span class="twsec" aria-hidden="true">${guard ? `<span class="twcrest">${GUARD_IMG}</span>` : ''}</span>
   <span class="twrun" aria-hidden="true"><i></i></span>
-  <span class="twnum">${guard ? GUARD_IMG : ''}<b>${n}</b>${ten ? `<em>${esc(ZONES[zoneOf(n)])}</em>` : ''}${done ? '<span class="twtick" aria-hidden="true">✓</span>' : ''}</span>
+  <span class="twnum">${guard ? GUARD_IMG : ''}<b>${n}</b>${ten ? `<em>${esc(ZONES[zoneOf(n)])}</em>` : ''}${done ? '<span class="twtick" aria-hidden="true">✓</span>' : ''}${here ? '<span class="twhere">You</span>' : ''}</span>
  </button>
 </li>`;
 }
