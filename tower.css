@@ -107,7 +107,7 @@
   height: 60px;
 }
 .twrow.guard {
-  height: 72px;
+  height: 68px;
 }
 /* a floor: a stone block with a number plaque, a window and a mark */
 .twblock {
@@ -127,14 +127,46 @@
   color: #fff;
   font: inherit;
   cursor: pointer;
+  /* light from the left and shade on the right make it round; two courses of bricks, the lower one shifted */
   background:
-    repeating-linear-gradient(90deg, transparent 0 46px, rgb(0 0 0 / 16%) 46px 48px),
-    linear-gradient(180deg, transparent 48%, rgb(0 0 0 / 16%) 48% 52%, transparent 52%), var(--stone);
+    linear-gradient(90deg, rgb(255 255 255 / 16%), transparent 28%, transparent 58%, rgb(0 0 0 / 30%)),
+    repeating-linear-gradient(90deg, transparent 0 46px, rgb(0 0 0 / 18%) 46px 48px) top / 100% 50% no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 22px, rgb(0 0 0 / 18%) 22px 24px, transparent 24px 48px) bottom /
+      100% 50% no-repeat,
+    linear-gradient(180deg, transparent 48%, rgb(0 0 0 / 18%) 48% 52%, transparent 52%),
+    var(--stone);
 }
+/* A Guardian floor is the same width as the rest: a gold cornice, a gold-framed window and a banner each side */
 .twrow.guard .twblock {
-  width: 246px;
-  border-top: 6px solid var(--gold);
-  box-shadow: 0 -4px 0 -1px rgb(0 0 0 / 30%);
+  border-top: 5px solid var(--gold);
+}
+.twrow.guard .twblock::before,
+.twrow.guard .twblock::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 14px;
+  height: 40px;
+  background: linear-gradient(180deg, #c8402f, #9c2a22);
+  border-left: 2px solid var(--gold);
+  border-right: 2px solid var(--gold);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  pointer-events: none;
+}
+.twrow.guard .twblock::before {
+  left: calc(50% - 62px);
+}
+.twrow.guard .twblock::after {
+  right: calc(50% - 62px);
+}
+.twrow.guard .twwin {
+  box-shadow:
+    inset 0 0 0 2px rgb(0 0 0 / 40%),
+    0 0 0 3px var(--gold);
+}
+.twmark img {
+  width: 28px;
+  height: 28px;
 }
 .twrow.z0 .twblock {
   --stone: #9a8f78;
@@ -263,9 +295,6 @@
   color: #fff;
   text-shadow: 0 1px 2px #000;
   animation: twbob 1.6s ease-in-out infinite;
-}
-.twrow.guard .twyou {
-  right: calc(50% + 130px);
 }
 .twyouhero {
   display: block;
