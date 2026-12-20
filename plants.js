@@ -42,7 +42,7 @@ import { packRoom } from './gather.js';
 import { workshopsIn } from './craft-rules.js';
 import { dailySource } from './board.js';
 import { homeHook, homePick, homeSpot } from './home.js';
-import { PIECES, ROOMS, addPiece, buyStep, homeOf, ownCount, place, placedCount, spotsOf } from './home-rules.js';
+import { PIECES, ROOMS, addPiece, buyStep, fits, homeOf, ownCount, place, placedCount, spotsOf } from './home-rules.js';
 import {
   MAKES,
   PLANTS,
@@ -52,6 +52,7 @@ import {
   RARITY,
   SEED_MAX,
   SHELF,
+  STARTERS,
   anyToWater,
   bookOf,
   canPick,
@@ -66,6 +67,7 @@ import {
   feedWhy,
   gift,
   health,
+  introDue,
   make,
   makeWhy,
   marketSeeds,
@@ -91,6 +93,7 @@ import {
   sillPlaces,
   skyAt,
   stageStart,
+  startWith,
   tidyPlants,
   waterAll,
 } from './plants-rules.js';
@@ -266,20 +269,14 @@ const played = () =>
       .map(([, c]) => c?.state),
   ]);
 const names = (pl, slots) => [...new Set(slots.map(s => low(PLANTS[pl.at[s]?.k]?.n || 'plant')))].join(', ');
-// Before each draw: count the dry days since she last looked, and hand over the first shelf's free pot and seed.
+// Before each draw: count the dry days since she last looked. (Her first pot and seed come from the intro on
+// My plants, whether she bought a shelf first or not.)
 function look() {
   if (!loaded || !on_()) return;
   const h = H();
   if (!h.t) return;
   const pl = PL();
   let dirty = tidyPlants(pl, h.put) > 0;
-  if (ownCount(h, SHELF) > 0 && gift(pl)) {
-    dirty = true;
-    setTimeout(
-      () => toast('Your plant shelf came with a clay pot and a daisy seed. Place the shelf, then tap it.'),
-      900,
-    );
-  }
   const was = pl.day,
     r = settle(pl, gameDay(), played(), cfg());
   if (pl.day !== was) dirty = true;
@@ -483,6 +480,57 @@ function detail(pl, slot, today) {
       <span class="plstat ${health(p)}">${esc(statusLine(p, today))}</span></div></div>
     <div class="plact">${tend(pl, slot, p, today)}<button type="button" class="ghost mini" data-plclear="${slot}">Clear the pot</button></div></div>`;
 }
+// ---------- the intro: three small cards, the last one her first seed ----------
+let introStep = 0;
+const INTRO = [
+  [
+    'Grow your own plants',
+    'Every plant starts as a seed in a pot. Each day you water it, it grows a day. A small one is full grown in a week, a big one takes longer.',
+    () =>
+      `<div class="plgrow">${[0, 3, 5, 7].map(g => lofiPic({ k: 'daisy', p: 'clay', g, d: 0 })).join('<i aria-hidden="true">›</i>')}</div>`,
+  ],
+  [
+    'Water them every day',
+    '“Water your plants” is on your quest board each day. If you forget, a plant droops, and after a while it gets sick and shrinks. It never dies: water it and it comes back.',
+    () =>
+      `<div class="plgrow">${lofiPic({ k: 'daisy', p: 'clay', g: 7, d: 0 })}<i aria-hidden="true">›</i>${lofiPic({ k: 'daisy', p: 'clay', g: 7, d: 2 })}<i aria-hidden="true">›</i>${lofiPic({ k: 'daisy', p: 'clay', g: 7, d: 5, s: 1 })}</div>`,
+  ],
+  ['Pick your first seed', 'A plant shelf and a pot come with it. Which one will you grow first?', () => ''],
+];
+function introHtml() {
+  introStep = Math.max(0, Math.min(INTRO.length - 1, introStep));
+  const [title, text, picf] = INTRO[introStep],
+    last = introStep === INTRO.length - 1;
+  const picks = last
+    ? `<div class="plstart">${STARTERS.map(k => `<button type="button" data-plstart="${k}">${lofiPic({ k, p: 'clay', g: PLANTS[k].days, d: 0 })}<b>${esc(PLANTS[k].n)}</b><span class="sub">Full grown in ${PLANTS[k].days} watered days</span></button>`).join('')}</div>`
+    : '';
+  return `<div class="plintro"><div class="pldots" aria-hidden="true">${INTRO.map((_, i) => `<i class="${i === introStep ? 'on' : ''}"></i>`).join('')}</div>
+    ${picf()}<p><b>${esc(title)}</b></p><p class="sub">${esc(text)}</p>${picks}
+    <div class="plact">${introStep ? '<button type="button" class="ghost" data-plintro="-1">Back</button>' : ''}${last ? '' : '<button type="button" class="go" data-plintro="1">Next</button>'}</div></div>`;
+}
+// her pick: the seed and a pot, and a first shelf put by a wall of her home, the seed planted in it
+function startIt(kind) {
+  const h = H(),
+    pl = PL();
+  if (!h.t || !startWith(pl, kind)) return;
+  if (!ownCount(h, SHELF)) addPiece(h, SHELF);
+  if (!placedCount(h, SHELF)) {
+    const spot = spotsOf(h).find(s => !h.put[s.id] && fits(SHELF, s));
+    if (spot) place(h, spot.id, SHELF);
+  }
+  const slot = slotsOf(h.put).find(s => !pl.at[s]);
+  const planted = !!slot && plant(pl, h.put, slot, kind, 'clay', gameDay());
+  introStep = 0;
+  if (planted) sel = slot;
+  state.log.unshift({ t: `Started growing plants with a ${low(PLANTS[kind].n)}`, xp: 0, prof: null, ts: Date.now() });
+  save();
+  render();
+  toast(
+    planted
+      ? `Your ${low(PLANTS[kind].n)} is planted! Water it today to start it growing.`
+      : 'The shelf, pot and seed are in your things. Put the shelf by a wall in My home.',
+  );
+}
 function renderPlants() {
   const sec = $('v-plants');
   if (!sec || !loaded) return;
@@ -493,6 +541,7 @@ function renderPlants() {
     pl = PL(),
     today = gameDay(),
     slots = slotsOf(h.put);
+  if (h.t && introDue(pl)) return card(introHtml());
   if (!slots.length)
     return card(
       `<div class="plnone">${ico('watering_can', 64)}<p><b>Grow something!</b></p><p class="sub">${h.t ? (ownCount(h, SHELF) ? 'Put your plant shelf against a wall in My home, then come back here.' : 'The Land office in Hearthstead sells a plant shelf, pots and seeds.') : 'Plants live on a shelf in your home. First comes the cottage, from the Land office in Hearthstead.'}</p></div>`,
@@ -529,13 +578,15 @@ function meCard() {
   const box = $('plantsCard');
   if (!box) return;
   const h = H();
-  if (!on_() || !h.t || !ownCount(h, SHELF)) return void (box.hidden = true);
+  if (!on_() || !h.t) return void (box.hidden = true);
   const pl = PL(),
     today = gameDay(),
     list = Object.values(pl.at),
     dry = list.filter(p => needsWater(p, today)).length,
     pk = list.filter(canPick).length;
   box.hidden = false;
+  if (introDue(pl))
+    return void (box.innerHTML = `<a class="hcard go plme" href="#plants">${ico('seed_packet', 48)}<div><b>My plants</b><span class="sub">New! Pick your first seed</span></div><span class="hgo" aria-hidden="true">›</span></a>`);
   box.innerHTML = `<a class="hcard go plme" href="#plants">${ico('watering_can', 48)}<div><b>My plants</b><span class="sub">${list.length ? `${list.length} growing${dry ? ` · ${dry} to water` : ' · all watered'}${pk ? ` · ${pk} to pick` : ''}` : 'Nothing is growing yet'}</span></div><span class="hgo" aria-hidden="true">›</span></a>`;
 }
 const onPlants = () => location.hash === '#plants';
@@ -937,6 +988,11 @@ export function init() {
       potPick = b.dataset.plpot;
       return redraw();
     }
+    if ((b = e.target.closest('[data-plintro]'))) {
+      introStep += +b.dataset.plintro;
+      return render();
+    }
+    if ((b = e.target.closest('[data-plstart]'))) return startIt(b.dataset.plstart);
     if ((b = e.target.closest('[data-plsel]'))) {
       sel = sel === b.dataset.plsel ? '' : b.dataset.plsel;
       planting = '';

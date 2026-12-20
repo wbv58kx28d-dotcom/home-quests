@@ -10,6 +10,9 @@ import {
   PLANT_DEFAULTS,
   POTS,
   SHELF,
+  STARTERS,
+  introDue,
+  startWith,
   canPick,
   cure,
   daysToPick,
@@ -79,13 +82,13 @@ test('kinds: 23, seven common and nine uncommon for sale, days by rarity', () =>
   assert.equal(Object.keys(PLANTS).length, 23);
   const common = seedShop().filter(k => PLANTS[k].r === 1);
   assert.deepEqual(common.sort(), ['aloe', 'daisy', 'fern', 'mint', 'philodendron', 'snake', 'succulent']);
-  for (const k of common) assert.deepEqual([PLANTS[k].days, PLANTS[k].gold], [7, 10]);
+  for (const k of common) assert.deepEqual([PLANTS[k].days, PLANTS[k].gold], [7, 25]);
   const unc = seedShop().filter(k => PLANTS[k].r === 2);
   assert.equal(unc.length, 9);
-  for (const k of unc) assert.deepEqual([PLANTS[k].days, PLANTS[k].gold, !!PLANTS[k].wild], [21, 40, true]);
+  for (const k of unc) assert.deepEqual([PLANTS[k].days, PLANTS[k].gold, !!PLANTS[k].wild], [21, 100, true]);
   assert.equal(seedShop().length, 16);
   assert.deepEqual(marketSeeds().sort(), ['fiddle', 'monstera', 'paradise']);
-  for (const k of marketSeeds()) assert.equal(PLANTS[k].mkt, 120);
+  for (const k of marketSeeds()) assert.equal(PLANTS[k].mkt, 300);
   // every kind can be come by somehow, but for the one that waits for the garden planter
   for (const [k, x] of Object.entries(PLANTS)) assert.ok(x.later || x.gold || x.mkt || x.wild, k);
   assert.deepEqual(
@@ -466,4 +469,21 @@ test('windowsill: sky by the hour, places on the sill, every kind has lo-fi art'
     assert.ok(existsSync(`art/lofi/pot_${p}.png`), `no art/lofi/pot_${p}.png`);
   }
   for (const s of ['morning', 'day', 'sunset', 'night']) assert.ok(existsSync(`art/lofi/sky_${s}.png`));
+});
+
+test('the intro: one of three first seeds with a pot, once, and not for a hero who already has the gift', () => {
+  assert.deepEqual(STARTERS, ['succulent', 'snake', 'sunflower']);
+  for (const k of STARTERS) assert.ok(PLANTS[k], k);
+  const pl = plOf(HOME_DEFAULTS());
+  assert.equal(introDue(pl), true);
+  assert.equal(startWith(pl, 'daisy'), false);
+  assert.equal(startWith(pl, 'snake'), true);
+  assert.deepEqual([pl.seeds, pl.pots, pl.intro, pl.gift], [{ snake: 1 }, { clay: 1 }, 1, 1]);
+  assert.equal(introDue(pl), false);
+  assert.equal(startWith(pl, 'sunflower'), false);
+  assert.equal(gift(pl), false, 'no daisy on top of her pick');
+  // a hero from before the intro: her first shelf gave the daisy, so there is nothing to pick
+  const old = plOf(HOME_DEFAULTS());
+  assert.equal(gift(old), true);
+  assert.equal(introDue(old), false);
 });

@@ -18,25 +18,25 @@
 // garden planter, N3).
 const K = (n, r, o = {}) => ({ n, r, days: [0, 7, 21, 42, 90][r], give: 'herb', ...o });
 export const PLANTS = {
-  succulent: K('Succulent', 1, { gold: 10 }),
-  snake: K('Snake plant', 1, { gold: 10, leafy: 1 }),
-  aloe: K('Aloe', 1, { gold: 10 }),
-  philodendron: K('Philodendron', 1, { gold: 10, leafy: 1 }),
-  fern: K('Fern', 1, { gold: 10, leafy: 1 }),
-  daisy: K('Daisy', 1, { gold: 10 }),
-  mint: K('Mint', 1, { gold: 10 }),
-  sunflower: K('Sunflower', 2, { gold: 40, wild: 'grain', give: 'grain' }),
-  peacelily: K('Peace lily', 2, { gold: 40, wild: 'herb' }),
-  scindapsus: K('Scindapsus', 2, { gold: 40, wild: 'herb', leafy: 1 }),
-  rubber: K('Rubber plant', 2, { gold: 40, wild: 'wood', give: 'wood', leafy: 1 }),
-  prayer: K('Red prayer plant', 2, { gold: 40, wild: 'wood', give: 'wood', leafy: 1 }),
-  pearls: K('String of pearls', 2, { gold: 40, wild: 'fish', leafy: 1 }),
-  lavender: K('Lavender', 2, { gold: 40, wild: 'herb' }),
-  pine: K('Little pine', 2, { gold: 40, wild: 'wood', give: 'wood', leafy: 1 }),
-  thrift: K('Sea thrift', 2, { gold: 40, wild: 'fish' }),
-  monstera: K('Monstera', 3, { mkt: 120, leafy: 1 }),
-  fiddle: K('Fiddle leaf fig', 3, { mkt: 120, leafy: 1 }),
-  paradise: K('Bird of paradise', 3, { mkt: 120 }),
+  succulent: K('Succulent', 1, { gold: 25 }),
+  snake: K('Snake plant', 1, { gold: 25, leafy: 1 }),
+  aloe: K('Aloe', 1, { gold: 25 }),
+  philodendron: K('Philodendron', 1, { gold: 25, leafy: 1 }),
+  fern: K('Fern', 1, { gold: 25, leafy: 1 }),
+  daisy: K('Daisy', 1, { gold: 25 }),
+  mint: K('Mint', 1, { gold: 25 }),
+  sunflower: K('Sunflower', 2, { gold: 100, wild: 'grain', give: 'grain' }),
+  peacelily: K('Peace lily', 2, { gold: 100, wild: 'herb' }),
+  scindapsus: K('Scindapsus', 2, { gold: 100, wild: 'herb', leafy: 1 }),
+  rubber: K('Rubber plant', 2, { gold: 100, wild: 'wood', give: 'wood', leafy: 1 }),
+  prayer: K('Red prayer plant', 2, { gold: 100, wild: 'wood', give: 'wood', leafy: 1 }),
+  pearls: K('String of pearls', 2, { gold: 100, wild: 'fish', leafy: 1 }),
+  lavender: K('Lavender', 2, { gold: 100, wild: 'herb' }),
+  pine: K('Little pine', 2, { gold: 100, wild: 'wood', give: 'wood', leafy: 1 }),
+  thrift: K('Sea thrift', 2, { gold: 100, wild: 'fish' }),
+  monstera: K('Monstera', 3, { mkt: 300, leafy: 1 }),
+  fiddle: K('Fiddle leaf fig', 3, { mkt: 300, leafy: 1 }),
+  paradise: K('Bird of paradise', 3, { mkt: 300 }),
   moonflower: K('Moonflower', 3, { wild: 'crystal', give: 'crystal' }),
   ember: K('Ember bloom', 3, { wild: 'obsidian', give: 'obsidian' }),
   starlily: K('Star lily', 4, { wild: 'star', give: 'star' }),
@@ -55,8 +55,8 @@ export function seedFrom(k, spots = {}) {
 export const RARITY = ['', 'Common', 'Uncommon', 'Rare', 'Showpiece'];
 // gold: sold at the Land office. make: [workshop, materials, gold fee] for the two made at a workshop.
 export const POTS = {
-  clay: { n: 'Clay pot', gold: 10 },
-  painted: { n: 'Painted pot', gold: 20 },
+  clay: { n: 'Clay pot', gold: 25 },
+  painted: { n: 'Painted pot', gold: 50 },
   carved: { n: 'Carved pot', make: ['sawmill', { plank: 1 }, 5] },
   glazed: { n: 'Glazed pot', make: ['glassworks', { crystal: 1 }, 10] },
 };
@@ -399,9 +399,24 @@ export const seedShop = () => Object.keys(PLANTS).filter(k => PLANTS[k].gold && 
 export const marketSeeds = () => Object.keys(PLANTS).filter(k => PLANTS[k].mkt && !PLANTS[k].later);
 export const SEED_MAX = 9,
   POT_MAX = 19;
-// The first shelf comes with a clay pot and a daisy seed, once.
+// The little intro on My plants (Josh, 2026-12-20): she picks one of three first seeds, and a first shelf and a
+// clay pot come with it for free. Due until it is done; a hero who already had the old shelf gift (a daisy) skips it.
+export const STARTERS = ['succulent', 'snake', 'sunflower'];
+export const introDue = pl => !pl?.intro && !pl?.gift;
+// Her pick: a clay pot and the seed go in her things, and the shelf's own gift is used up. The caller gives
+// and places the shelf. Returns false when the intro is done or the kind isn't one of the three.
+export function startWith(pl, kind) {
+  if (!introDue(pl) || !STARTERS.includes(kind)) return false;
+  pl.intro = 1;
+  pl.gift = 1;
+  pl.pots.clay = int(pl.pots.clay) + 1;
+  pl.seeds[kind] = int(pl.seeds[kind]) + 1;
+  return true;
+}
+// A clay pot and a daisy seed without the intro, once: the Test lab's kit.
 export function gift(pl) {
   if (pl.gift) return false;
+  pl.intro = 1;
   pl.gift = 1;
   pl.pots.clay = int(pl.pots.clay) + 1;
   pl.seeds.daisy = int(pl.seeds.daisy) + 1;
