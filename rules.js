@@ -115,6 +115,8 @@ export const STAR_DEFAULTS = {
   'd-dish': 1,
   'd-walk': 1,
   'd-road': 1,
+  'd-plants': 0, // the plant shelf's own tick: game only, never a Star (plan 39)
+  'd-plants-real': 1, // "Water the real plants, then yours", for a hero a grown-up ticked in Admin
   iron: 2,
   'iron-boss': 5,
   book: 1,

@@ -51,12 +51,15 @@ const owned = (t = 1) => {
 
 test('every piece has a kind, a size where it needs one, and its picture at that size', () => {
   const brief = readFileSync(join(ROOT, 'docs/ART-REQUESTS-HOME.md'), 'utf8');
+  const nursery = readFileSync(join(ROOT, 'docs/ART-REQUESTS-NURSERY.md'), 'utf8');
   for (const [id, p] of Object.entries(PIECES)) {
     assert.ok(['floor', 'rug', 'wall', 'top', 'garden', 'pond'].includes(p.k), id);
     if (p.k === 'floor' || p.k === 'garden') assert.ok(['small', 'side', 'mid', 'bed'].includes(p.sz), id);
-    assert.ok(existsSync(join(ROOT, `art/home/${id}.png`)), `no art/home/${id}.png`);
-    assert.ok(brief.includes('`' + id + '.png`'), `${id} is not in the art request`);
-    const png = readFileSync(join(ROOT, `art/home/${id}.png`));
+    // a piece waiting for its art (the plant shelf, plan 39) is drawn with a delivered stand-in at that size
+    const file = p.art || id;
+    assert.ok(existsSync(join(ROOT, `art/home/${file}.png`)), `no art/home/${file}.png`);
+    assert.ok((p.art ? nursery : brief).includes(id + '.png`'), `${id} is not in the art request`);
+    const png = readFileSync(join(ROOT, `art/home/${file}.png`));
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [p.w, p.h], `${id} size`);
     assert.ok(p.gold || p.craft || p.ks, `${id} is neither bought, crafted nor earned`);
   }
@@ -66,7 +69,7 @@ test('every piece has a kind, a size where it needs one, and its picture at that
 
 test('the bought and crafted lists match the plan', () => {
   const bought = Object.keys(PIECES).filter(id => PIECES[id].gold);
-  assert.equal(bought.length, 22); // 11 plain, 8 garden, 3 pet things
+  assert.equal(bought.length, 23); // 11 plain, 8 garden, 3 pet things, the plant shelf
   const recipes = homeRecipes(WORKSHOPS, CRAFT_SKILL);
   assert.equal(Object.keys(recipes).length, 26);
   for (const r of Object.values(recipes)) {

@@ -46,6 +46,7 @@ import {
   ROOM_ORDER,
   STEPS,
   addPiece,
+  artOf,
   buyPieceWhy,
   buyStep,
   canBuyStep,
@@ -59,6 +60,7 @@ import {
   isKeepsake,
   keepsakes,
   layout,
+  maxOwn,
   ownCount,
   pieceWhere,
   place,
@@ -87,7 +89,19 @@ const steps = () => stepsWith(cfg());
 const price = id => priceOf(id, settings.homePricePct ?? 100);
 const inHearth = () => state.map?.at === 'hearth' && !state.map?.to;
 const pic = (id, sz, cls = '') =>
-  `<img class="pix ${cls}" src="art/home/${id}.png" alt="" width="${sz}" height="${sz}" loading="lazy">`;
+  `<img class="pix ${cls}" src="art/home/${artOf(id)}.png" alt="" width="${sz}" height="${sz}" loading="lazy">`;
+// Other modules add to the home (the plant shelf, plan 39): overlay(h, d, box) draws over a placed piece in the
+// room picture, sheet(h, spotId, pieceId) adds to the sheet that opens on a spot, body(h) adds to the My home card,
+// office(h) adds rows to the Land office.
+const hooks = [];
+export const homeHook = o => hooks.push(o);
+const hook = (k, ...a) => hooks.map(o => (o[k] ? o[k](...a) || '' : '')).join('');
+// open or close the sheet on a spot from another module
+export const homeSpot = (id = '') => {
+  pick = id;
+  renderHome();
+};
+export const homePick = () => pick;
 const STEP_NAMES = [
   'A cottage of your own',
   'Add the kitchen',
@@ -119,9 +133,9 @@ function roomPicture(h, r) {
       rest += `<div class="hhero" style="${box(d.x - 24, d.y - 74, 48, 76)}">${heroSvg(profile.look, 48, false)}</div>`;
       continue;
     }
-    const img = `<img class="pix hpc${d.m ? ' hm' : ''}" src="art/home/${d.id}.png" alt="" style="${box(d.x, d.y, d.w, d.h)}">`;
+    const img = `<img class="pix hpc${d.m ? ' hm' : ''}" src="art/home/${artOf(d.id)}.png" alt="" style="${box(d.x, d.y, d.w, d.h)}">`;
     if (PIECES[d.id].k === 'rug' || PIECES[d.id].k === 'pond') flat += img;
-    else rest += img + overlay(h, d);
+    else rest += img + overlay(h, d) + hook('overlay', h, d, box);
   }
   const spots = spotsOf(h)
     .filter(s => s.room === r)
@@ -194,6 +208,7 @@ function renderHome() {
     <div class="hout">${pic(outside(h), 256, 'hbig')}<div><b>${mine.length} of ${ROOM_ORDER.length} rooms</b><p class="sub">${h.t < st.length ? `Next: ${esc(ROOMS[ROOM_ORDER[h.t]].n.toLowerCase())} at level ${st[h.t].lv} from the Land office in Hearthstead.` : 'Every room is built.'} Tap a spot to put something there.</p></div></div>
     <div class="segtabs hrooms" role="tablist" aria-label="Rooms">${tabs}</div>
     ${roomPicture(h, room)}
+    ${hook('body', h)}
     <div class="hnew"><div class="sect">New for your home</div>${
       news.length
         ? `<div class="hnewl">${news.map(id => `<span class="${isKeepsake(id) ? 'hks' : ''}" title="${esc(PIECES[id].n)}">${pic(id, 40)}<b>${freeCount(h, id)}</b>${esc(PIECES[id].n)}${isKeepsake(id) ? '<i>keepsake</i>' : ''}</span>`).join('')}</div><p class="sub">Tap an empty spot to place one.</p>`
@@ -219,6 +234,7 @@ function picker(h, id) {
         : ''
     }
     ${pickExtra(h, id, now)}
+    ${hook('sheet', h, id, now)}
     ${
       opts.length
         ? `<div class="hpick">${opts.map(p => `<button type="button" data-homeput="${p}">${pic(p, 48)}<b>${esc(PIECES[p].n)}</b><span class="sub">${freeCount(h, p)} to place</span></button>`).join('')}</div>`
@@ -271,7 +287,12 @@ const pieceHint = s =>
 
 function putPiece(id) {
   const h = H();
-  if (!pick || !place(h, pick, id)) return toast('That doesn’t fit there');
+  if (!pick || !place(h, pick, id))
+    return toast(
+      PIECES[id]?.per === 'room' && freeCount(h, id) > 0
+        ? `One ${PIECES[id].n.toLowerCase()} for each room`
+        : 'That doesn’t fit there',
+    );
   pick = '';
   save();
   render();
@@ -284,7 +305,7 @@ function takeOff(spot) {
     state.mats[k] = (+state.mats[k] || 0) + 1;
   }
   const gone = takeAway(h, spot);
-  if (!gone.length) return;
+  if (!gone.length) return toast('Move the plants first: tap each pot and clear it, then take the shelf away.');
   pick = '';
   save();
   render();
@@ -334,7 +355,7 @@ function officeSheet() {
   } else out += '<p class="sub">Your home has every room there is. A yearly update may add a wing.</p>';
   if (!h.t) return out;
   out += `<div class="sect">Furniture</div><p class="sub">You can keep up to ${OWN_MAX} of each. Nicer pieces are made at the workshops.</p>`;
-  out += shopPieces(h, { pets: flag('pets') })
+  out += shopPieces(h, { pets: flag('pets'), nursery: flag('nursery') })
     .map(id => {
       const p = PIECES[id],
         pr = price(id),
@@ -342,12 +363,12 @@ function officeSheet() {
         n = ownCount(h, id);
       return `<div class="srow">${pic(id, 44)}<div class="si"><b>${esc(p.n)}</b><span>${esc(pieceWhere(id))}${n ? ` · you have ${n}` : ''}</span></div>${
         why === 'max'
-          ? `<button disabled>Have ${OWN_MAX}</button>`
+          ? `<button disabled>Have ${maxOwn(h, id)}</button>`
           : `<button class="buy" data-homebuy="${id}" ${why ? 'disabled' : ''}>${coin(pr)}</button>`
       }</div>`;
     })
     .join('');
-  return out;
+  return out + hook('office', h);
 }
 function buyNextStep() {
   const h = H(),
@@ -382,7 +403,9 @@ function buyPiece(id) {
     why = buyPieceWhy(h, id, state.gold, pr);
   if (!on_() || !inHearth() || !PIECES[id]) return;
   if (why)
-    return toast(why === 'gold' ? 'Not enough gold yet' : why === 'max' ? `You have ${OWN_MAX} already` : 'Not yet');
+    return toast(
+      why === 'gold' ? 'Not enough gold yet' : why === 'max' ? `You have ${maxOwn(h, id)} already` : 'Not yet',
+    );
   withUndo(() => {
     state.gold -= pr;
     addPiece(H(), id);
@@ -486,7 +509,7 @@ function labActs() {
   labAct('homeAll', labDo =>
     labDo(() => {
       const h = H();
-      for (const id in PIECES) if (ownCount(h, id) < OWN_MAX) addPiece(h, id);
+      for (const id in PIECES) if (ownCount(h, id) < maxOwn(h, id)) addPiece(h, id);
     }, 'One more of every piece'),
   );
   labAct('homeKeep', labDo =>
