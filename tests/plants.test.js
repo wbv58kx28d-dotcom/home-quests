@@ -10,6 +10,9 @@ import {
   PLANT_DEFAULTS,
   POTS,
   SHELF,
+  STARTERS,
+  introDue,
+  startWith,
   canPick,
   cure,
   daysToPick,
@@ -466,4 +469,21 @@ test('windowsill: sky by the hour, places on the sill, every kind has lo-fi art'
     assert.ok(existsSync(`art/lofi/pot_${p}.png`), `no art/lofi/pot_${p}.png`);
   }
   for (const s of ['morning', 'day', 'sunset', 'night']) assert.ok(existsSync(`art/lofi/sky_${s}.png`));
+});
+
+test('the intro: one of three first seeds with a pot, once, and not for a hero who already has the gift', () => {
+  assert.deepEqual(STARTERS, ['succulent', 'snake', 'sunflower']);
+  for (const k of STARTERS) assert.ok(PLANTS[k], k);
+  const pl = plOf(HOME_DEFAULTS());
+  assert.equal(introDue(pl), true);
+  assert.equal(startWith(pl, 'daisy'), false);
+  assert.equal(startWith(pl, 'snake'), true);
+  assert.deepEqual([pl.seeds, pl.pots, pl.intro, pl.gift], [{ snake: 1 }, { clay: 1 }, 1, 1]);
+  assert.equal(introDue(pl), false);
+  assert.equal(startWith(pl, 'sunflower'), false);
+  assert.equal(gift(pl), false, 'no daisy on top of her pick');
+  // a hero from before the intro: her first shelf gave the daisy, so there is nothing to pick
+  const old = plOf(HOME_DEFAULTS());
+  assert.equal(gift(old), true);
+  assert.equal(introDue(old), false);
 });

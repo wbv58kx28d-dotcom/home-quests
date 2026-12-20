@@ -601,3 +601,64 @@ a.plchip {
   height: 18.75%;
   z-index: 1;
 }
+
+/* the intro on My plants */
+.plintro {
+  text-align: center;
+  padding: 8px 4px 4px;
+}
+.plintro .plact {
+  justify-content: center;
+}
+.pldots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.pldots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.pldots i.on {
+  background: var(--gold);
+}
+.plgrow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 12px;
+}
+.plgrow .plpic {
+  width: 64px;
+}
+.plgrow > i {
+  align-self: center;
+  font-style: normal;
+  font-size: 22px;
+  color: var(--gold);
+}
+.plstart {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.plstart button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.plstart .plpic {
+  width: min(100%, 96px);
+}
+.plstart .sub {
+  font-size: 12px;
+}

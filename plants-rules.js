@@ -399,9 +399,24 @@ export const seedShop = () => Object.keys(PLANTS).filter(k => PLANTS[k].gold && 
 export const marketSeeds = () => Object.keys(PLANTS).filter(k => PLANTS[k].mkt && !PLANTS[k].later);
 export const SEED_MAX = 9,
   POT_MAX = 19;
-// The first shelf comes with a clay pot and a daisy seed, once.
+// The little intro on My plants (Josh, 2026-12-20): she picks one of three first seeds, and a first shelf and a
+// clay pot come with it for free. Due until it is done; a hero who already had the old shelf gift (a daisy) skips it.
+export const STARTERS = ['succulent', 'snake', 'sunflower'];
+export const introDue = pl => !pl?.intro && !pl?.gift;
+// Her pick: a clay pot and the seed go in her things, and the shelf's own gift is used up. The caller gives
+// and places the shelf. Returns false when the intro is done or the kind isn't one of the three.
+export function startWith(pl, kind) {
+  if (!introDue(pl) || !STARTERS.includes(kind)) return false;
+  pl.intro = 1;
+  pl.gift = 1;
+  pl.pots.clay = int(pl.pots.clay) + 1;
+  pl.seeds[kind] = int(pl.seeds[kind]) + 1;
+  return true;
+}
+// A clay pot and a daisy seed without the intro, once: the Test lab's kit.
 export function gift(pl) {
   if (pl.gift) return false;
+  pl.intro = 1;
   pl.gift = 1;
   pl.pots.clay = int(pl.pots.clay) + 1;
   pl.seeds.daisy = int(pl.seeds.daisy) + 1;
