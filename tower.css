@@ -77,6 +77,10 @@
   margin: 0;
   padding: 0;
   background:
+    radial-gradient(circle 30px at 84% 4.2%, #f6f1d2 97%, transparent),
+    radial-gradient(circle 70px at 80% 38.6%, #fff1c2 30%, rgb(255 241 194 / 0%) 100%),
+    radial-gradient(ellipse 60% 2.6% at 18% 97.4%, #86c47a 98%, transparent),
+    radial-gradient(ellipse 55% 2.2% at 88% 97.4%, #74b56b 98%, transparent),
     radial-gradient(1.5px 1.5px at 12% 2%, #fff 99%, transparent),
     radial-gradient(1.5px 1.5px at 78% 4%, #fff 99%, transparent),
     radial-gradient(1px 1px at 34% 7%, #fff 99%, transparent),
@@ -100,200 +104,262 @@
       #4f8f3c 100%
     );
 }
+/* One floor: a row as tall as one tower section. The tower is the same section every time; the numbers run
+   beside it on a runner. Columns: room for her hero, the tower, the runner, the number. */
 .twrow {
   position: relative;
-  display: flex;
-  justify-content: center;
-  height: 60px;
+  height: 46px;
 }
-.twrow.guard {
-  height: 68px;
-}
-/* a floor: a stone block with a number plaque, a window and a mark */
 .twblock {
   --stone: #8f8676;
   --trim: #6f6658;
-  position: relative;
+  --lit: #f4c34f;
   display: grid;
-  grid-template-columns: 44px 1fr 30px;
-  align-items: center;
-  width: 210px;
+  grid-template-columns: minmax(58px, 0.7fr) 104px 34px minmax(150px, 1.5fr);
+  align-items: stretch;
+  width: 100%;
   height: 100%;
-  padding: 0 6px;
+  padding: 0;
   border: 0;
-  border-left: 4px solid var(--trim);
-  border-right: 4px solid var(--trim);
-  border-top: 2px solid rgb(255 255 255 / 18%);
+  background: none;
   color: #fff;
   font: inherit;
+  text-align: left;
   cursor: pointer;
-  /* light from the left and shade on the right make it round; two courses of bricks, the lower one shifted */
+}
+/* the section: a drum of stone with a lip at its top, lit from the left */
+.twsec {
+  position: relative;
   background:
-    linear-gradient(90deg, rgb(255 255 255 / 16%), transparent 28%, transparent 58%, rgb(0 0 0 / 30%)),
-    repeating-linear-gradient(90deg, transparent 0 46px, rgb(0 0 0 / 18%) 46px 48px) top / 100% 50% no-repeat,
-    repeating-linear-gradient(90deg, transparent 0 22px, rgb(0 0 0 / 18%) 22px 24px, transparent 24px 48px) bottom /
-      100% 50% no-repeat,
-    linear-gradient(180deg, transparent 48%, rgb(0 0 0 / 18%) 48% 52%, transparent 52%),
+    linear-gradient(90deg, rgb(255 255 255 / 20%), transparent 30%, transparent 55%, rgb(0 0 0 / 34%)),
+    repeating-linear-gradient(90deg, transparent 0 24px, rgb(0 0 0 / 14%) 24px 26px) 0 12px / 100% 17px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 11px, rgb(0 0 0 / 14%) 11px 13px, transparent 13px 26px) 0 29px /
+      100% 17px no-repeat,
+    linear-gradient(180deg, transparent 28px, rgb(0 0 0 / 14%) 28px 30px, transparent 30px),
     var(--stone);
 }
-/* A Guardian floor is the same width as the rest: a gold cornice, a gold-framed window and a banner each side */
-.twrow.guard .twblock {
-  border-top: 5px solid var(--gold);
-}
-.twrow.guard .twblock::before,
-.twrow.guard .twblock::after {
+.twsec::before {
   content: '';
   position: absolute;
+  left: -7px;
+  right: -7px;
   top: 0;
-  width: 14px;
-  height: 40px;
-  background: linear-gradient(180deg, #c8402f, #9c2a22);
-  border-left: 2px solid var(--gold);
-  border-right: 2px solid var(--gold);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
-  pointer-events: none;
-}
-.twrow.guard .twblock::before {
-  left: calc(50% - 62px);
-}
-.twrow.guard .twblock::after {
-  right: calc(50% - 62px);
-}
-.twrow.guard .twwin {
-  box-shadow:
-    inset 0 0 0 2px rgb(0 0 0 / 40%),
-    0 0 0 3px var(--gold);
-}
-.twmark img {
-  width: 28px;
-  height: 28px;
+  height: 11px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 26%), transparent 35%, rgb(0 0 0 / 30%)), var(--trim);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 22%);
 }
 .twrow.z0 .twblock {
-  --stone: #9a8f78;
-  --trim: #776c57;
+  --stone: #a3967c;
+  --trim: #7d715a;
 }
 .twrow.z1 .twblock {
-  --stone: #94897a;
-  --trim: #70675a;
+  --stone: #9c917f;
+  --trim: #766c5e;
 }
 .twrow.z2 .twblock {
-  --stone: #8b8a82;
-  --trim: #686760;
+  --stone: #93918a;
+  --trim: #6d6b64;
 }
 .twrow.z3 .twblock {
-  --stone: #83888c;
-  --trim: #5f666b;
+  --stone: #8b9094;
+  --trim: #656c71;
 }
 .twrow.z4 .twblock {
-  --stone: #8a96a3;
-  --trim: #65717e;
+  --stone: #919dab;
+  --trim: #6a7684;
 }
 .twrow.z5 .twblock {
-  --stone: #6f7f96;
-  --trim: #4f5d73;
+  --stone: #7686a0;
+  --trim: #54627a;
 }
 .twrow.z6 .twblock {
-  --stone: #8b6f86;
-  --trim: #694f65;
+  --stone: #93758e;
+  --trim: #6f546b;
 }
 .twrow.z7 .twblock {
-  --stone: #5f5a8c;
-  --trim: #433f69;
+  --stone: #655f95;
+  --trim: #47426f;
 }
 .twrow.z8 .twblock {
-  --stone: #45457a;
-  --trim: #2e2e58;
+  --stone: #4a4a82;
+  --trim: #32325e;
 }
 .twrow.z9 .twblock {
-  --stone: #33305f;
-  --trim: #f4c34f;
+  --stone: #37346a;
+  --trim: #c9a445;
 }
+/* the runner: one line beside the tower that links every number, with a stud at each floor */
+.twrun {
+  position: relative;
+}
+.twrun::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  background: rgb(255 255 255 / 30%);
+}
+.twrow.done .twrun::before {
+  background: var(--lit);
+}
+/* the floor she climbs next: lit from below up to its stud */
+.twrow.here .twrun::before {
+  background: linear-gradient(180deg, rgb(255 255 255 / 30%) 50%, var(--lit) 50%);
+}
+.twrun i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 55%);
+  background: #2a2f4a;
+}
+.twrun i::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 13px;
+  height: 2px;
+  margin-top: -1px;
+  background: rgb(255 255 255 / 40%);
+}
+.twrow.done .twrun i {
+  border-color: #fff3c4;
+  background: var(--lit);
+}
+.twrow.guard .twrun i {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-color: var(--lit);
+  transform: rotate(45deg);
+  border-radius: 3px;
+}
+.twrow.guard .twrun i::before {
+  display: none;
+}
+.twrow.here .twrun i {
+  border-color: #fff;
+  background: var(--acc);
+  box-shadow: 0 0 0 4px rgb(255 138 42 / 40%);
+}
+/* the numbers: small for a plain floor, a gold plate for a Guardian's, a banner with the part's name on a tenth */
 .twnum {
-  justify-self: start;
-  min-width: 34px;
-  padding: 2px 4px;
-  border-radius: 6px;
-  background: rgb(0 0 0 / 45%);
-  font:
-    700 18px 'HQ Digits',
-    'Pixelify Sans',
-    monospace;
-  text-align: center;
-}
-.twwin {
-  justify-self: center;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 2px;
-  min-width: 56px;
-  height: 46px;
-  padding: 0 6px;
-  border-radius: 22px 22px 4px 4px;
-  background: #1c1a26;
-  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 40%);
-  overflow: hidden;
-}
-.twrow.guard .twwin {
-  height: 56px;
-}
-.twrow.done .twwin {
-  background: radial-gradient(circle at 50% 70%, #ffe08a, #e79a3a 75%);
-}
-.twbeat {
-  opacity: 0.45;
-  filter: grayscale(0.6);
-}
-.twq {
   align-self: center;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 1px 7px;
+  border-radius: 7px;
+  background: rgb(27 26 30 / 38%);
+  color: rgb(255 255 255 / 85%);
+}
+.twnum b {
   font:
-    700 24px 'HQ Digits',
+    700 16px 'HQ Digits',
     'Pixelify Sans',
     monospace;
-  color: #cfd6ff;
 }
-.twmark {
-  justify-self: end;
-  font-size: 20px;
-  color: var(--gold);
-  text-shadow: 0 1px 0 rgb(0 0 0 / 60%);
+.twnum em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
-.twrow.done .twmark {
-  color: #9df08f;
+.twtick {
+  color: #b9f3a8;
+  font-size: 14px;
 }
-/* floors far above are in mist */
-.twrow.mist .twblock {
-  filter: saturate(0.5) brightness(0.85);
+.twrow.done .twnum {
+  color: #fff;
+}
+.twrow.guard .twnum {
+  padding: 2px 10px 2px 6px;
+  border: 2px solid var(--lit);
+  border-radius: 8px;
+  background: rgb(27 26 30 / 78%);
+  color: var(--lit);
+}
+.twrow.guard .twnum b {
+  font-size: 22px;
+}
+.twrow.guard .twnum img {
+  width: 22px;
+  height: 22px;
+}
+.twrow.ten .twnum {
+  padding: 4px 18px 4px 10px;
+  border: 0;
+  border-radius: 4px 0 0 4px;
+  background: linear-gradient(180deg, #f8d477, #d99a2b);
+  color: #33201f;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 35%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
+}
+.twrow.ten .twnum b {
+  font-size: 28px;
+}
+.twrow.ten .twnum img {
+  display: none;
+}
+.twrow.ten .twtick {
+  color: #2f6b2a;
+}
+.twrow.guard:not(.done):not(.here) .twnum {
+  opacity: 0.85;
+}
+/* floors far above are in mist: the tower fades and the numbers dim */
+.twrow.mist .twsec {
+  filter: saturate(0.55) brightness(0.9);
+}
+.twrow.mist .twnum {
+  opacity: 0.6;
 }
 .twrow.mist::after {
   content: '';
   position: absolute;
-  inset: 8px 6% 8px 6%;
+  inset: 6px 4% 6px 4%;
   border-radius: 30px;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 22%) 30%, rgb(255 255 255 / 22%) 70%, transparent);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 16%) 25%, rgb(255 255 255 / 16%) 60%, transparent);
   pointer-events: none;
 }
-/* the floor she climbs next glows, and her hero stands beside it */
-.twrow.here .twblock {
+/* the floor she climbs next, and the one whose card is open */
+.twrow.here .twsec {
   box-shadow:
     0 0 0 3px var(--acc),
     0 0 18px 4px rgb(255 138 42 / 60%);
   z-index: 1;
 }
 .twrow.sel .twblock {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 18%) 30%, rgb(255 255 255 / 18%) 70%, transparent);
+}
+.twrow.sel .twsec {
   outline: 3px solid var(--gold);
   outline-offset: -3px;
-  z-index: 2;
+}
+.twleft {
+  position: relative;
 }
 .twyou {
   position: absolute;
-  right: calc(50% + 112px);
+  right: 12px;
   bottom: 0;
   display: grid;
   justify-items: center;
   font-size: 12px;
   color: #fff;
-  text-shadow: 0 1px 2px #000;
   animation: twbob 1.6s ease-in-out infinite;
 }
 .twyouhero {
@@ -309,26 +375,11 @@
   border-radius: 6px;
   background: var(--acc);
   color: #1b1a1e;
-  text-shadow: none;
 }
 @keyframes twbob {
   50% {
     transform: translateY(-5px);
   }
-}
-/* a sign where each part of the tower begins */
-.twzone {
-  position: absolute;
-  left: calc(50% + 112px);
-  bottom: 6px;
-  max-width: calc(50% - 116px);
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: rgb(0 0 0 / 55%);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.2;
 }
 /* a few clouds drift past the middle floors */
 .twrow:nth-child(11n + 5)::before,
@@ -358,25 +409,35 @@
     transform: translateX(18px);
   }
 }
-/* the roof with its pennant, and the door in the grass */
+/* the roof with its pennant, and the door in the grass: both sit on the tower's own column */
+.twroof,
+.twdoor {
+  display: grid;
+  grid-template-columns: minmax(58px, 0.7fr) 104px 34px minmax(150px, 1.5fr);
+}
 .twroof {
+  height: 130px;
+  align-items: end;
+}
+.twroof > span {
+  grid-column: 2;
   position: relative;
-  height: 120px;
+  height: 100%;
 }
 .twspire {
   position: absolute;
   left: 50%;
   bottom: 0;
   transform: translateX(-50%);
-  border-left: 113px solid transparent;
-  border-right: 113px solid transparent;
-  border-bottom: 84px solid #2a2752;
+  border-left: 62px solid transparent;
+  border-right: 62px solid transparent;
+  border-bottom: 92px solid #2a2752;
   filter: drop-shadow(0 -2px 0 #f4c34f);
 }
 .twflag {
   position: absolute;
   left: 50%;
-  bottom: 84px;
+  bottom: 92px;
   width: 3px;
   height: 30px;
   background: #f4c34f;
@@ -391,16 +452,16 @@
   border-bottom: 7px solid transparent;
 }
 .twdoor {
-  display: flex;
-  justify-content: center;
-  height: 70px;
+  height: 78px;
 }
 .twdoor span {
-  width: 218px;
-  height: 46px;
-  border-left: 4px solid #776c57;
-  border-right: 4px solid #776c57;
-  background: radial-gradient(ellipse 22px 34px at 50% 100%, #3a2a1c 98%, transparent), #9a8f78;
+  grid-column: 2;
+  margin: 0 -9px;
+  height: 52px;
+  border-radius: 3px 3px 0 0;
+  background:
+    radial-gradient(ellipse 20px 36px at 50% 100%, #3a2a1c 98%, transparent),
+    linear-gradient(90deg, rgb(255 255 255 / 20%), transparent 30%, transparent 55%, rgb(0 0 0 / 34%)), #8a7d66;
 }
 /* the open floor's card */
 .twdhead {
@@ -501,9 +562,6 @@
    roped-off stairs sit inline with their words */
 .twpic {
   flex: none;
-}
-.twmark img {
-  display: block;
 }
 .twgoals span img,
 .twlock img {

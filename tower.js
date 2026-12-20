@@ -1,7 +1,8 @@
 // Home Quests: Cloudclimb Tower's own page (docs/plans/40-tower.md, switch `tower`, needs `classes`).
 // The tower card on the Battle screen opens it. The whole tower is drawn from the ground to the stars, one row a
-// floor: lit windows for the floors she has cleared, her hero on the floor she climbs next, Guardians on their
-// ledges, and floors far above hidden in mist. Tapping a floor shows who waits there, what its chest holds and
+// floor: the same stone section stacked a hundred times against the sky, with the floor numbers on a runner
+// beside it (lit as far as she has climbed, bigger on the Guardian floors), her hero at the floor she climbs
+// next, and floors far above in mist. Tapping a floor shows who waits there, what its chest holds and
 // the button to fight. The fight itself is combat.js's (any [data-tower] button starts one); the rules are
 // tower-rules.js.
 import { $, esc } from './util.js';
@@ -69,24 +70,23 @@ const GUARD_IMG = '<img class="pix" src="art/icons/tower_guard.png" alt="" width
 const mon = (id, px, cls = '') =>
   `<img class="pix ${cls}" src="art/mon/${id}.png" alt="" width="${px}" height="${px}" loading="lazy">`;
 
-// one floor of the tower: a stone row with a window, its number and whoever shows at the window
+// One floor of the tower. The tower itself is the same stone section again and again, with nothing on it; the
+// floor's number stands beside it on a runner that links every number, lit as far as she has climbed. Every
+// fifth floor (a Guardian's) has a bigger number on a gold plate, and every tenth a banner with its part's name.
 function floorRow(n, best, next) {
   const guard = isGuardian(n),
+    ten = n % 10 === 0,
     done = n <= best,
     here = n === next,
-    mist = inMist(n, best),
-    foes = floorFoes(n);
-  const who = mist
-    ? '<span class="twq" aria-hidden="true">?</span>'
-    : foes.map(f => mon(f.m, guard ? 40 : 32, done ? 'twbeat' : '')).join('');
+    mist = inMist(n, best);
   const label = `Floor ${n}${guard ? ', a Guardian floor' : ''}${done ? ', cleared' : here ? ', your next floor' : mist ? ', hidden in mist' : ''}`;
-  return `<li class="twrow z${zoneOf(n)}${guard ? ' guard' : ''}${done ? ' done' : ''}${here ? ' here' : ''}${mist ? ' mist' : ''}${n === selFloor(best, next) ? ' sel' : ''}" id="twf${n}">
- ${n % 10 === 1 ? `<span class="twzone">${esc(ZONES[zoneOf(n)])}</span>` : ''}
- ${here ? `<span class="twyou"><span class="twyouhero">${heroSvg(profile.look, 44, false)}</span><b>${esc(profile.name || 'You')}</b></span>` : ''}
- <button type="button" class="twblock" data-twsel="${n}" aria-label="${label}" aria-pressed="${n === selFloor(best, next)}">
-  <span class="twnum">${n}</span>
-  <span class="twwin">${who}</span>
-  <span class="twmark" aria-hidden="true">${done ? '✓' : guard ? GUARD_IMG : ''}</span>
+  const on = n === selFloor(best, next);
+  return `<li class="twrow z${zoneOf(n)}${guard ? ' guard' : ''}${ten ? ' ten' : ''}${done ? ' done' : ''}${here ? ' here' : ''}${mist ? ' mist' : ''}${on ? ' sel' : ''}" id="twf${n}">
+ <button type="button" class="twblock" data-twsel="${n}" aria-label="${label}" aria-pressed="${on}">
+  <span class="twleft">${here ? `<span class="twyou"><span class="twyouhero">${heroSvg(profile.look, 40, false)}</span><b>${esc(profile.name || 'You')}</b></span>` : ''}</span>
+  <span class="twsec" aria-hidden="true"></span>
+  <span class="twrun" aria-hidden="true"><i></i></span>
+  <span class="twnum">${guard ? GUARD_IMG : ''}<b>${n}</b>${ten ? `<em>${esc(ZONES[zoneOf(n)])}</em>` : ''}${done ? '<span class="twtick" aria-hidden="true">✓</span>' : ''}</span>
  </button>
 </li>`;
 }
@@ -186,7 +186,7 @@ function draw() {
  <div class="twbar" role="img" aria-label="Floor ${best} of ${TOWER_TOP}"><i style="width:${(100 * best) / TOWER_TOP}%"></i><span style="left:${(100 * LEVEL_FLOORS) / TOWER_TOP}%"></span></div>
  <div class="twcols">
   <div class="twscroll" id="twScroll"><ol class="twr" reversed>
-   <li class="twroof" aria-hidden="true"><span class="twflag"></span><span class="twspire"></span></li>
+   <li class="twroof" aria-hidden="true"><span><span class="twflag"></span><span class="twspire"></span></span></li>
    ${floors}
    <li class="twdoor" aria-hidden="true"><span></span></li>
   </ol></div>
