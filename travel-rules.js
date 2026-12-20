@@ -100,3 +100,36 @@ export function fogHoles({ visited = [], roads = [], place = {}, here = null, pt
   if (here && Number.isFinite(here[0]) && Number.isFinite(here[1])) out.push([here[0], here[1], FOG_R.here]);
   return out.map(([x, y, r]) => [Math.round(x), Math.round(y), r]);
 }
+
+// Steps from the iPhone Shortcut (week form): a list of "YYYY-MM-DD=total" pairs, one per day, in any order and
+// with any separators the Shortcut leaves between them. Returns { day: total } with whole, non-negative totals;
+// a day listed twice keeps its higher total.
+export function parseStepWeek(txt) {
+  const out = {};
+  const re = /(\d{4}-\d{2}-\d{2})\D*?(\d{1,3}(?:,\d{3}(?![\d-]))+(?:\.\d+)?|\d+(?:\.\d+)?)/g;
+  let m;
+  while ((m = re.exec(String(txt || '')))) {
+    const n = Math.round(+m[2].replace(/,/g, ''));
+    if (Number.isFinite(n) && n >= 0 && n <= 200000) out[m[1]] = Math.max(out[m[1]] || 0, n);
+  }
+  return out;
+}
+
+const dayNum = k => Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) / 864e5;
+// Which days of a step report bring new steps. `stored` is { day: total already counted }, `today` the game day.
+// Only days in the last `back` days count, never a day after today, and never a day before this hero first
+// logged steps (so a new hero does not get last week's walking). Each day credits only what is above its stored
+// total, so sending the same week again, or a growing total later the same day, never counts a step twice.
+export function stepsToCredit(stored, report, today, back = 7) {
+  stored = stored || {};
+  const first = Object.keys(stored).sort()[0] || today,
+    t = dayNum(today);
+  return Object.keys(report)
+    .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today && d >= first && t - dayNum(d) < back)
+    .map(d => ({ day: d, prev: stored[d] || 0, total: report[d] }))
+    .filter(x => x.total > x.prev)
+    .sort((a, b) => (a.day < b.day ? -1 : 1));
+}
+
+// XP from steps: 1 per 200 of a day's total, up to 100 a day; `prev` is what that day already gave XP for
+export const stepXp = (prev, total) => Math.min(100, Math.floor(total / 200)) - Math.min(100, Math.floor(prev / 200));
