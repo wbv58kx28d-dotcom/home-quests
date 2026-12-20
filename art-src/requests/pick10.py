@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, '.')
 from picknursery import clean
-S = '../../art/plants/screen/'; F = '../../art/fest/'
+S = '../plants/screen-layers/'; F = '../../art/fest/'  # the layer set, kept as the source of the backdrops' guides
 def load(k, i=0): return np.array(Image.open(f'cand/p10/{k}/{i:02d}.png').convert('RGBA'))
 def resize_rows(a, rows, n):
     # keep only rows[...] of a, then add or drop evenly spread rows to make n rows
@@ -94,7 +94,7 @@ if __name__ == '__main__':
     for k, c in EDIT.items():
         if os.path.exists(f'cand/p10/{c}/00.png'): save(load(c), f'{S}{k}.png')
     save(curtain(load('window_curtain_r', 3)), f'{S}window_curtain.png')
-    a = load('hanger_r', 5); a[a[..., 3] <= 24] = 0; save(a, f'{S}hanger.png')
+    a = load('hanger_r', 5); a[a[..., 3] <= 24] = 0; save(a, '../../art/plants/screen/hanger.png')
     # floor: drawn as wall + skirting beam + boards on 192x64; keep the beam (rows 36-43, cut to 6) and 18 rows of boards under it
     a = load('floor_c21'); a[..., 3] = 255; save(np.concatenate([a[[36, 37, 39, 41, 42, 43]], a[44:62]]), f'{S}floor.png')
     for k, i in BADGE.items(): save(fit(k, i, (64, 64)), f'{F}{k}.png')
