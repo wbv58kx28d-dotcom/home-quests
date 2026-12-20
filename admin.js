@@ -191,11 +191,9 @@ const tickedResets = () => [...mo.querySelectorAll('[data-areset]')].filter(x =>
 // Reset the ticked groups of one hero, e.g. back to level 1 to re-run the first weeks.
 // Stars also deletes their reward asks (checks, buys, wishes, goals): an approved check would otherwise
 // pay its Stars again into the reset save. Family-wide things (quests, shop, house board, feed) stay.
+// The save is reset first; clearing the asks comes after and its failure is reported on its own
+// (returned as an error code), so a database rule on asks never blocks the level reset.
 async function resetHero(id, groups) {
-  if (groups.includes('stars')) {
-    const mine = await getDocs(query(collection(fs, 'asks'), where('cid', '==', id)));
-    await Promise.all(mine.docs.filter(d => d.data().cid === id).map(d => deleteDoc(d.ref)));
-  }
   await updateDoc(doc(fs, 'chars', id), {
     state: resetState(chars[id] && chars[id].state, groups),
     ...(groups.includes('level') ? { xp: 0, level: 1 } : {}),
@@ -203,6 +201,15 @@ async function resetHero(id, groups) {
     stateRev: increment(1),
     rev: increment(1),
   });
+  if (!groups.includes('stars')) return '';
+  try {
+    const mine = await getDocs(query(collection(fs, 'asks'), where('cid', '==', id)));
+    await Promise.all(mine.docs.filter(d => d.data().cid === id).map(d => deleteDoc(d.ref)));
+    return '';
+  } catch (err) {
+    console.error('reset: clearing Treasure requests failed', id, err);
+    return err.code || 'error';
+  }
 }
 // Every hero in the family at once, with the same ticks (e.g. after the level curve changes)
 function adminResetAll() {
@@ -222,11 +229,23 @@ function adminResetAll() {
       return;
     }
     const ids = Object.keys(chars);
-    const bad = [];
-    for (const id of ids)
-      await resetHero(id, groups).catch(err => bad.push(`${chars[id]?.name || id} (${err.code || 'error'})`));
-    if (bad.length) {
-      $('arErr').textContent = 'Could not reset: ' + bad.join(', ');
+    const bad = [],
+      asks = [];
+    for (const id of ids) {
+      const nm = chars[id]?.name || id;
+      await resetHero(id, groups).then(
+        a => a && asks.push(`${nm} (${a})`),
+        err => bad.push(`${nm} (${err.code || 'error'})`),
+      );
+    }
+    if (bad.length || asks.length) {
+      $('arErr').textContent = [
+        bad.length ? 'Could not reset: ' + bad.join(', ') + '.' : '',
+        asks.length ? 'Reset, but their old Treasure requests could not be cleared: ' + asks.join(', ') + '.' : '',
+        'If it says permission-denied, the live database rules are older than the game: publish firestore.rules.',
+      ]
+        .filter(Boolean)
+        .join(' ');
       return;
     }
     ov.classList.remove('on');
@@ -319,7 +338,11 @@ function adminEdit(id) {
       return;
     }
     try {
-      await resetHero(id, groups);
+      const a = await resetHero(id, groups);
+      if (a) {
+        $('aeErr').textContent = `Reset, but ${c.name}'s old Treasure requests could not be cleared (${a}).`;
+        return;
+      }
       ov.classList.remove('on');
       toast(groups.includes('level') ? `${c.name} is back to level 1` : `Reset done for ${c.name}`);
     } catch (err) {
