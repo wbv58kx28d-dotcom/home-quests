@@ -2334,3 +2334,14 @@ details.fgroup[open] {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
 }
+.festbadge {
+  vertical-align: middle;
+  image-rendering: pixelated;
+}
+.festbadge.dim {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+.festcard header .festbadge {
+  margin-right: 2px;
+}

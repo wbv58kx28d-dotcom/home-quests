@@ -411,3 +411,7 @@ body.mapfull .mapctl {
     sans-serif;
   fill: #2a1a08;
 }
+/* a festival's decorations over Hearthstead (plan 31) */
+#mapStage > #mapDeco {
+  image-rendering: pixelated;
+}

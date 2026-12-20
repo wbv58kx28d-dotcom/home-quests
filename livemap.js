@@ -309,6 +309,14 @@ function ensureLayers() {
     return c;
   };
   mkc('mapSeason', MW, MH);
+  // a festival's decorations over Hearthstead's square (Pixel Lab, art/fest/deco_<id>.png)
+  const deco = document.createElement('img');
+  deco.id = 'mapDeco';
+  deco.alt = '';
+  deco.hidden = true;
+  deco.setAttribute('aria-hidden', 'true');
+  deco.draggable = false;
+  st.insertBefore(deco, svg);
   const L = document.createElement('div');
   L.id = 'mapLight';
   L.setAttribute('aria-hidden', 'true');
@@ -325,7 +333,7 @@ function ensureLayers() {
   v.appendChild(tag);
 }
 function dropLayers() {
-  ['mapSeason', 'mapLight', 'mapGlow', 'mapFx', 'skyTag'].forEach(id => $(id)?.remove());
+  ['mapSeason', 'mapDeco', 'mapLight', 'mapGlow', 'mapFx', 'skyTag'].forEach(id => $(id)?.remove());
   stopLoop();
 }
 const painted = () => {
@@ -375,6 +383,7 @@ export function mapSky(force) {
     }
     g.globalAlpha = 1;
   }
+  drawDeco(s.date);
   const [r, gg, b] = lightColour(s.ph, s.weather);
   $('mapLight').style.background = `rgb(${r},${gg},${b})`;
   drawGlows(s);
@@ -386,6 +395,69 @@ export function mapSky(force) {
   $('skyTag').innerHTML =
     `<span>${icon} ${esc(skyLine(s.weather, s.ph, WORLD_NAME))} · ${SEASON_NAME[s.season]}${el ? ` · <b>${esc(ELNAME[el])} +15%</b>` : ''}</span><button type="button" data-mapmotion aria-pressed="${motionOk()}" title="Map motion">${motionWanted() ? 'Motion on' : 'Motion off'}</button>`;
   startLoop();
+}
+// Where the decorations stand: the most open ground (no buildings, trees or water, from the effects mask) close
+// to Hearthstead, so posts and the bonfire never sit on a roof. Worked out once the mask has loaded.
+let decoAt = null;
+// the picture's size on the map in units: 160 x 128 px drawn at three quarters of the map's 4 px per unit
+const DW = 30,
+  DH = 24;
+function decoSpot() {
+  if (decoAt || !mask) return decoAt;
+  const P = PLACE.hearth,
+    D = mask.data;
+  const box = (typeof LMBOX !== 'undefined' && LMBOX.hearth) || [P.x - 16, P.y - 16, P.x + 16, P.y + 16];
+  const tx = (box[0] + box[2]) / 2,
+    ty = (box[1] + box[3]) / 2;
+  // the nearest spot that is nine tenths open; failing that, the most open one
+  let best = null,
+    near = null;
+  for (let dy = -50; dy <= 50; dy += 2)
+    for (let dx = -60; dx <= 60; dx += 2) {
+      const cx = tx + dx,
+        cy = ty + dy;
+      let open = 0,
+        n = 0;
+      for (let y = cy - DH / 2; y <= cy + DH / 2; y += 1.5)
+        for (let x = cx - DW / 2; x <= cx + DW / 2; x += 1.5) {
+          const mx = Math.round(x * 2),
+            my = Math.round(y * 2);
+          n++;
+          if (mx >= 0 && my >= 0 && mx < MW && my < MH && D[(my * MW + mx) * 4 + 1] === 255) open++;
+        }
+      const f = open / n,
+        dist = Math.hypot(dx, dy);
+      if (f >= 0.9 && (!near || dist < near[0])) near = [dist, cx, cy];
+      if (!best || f > best[0]) best = [f, cx, cy];
+    }
+  best = near || best;
+  decoAt = best ? [best[1], best[2]] : null;
+  return decoAt;
+}
+function drawDeco(d) {
+  const im = $('mapDeco'),
+    f = flag('seasons') && painted() ? festivalOn(d, settings) : null,
+    P = PLACE.hearth;
+  if (!im || !f || !P) {
+    if (im) im.hidden = true;
+    return;
+  }
+  const spot = decoSpot();
+  if (!spot) {
+    im.hidden = true;
+    return;
+  }
+  const [cx, cy] = spot;
+  const src = `art/fest/deco_${f.id}.png`;
+  if (im.getAttribute('src') !== src) im.src = src;
+  // in per cent of the stage, which is laid out at the zoomed size
+  Object.assign(im.style, {
+    left: ((cx - DW / 2) / 10).toFixed(3) + '%',
+    top: (((cy - DH / 2) / 640) * 100).toFixed(3) + '%',
+    width: DW / 10 + '%',
+    height: (DH / 640) * 100 + '%',
+  });
+  im.hidden = false;
 }
 const ELNAME = {
   fire: 'Fire',
@@ -404,6 +476,16 @@ function drawGlows(s) {
   const k = s.ph.phase === 'night' ? 1 : s.ph.phase === 'dusk' || s.ph.phase === 'dawn' ? s.ph.dark : 0;
   c.hidden = k <= 0.05;
   if (c.hidden) return;
+  // the festival's lanterns glow too
+  const dk = $('mapDeco');
+  if (dk && !dk.hidden && decoAt) {
+    const [x, y] = decoAt,
+      gr = g.createRadialGradient(x, y, 0, x, y, 24);
+    gr.addColorStop(0, `rgba(255,190,100,${0.55 * k})`);
+    gr.addColorStop(1, 'rgba(255,160,70,0)');
+    g.fillStyle = gr;
+    g.fillRect(x - 24, y - 24, 48, 48);
+  }
   PLACES.forEach(p => {
     const box = (typeof LMBOX !== 'undefined' && LMBOX[p.id]) || [p.x - 10, p.y - 14, p.x + 10, p.y + 4];
     const cx = (box[0] + box[2]) / 2,

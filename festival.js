@@ -27,6 +27,9 @@ const on_ = () => flag('seasons');
 const festNow = () => (on_() ? festivalOn(new Date(now()), settings) : null);
 const QUEST_MIN = 20; // every festival quest counts as about 20 minutes (40 XP)
 const PIC = { frostfire: '❄', blossom: '🌸', midsummer: '🏮', harvest: '🎃' };
+// the festival's badge (Pixel Lab, art/fest/); `dim` for one still to earn
+const badge = (id, px, dim) =>
+  `<img class="pix festbadge${dim ? ' dim' : ''}" src="art/fest/badge_${id}.png" width="${px}" height="${px}" alt="">`;
 
 function doQuest(qid) {
   const f = festNow();
@@ -57,8 +60,8 @@ function doQuest(qid) {
 function progLine(f) {
   const n = festDone(state, f.key).length;
   return festKept(state, f.key)
-    ? `${PIC[f.id]} Keepsake earned: <b>${esc(f.title)} ${f.year}</b>`
-    : `${Math.min(n, FEST_KEEP)} of ${FEST_KEEP} for the keepsake: <b>${esc(f.title)}</b>`;
+    ? `${badge(f.id, 32)} Keepsake earned: <b>${esc(f.title)} ${f.year}</b>`
+    : `${badge(f.id, 24, true)} ${Math.min(n, FEST_KEEP)} of ${FEST_KEEP} for the keepsake: <b>${esc(f.title)}</b>`;
 }
 const endsLine = f => {
   const [m, d] = f.to;
@@ -70,10 +73,10 @@ export function festKid() {
   if (!f) return '';
   const done = festDone(state, f.key);
   const open = f.quests.filter(q => !done.includes(q[0]));
-  return `<div class="festkid"><div class="festhead">${PIC[f.id]} <b>${esc(f.n)}</b> <span>${progLine(f)}</span></div>${open
+  return `<div class="festkid"><div class="festhead">${badge(f.id, 28)} <b>${esc(f.n)}</b> <span>${progLine(f)}</span></div>${open
     .map(
       q =>
-        `<button type="button" class="krow" data-fest="${q[0]}"><span class="kidpic kemo" aria-hidden="true">${PIC[f.id]}</span><span class="kt"><span class="kn">${esc(q[1])}</span><span class="km">${stars('fest')} ★${checkFor(q[2]) ? ' after a check' : ''} · festival quest</span></span><span class="kbtn" aria-hidden="true">✓</span></button>`,
+        `<button type="button" class="krow" data-fest="${q[0]}"><span class="kidpic" aria-hidden="true">${badge(f.id, 48)}</span><span class="kt"><span class="kn">${esc(q[1])}</span><span class="km">${stars('fest')} ★${checkFor(q[2]) ? ' after a check' : ''} · festival quest</span></span><span class="kbtn" aria-hidden="true">✓</span></button>`,
     )
     .join('')}</div>`;
 }
@@ -112,7 +115,7 @@ function drawCard() {
   }
   c.hidden = false;
   const done = festDone(state, f.key);
-  c.innerHTML = `<header><span class="festpic" aria-hidden="true">${PIC[f.id]}</span><h2>${esc(f.n)}</h2><span class="badge">${endsLine(f)}</span></header><div class="body">
+  c.innerHTML = `<header>${badge(f.id, 28)}<h2>${esc(f.n)}</h2><span class="badge">${endsLine(f)}</span></header><div class="body">
   <p class="sub">${progLine(f)}</p>
   ${f.quests
     .map(q => {

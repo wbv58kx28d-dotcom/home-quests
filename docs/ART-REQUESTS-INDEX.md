@@ -39,6 +39,7 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 ## 4. Done and in use
 
+- Seasonal festivals (`docs/ART-REQUESTS-SEASONS.md`, tenth pass): 4 keepsake badges on the festival card, the kid board and the keepsake toast; 4 Hearthstead decorations on the map while a festival runs (needs `livemap` and `seasons`).
 - Wired 2026-12-20 (ninth pass art, plan 40): Cloudclimb Tower's sign on its card, a floor's chest and the Guardian's gilded chest, the Guardian crown badge and floor mark, the trophy in the pack and on the tower page's goals, the roped-off stairs beside "the stairs up open again tomorrow", the three battle backdrops by floor (`towerBackdrop` in `tower-rules.js`: 1-30, 31-60, 61-100), and `art/kid/tower.png` beside the tower page's title (the kid board has no tower card of its own).
 
 - Wired 2026-12-19 (eighth pass art):
