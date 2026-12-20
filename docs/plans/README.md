@@ -84,6 +84,7 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
 | Chore monsters (3.9), Quest together, art pipeline (3.7), canvas map styles (3.8) | to write | Kept by Josh (2026-12-19); each needs a plan |
 | Slim the character document (1.13) | none | Parked by Josh |
+| 42 | Treasure prices from real-life frequency, the repeat bump, a wider grown-up shelf | [42-treasure-pricing.md](42-treasure-pricing.md) | Built |
 
 ## Leveling pace (Josh, 2026-12-17)
 

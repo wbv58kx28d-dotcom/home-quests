@@ -38,6 +38,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `grownrewards` | A shelf for each grown-up, claimed by themselves | | |
 | `wishes` | She asks for a reward that isn't in the shop | Price her wish from the inbox | |
 | `kidgoals` | She proposes a goal; a grown-up turns it into a quest | | |
+| `repeatprice` | A treasure bought again before its "every N days" is up costs 25% more per early buy; each full gap takes one step off | Buy the same treat twice in a row, see the price go up | — |
 | `growntreasure` | Grown-up Treasure: treat yourself at your own price; your own goal opens the Quest Creator | Add a treat, make a goal quest | `wishes`, `kidgoals` |
 | `levelgifts` | Treasure Shop rewards that unlock at a level; old level rewards move over | Set a gift at her next level; she levels up and asks for it | |
 

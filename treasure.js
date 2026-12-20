@@ -16,6 +16,9 @@ import {
   wishCheck,
   wishItem,
   SHOP_STARTER,
+  priceNow,
+  starterUpdate,
+  REPEAT_BUMP,
   LIMIT_TEXT,
   askStatus,
   canBuy,
@@ -94,6 +97,14 @@ const sinceNow = () => ({ day: dayStartMs(gameDay()), week: dayStartMs(weekStart
 // level gifts (plan 18): with the switch on, canBuy hears the hero's level
 const lvNow = () => (flag('levelgifts') ? lvlFrom(state.xp).l : undefined);
 const allAsks = () => Object.values(lab ? { ...asks, ...labAsks } : asks);
+// a reward's price for the hero playing now, repeat bump included ({cost, base, heat})
+// (switch `repeatprice`; off, every reward costs its set price)
+const bumpOn = () => flag('repeatprice');
+const priceOf = it =>
+  bumpOn()
+    ? priceNow(it, allAsks(), active, now())
+    : { base: +it.cost || 0, heat: 0, cost: Math.max(0, Math.round(+it.cost || 0)) };
+const bumpAt = () => (bumpOn() ? now() : undefined);
 const shopFor = cid =>
   Object.values(shop)
     .filter(i => i.active !== false && (!i.for || i.for === 'all' || i.for === cid))
@@ -193,12 +204,19 @@ function processAsks() {
 }
 function buyReward(id) {
   const it = shop[id];
-  const c = canBuy(it, { stars: state.stars, asks: allAsks(), cid: active, since: sinceNow(), level: lvNow() });
+  const c = canBuy(it, {
+    stars: state.stars,
+    asks: allAsks(),
+    cid: active,
+    since: sinceNow(),
+    level: lvNow(),
+    at: bumpAt(),
+  });
   if (!c.ok) {
     toast(c.why);
     return;
   }
-  const cost = Math.max(0, Math.round(+it.cost || 0));
+  const cost = priceOf(it).cost;
   const a = {
     uid: me.uid,
     cid: active,
@@ -536,8 +554,9 @@ function goalBlock(st) {
   const it = state.goal && shop[state.goal];
   if (!it || it.active === false)
     return '<p class="sub goalhint">Tip: pick a reward in the shop and tap <b>Save for this</b> to see how close you are.</p>';
-  const g = goalProgress(st, it.cost);
-  return `<div class="goal">${rewardPic(it)}<div><div class="nm">Saving for ${esc(it.name)}</div><div class="bar goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings goal"><i style="width:${g.pct}%"></i></div><div class="mt">★ ${Math.min(st, +it.cost || 0)} of ${+it.cost || 0} · ${g.ready ? '<b class="cost">Ready to buy!</b>' : `${g.left} more to go`}</div></div>${jar(g.pct, 48)}</div>`;
+  const cost = priceOf(it).cost,
+    g = goalProgress(st, cost);
+  return `<div class="goal">${rewardPic(it)}<div><div class="nm">Saving for ${esc(it.name)}</div><div class="bar goalbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings goal"><i style="width:${g.pct}%"></i></div><div class="mt">★ ${Math.min(st, cost)} of ${cost} · ${g.ready ? '<b class="cost">Ready to buy!</b>' : `${g.left} more to go`}</div></div>${jar(g.pct, 48)}</div>`;
 }
 // the Treasure screen's goal card (docs/UI-STYLE.md "Treasure"): picture, name, one block per Star of the
 // price, and the pet naming a real-life quest that gets her closer
@@ -545,7 +564,7 @@ function goalCard(st) {
   const it = state.goal && shop[state.goal];
   if (!it || it.active === false)
     return '<div class="card tgoal"><div class="body"><p class="sub">Pick a reward below and tap <b>Save for this</b> to see how close you are.</p></div></div>';
-  const cost = Math.max(0, Math.round(+it.cost || 0)),
+  const cost = priceOf(it).cost,
     have = Math.min(st, cost),
     g = goalProgress(st, cost);
   const n = Math.min(20, cost),
@@ -570,7 +589,8 @@ function kidGoalInfo() {
   // Today's only: a check nobody answered must not hold the same quest's tile on a later day.
   const today = dayStartMs(gameDay());
   const checkNames = checks.filter(a => (+a.at || 0) >= today).map(a => String(a.name || ''));
-  return { stars: st, item, cost: item ? +item.cost || 0 : 0, checkN, checkNames, ...goalProgress(st, item?.cost) };
+  const cost = item ? priceOf(item).cost : 0;
+  return { stars: st, item, cost, checkN, checkNames, ...goalProgress(st, cost) };
 }
 function renderTreasure() {
   const st = state.stars || 0,
@@ -617,10 +637,11 @@ function renderTreasure() {
     items.length
       ? items
           .map(it => {
-            const c = canBuy(it, { stars: st, asks: allAsks(), cid: active, since, level: lvNow() });
-            const cost = +it.cost || 0,
+            const c = canBuy(it, { stars: st, asks: allAsks(), cid: active, since, level: lvNow(), at: bumpAt() });
+            const p = priceOf(it),
+              cost = p.cost,
               pct = cost ? Math.min(100, (100 * st) / cost) : 100;
-            return `<div class="shopit${c.ok ? '' : ' no'}">${rewardPic(it)}<div><div class="nm">${esc(it.name)} <b class="cost">★ ${cost}</b></div><div class="spbar${st >= cost ? ' ok' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div><div class="mt">${LIMIT_TEXT[it.limit || ''] ? LIMIT_TEXT[it.limit] + ' · ' : ''}${state.goal === it.id ? '<button class="linkish on" data-goal="">Your goal ✓</button>' : `<button class="linkish" data-goal="${esc(it.id)}">Save for this</button>`}</div></div>${c.ok ? (grownOn() && !isKid() ? armBtn('buy:' + it.id, 'Get it', 'Tap again to spend') : armBtn('buy:' + it.id, 'Ask', 'Tap again to ask')) : `<span class="smore">${esc(c.short ? `${cost - st} more` : c.why)}</span>`}</div>`;
+            return `<div class="shopit${c.ok ? '' : ' no'}">${rewardPic(it)}<div><div class="nm">${esc(it.name)} <b class="cost">★ ${cost}</b>${p.heat ? ` <s class="sub">★ ${p.base}</s>` : ''}</div><div class="spbar${st >= cost ? ' ok' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div><div class="mt">${p.heat ? 'Got it recently, so it costs more for now · ' : ''}${LIMIT_TEXT[it.limit || ''] ? LIMIT_TEXT[it.limit] + ' · ' : ''}${state.goal === it.id ? '<button class="linkish on" data-goal="">Your goal ✓</button>' : `<button class="linkish" data-goal="${esc(it.id)}">Save for this</button>`}</div></div>${c.ok ? (grownOn() && !isKid() ? armBtn('buy:' + it.id, 'Get it', 'Tap again to spend') : armBtn('buy:' + it.id, 'Ask', 'Tap again to ask')) : `<span class="smore">${esc(c.short ? `${cost - st} more` : c.why)}</span>`}</div>`;
           })
           .join('')
       : `<p class="empty">${isOwner ? 'No rewards yet. Add some in Admin.' : 'No rewards yet. Ask a grown-up to add some.'}</p>`,
@@ -675,11 +696,13 @@ function renderShopAdmin() {
   }</span>
   <input data-shop="${esc(it.id)}:name" value="${esc(it.name || '')}" maxlength="80" aria-label="Reward">
   <span class="starin">★<input type="number" min="0" max="999" data-shop="${esc(it.id)}:cost" value="${+it.cost || 0}" aria-label="Price in Stars"></span>
-  <div class="shopopts"><select data-shop="${esc(it.id)}:limit" aria-label="How often">${Object.entries({
-    '': 'Any time',
-    day: 'Once a day',
-    week: 'Once a week',
-  })
+  <div class="shopopts"><label class="lvin">Every<input type="number" min="0" max="365" data-shop="${esc(it.id)}:every" value="${+it.every || 0}" aria-label="Days between uses (0: no repeat bump)" title="Days between uses. Buying sooner costs ${REPEAT_BUMP}% more each time (0: no bump)">days</label><select data-shop="${esc(it.id)}:limit" aria-label="How often">${Object.entries(
+    {
+      '': 'Any time',
+      day: 'Once a day',
+      week: 'Once a week',
+    },
+  )
     .map(([v, l]) => `<option value="${v}" ${(it.limit || '') === v ? 'selected' : ''}>${l}</option>`)
     .join('')}</select>
   <select data-shop="${esc(it.id)}:for" aria-label="For">${opts.map(([v, l]) => `<option value="${esc(v)}" ${(it.for || 'all') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
@@ -752,6 +775,7 @@ export function init() {
     e.preventDefault();
     if (loaded) makeWish($('wishText')?.value);
   });
+  feature('repeatprice', 'Treasures cost 25% more each time they are bought sooner than their "every N days"');
   feature('growntreasure', 'Treasure for grown-ups: treat yourself and set your own goals, no asking');
   document.addEventListener('click', e => {
     const ic = e.target.closest('[data-treaticon]');
@@ -843,7 +867,7 @@ export function init() {
     labDo(
       () => {
         const it = shop[state.goal];
-        if (it) state.stars = Math.max(0, (+it.cost || 0) - 1);
+        if (it) state.stars = Math.max(0, priceOf(it).cost - 1);
       },
       () => (shop[state.goal] ? 'One Star short of the goal' : 'Pick a goal in the Treasure Shop first'),
     ),
@@ -883,7 +907,9 @@ export function init() {
           ? Math.max(0, Math.min(999, Math.round(+t.value) || 0))
           : f === 'lvl'
             ? Math.max(0, Math.min(60, Math.round(+t.value) || 0))
-            : String(t.value).slice(0, f === 'icon' ? 8 : 80);
+            : f === 'every'
+              ? Math.max(0, Math.min(365, Math.round(+t.value) || 0))
+              : String(t.value).slice(0, f === 'icon' ? 8 : 80);
     if (f === 'name' && !v.trim()) {
       toast('A reward needs a name');
       renderShopAdmin();
@@ -907,8 +933,45 @@ export function init() {
       }
       return renderShopAdmin();
     }
-    const b = e.target.closest('[data-shopdel],#aShopAdd');
+    const b = e.target.closest('[data-shopdel],#aShopAdd,#aShopStarter');
     if (!b || !isOwner) return;
+    if (b.id === 'aShopStarter') {
+      if (armed !== 'shopstarter') {
+        setArmed('shopstarter');
+        b.textContent = 'Tap again to update';
+        return;
+      }
+      setArmed('');
+      // the family shelf, then each grown-up's own shelf (only those that got their starter shelf)
+      const all = Object.values(shop);
+      const shelves = [
+        ['all', all.filter(i => !i.for || i.for === 'all'), SHOP_STARTER],
+        ...Object.keys(settings.grownSeeded || {})
+          .filter(cid => chars[cid] && !chars[cid].kid)
+          .map(cid => [cid, all.filter(i => i.for === cid), GROWN_STARTER]),
+      ];
+      let updates = [],
+        adds = [];
+      for (const [who, items, starters] of shelves) {
+        const r = starterUpdate(items, starters);
+        updates = updates.concat(r.updates);
+        adds = adds.concat(r.adds.map(i => ({ ...i, for: who })));
+      }
+      Promise.all([
+        ...updates.map(u => updateDoc(doc(fs, 'shop', u.id), u.patch)),
+        ...adds.map(i => addDoc(collection(fs, 'shop'), { ...i, active: true, at: Date.now() })),
+      ])
+        .then(() =>
+          toast(
+            updates.length || adds.length
+              ? `Starter treasures updated: ${updates.length} repriced, ${adds.length} added`
+              : 'Starter treasures are already up to date',
+          ),
+        )
+        .catch(err => toast('Could not update: ' + (err.code || 'error')))
+        .finally(renderShopAdmin);
+      return;
+    }
     if (b.id === 'aShopAdd') {
       addDoc(collection(fs, 'shop'), {
         icon: '🎁',
