@@ -11,8 +11,16 @@ import { towerBackdrop } from './tower-rules.js';
 
 // towns with their own art/town picture (a town added in the Map editor without one shows its region)
 export const TOWN_ART = ['hearth', 'moss', 'brine', 'cross', 'anvil', 'cinder'];
-// landmarks and camps with their own scene picture: id -> file under art/ (none yet)
-export const PLACE_ART = {};
+// places with their own hero-scene picture: id -> file under art/ (docs/ART-REQUESTS-SCENES.md, twelfth Pixel Lab pass).
+// Checked before the town picture, so brine and cinder here show a street-level version with dry ground to stand on.
+export const PLACE_ART = {
+  mill: 'scene/mill.png', bramble: 'scene/bramble.png', moon: 'scene/moon.png', tide: 'scene/tide.png',
+  stones: 'scene/stones.png', tooth: 'scene/tooth.png', rift: 'scene/rift.png', sky: 'scene/sky.png',
+  gearlockpa: 'scene/gearlockpa.png', deepveinmi: 'scene/deepveinmi.png', stormwatch: 'scene/stormwatch.png', giantsstai: 'scene/giantsstai.png',
+  cinderford: 'scene/cinderford.png', glasswalk: 'scene/glasswalk.png', ashfallcam: 'scene/ashfallcam.png', sleepingca: 'scene/sleepingca.png',
+  frostgate: 'scene/frostgate.png', stargazers: 'scene/stargazers.png', gullwingsa: 'scene/gullwingsa.png', smugglersc: 'scene/smugglersc.png',
+  windmillro: 'scene/windmillro.png', wayfarersr: 'scene/wayfarersr.png', brine: 'scene/brine.png', cinder: 'scene/cinder.png',
+};
 export const REGION_FALLBACK = 'vale';
 
 // place: the PLACE entry she stands at (or null); onRoad: walking between places; view: the screen showing;

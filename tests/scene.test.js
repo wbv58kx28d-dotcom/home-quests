@@ -3,21 +3,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { TOWN_ART, sceneArt, sceneLight } from '../scene-rules.js';
+import { TOWN_ART, PLACE_ART, sceneArt, sceneLight } from '../scene-rules.js';
 import { dayPhase } from '../sky-rules.js';
 
 const at = p => existsSync(fileURLToPath(new URL('../' + p, import.meta.url)));
-const town = { id: 'brine', k: 'town', r: 'coast' },
-  mark = { id: 'mill', k: 'mark', r: 'vale' },
+const town = { id: 'hearth', k: 'town', r: 'vale' },
+  mark = { id: 'newmark', k: 'mark', r: 'vale' },
   camp = { id: 'x', k: 'camp', r: 'crag' };
 
 test('a town shows its own picture, a landmark or camp its region', () => {
-  assert.equal(sceneArt({ place: town }).src, 'art/town/brine.png');
+  assert.equal(sceneArt({ place: town }).src, 'art/town/hearth.png');
   assert.equal(sceneArt({ place: mark }).src, 'art/battle/vale.png');
   assert.equal(sceneArt({ place: camp }).src, 'art/battle/crag.png');
 });
+test('a landmark, camp or town with a hero-scene picture shows it, not the region or town page picture', () => {
+  assert.equal(sceneArt({ place: { id: 'mill', k: 'mark', r: 'vale' } }).src, 'art/scene/mill.png');
+  assert.equal(sceneArt({ place: { id: 'gearlockpa', k: 'camp', r: 'crag' } }).src, 'art/scene/gearlockpa.png');
+  assert.equal(sceneArt({ place: { id: 'brine', k: 'town', r: 'coast' } }).src, 'art/scene/brine.png');
+  assert.equal(sceneArt({ place: { id: 'mill', k: 'mark', r: 'vale' }, onRoad: true }).src, 'art/battle/vale.png');
+});
 test('on the road the region shows, not the town she left', () => {
-  assert.equal(sceneArt({ place: town, onRoad: true }).src, 'art/battle/coast.png');
+  assert.equal(sceneArt({ place: town, onRoad: true }).src, 'art/battle/vale.png');
 });
 test('a Map editor town without art shows its region, or the town it borrows', () => {
   assert.equal(sceneArt({ place: { id: 'newt', k: 'town', r: 'wood' } }).src, 'art/battle/wood.png');
@@ -31,12 +37,13 @@ test('the tower page shows the hall of her floor, only with the tower on', () =>
   assert.equal(sceneArt({ place: town, view: 'tower', towerOn: true, towerFloor: 0 }).src, 'art/battle/tower_1.png');
   assert.equal(sceneArt({ place: town, view: 'tower', towerOn: true, towerFloor: 45 }).src, 'art/battle/tower_2.png');
   assert.equal(sceneArt({ place: town, view: 'tower', towerOn: true, towerFloor: 80 }).src, 'art/battle/tower_3.png');
-  assert.equal(sceneArt({ place: town, view: 'tower', towerOn: false }).src, 'art/town/brine.png');
-  assert.equal(sceneArt({ place: town, view: 'board', towerOn: true }).src, 'art/town/brine.png');
+  assert.equal(sceneArt({ place: town, view: 'tower', towerOn: false }).src, 'art/town/hearth.png');
+  assert.equal(sceneArt({ place: town, view: 'board', towerOn: true }).src, 'art/town/hearth.png');
   assert.ok(sceneArt({ view: 'tower', towerOn: true }).indoor);
 });
 test('every picture it can pick is on disk', () => {
   for (const t of TOWN_ART) assert.ok(at(`art/town/${t}.png`), t);
+  for (const [id, f] of Object.entries(PLACE_ART)) assert.ok(at(`art/${f}`), id);
   for (const r of ['vale', 'wood', 'coast', 'plains', 'crag', 'ash', 'peaks'])
     assert.ok(at(sceneArt({ place: { id: 'm', k: 'mark', r } }).src), r);
   for (const f of [1, 31, 61]) assert.ok(at(sceneArt({ view: 'tower', towerOn: true, towerFloor: f }).src));

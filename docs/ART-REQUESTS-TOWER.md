@@ -33,9 +33,17 @@ Same size and view as the region battle backdrops in `art/battle/` (a side-on st
 |---|---|---|
 | `art/kid/tower.png` | A Play card picture for the tower, 128×128, like `art/kid/qt-battle.png` | The tower from below, climbing into a cloud, a tiny hero at the door |
 
-## 4. The tower's outside, on its own page (open, asked 2026-12-20)
+## 4. The tower's outside, on its own page (asked 2026-12-20)
 
-**Not made yet.** The tower page (`tower.js`, `tower.css`) draws the tower in CSS today: one stone section per floor stacked 100 high, a runner with the floor numbers to its right, and a sky behind. These pictures replace the CSS drawing; the layout stays. Josh's calls (2026-12-20): repeated sections stacked on top of each other, **no windows**, tall grand floors, real variety between sections, and a themed set for each of the tower's ten parts.
+**Delivered 2026-12-20 (twelfth Pixel Lab pass): all 62, in `art/tower/`. Not wired yet:** the page still draws the CSS tower. Made by `art-src/requests/tower12.py`, picks in `pick12t.py`, check sheets by `sheet12.py`. Notes:
+- Each section was drawn by repainting an exact guide (`art-src/tower/guide_<kind>.png`) with Pixel Lab's edit tool, against the part's plain wall, so all fifty share one outline. `pick12t.py` then forces the outline pixel for pixel.
+- The lo-fi palette has no neutral grey, so each part's stone is mapped onto one palette ramp by lightness (`RAMP` in `pick12t.py`) and only the theme details are snapped to the nearest colour. Windy Stairs comes out pale icy blue-grey, Bell Loft a warm taupe, Moonlit Spire a violet-pink.
+- `ten`: merlons on rows 0-3, its gold-trimmed lip on rows 4-7, drum as usual. Guardian plaque centred at x 31.5, y 23, empty dark inside.
+- The roof's bottom 64 pixels (x 8-71) are a short drum that sits on floor 100's lip. The banner has a notch at both ends.
+- The four studs are drawn in code (`stud()` in `pick12t.py`): Pixel Lab's smallest canvas is 16.
+- The skies' end rows share one flat colour (sky_1 top = sky_2 bottom, and so on), so they join with no seam.
+
+The tower page (`tower.js`, `tower.css`) draws the tower in CSS today: one stone section per floor stacked 100 high, a runner with the floor numbers to its right, and a sky behind. These pictures replace the CSS drawing; the layout stays. Josh's calls (2026-12-20): repeated sections stacked on top of each other, **no windows**, tall grand floors, real variety between sections, and a themed set for each of the tower's ten parts.
 
 Style: the lo-fi locked palette (`art-src/lofi/palette.png`, 36 colours, no pure black, see `docs/ART-REQUESTS-LOFI-SILL.md`). Front-on, flat view, light from the upper left. Everything is drawn at half size and shown at 2×, like the windowsill scene. Transparent background unless it says otherwise. No hero or monster on any of them.
 
