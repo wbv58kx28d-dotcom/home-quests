@@ -450,3 +450,22 @@ export function playedDays(saves) {
   for (const s of saves || []) for (const d of Object.keys(s?.days || {})) out.add(d);
   return out;
 }
+
+// ---------- the windowsill (My plants, docs/ART-REQUESTS-LOFI-SILL.md) ----------
+// Each shelf is shown as a window with its pots on the sill: a 320x180 scene in art/lofi/.
+export const SILL = { w: 320, h: 180, floor: 135, xs: [80, 160, 240] };
+// the soil point of each sill pot (art/lofi/pots.json): where the plant's bottom centre stands
+export const SILL_SOIL = { clay: [20, 12], painted: [20, 13], carved: [20, 14], glazed: [20, 15] };
+// the sky out of the window by the hour on the device: morning 6-10, day 10-17, sunset 17-20, night 20-6
+export const skyAt = hour =>
+  hour >= 6 && hour < 10 ? 'morning' : hour >= 10 && hour < 17 ? 'day' : hour >= 17 && hour < 20 ? 'sunset' : 'night';
+// the light laid over the room and its plants (not the sky): a multiply colour, and how strong the window's light shaft is
+export const SILL_LIGHT = {
+  morning: { mul: '#fff0dc', shaft: 0.1 },
+  day: { mul: '', shaft: 0.12 },
+  sunset: { mul: '#f7cfb0', shaft: 0.07 },
+  night: { mul: '#6f74b0', shaft: 0 },
+};
+// a place on the sill for each pot on one shelf: [x of its middle, in scene pixels]
+export const sillPlaces = n =>
+  n <= 3 ? SILL.xs.slice(0, Math.max(0, n)) : Array.from({ length: n }, (_, i) => Math.round(((i + 0.5) * SILL.w) / n));

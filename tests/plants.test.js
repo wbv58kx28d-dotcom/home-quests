@@ -444,3 +444,26 @@ test('the pictures: every kind has its three sizes, each with a thirsty and a si
   has('home/plant_shelf.png');
   for (const f of ['watering_can', 'seed_packet', 'plant_food', 'plant_tonic', 'plant_book']) has(`icons/${f}.png`);
 });
+
+test('windowsill: sky by the hour, places on the sill, every kind has lo-fi art', async () => {
+  const { skyAt, sillPlaces, SILL_SOIL, PLANTS, POTS } = await import('../plants-rules.js');
+  const { existsSync } = await import('node:fs');
+  assert.equal(skyAt(5), 'night');
+  assert.equal(skyAt(6), 'morning');
+  assert.equal(skyAt(12), 'day');
+  assert.equal(skyAt(17), 'sunset');
+  assert.equal(skyAt(20), 'night');
+  assert.deepEqual(sillPlaces(3), [80, 160, 240]);
+  assert.deepEqual(sillPlaces(1), [80]);
+  assert.equal(sillPlaces(5).length, 5);
+  for (const k of Object.keys(PLANTS))
+    for (const n of [2, 3, 4]) {
+      assert.ok(existsSync(`art/lofi/${k}_${n}.png`), `no art/lofi/${k}_${n}.png`);
+      assert.ok(existsSync(`art/lofi/dry/${k}_${n}_t.png`), `no thirsty copy of ${k}_${n}`);
+    }
+  for (const p of Object.keys(POTS)) {
+    assert.ok(SILL_SOIL[p], `no soil point for pot ${p}`);
+    assert.ok(existsSync(`art/lofi/pot_${p}.png`), `no art/lofi/pot_${p}.png`);
+  }
+  for (const s of ['morning', 'day', 'sunset', 'night']) assert.ok(existsSync(`art/lofi/sky_${s}.png`));
+});
