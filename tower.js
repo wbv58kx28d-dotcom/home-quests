@@ -34,6 +34,7 @@ import {
   floorLock,
   floorLv,
   isGuardian,
+  towerSecArt,
   nextFloor,
   paidLeft,
   towerBest,
@@ -70,9 +71,9 @@ const GUARD_IMG = '<img class="pix" src="art/icons/tower_guard.png" alt="" width
 const mon = (id, px, cls = '') =>
   `<img class="pix ${cls}" src="art/mon/${id}.png" alt="" width="${px}" height="${px}" loading="lazy">`;
 
-// One floor of the tower. The tower itself is the same stone section again and again, with nothing on it; the
-// floor's number stands beside it on a runner that links every number, lit as far as she has climbed. Every
-// fifth floor (a Guardian's) has a bigger number on a gold plate, and every tenth a banner with its part's name.
+// One floor of the tower: one stone section, stacked on the one below. The floor's number stands beside it on a
+// runner that links every number, lit as far as she has climbed. Every fifth floor (a Guardian's) has a bigger
+// number on a gold plate, and every tenth a banner with its part's name.
 function floorRow(n, best, next) {
   const guard = isGuardian(n),
     ten = n % 10 === 0,
@@ -84,7 +85,7 @@ function floorRow(n, best, next) {
   return `<li class="twrow z${zoneOf(n)}${guard ? ' guard' : ` v${n % 3}`}${ten ? ' ten' : ''}${done ? ' done' : ''}${here ? ' here' : ''}${mist ? ' mist' : ''}${on ? ' sel' : ''}" id="twf${n}">
  <button type="button" class="twblock" data-twsel="${n}" aria-label="${label}" aria-pressed="${on}">
   <span class="twleft"></span>
-  <span class="twsec" aria-hidden="true">${guard ? `<span class="twcrest">${GUARD_IMG}</span>` : ''}</span>
+  <span class="twsec" aria-hidden="true"><img class="pix" src="${towerSecArt(n)}" alt="" width="128" height="76" loading="lazy">${guard ? `<span class="twcrest">${GUARD_IMG}</span>` : ''}</span>
   <span class="twrun" aria-hidden="true"><i></i></span>
   <span class="twnum">${guard ? GUARD_IMG : ''}<b>${n}</b>${ten ? `<em>${esc(ZONES[zoneOf(n)])}</em>` : ''}${done ? '<span class="twtick" aria-hidden="true">✓</span>' : ''}${here ? '<span class="twhere">You</span>' : ''}</span>
  </button>
@@ -186,9 +187,9 @@ function draw() {
  <div class="twbar" role="img" aria-label="Floor ${best} of ${TOWER_TOP}"><i style="width:${(100 * best) / TOWER_TOP}%"></i><span style="left:${(100 * LEVEL_FLOORS) / TOWER_TOP}%"></span></div>
  <div class="twcols">
   <div class="twscroll" id="twScroll"><ol class="twr" reversed>
-   <li class="twroof" aria-hidden="true"><span><span class="twflag"></span><span class="twspire"></span></span></li>
+   <li class="twroof" aria-hidden="true"><span><img class="pix" src="art/tower/roof.png" alt="" width="160" height="144"></span></li>
    ${floors}
-   <li class="twdoor" aria-hidden="true"><span></span></li>
+   <li class="twdoor" aria-hidden="true"><span><img class="pix" src="art/tower/base.png" alt="" width="160" height="72"></span></li>
   </ol></div>
   <div class="twside">
    <div class="card twdetail" id="twDetail"><div class="body">${detail(s, best, next)}</div></div>

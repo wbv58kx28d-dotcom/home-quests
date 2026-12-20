@@ -18,6 +18,13 @@ export const LEVEL_FLOORS = 60;
 // the battle backdrop for a floor (art/battle/tower_<1-3>.png): the hall to 30, the hall in the clouds to 60, the
 // open platform above them from 61 up
 export const towerBackdrop = n => `tower_${n <= 30 ? 1 : n <= 60 ? 2 : 3}`;
+// The outside of the tower on its page (docs/ART-REQUESTS-TOWER.md section 4): each of the ten parts (floors 1-10,
+// 11-20, ...) has its own set of sections: three plain walls taking turns, a grander one for a Guardian's floor and
+// the grandest, with battlements, every tenth.
+export const towerSecArt = n => {
+  const f = clampFloor(n);
+  return `art/tower/z${Math.floor((f - 1) / 10)}_${f % 10 === 0 ? 'ten' : f % 5 === 0 ? 'guard' : 'abc'[f % 3]}.png`;
+};
 // the hero level that opens each content level (rules.js CONTENT_AT; tests/tower.test.js holds them equal)
 export const FLOOR_AT = [
   1, 4, 7, 10, 14, 18, 21, 24, 27, 30, 32, 34, 36, 38, 39, 41, 43, 44, 46, 48, 49, 51, 52, 53, 54, 55, 56, 57, 58, 60,

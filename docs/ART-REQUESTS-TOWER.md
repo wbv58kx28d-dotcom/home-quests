@@ -35,7 +35,7 @@ Same size and view as the region battle backdrops in `art/battle/` (a side-on st
 
 ## 4. The tower's outside, on its own page (asked 2026-12-20)
 
-**Delivered 2026-12-20 (twelfth Pixel Lab pass): all 62, in `art/tower/`. Not wired yet:** the page still draws the CSS tower. Made by `art-src/requests/tower12.py`, picks in `pick12t.py`, check sheets by `sheet12.py`. Notes:
+**Delivered 2026-12-20 (twelfth Pixel Lab pass): all 62, in `art/tower/`, and wired the same day:** `towerSecArt` in `tower-rules.js` picks each floor's section, `tower.css` puts the roof, foot, studs, Guardian plate, tenth-floor banner (as border-images) and the four skies (each a quarter of the tower's height, scaled evenly) in place of the CSS drawing. Made by `art-src/requests/tower12.py`, picks in `pick12t.py`, check sheets by `sheet12.py`. Notes:
 - Each section was drawn by repainting an exact guide (`art-src/tower/guide_<kind>.png`) with Pixel Lab's edit tool, against the part's plain wall, so all fifty share one outline. `pick12t.py` then forces the outline pixel for pixel.
 - The lo-fi palette has no neutral grey, so each part's stone is mapped onto one palette ramp by lightness (`RAMP` in `pick12t.py`) and only the theme details are snapped to the nearest colour. Windy Stairs comes out pale icy blue-grey, Bell Loft a warm taupe, Moonlit Spire a violet-pink.
 - `ten`: merlons on rows 0-3, its gold-trimmed lip on rows 4-7, drum as usual. Guardian plaque centred at x 31.5, y 23, empty dark inside.

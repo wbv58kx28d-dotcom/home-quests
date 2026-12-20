@@ -373,4 +373,14 @@ test('every floor has a battle backdrop, and the tower art is on disk', async ()
   for (const f of ['cloudclimb', 'tower_chest', 'tower_chest_guard', 'tower_guard', 'tower_stairs', 'trophy'])
     assert.ok(at(`art/icons/${f}.png`), f);
   assert.ok(at('art/kid/tower.png'));
+  const { towerSecArt } = await import('../tower-rules.js');
+  assert.equal(towerSecArt(1), 'art/tower/z0_b.png');
+  assert.equal(towerSecArt(5), 'art/tower/z0_guard.png');
+  assert.equal(towerSecArt(10), 'art/tower/z0_ten.png');
+  assert.equal(towerSecArt(11), 'art/tower/z1_c.png');
+  assert.equal(towerSecArt(100), 'art/tower/z9_ten.png');
+  for (let n = 1; n <= 100; n++) assert.ok(at(towerSecArt(n)), `floor ${n} section`);
+  for (const f of ['roof', 'base', 'plate_guard', 'banner_ten', 'stud', 'stud_lit', 'stud_guard', 'stud_guard_lit'])
+    assert.ok(at(`art/tower/${f}.png`), f);
+  for (let i = 1; i <= 4; i++) assert.ok(at(`art/tower/sky_${i}.png`), `sky ${i}`);
 });
