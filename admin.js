@@ -535,4 +535,4 @@ export function init() {
   };
 }
 
-export { aDraft, armed, hourName, setADraft, setArmed, siteUrl };
+export { STAR_BUILTIN, aDraft, armed, hourName, setADraft, setArmed, siteUrl };

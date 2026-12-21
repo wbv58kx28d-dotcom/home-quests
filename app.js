@@ -55,6 +55,7 @@ import { init as firstweapon } from './firstweapon.js';
 import { init as herostart } from './herostart.js';
 import { init as scene } from './scene.js';
 import { init as life } from './life.js';
+import { init as questboards } from './questboards.js';
 
 core();
 board();
@@ -110,3 +111,5 @@ scene();
 life();
 firstweapon();
 kid();
+// last: it hides the cards and links other modules draw (the Quest Creator's, Admin's, the kid lock's)
+questboards();

@@ -106,7 +106,7 @@ function dailyList() {
       ]
     : [];
   // a grown-up can switch built-in dailies off for one hero (plan 18), kept on the hero's chars document
-  const off = flag('dailyoff') ? [].concat(chars[active]?.dailyOff || []) : [];
+  const off = flag('dailyoff') || flag('questboards') ? [].concat(chars[active]?.dailyOff || []) : [];
   return [
     // morning and evening tick lists (plan 24) and the good-day lists (plan 36), set per hero by a grown-up;
     // with parts on, each carries what is ticked so far today
