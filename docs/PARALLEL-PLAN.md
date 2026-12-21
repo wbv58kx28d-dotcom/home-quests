@@ -2,7 +2,7 @@
 
 How work on Home Quests is split so several Claude sessions can work at once with few merge conflicts. Read this before starting a feature. Update your own row in the Status table when your stream starts, opens a PR or finishes.
 
-Last updated: 2026-12-21 (evening), checked against `main` at `09ba09b` (PR 200). Everything in waves 1 to 3 and the platform items is built behind switches; "What's left" below is the whole remaining list. The roadmap pass of that morning was reviewed a second time the same day and re-ordered (see "Order"). Reconciled with the feature plans:
+Last updated: 2026-12-21 (evening), checked against `main` at `a891f63` (PR 203). Everything in waves 1 to 3 and the platform items is built behind switches; "What's left" below is the whole remaining list. The roadmap pass of that morning was reviewed a second time the same day and re-ordered (see "Order"). Reconciled with the feature plans:
 
 | Doc | What it holds | Streams |
 |---|---|---|
@@ -19,7 +19,7 @@ Where this file and a feature plan disagree on *who* or *when*, this file wins. 
 
 ## Where things stand
 
-Checked against `main` at `09ba09b` on 2026-12-21 (PR 200). `STATE_V` is 25. The game has 75 switches, all off by default; `docs/PLAYTEST.md` lists them with what each needs. Built since the 2026-12-19 pass: the home's H4, the plant shelf (N1, N2) and the My plants page, Cloudclimb Tower, the rune board, the card table, quest types as tabs, Quest boards, good-day dailies, Stars by size and the 10 Star daily cap, Treasure repriced, difficulty settings and the slower year curve, the first weapon pick, Make your hero, the storybook, seasons, real-life stats, grown-up Treasure. Merged later on 2026-12-21, after the pass began: the XP and AP lean (PR 186, `lean`), tower chests opened by hand (188), routines that fold open to tick (189, `boardticks`), rune board elements by class level (190), the Armoury stat sheet (191), quests together and the reward record (192, `together`, `rewards`), the rewards table on a finished quest (194, `recap`), weakness symbols in fights (195), town shops in groups (196, `shopsigns`) and the lasting record of requests that fixes repeated Star payouts (197), what each material makes (198 and 201, `matuse`), gold for family card games (199) and the "do this next" card (200, `dofirst`).
+Checked against `main` at `09ba09b` on 2026-12-21 (PR 200). `STATE_V` is 25. The game has 75 switches, all off by default; `docs/PLAYTEST.md` lists them with what each needs. Built since the 2026-12-19 pass: the home's H4, the plant shelf (N1, N2) and the My plants page, Cloudclimb Tower, the rune board, the card table, quest types as tabs, Quest boards, good-day dailies, Stars by size and the 10 Star daily cap, Treasure repriced, difficulty settings and the slower year curve, the first weapon pick, Make your hero, the storybook, seasons, real-life stats, grown-up Treasure. Merged later on 2026-12-21, after the pass began: the XP and AP lean (PR 186, `lean`), tower chests opened by hand (188), routines that fold open to tick (189, `boardticks`), rune board elements by class level (190), the Armoury stat sheet (191), quests together and the reward record (192, `together`, `rewards`), the rewards table on a finished quest (194, `recap`), weakness symbols in fights (195), town shops in groups (196, `shopsigns`) and the lasting record of requests that fixes repeated Star payouts (197), what each material makes (198 and 201, `matuse`), gold for family card games (199), the "do this next" card (200, `dofirst`) and a shorter Gear page with a Profile tab (203).
 
 | Area | State |
 |---|---|
@@ -431,7 +431,7 @@ Why this order: the robots come first because every later step leans on them. He
 
 **Rules between the lanes**
 
-- **Plan numbers are reserved before the work starts**, in the "Reserved" rows of `docs/plans/README.md`. A thread that needs a new number adds its row in its first commit and opens its draft PR straight away. Taken now: 60 the Gear page (PR 203), 61 the robots, 62 the celebration, 63 G4.
+- **Plan numbers are reserved before the work starts**, in the "Reserved" rows of `docs/plans/README.md`. A thread that needs a new number adds its row in its first commit and opens its draft PR straight away. Taken now: 61 the robots, 62 the celebration, 63 G4.
 - **Save versions follow merge order.** `main` is at 25 and raids expect 26. Write the expected number in the draft PR, then check `rules.js` on `main` again just before merging: if another PR took it, move up by one.
 - **`combat.js` has one holder at a time.** R1 has no battle, so the game lane does G4's monster part first; then R2 goes in.
 - **`core.js`, `board.js`, `kid.js`, `rules.js` and `feature-groups.js` are shared.** Keep changes there to a few lines, name them in the PR, and merge `main` in before asking for the merge. If both lanes need a real change to one of them, the PR opened first goes first.

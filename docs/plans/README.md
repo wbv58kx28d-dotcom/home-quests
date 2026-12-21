@@ -62,7 +62,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 57 | A lasting record of requests: approvals pay once, gifts and repeat prices remember | [57-request-record.md](57-request-record.md) | Built |
 | 58 | What each material makes, from the Me tab | [58-material-uses.md](58-material-uses.md) | Built |
 | 59 | "Do this next": her next quest as one big card on top of the kid board, with Read to me (switch `dofirst`) | [59-do-this-next.md](59-do-this-next.md) | Built |
-| 60 | Taken: a shorter Gear page and a Profile tab | in PR 203 | In review |
+| 60 | A shorter Gear page, and a Profile tab | [60-gear-page.md](60-gear-page.md) | Built |
 | 61 | Reserved: robots that play the real screens on every PR | to write | In build |
 | 62 | Reserved: one shared celebration for quests, Stars, levels and raid wins | to write | Family lane, before raids R2 |
 | 63 | Reserved: economy G4, requirements | to write | First in the game lane |

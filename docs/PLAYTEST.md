@@ -14,7 +14,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 |---|---|---|---|
 | `fastdraw` | Draws only the screen that is showing; daily resets on a tick | Move between tabs; the day rolls over at the reset hour | |
 | `offline` | Saves wait on the device with no signal; Firestore's cache from the next load | Airplane mode, finish a quest, close the tab, reconnect, reopen: the XP is there | |
-| `installable` | Service worker: opens fast and offline; Install button on the Me tab | Install it on the phone; open it in airplane mode | `offline`, to open with no signal (the family's data comes from its device cache) |
+| `installable` | Service worker: opens fast and offline; Install button on the Me tab, under Profile | Install it on the phone; open it in airplane mode | `offline`, to open with no signal (the family's data comes from its device cache) |
 | `levels` | The one-year curve to level 60 | Levels shown on the board, the Me tab, the family list | |
 
 ### 2. Real-life core
@@ -139,7 +139,7 @@ Check on each device the family will use (her tablet, each grown-up's phone):
 - [ ] Finish a real quest: XP, Stars and the toast; the feed line shows on another device within a few seconds.
 - [ ] Two devices, same hero: play on one, then the other. The second loads the newer save and says so.
 - [ ] With `offline`: airplane mode, finish a quest, close the app, reconnect, reopen. The progress is there.
-- [ ] With `installable`: install to the home screen (Android: the Install button on the Me tab; iPhone/iPad: Share, then Add to Home Screen). It opens full screen and opens in airplane mode.
+- [ ] With `installable`: install to the home screen (Android: the Install button on the Me tab, under Profile; iPhone/iPad: Share, then Add to Home Screen). It opens full screen and opens in airplane mode.
 - [ ] Text is readable and every button is easy to hit on her screen size; nothing runs off the side.
 - [ ] Sound and read-aloud (cook mode) work, and stay off when the device is muted.
 - [ ] Mini-games are playable by touch on her tablet (Rhythm, Path, Pairs).

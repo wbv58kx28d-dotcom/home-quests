@@ -242,7 +242,7 @@ function market() {
 // it is made. Read-only: making and buying stay at a town's Workshops sign. Named "Crafting Recipes" so it is
 // never mixed up with the real-life cooking recipes (recipes.js). Workshop groups fold; which are open survives
 // a redraw.
-const bookOpen = new Set(['gather:ready']);
+const bookOpen = new Set();
 // where a recipe is made: tier 1 at Hearthstead or the speciality town, higher tiers only at the speciality town
 function madeAt(r) {
   const t = specialityTown(r.ws);
