@@ -284,7 +284,7 @@ export function applyEdit(stored, rows) {
 // 21: state.tower (Cloudclimb Tower): { best, day, paid }, the highest floor cleared and the day's paid wins. Plan 40.
 // 22: state.life (real-life stats): a lifetime tally of steps by month, real-life quests, Stars and days. Plan 44.
 // 23: state.led (the reward record): where Stars, gold, XP and materials came from. Plan 54.
-export const STATE_V = 23;
+export const STATE_V = 24;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};
@@ -338,14 +338,16 @@ const freshBase = () => ({
   qm: [],
   grantsDone: [],
   stars: 0,
-  asksDone: [],
+  asksDone: [], // the settled requests before v24; now `asked` (asks-rules.js)
+  asked: { done: {}, floor: 0, open: [], cut: 0 },
+  bought: { from: 0, list: {} },
   goal: '',
   fin: [], // chains and one-offs finished, so a step added later doesn't reopen them (v5)
 });
 // Reset for re-running the first weeks (Admin > edit hero > Reset). Each group the admin ticks goes back to a
 // fresh save; every key in no group (or in an unticked one) is kept as it is: name and look live on the
 // character doc, and anything newer than this list (a future home, say) stays until it is added here.
-// The `stars` group also deletes the hero's reward asks (admin.js), or an approved check would pay again.
+// The `stars` group also deletes the hero's reward asks (admin.js), and starts the record of buys over from `at`.
 export const RESET_GROUPS = [
   ['level', 'Level, XP and stats', true, ['made', 'xp', 'statXP', 'skill', 'cap', 'log', 'days', 'last', 'cacheWk']],
   [
@@ -383,7 +385,7 @@ export const RESET_GROUPS = [
     true,
     ['map', 'enc', 'encDay', 'encTarget', 'cls', 'hunt', 'bestiary', 'wins'],
   ],
-  ['stars', 'Stars, wish list, goal and Treasure requests', true, ['stars', 'rewards', 'goal', 'led']],
+  ['stars', 'Stars, wish list, goal and Treasure requests', true, ['stars', 'rewards', 'goal', 'led', 'bought']],
   ['pets', 'Pets', true, ['pets']],
   ['looks', 'Unlocked hero looks', false, ['looks']],
   ['book', 'Storybook chapters', false, ['book']],
@@ -393,7 +395,7 @@ export const RESET_GROUPS = [
 ];
 export const RESET_DEFAULT = RESET_GROUPS.filter(g => g[2]).map(g => g[0]);
 // old = the hero's save, groups = the ids of the ticked groups
-export function resetState(old, groups = RESET_DEFAULT) {
+export function resetState(old, groups = RESET_DEFAULT, at = 0) {
   const f = fresh(),
     out = JSON.parse(JSON.stringify(old && typeof old === 'object' ? old : {}));
   for (const k in f) if (out[k] === undefined) out[k] = f[k];
@@ -403,6 +405,7 @@ export function resetState(old, groups = RESET_DEFAULT) {
       for (const k of keys)
         if (k in f) out[k] = f[k];
         else delete out[k];
+  if (at && groups.includes('stars')) out.bought = { from: at, list: {} };
   out.v = Math.max(f.v, +out.v || 0);
   return out;
 }
@@ -834,21 +837,8 @@ export function nextPick(cands, skills, regionProf) {
   });
 }
 
-// Apply requests a parent has answered, once each: "not now" gives the held Stars back. Returns what changed.
-export function settleAsks(state, asks, cid) {
-  const done = new Set(state.asksDone || []),
-    out = [];
-  for (const a of asks) {
-    if (!a || a.cid !== cid || done.has(a.id) || (a.status !== 'given' && a.status !== 'declined')) continue;
-    // a bought reward: "not now" gives the held Stars back. A chore check: approved pays its Stars, "not done" pays none.
-    const back = a.kind === 'check' ? a.status === 'given' : a.status === 'declined';
-    if (back) state.stars = (+state.stars || 0) + Math.max(0, Math.round(+a.stars || 0));
-    done.add(a.id);
-    out.push(a);
-  }
-  if (out.length) state.asksDone = [...done].slice(-200);
-  return out;
-}
+// Requests a parent has answered are applied once each: settleAsks() and its lasting record are in asks-rules.js
+export { settleAsks } from './asks-rules.js';
 // A family feed line's words after the name. A quest name reads "finished Dishes"; a line that already starts
 // with what happened ("Defeated Gray Wolf", "Cooked pancakes", "Walked 2,000 steps") stands by itself, lower case.
 const FEED_VERB =
