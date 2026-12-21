@@ -243,7 +243,7 @@ function whoBox() {
   if ($('kidWho')) return $('kidWho');
   const d = document.createElement('div');
   d.id = 'kidWho';
-  d.className = 'kidwho';
+  d.className = 'kidwho splash';
   d.hidden = true;
   d.setAttribute('role', 'dialog');
   d.setAttribute('aria-modal', 'true');
@@ -272,8 +272,7 @@ function drawWho() {
  </div></div>`;
   }
   d.innerHTML = `<div class="whoin">
- <h1 class="whologo" id="kidWhoH">Home Quests</h1>
- <p class="whotag">Real quests. Real rewards.</p>
+ <div class="splashtop"><img class="splashcrest" src="art/app/crest.png" alt="" width="60" height="119"><h1 class="splashname" id="kidWhoH">Home Quests</h1><p class="splashtag">Real quests. Real rewards.</p></div>
  <h2 class="kidh">Who's playing?</h2>
  <div class="whotiles">${tiles.map(tileHtml).join('')}</div>
  ${card}

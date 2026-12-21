@@ -503,7 +503,6 @@ body.kid .shopit {
   inset: 0;
   z-index: 25;
   overflow-y: auto;
-  background: var(--bg);
   padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
 }
 .kidwho[hidden] {
@@ -519,18 +518,6 @@ body.whoon {
   gap: 14px;
   justify-items: center;
   text-align: center;
-}
-.whologo {
-  margin: 4vh 0 0;
-  font:
-    700 40px 'Pixelify Sans',
-    monospace;
-  color: var(--gold);
-  text-shadow: 0 3px 0 #000;
-}
-.whotag {
-  margin: -8px 0 4px;
-  color: var(--dim);
 }
 .whotiles {
   display: grid;
@@ -617,6 +604,28 @@ body.whoon {
 }
 .wholink {
   font-size: 14px;
+}
+/* on the sunset splash (style.css "sign-in splash") */
+.kidwho .splashcrest {
+  height: clamp(110px, 14vh, 180px);
+}
+.kidwho .splashtop {
+  margin-bottom: 0;
+}
+.kidwho .whotile {
+  background: rgba(27, 26, 30, 0.9);
+  border-color: rgba(42, 22, 48, 0.9);
+}
+.kidwho .whotile.on {
+  border-color: var(--mc, var(--acc));
+}
+.kidwho .kidh {
+  color: #fff3e6;
+  text-shadow: 0 2px 0 #2a1630;
+}
+.kidwho .wholink {
+  color: #2a1630;
+  font-weight: 700;
 }
 /* Admin: setting a kid's secret pictures */
 .apicsed {

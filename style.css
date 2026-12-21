@@ -1350,14 +1350,67 @@ body.kid:not(.kidfull) #waitCard {
 }
 .gatebox {
   max-width: 460px;
-  margin: 8vh auto 0;
+  margin: 3vh auto 0;
 }
 .gatebox .body {
   display: grid;
   gap: 12px;
 }
-.gatebox h1 {
-  font-size: 32px;
+/* the sign-in splash (sign-in gate and "Who's playing?"), matched to the app icon: its sunset sky behind
+   everything, its shield as the crest, cards on dark glass. Sky art: art/app/splash-*.png (art-src/appicon/splash.py) */
+/* fixed above the phone tab bar (z 12), which sits outside #app */
+#gate.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow-y: auto;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.splash {
+  background: #f3a35c url(art/app/splash-tall.png) center bottom / cover no-repeat;
+  image-rendering: pixelated;
+}
+@media (orientation: landscape) {
+  .splash {
+    background-image: url(art/app/splash-wide.png);
+  }
+}
+.splashtop {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+.splashcrest {
+  display: block;
+  width: auto;
+  height: clamp(150px, 20vh, 250px);
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 0 rgba(42, 22, 48, 0.45));
+}
+.splashname {
+  margin: 0;
+  font:
+    700 clamp(40px, 5vh, 56px) 'Pixelify Sans',
+    monospace;
+  letter-spacing: 1px;
+  color: var(--gold);
+  text-shadow:
+    0 3px 0 #2a1630,
+    2px 0 0 #2a1630,
+    -2px 0 0 #2a1630,
+    0 -2px 0 #2a1630;
+}
+.splashtag {
+  margin: 0;
+  color: #fff3e6;
+  font-weight: 700;
+  text-shadow: 0 2px 0 rgba(42, 22, 48, 0.6);
+}
+.splash .card {
+  background: rgba(27, 26, 30, 0.9);
+  border-color: rgba(42, 22, 48, 0.9);
 }
 .or {
   display: flex;

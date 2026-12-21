@@ -615,8 +615,7 @@ function showGate(html) {
   gb.innerHTML = html;
 }
 function signInForm(msg = '') {
-  showGate(`<p class="sub">Sign in to join your family's quest board.</p>
-  <button class="go" id="gGoogle">Continue with Google</button>
+  showGate(`<button class="go" id="gGoogle">Continue with Google</button>
   <div class="or">or use email</div>
   <form id="gEmail" style="display:grid;gap:10px">
    <label>Email<input id="gE" type="email" autocomplete="email" required></label>
@@ -1235,7 +1234,6 @@ export function init() {
       ? initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
       : getFirestore(app);
   }
-  $('gateSpr').innerHTML = spr('hero', 40);
   if (!configured)
     showGate(
       `<p>This site isn't connected to its database yet.</p><p class="sub">Add the Firebase settings to config.js.</p>`,
