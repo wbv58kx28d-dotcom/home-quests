@@ -59,7 +59,10 @@ const myClassName = () => {
 };
 // full-screen landscapes behind the table: the campfire at night (glow, embers, stars), the town you're in,
 // or the stargazers' ridge under a night sky. Effects are CSS only, so they cost nothing to draw.
-const rnd = (i, k) => (((i + 1) * 9301 + k * 49297) % 233280) / 233280;
+const rnd = (i, k) => {
+  const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
 function sceneBg(look, townPic) {
   const pic = look === 'camp' ? 'art/scene/ashfallcam.png' : look === 'stars' ? 'art/scene/stargazers.png' : townPic;
   const stars =
@@ -70,16 +73,17 @@ function sceneBg(look, townPic) {
           (_, i) =>
             `<i class="c31star" style="left:${(rnd(i, 1) * 100).toFixed(1)}%;top:${(rnd(i, 2) * (look === 'camp' ? 30 : 45)).toFixed(1)}%;animation-delay:${(rnd(i, 3) * 4).toFixed(2)}s"></i>`,
         ).join('');
+  // sparks: each its own start, pace, drift and size, already mid-flight when the table opens
   const fire =
     look === 'camp'
-      ? `<i class="c31glow"></i>${Array.from(
-          { length: 18 },
-          (_, i) =>
-            `<i class="c31ember" style="--dx:${((rnd(i, 4) - 0.5) * 120).toFixed(0)}px;--h:${(180 + rnd(i, 5) * 260).toFixed(0)}px;animation-delay:${(rnd(i, 6) * 5).toFixed(2)}s;animation-duration:${(3.5 + rnd(i, 7) * 3).toFixed(2)}s"></i>`,
-        ).join('')}`
+      ? `<i class="c31glow"></i>${Array.from({ length: 16 }, (_, i) => {
+          const r = k => rnd(i, k);
+          const t = 7 + r(5) * 6;
+          return `<i class="c31ember" style="--x:${((r(4) - 0.5) * 34).toFixed(0)}px;--t:${t.toFixed(2)}s;--d:${(-r(6) * t * 2).toFixed(2)}s;--h:${(22 + r(7) * 26).toFixed(0)}vh;--w:${(1.6 + r(8) * 2.2).toFixed(2)}s;--sw:${(6 + r(9) * 16).toFixed(0)}px;--s:${r(10) < 0.35 ? 3 : 2}px"><b></b></i>`;
+        }).join('')}`
       : '';
   const clouds = look === 'land' ? '<i class="c31cloud"></i><i class="c31cloud c2"></i>' : '';
-  return `<div class="c31bg bg-${look}" style="background-image:url(${pic})"><i class="c31tint"></i>${stars}${clouds}${fire}</div>`;
+  return `<div class="c31bg bg-${look}"><i class="c31pic" style="background-image:url(${pic})"></i><i class="c31tint"></i>${stars}${clouds}${fire}</div>`;
 }
 const BOT_NAMES = ['Pip', 'Bramble'];
 const BOT_LOOKS = [

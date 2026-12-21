@@ -692,11 +692,7 @@ button.c31top {
   inset: 0;
   z-index: 0;
   overflow: hidden;
-  background-color: #0b0d18;
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center;
-  image-rendering: pixelated;
+  background: var(--sky, #0b0d18);
   pointer-events: none;
 }
 .c31bg ~ .c31wrap {
@@ -708,48 +704,59 @@ button.c31top {
   position: absolute;
   display: block;
 }
+.c31pic,
 .c31tint {
   inset: 0;
 }
-/* On a phone held upright the picture sits along the bottom at a little over 3x, its top fading into a sky of its
-   own colour, with the interesting part (the campfire, the observatory) in the middle. Wider screens fill with it. */
+.c31pic {
+  background-repeat: no-repeat;
+  background-size: cover;
+  image-rendering: pixelated;
+}
+/* --fx/--fy: the spot that matters in the picture (the campfire, the observatory). On a phone held upright the
+   picture sits along the bottom, --ph tall, with that spot in the middle and its top fading into a sky of its own
+   colour; wider screens fill with it. */
 .bg-camp {
-  --fx: 0.77;
-  --fy: 0.74;
-  background-color: #1a1e3a;
+  --fx: 0.774;
+  --fy: 0.735;
+  --ph: 72vh;
+  --sky: #10132b;
 }
 .bg-stars {
   --fx: 0.7;
   --fy: 0.5;
-  background-color: #2b2b5c;
+  --ph: 55vh;
+  --sky: #2b2b5c;
 }
 .bg-land {
   --fx: 0.5;
   --fy: 0.6;
-  background-color: #6da3cd;
+  --ph: 55vh;
+  --sky: #6da3cd;
 }
 @media (max-aspect-ratio: 1/1) {
-  .c31bg {
-    background-size: auto 55vh;
-    background-position: calc(50vw - var(--fx) * 97.8vh) bottom;
+  .c31pic {
+    background-size: auto var(--ph);
+    background-position: calc(50vw - var(--fx) * var(--ph) * 1.7778) bottom;
   }
   .c31bg:before {
     content: '';
     position: absolute;
+    z-index: 1;
     left: 0;
     right: 0;
-    bottom: 55vh;
-    height: 10vh;
-    transform: translateY(100%);
-    background: linear-gradient(var(--sky, #0000), #0000);
+    top: calc(100vh - var(--ph));
+    height: 12vh;
+    background: linear-gradient(var(--sky), #0000);
   }
   .bg-camp .c31glow,
   .bg-camp .c31ember {
-    top: calc(100vh - (1 - var(--fy)) * 55vh);
+    left: 50%;
+    top: calc(100vh - (1 - var(--fy)) * var(--ph));
   }
 }
 @media (min-aspect-ratio: 1/1) {
-  .c31bg {
+  .c31pic {
     background-position: calc(var(--fx) * 100%) calc(var(--fy) * 100%);
   }
   .bg-camp .c31glow,
@@ -758,71 +765,96 @@ button.c31top {
     top: calc(var(--fy) * 100%);
   }
 }
-.bg-camp:before {
-  --sky: #1a1e3a;
-}
-.bg-stars:before {
-  --sky: #2b2b5c;
-}
-.bg-land:before {
-  --sky: #6da3cd;
+/* the campfire at night: the picture darker and punchier rather than washed over, edges in shadow, the fire's
+   own light kept small */
+.bg-camp .c31pic {
+  filter: brightness(0.62) contrast(1.35) saturate(1.2) hue-rotate(-8deg);
 }
 .bg-camp .c31tint {
+  z-index: 1;
   background:
-    linear-gradient(#0a0e26cc, #141836a0 50%, #1a102080 80%, #0a060899);
-  mix-blend-mode: normal;
+    radial-gradient(55vmax 40vmax at 50% calc(100% - (1 - var(--fy)) * var(--ph)), #0000 30%, #05060f99 100%),
+    linear-gradient(#0a0d24cc, #0a0d2440 45%, #0000 70%);
+}
+@media (min-aspect-ratio: 1/1) {
+  .bg-camp .c31tint {
+    background:
+      radial-gradient(60vmax 45vmax at calc(var(--fx) * 100%) calc(var(--fy) * 100%), #0000 25%, #05060fa0 100%),
+      linear-gradient(#0a0d24cc, #0a0d2440 45%, #0000 70%);
+  }
 }
 .c31glow {
-  left: 50%;
-  top: 74%;
-  width: 70vmin;
-  height: 70vmin;
+  z-index: 2;
+  width: 26vmin;
+  height: 18vmin;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(#ffcf7a99, #ff7a2a44 40%, #0000 70%);
-  animation: c31flicker 2.3s infinite;
-  mix-blend-mode: screen;
+  background: radial-gradient(#ffb04a40, #ff7a2a18 50%, #0000 72%);
+  animation: c31flicker 2.6s infinite;
 }
 @keyframes c31flicker {
   0%,
   100% {
-    opacity: 0.85;
-    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.8;
   }
-  20% {
+  18% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1.06);
   }
-  45% {
-    opacity: 0.75;
-    transform: translate(-50%, -50%) scale(0.97);
+  41% {
+    opacity: 0.65;
   }
-  70% {
+  63% {
     opacity: 0.95;
-    transform: translate(-50%, -50%) scale(1.03);
+  }
+  82% {
+    opacity: 0.72;
   }
 }
+/* a spark: the outer box rises slowly, the inner dot drifts side to side and flickers */
 .c31ember {
-  left: 50%;
-  top: 73%;
-  width: 4px;
-  height: 4px;
-  background: #ffcf6a;
-  box-shadow: 0 0 6px #ff8a2a;
+  z-index: 2;
+  margin-left: var(--x);
+  margin-top: -2.2vh;
   opacity: 0;
-  animation: c31rise 4s linear infinite;
+  animation: c31rise var(--t) linear var(--d) infinite;
+}
+.c31ember b {
+  display: block;
+  width: var(--s);
+  height: var(--s);
+  background: #ffd27a;
+  box-shadow: 0 0 4px #ff8a2a;
+  animation:
+    c31sway var(--w) ease-in-out var(--d) infinite alternate,
+    c31blink 0.9s steps(2) infinite;
 }
 @keyframes c31rise {
   0% {
     opacity: 0;
-    transform: translate(0, 0);
+    transform: translateY(0);
   }
-  10% {
+  8% {
     opacity: 1;
+  }
+  70% {
+    opacity: 0.8;
   }
   100% {
     opacity: 0;
-    transform: translate(var(--dx), calc(var(--h) * -1));
+    transform: translateY(calc(var(--h) * -1));
+  }
+}
+@keyframes c31sway {
+  from {
+    transform: translateX(calc(var(--sw) * -1));
+  }
+  to {
+    transform: translateX(var(--sw));
+  }
+}
+@keyframes c31blink {
+  50% {
+    background: #ff9a3c;
   }
 }
 .c31star {
