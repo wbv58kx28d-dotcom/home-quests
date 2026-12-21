@@ -29,6 +29,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `templates` | "Make one like it" on finished quests | Copy a finished chain; steps start at her skill | |
 | `activedays` | Days played, best week (never a broken streak for a kid) | | |
 | `weeksum` | The family week on the Family tab | | |
+| `lifestats` | Real-life stats (plan 44): a Real life pane on the Me tab with steps today and this week, the last two weeks and six months of steps, real-life quests by profession, Stars earned, real-life days and best week. The tally (`state.life`) is kept whether the switch is on or not | Log steps (or run the Shortcut), finish a real-life quest, open Me > Real life and check the numbers moved; a battle win must not count | |
 | `tour` | First-run tour and a How it works tab | First load of each hero on a device | |
 
 ### 3. Rewards

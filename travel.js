@@ -329,6 +329,7 @@ function logSteps(src) {
     walked += x.total - x.prev;
     xp += stepXp(x.prev, x.total);
   }
+  emit('steps', { days: todo }); // real-life stats keep every day's new steps (life.js)
   const ks = Object.keys(m.steps).sort();
   while (ks.length > 60) delete m.steps[ks.shift()];
   const back = todo.filter(x => x.day !== day).length;
