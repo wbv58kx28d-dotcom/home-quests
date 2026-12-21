@@ -82,3 +82,27 @@ The battle atlas (`art-src/hero`, `BATTLE_ART` in `look.js`) has the 8-frame idl
 | `art/icons/windup.png` | The "big hit coming" warning, 48×48 | A red-orange exclamation burst |
 | `art/icons/hunt.png` | Hunting ground sign, 48×48 | A wooden signpost with a paw print |
 | `art/icons/bounty.png` | Bounty poster, 48×48 | A parchment poster with a monster silhouette and a star |
+
+## 7. Family raid bosses and the family pot (plan 52, asked 2026-12-21)
+
+For `docs/plans/52-family-raids.md` (switches `raid`, `pot`). Not built yet; the build uses the region's top monster with a crown and a plain jar as stand-ins, so nothing waits on these. Wanted before the raid is switched on for the family.
+
+Each boss is a bigger, grander cousin of a monster already in `art/mon/`, so it reads as "the king of those". Same view and light as `art/mon/*.png`, transparent background, 96×96 (twice the usual monster), facing left. Friendly-scary, for a seven-year-old: big and proud, never gory. Names can change in the build; the file names stay.
+
+| File | Boss | Region | Based on | Look |
+|---|---|---|---|---|
+| `art/mon/raid_vale.png` | The Bramble King | Emberhollow Vale | `boar.png` | A huge old boar with a crown of brambles and berries, moss on its back, small bright eyes |
+| `art/mon/raid_wood.png` | Old Mother Oak | Whisperwood | `treant.png` | A broad walking oak with a lantern hanging from one branch and a sleepy, stern face |
+| `art/mon/raid_coast.png` | Captain Clatterclaw | Saltreach Coast | `crab.png` | A giant crab wearing a tattered pirate hat, one claw much bigger than the other |
+| `art/mon/raid_plains.png` | The Gale Queen | Goldmeadow | `harpy.png` | A great harpy with wheat-gold wings spread wide and a circlet of feathers |
+| `art/mon/raid_crag.png` | The Iron Colossus | Ironcrag Highlands | `golem.png` | A towering stone golem banded with iron, a glowing forge-orange crack in its chest |
+| `art/mon/raid_ash.png` | Cinderback | Ashen Wastes | `salamander.png` | A long lava salamander with a ridge of glowing embers down its back, curled like a cat |
+| `art/mon/raid_peaks.png` | The Winter Wyrm | Starfall Peaks | `wyvern.png` | A pale blue wyvern with frost on its wings and a crown of icicles, stars behind its head |
+
+| File | What | Size | Look |
+|---|---|---|---|
+| `art/town/raid_banner.png` | The banner across the raid card | 320×96, opaque | Hearthstead's square at dusk from the front, lanterns lit, a big shadow falling across the cobbles from the right; room on the right third for the boss picture to be drawn over it |
+| `art/icons/pot.png` | The family pot | 48×48 | A round clay jar with a cork lid and a painted gold star, a few Stars peeking out of the top |
+| `art/icons/pot_full.png` | The pot when full | 48×48 | The same jar brimming over with glowing Stars, lid off beside it |
+| `art/icons/raid.png` | The raid's icon (board line, feed) | 48×48 | A crowned monster silhouette over two crossed wooden swords |
+

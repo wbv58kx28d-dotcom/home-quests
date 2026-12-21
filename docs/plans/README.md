@@ -34,16 +34,17 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 28 | Paths: Iron Path-style story chapters for every class and profession; a class chapter is the key to its next tier (switch `paths`) | [28-paths.md](28-paths.md) | Built |
 | 29 | Chore library: about 120 common chores in categories to add in one tap, hearts for favourites, chores on set weekdays (switch `chorelib`) | [29-chore-library.md](29-chore-library.md) | Built |
 | 30 | Daily pace: a kid's daily quests pay full XP and Stars up to a daily amount (switch `pace`) | [30-daily-pace.md](30-daily-pace.md) | Built |
-| 31 | Seasons, weather and a living map: the real calendar, today's weather, day and night, wind and rain on the map (switch `livemap`); festivals and a weather bonus in fights (switch `seasons`) | [31-seasons-weather.md](31-seasons-weather.md) | Planned |
+| 31 | Seasons, weather and a living map: the real calendar, today's weather, day and night, wind and rain on the map (switch `livemap`); festivals and a weather bonus in fights (switch `seasons`) | [31-seasons-weather.md](31-seasons-weather.md) | Built |
 | 32 | Wire the delivered art, third pass: story, workshops, lessons, real-life bridges, cook mode, class battles, hero looks, pet tricks | [32-wire-delivered-art-3.md](32-wire-delivered-art-3.md) | Built |
 | 33 | Gathering spots on the new places (sprites drawn on the map) and fog by place, map review M7 (switch `placefog`) | [33-map-spots-fog.md](33-map-spots-fog.md) | Built |
 | 34 | Treasure for grown-ups: treat yourself at your own price, your own goal opens the Quest Creator (switch `growntreasure`) | [34-grown-treasure.md](34-grown-treasure.md) | Built |
-| 35 | Quest types: named cards that fold, reward symbols with levels, an "I need" filter, a Battle screen, an XP and AP lean per type (switches `questtypes`, `battlehub`, `lean`) | [35-quest-types.md](35-quest-types.md) | Planned |
+| 35 | Quest types: named cards that fold, reward symbols with levels, an "I need" filter, a Battle screen, an XP and AP lean per type (switches `questtypes`, `battlehub`, `lean`) | [35-quest-types.md](35-quest-types.md) | Steps 1 to 4 built; step 5 (the `lean`) in build |
 | 36 | Good-day dailies: tick lists for a baseline good day (Healthy body, Share your day; Take care of you, Family time, Home and head), ticked a few at a time with a Star at the end, and dailies with parts for plan 35 (switch `goodday`) | [36-good-day-dailies.md](36-good-day-dailies.md) | Built |
 | 37 | Choose your starting weapon: a hero with no weapon picks a free sword, bow or staff, which starts her class (switch `firstweapon`, needs `classes`) | [37-first-weapon.md](37-first-weapon.md) | Built |
 | 39 | The plant shelf: pots, seeds and plants that grow with watered days, a daily to water them, plant food and tonic from herbs, wild seeds from gathering, a plant book (switch `nursery`, needs `home`) | [39-plant-nursery.md](39-plant-nursery.md) | N1 and N2 built; N3 open |
 | 40 | Cloudclimb Tower: a free practice arena on class battles, 100 floors that get harder (a hero level each to 60, then gear and skill floors), a chest on every new floor, the first 5 wins a day pay; gear rarity counts in class battles and Guardian trophies open Epic armour (switch `tower`, needs `classes`) | [40-tower.md](40-tower.md) | Built |
 | 41 | Slower leveling: a new year curve (level 10 in about two weeks, level 20 in about six, 70,000 XP to 60), grown-ups earn 50% XP (Admin number), and Admin can reset every hero at once | [41-slower-leveling.md](41-slower-leveling.md) | Built |
+| 42 | Treasure prices from real-life frequency, the repeat bump, a wider grown-up shelf | [42-treasure-pricing.md](42-treasure-pricing.md) | Built |
 | 43 | Difficulty settings: each hero plays on Easy (150%, kids), Normal (100%) or Hard (75%, grown-ups) for XP and gold, Admin numbers; one price list; the grown-up 50% XP is gone; the curve re-tuned around Easy (105,000 XP to 60) | [43-difficulty.md](43-difficulty.md) | Built |
 | 44 | Real-life stats: a Real life pane on the Me tab (steps, real-life quests by profession, Stars, days), kept in a lifetime tally `state.life` | [44-life-stats.md](44-life-stats.md) | Built (first pass) |
 | 45 | Quest tabs: the quest type cards as tabs (side rail or top chips, picked per device), an I need tab and a Cloudclimb Tower button | [45-quest-tabs.md](45-quest-tabs.md) | Built (first pass) |
@@ -53,6 +54,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 49 | Daily Star cap: dailies and repeatables pay up to 10 Stars a day for every hero, each Star past it becomes extra XP and gold; chains, reading, lessons and the rest are never capped (switch `starcap`) | [49-star-cap.md](49-star-cap.md) | Built (first pass) |
 | 50 | The rune board: a puzzle fight on one board of element runes, chains for hits and criticals, class powers, a turn par, Tough and Elite monsters that spoil the board; Admin picks each hero's games (switch `runes`, needs `classes`) | [50-rune-board.md](50-rune-board.md) | Built (first pass) |
 | 51 | The card table: Thirty-One between family heroes in the same town on their own devices, live through Firestore, cards drawn from the game's element and class icons, practice against bots (switch `cards`) | [51-card-table.md](51-card-table.md) | Built (prototype) |
+| 52 | Family boss raids with the family pot (switches `raid`, `pot`). Was numbered 34 until 2026-12-21; 34 is grown-up Treasure | [52-family-raids.md](52-family-raids.md) | Planned |
 
 ## Battles
 
@@ -77,23 +79,26 @@ Sketches that give an idea a place and a name. Each needs a planning pass before
 
 | # | Item | Sketch | State |
 |---|---|---|---|
-| 23 | A home of her own: buy a cottage, furnish it, make it bigger (switch `home`) | [23-home.md](23-home.md) | H1 to H3 built (PR 133); H4 and H5 open |
+| 23 | A home of her own: buy a cottage, furnish it, make it bigger (switch `home`) | [23-home.md](23-home.md) | H1 to H4 built (PRs 133, 146); H5 open |
 
-## What's left (2026-12-19)
+## What's left (2026-12-21)
 
 Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.md` ("What's left", "Order", "Decisions").
 
 | Item | Plan | State |
 |---|---|---|
-| The home, H4 and H5 (keepsakes, trophies, pet, visits) | [23-home.md](23-home.md) | Ready; H1 to H3 are built |
-| Economy G4 requirements, then G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready; tool icons delivered |
-| Family boss raids (3.1) with the family pot (2.17) | [34-family-raids.md](34-family-raids.md) | Planned, calls made; build after the home |
-| Elites, then Epic and Legendary gear | to write | Needs a planning pass |
-| Armour drawn on the hero | trial art only | Waits for Josh's look at the trial |
+| The home, H5 (pet at home, visits) | [23-home.md](23-home.md) | Ready; H1 to H4 are built |
+| The plant shelf, N3 (plant book rewards, a bloomed plant in the home, planters, the Heartwood tree) | [39-plant-nursery.md](39-plant-nursery.md) | Ready; N1 and N2 are built |
+| Economy G4 requirements | `docs/ECONOMY.md`; build plan to write | Ready; first in the game lane |
+| Ranks in every fight and on the map (Normal, Tough, Elite), then Legendary gear | to write | Needs a planning pass and two calls from Josh. Epic is already live through the tower's Guardian trophies |
+| Economy G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready after G4; tool icons delivered |
+| Family boss raids (3.1) with the family pot (2.17) | [52-family-raids.md](52-family-raids.md) (was 34; that number is grown-up Treasure's) | Planned, calls made; re-fitted to the newer systems 2026-12-21; first in the family lane after H5 |
+| Armour drawn on the hero | trial art only | Waits for Josh's call on the hero art style (the trial predates the lo-fi direction) |
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
-| Chore monsters (3.9), Quest together, art pipeline (3.7), canvas map styles (3.8) | to write | Kept by Josh (2026-12-19); each needs a plan |
+| Chore monsters (3.9), then Quest together | to write | Family lane, after raids: chore monsters reuse the raid's rules, Quest together reuses the card table's same-town seats |
+| Art pipeline in one command (3.7) with the canvas map styles retired (3.8) | to write | Tidy lane, one small build |
+| Star follow-ups: a finished book pays twice, doubles pay twice, a hint when the cap turns Stars into XP and gold | [49-star-cap.md](49-star-cap.md) | Small, in the settle step |
 | Slim the character document (1.13) | none | Parked by Josh |
-| 42 | Treasure prices from real-life frequency, the repeat bump, a wider grown-up shelf | [42-treasure-pricing.md](42-treasure-pricing.md) | Built |
 
 ## Leveling pace (Josh, 2026-12-17)
 
@@ -103,7 +108,7 @@ This applies to every plan that touches XP, gold, AP or the level cap. The numbe
 - After that, **yearly updates** make the map bigger and raise the level cap.
 - The XP curve follows the classic-WoW shape: **half of all the XP to the cap is earned by three quarters of the way up** (level 45 of 60). Early levels come quickly, late ones slowly.
 - Decided 2026-12-17: regular play is 30 minutes of real-life quests a day, 5 days a week (about 33,000 XP a year), and the first cap is **level 60**. Game content keeps its 1 to 30 "content level" scale; shown levels come from the pacing table in [10-map-pacing.md](10-map-pacing.md). Details: [00-leveling.md](00-leveling.md).
-- Changed 2026-12-20 ([41-slower-leveling.md](41-slower-leveling.md)): real play measured at about 1,350 XP a week for a regular kid, so the curve now runs to 70,000 XP, the early levels are slower (level 10 in about two weeks, 20 in about six), and grown-ups earn 50% XP so the family levels together.
+- Changed 2026-12-20 ([41-slower-leveling.md](41-slower-leveling.md), then [43-difficulty.md](43-difficulty.md)): the early levels are slower (level 10 in about two weeks, 20 in about six). Each hero plays on Easy (150%, kids), Normal or Hard (75%, grown-ups) for XP and gold, the curve runs to 105,000 XP around Easy, and the flat grown-up 50% is gone.
 - Real-life quests are the main source of XP, gold and AP, so the year is counted in real-life quests done, not in time spent in the game.
 
 ## Rules every build follows

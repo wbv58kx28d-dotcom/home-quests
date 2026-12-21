@@ -1,6 +1,6 @@
-# 34. Family boss raids (roadmap 3.1, switch `raid`)
+# 52. Family boss raids (roadmap 3.1, switch `raid`)
 
-**State: plan, 2026-12-19, Josh's calls made. Not built. The build waits until the home threads are done (Josh, 2026-12-19).** Lines marked _proposed_ are starting picks to tune after play.
+**State: plan, 2026-12-19, Josh's calls made; re-fitted on 2026-12-21 to what was built since (see "Fit with what was built since"). Not built. First in the family lane once the home's H5 is in. This plan was numbered 34 until 2026-12-21; 34 is grown-up Treasure.** Lines marked _proposed_ are starting picks to tune after play.
 
 ## What it is
 
@@ -23,17 +23,17 @@ It is the shared version of something the game already does for one hero: a fini
 
 ## Rules
 
-- **What hits it:** real-life quest awards only (`ctx.real` or a quest with a profession, the same test the pets use), never battles, travel, gathering or landmark games. The hit is the XP the quest actually paid, so the daily pace (`pace`) and the grown-up check work as they do now: XP lands at once, so the hit does too.
+- **What hits it:** real-life quest awards only (`ctx.real` or a quest with a profession, the same test the pets use), never battles, travel, gathering or landmark games. The hit is the quest's XP **before the hero's difficulty** (`ctx.baseXp` in `afterAward`), after the daily pace cut, so a kid on Easy and a grown-up on Hard hit the same for the same chore. The extra XP a daily pays past the Star cap (`starcap`) does not hit. The grown-up check works as it does now: XP lands at once, so the hit does too.
 - **Fair between a kid and a grown-up** (_proposed_): each hero's hits count up to a daily amount (`raidDay`, 120 to start), so one long grown-up session can't finish the boss alone and her 30 minutes matters as much as theirs.
-- **How big the boss is** (_proposed_): `raidPer` (400 to start) for each hero who played last week, so a family of three faces 1,200. At the year plan's pace (about 90 XP a day, 5 days) every hero doing their usual week empties the bar around Friday.
-- **The finishing battle** costs no AP, can be retried, and is won on Easy as well as Hard. It is the in-game half of the raid.
+- **How big the boss is** (_proposed_): `raidPer` (500 to start) for each hero who played last week, so a family of three faces 1,500. A regular day now reaches the `raidDay` cap of 120 (a regular kid was measured at about 230 XP a day before the lean), so a hero doing their usual week gives about 120 a day and the bar empties around Friday. Both numbers are checked with the playthrough harness after the `lean` lands, before R1 merges.
+- **The finishing battle** costs no AP, can be retried, and is won on Easy as well as Hard. It is the in-game half of the raid. It is fought in the hero's own game (mini-games or the rune board, as Admin set for that hero); on the rune board the boss is an **Elite** (`rank` in `rune-rules.js`, two board abilities). While it waits it shows at the top of the Battle screen (`battlehub`).
 - **Loot** (_proposed_, all in-game): gold, a few of the boss's region materials, a bestiary page, and a trophy for the home's plaque (plan 23, H4). A title after 5 and 20 bosses.
-- **Stars to the family pot** (Josh, 2026-12-19): a win also drops Stars into the family pot (`raidPot`, 3 to start, once a boss). No hero's own Stars change. See "The family pot".
+- **Stars to the family pot** (Josh, 2026-12-19): a win also drops Stars into the family pot (`raidPot`, 3 to start, once a boss; the size is an open call since Treasure was repriced, see below). No hero's own Stars change. See "The family pot".
 - **Never:** a requirement on a real-life quest; a penalty for a missed week; a streak that can break; a way to buy damage with gold.
 
 ## Bosses
 
-Seven to start, one per region, in turn: the region's top monster, drawn bigger with a crown until its own picture lands. Each has an element (for `classes`) and a line of story. Names and lines live in `raid-rules.js`. New pictures are asked for in `docs/ART-REQUESTS-COMBAT.md` when the build starts (7 boss pictures and a banner for the card); nothing waits on them.
+Seven to start, one per region, in turn: the region's top monster, drawn bigger with a crown until its own picture lands. Each has an element (for `classes`) and a line of story. Names and lines live in `raid-rules.js`. The pictures are asked for in `docs/ART-REQUESTS-COMBAT.md` section 7 (2026-12-21: 7 bosses, a card banner, the pot jar); nothing waits on them.
 
 ## Where it lives
 
@@ -58,6 +58,22 @@ Seven to start, one per region, in turn: the region's top monster, drawn bigger 
 | The home (H4) | The boss trophy goes on the plaque |
 | Chore monsters (3.9) | Same idea for one job and one hero. Plan it after this and reuse `raid-rules.js` |
 | Family pot (2.17) | Built with the raid: a win pays into it |
+
+## Fit with what was built since (2026-12-21)
+
+| With | What changes |
+|---|---|
+| Difficulty (plan 43) | Hits count XP before difficulty. Loot gold goes through the hero's difficulty like any other gold |
+| The lean (plan 35 step 5) and the slower curve | The boss is re-sized after the lean lands (`raidPer` 500 is a guess until then) |
+| Stars by size and the Star cap (plans 47, 49) | The raid's Stars go to the pot only and are a special event, so they are outside the 10 a day (Josh's rule, 2026-12-21). A hero's gift to the pot is spending, not earning, so the cap doesn't touch it. The cap's extra XP does not hit the boss |
+| Treasure prices (plan 42) | A pot reward is priced like a shelf item at 10 Stars a day; `raidPot` 3 is small against that. Open call |
+| The rune board (plan 50) and Admin's game pick | The finishing battle uses the hero's game; the boss is the rune board's Elite rank |
+| The Battle screen, Quest tabs (plans 35, 45) | The waiting finishing battle is the first row on the Battle screen; the raid line on her board sits with Today |
+| The tower (plan 40) | Nothing shared. A raid boss is not a tower Guardian and drops no Guardian trophy |
+| The home, H4 (built) | The boss trophy is one more `PIECES` row for the plaque; R4 no longer waits on anything |
+| The card table (plan 51) | Same pattern as `tables`: one small shared document, each hero writes their own key. Reuse its rules tests as the model |
+| Rules publish | Works on merge since 2026-12-21, so R1's new `raids` rule goes live with the PR. Add, don't tighten |
+| Save version | `state.raid` is expected to be `STATE_V` 23; check `rules.js` on `main` before opening the PR |
 
 ## The family pot (roadmap 2.17, built with the raid)
 
