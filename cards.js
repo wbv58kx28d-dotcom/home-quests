@@ -28,6 +28,7 @@ import {
   toast,
 } from './core.js';
 import { townExtra } from './town.js';
+import { myClass } from './combat.js';
 import {
   LIVES,
   MAX_SEATS,
@@ -47,6 +48,15 @@ import {
   whoseTurn,
 } from './cards-rules.js';
 
+// table looks being tried (Josh 2026-12-21: keep the game's own look, not a green card table)
+const LOOKS = ['town', 'tavern', 'tray'];
+const myClassName = () => {
+  try {
+    return myClass() || '';
+  } catch {
+    return '';
+  }
+};
 const BOT_NAMES = ['Pip', 'Bramble'];
 const BOT_LOOKS = [
   { race: 'elf', build: 'chibi', hair: 'bob', hairColor: 'blonde', tunic: 'teal', hat: 'none' },
@@ -315,6 +325,7 @@ function draw() {
     if (open) close();
     return;
   }
+  const look = LOOKS.includes(localStorage.getItem('hq-c31look')) ? localStorage.getItem('hq-c31look') : LOOKS[0];
   const mine = t.hands?.[me()] || [],
     myTurn = t.status === 'play' && whoseTurn(t) === me() && alive(t, me()),
     others = t.seats.filter(s => s.cid !== me()),
@@ -327,7 +338,7 @@ function draw() {
     mid = `<div class="c31lobby">${t.seats.map(s => `<div class="c31who">${avatar(t, s, 56)}<b>${esc(s.name)}</b></div>`).join('')}${Array.from({ length: MAX_SEATS - t.seats.length }, () => '<div class="c31who empty"><span>Open seat</span></div>').join('')}</div>
     ${t.host === me() ? `<div class="c31btns"><button class="primary" data-c31start ${t.seats.length >= 2 ? '' : 'disabled'}>Deal the cards</button>${t.seats.length < MAX_SEATS ? '<button data-c31bot>Add a bot</button>' : ''}</div>` : ''}`;
   } else {
-    mid = `<div class="c31felt"><div class="c31pile">${backHtml({ pick: myTurn && !t.drawn, cls: 'c31deck', label: 'Draw from the deck' })}<span>Deck · ${t.deck.length}</span></div>
+    mid = `<div class="c31felt">${look === 'tavern' ? '<img class="pix c31candle" src="art/home/candle.png" alt=""><img class="pix c31lamp" src="art/home/lantern_iron.png" alt="">' : ''}<div class="c31pile">${backHtml({ pick: myTurn && !t.drawn, cls: 'c31deck', label: 'Draw from the deck' })}<span>Deck · ${t.deck.length}</span></div>
     <div class="c31pile">${top ? (myTurn && !t.drawn ? cardHtml(top, { pick: true, cls: 'c31top' }).replace('data-c31card', 'data-c31pile') : cardHtml(top)) : '<div class="c31 c31empty"></div>'}<span>Pile</span></div></div>`;
   }
   const handHtml =
@@ -353,7 +364,12 @@ function draw() {
       : t.status === 'over'
         ? `${open === 'practice' ? '<button class="primary" data-c31again>Play again</button>' : ''}<button data-c31leave>Leave the table</button>`
         : '';
-  box.innerHTML = `<div class="c31wrap"><div class="c31bar"><button class="tback" data-c31close>‹ Town</button><b>Thirty-One${t.round ? ` · Round ${t.round}` : ''}</b><button data-c31leave class="c31leave">${t.status === 'over' ? 'Done' : 'Leave'}</button></div>
+  const townPic = TOWNS[t.town] ? `art/town/${TOWNS[t.town].scene || t.town}.png` : 'art/town/hearth.png';
+  const deco =
+    look === 'town'
+      ? `<div class="c31scene"><img class="pix" src="${townPic}" alt=""><span>${esc(PLACE[t.town]?.n || 'Town square')}</span></div>`
+      : '';
+  box.innerHTML = `<div class="c31wrap lk-${look} ${look === 'tray' ? 'cls-' + (myClassName() || 'knight') : ''}">${deco}<div class="c31bar"><button class="tback" data-c31close>‹ Town</button><b>Thirty-One${t.round ? ` · Round ${t.round}` : ''}</b><button data-c31leave class="c31leave">${t.status === 'over' ? 'Done' : 'Leave'}</button></div>
   ${t.status === 'open' ? '' : `<div class="c31seats">${others.map(s => seatHtml(t, s)).join('')}</div>`}
   ${mid}
   <p class="c31status ${myTurn ? 'mine' : ''}">${statusLine(t, mine, myTurn)}</p>
