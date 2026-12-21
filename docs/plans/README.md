@@ -95,7 +95,7 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | Family boss raids (3.1) with the family pot (2.17) | [52-family-raids.md](52-family-raids.md) (was 34; that number is grown-up Treasure's) | Planned, calls made; re-fitted to the newer systems 2026-12-21; first in the family lane after H5 |
 | Armour drawn on the hero | trial art only | Waits for Josh's call on the hero art style (the trial predates the lo-fi direction) |
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
-| Chore monsters (3.9), then Quest together | to write | Family lane, after raids: chore monsters reuse the raid's rules, Quest together reuses the card table's same-town seats |
+| Chore monsters (3.9), then Quest together | to write | Family lane, after raids: chore monsters reuse the raid's rules and pay Stars outside the daily cap, one live monster per hero (Josh, 2026-12-21); Quest together reuses the card table's same-town seats |
 | Art pipeline in one command (3.7) with the canvas map styles retired (3.8) | to write | Tidy lane, one small build |
 | Star follow-ups: a finished book pays twice, doubles pay twice, a hint when the cap turns Stars into XP and gold | [49-star-cap.md](49-star-cap.md) | Small, in the settle step |
 | Slim the character document (1.13) | none | Parked by Josh |

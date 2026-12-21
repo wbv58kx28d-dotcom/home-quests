@@ -57,7 +57,7 @@ The whole remaining list as of 2026-12-21. It runs as two lanes side by side (Jo
 | # | What | Plan | Notes |
 |---|---|---|---|
 | F1 | **Family boss raids and the family pot** | `docs/plans/52-family-raids.md` | Josh's three calls are made. Re-fitted on 2026-12-21 to difficulty, the Star cap, the rune board and the Battle screen (see the plan, "Fit with what was built since"). A win pays the pot 5 Stars per hero who won (Josh, 2026-12-21). Takes `STATE_V` 23 |
-| F2 | **Chore monsters (3.9)** | to write | Reuses `raid-rules.js`: the same bar for one job and one hero. Made from Quest boards, not the Test lab. One call when planned: whether its Stars sit inside the daily cap |
+| F2 | **Chore monsters (3.9)** | to write | Reuses `raid-rules.js`: the same bar for one job and one hero. Made from Quest boards, not the Test lab. It pays Stars outside the daily cap, one live monster per hero, Stars set by the grown-up who makes it (Josh, 2026-12-21) |
 | F3 | **Quest together** | to write | Two heroes in the same place. The card table already keeps who sits in a town on two devices (`tables`); build on that, not a second presence system |
 
 ### Game lane: depth in the adventure
@@ -455,12 +455,12 @@ Done since the last review: the 28 places are on the map, the bridge art is deli
 
 Asked one at a time in the roadmap thread (2026-12-21). Each has two picks: the best easy one and the best long-term one. Answers move to "Decided".
 
-1. **Chore monsters and the daily Star cap** (when F2 is planned). Easy: a chore monster pays XP and gold only. Long-term: it pays Stars as a special quest outside the cap, with a limit of one live monster per hero.
-2. **Armour on the hero.** Easy: leave it as icons and outfit colours. Long-term: decide the hero art style for the lo-fi look first, then ask for the layers once.
+1. **Armour on the hero.** Easy: leave it as icons and outfit colours. Long-term: decide the hero art style for the lo-fi look first, then ask for the layers once.
 
 
 ### Decided
 
+- **What a chore monster pays** (2026-12-21): Stars, outside the daily cap. Beating one is a special quest, so its Stars are not counted in the 10 a day. One live monster per hero, and the grown-up who makes it sets its Stars. This is a Star source with Josh's OK; the chores that hurt the monster keep paying their own Stars under the cap as usual. For F2's plan.
 - **What Legendary asks for** (2026-12-21): a year-sized real-life feat. Each Legendary step needs one big real-life achievement that a grown-up picks for that hero in Admin, such as 100 active days, 25 finished books or a finished class path. No in-game trophy opens it. Planned with "ranks everywhere" in the game lane; the plan sets the list of feats (each read from the save, like the home's keepsakes), the default for a kid and for a grown-up, and what else the step costs. It gates gear only, never a real-life quest.
 - **Where Epic armour comes from** (2026-12-21): the tower and region elites both. Each region gets one Elite monster on the map whose trophy counts for the Epic step the same as a tower Guardian's, so a hero who prefers the map has a way that runs through travel and AP. Part of "ranks everywhere" in the game lane, after G4; its plan sets where each elite stands, what it asks for (`req`, an average item level) and how often its trophy drops. Stand-in art: the region's monster with the `rank_elite` badge.
 - **What a raid win pays the family pot** (2026-12-21): 5 Stars for each hero who wins their finishing battle (`raidPot` 5, an Admin number), in place of 3 a boss. A family of three adds 15 a week. Set against Treasure priced for 10 Stars a day.
