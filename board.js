@@ -818,8 +818,11 @@ function openQuest({
   // askMin: {lo, hi, start}: she says how many minutes it took (a practice session), and `min` follows it
   const minIn = () => Math.min(askMin.hi, Math.max(askMin.lo, Math.round(+($('moMin')?.value || 0)) || askMin.start));
   const pagesIn = () => Math.min(askPages, Math.max(1, Math.round(+($('moPages').value || 0))));
+  // a quest with a single objective has no tick box: there is nothing to tick off, and the box used to hold back
+  // the all-objectives XP (+10) until it was ticked, so Complete alone paid less than the board said
+  const single = !parts && sections.reduce((n, [, list]) => n + list.length, 0) === 1;
   mo.innerHTML = `<header>${spr(icon, 32, col)}<h2>${esc(title)}</h2><button class="ghost" data-close>Close</button></header><div class="body">
-  ${sections.map(([h, list]) => `<div class="sect">${esc(h)}</div>${list.map((o, oi) => `<label class="obj${o[3] ? ' objpic' : ''}"><input type="checkbox" data-o${parts?.[oi] ? ' checked disabled' : ''}>${o[3] ? `<img class="pix" src="${o[3]}" alt="" width="40" height="40">` : ''}<div><div><b>${esc(o[0])}</b> <span class="rx">${esc(o[1] || '')}</span></div>${o[2] ? `<div class="cue">${esc(o[2])}</div>` : ''}</div></label>`).join('')}`).join('')}
+  ${sections.map(([h, list]) => `<div class="sect">${esc(h)}</div>${list.map((o, oi) => `<label class="obj${o[3] ? ' objpic' : ''}${single ? ' obj1' : ''}">${single ? '' : `<input type="checkbox" data-o${parts?.[oi] ? ' checked disabled' : ''}>`}${o[3] ? `<img class="pix" src="${o[3]}" alt="" width="40" height="40">` : ''}<div><div><b>${esc(o[0])}</b> <span class="rx">${esc(o[1] || '')}</span></div>${o[2] ? `<div class="cue">${esc(o[2])}</div>` : ''}</div></label>`).join('')}`).join('')}
   ${askMiles ? `<label style="margin-top:12px">Miles walked<input id="moMiles" type="number" step="0.1" min="0" value="${state.walkGoal}"></label>` : ''}
   ${askMin ? `<label style="margin-top:12px">Minutes (${askMin.lo} to ${askMin.hi})<input id="moMin" type="number" min="${askMin.lo}" max="${askMin.hi}" step="5" value="${askMin.start}"></label>` : ''}
   ${askRead ? readHtml(askRead) : ''}
