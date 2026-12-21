@@ -98,6 +98,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `pets` | Starter quest, hatching, hearts, the Stable | A real-life quest gives a heart; a landmark win doesn't | |
 | `gearstats` | Rarity, item level, the Armoury | | |
 | `craft` | Workshops, recipes, the market | | `gather` |
+| `shopsigns` | Town shops in groups (Buy, Make, Learn, Pets and home), a sign and a short list for every workshop, tabs in the Outfitter (plan 56) | In Hearthstead with some hide: open the Tannery, make leather, fold open Recipes to learn; at Crossroads Keep open the Market | `craft` for the workshops |
 | `story` | A tale for every region | | |
 | `sets` | Armour sets for every region | | `craft`, `gearstats`, `story` |
 | `home` | My home: a cottage at the Land office in Hearthstead (level 20, 150 gold), five more rooms over the year, furniture on fixed spots; gold and crafting only, no Stars | Give the cottage in the Test lab, buy a table at the Land office, put the candle on it, take the table away and see the candle come back; make a desk at a workshop and place it; Test lab "Every keepsake", then hang a wolf trophy on a plaque and put her bookshelf by the wall | `craft` for the workshop pieces |

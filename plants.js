@@ -37,7 +37,7 @@ import {
   because,
 } from './core.js';
 import { apf } from './travel.js';
-import { coin, shopExtra } from './town.js';
+import { coin, shopExtra, shopReady } from './town.js';
 import { SPOTS } from './gather-rules.js';
 import { packRoom } from './gather.js';
 import { workshopsIn } from './craft-rules.js';
@@ -664,13 +664,14 @@ function buy(what) {
 }
 // ---------- the workshops and the market (N2) ----------
 // On the Workshops sheet: what this town's workshops make for the plants. At Crossroads Keep: the market's seeds.
-function workshopRows({ town }) {
+// ws: only that workshop's (its own sheet, plan 56), or 'market' for the market's seeds; without it, all of them.
+function workshopRows({ town }, ws = '') {
   const h = H();
   if (!on_() || !ownCount(h, SHELF)) return '';
   const pl = PL(),
     here = workshopsIn(town, WORKSHOP_AT),
     pct = settings.plantPricePct ?? 100;
-  const makes = MAKES.filter(m => here[m.ws]);
+  const makes = MAKES.filter(m => here[m.ws] && (!ws || m.ws === ws));
   let out = '';
   if (makes.length)
     out +=
@@ -691,7 +692,7 @@ function workshopRows({ town }) {
           return `<div class="srow">${m.kind === 'pot' ? potPic(m.id) : ico(m.id === 'food' ? 'plant_food' : 'plant_tonic')}<div class="si"><b>${esc(m.n)}</b><span>${does} · needs ${needs}${have ? ` · you have ${have}` : ''}</span></div><button class="buy" data-plmake="${m.kind}:${m.id}" ${why ? 'disabled' : ''}>${why === 'max' ? 'Enough' : coin(priceOf(m.gold, pct))}</button></div>`;
         })
         .join('');
-  if (town === MARKET_AT)
+  if (town === MARKET_AT && (!ws || ws === 'market'))
     out +=
       '<div class="sect">Seeds at the market</div><p class="sub">Three big house plants that are sold nowhere else. They take about six weeks of watering.</p>' +
       marketSeeds()
@@ -704,6 +705,11 @@ function workshopRows({ town }) {
         .join('');
   return out;
 }
+// how many of a workshop's things for the plants could be made now, for its sign
+const plantsReady = ws =>
+  on_() && ownCount(H(), SHELF)
+    ? MAKES.filter(m => m.ws === ws && !makeWhy(PL(), m, state.mats, state.gold, settings.plantPricePct ?? 100)).length
+    : 0;
 function makeIt(what) {
   const [kind, id] = String(what).split(':');
   const m = MAKES.find(x => x.kind === kind && x.id === id);
@@ -965,7 +971,12 @@ export function init() {
     planting = '';
   });
   dailySource(dailies);
-  shopExtra('workshop', workshopRows);
+  shopExtra('workshop', ctx => workshopRows(ctx));
+  shopExtra('market', ctx => workshopRows(ctx, 'market'));
+  for (const ws of new Set(MAKES.map(m => m.ws))) {
+    shopExtra('ws_' + ws, ctx => workshopRows(ctx, ws));
+    shopReady('ws_' + ws, () => plantsReady(ws));
+  }
   on('gather', onGather);
   onRender(look, 'before');
   onRender(helpCard, { view: 'help' });

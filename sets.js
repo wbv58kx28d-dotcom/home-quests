@@ -40,7 +40,7 @@ import {
   upgradeFor,
   upgradeId,
 } from './sets-rules.js';
-import { coin, ico, shopExtra } from './town.js';
+import { coin, ico, shopExtra, shopReady } from './town.js';
 
 const on_ = () => flag('sets') && flag('craft');
 const C = () => {
@@ -119,10 +119,29 @@ function improveRow(p, ws, tierHere) {
     : why(cost, miss, ws);
   return `<div class="srow crow${known ? '' : ' locked'}">${ico(p.ic)}<div class="si"><b>${esc(p.n)} <i class="ctier" style="--rc:${RARITY[p.r].c}">${RARITY[p.r].n}</i> → <i class="ctier" style="--rc:${R.c}">${R.n}</i></b><span class="cneeds">${needs}</span>${note ? `<span class="cwhy">${esc(note)}</span>` : ''}</div>${btn}</div>`;
 }
+const improvable = () => ownedPieces(state, ITEMS).filter(p => ITEMS[p.id]?.set && p.r < IMPROVE_MAX);
+// one workshop's own sheet and sign (plan 56): the pieces it improves, and how many it could improve now
+const mineAt = ws => improvable().filter(p => SET_TYPES[ITEMS[p.id].type]?.ws === ws);
+function improveSheet(ws, town) {
+  if (!on_()) return '';
+  const tierHere = workshopsIn(town, WORKSHOP_AT)[ws] || 0;
+  const rows = mineAt(ws)
+    .map(p => improveRow(p, ws, tierHere))
+    .join('');
+  return rows ? `<div class="sect">Improve your set</div><div class="srows">${rows}</div>` : '';
+}
+function improveReady(ws, town) {
+  if (!on_()) return 0;
+  const ctx = ctxFor(ws, workshopsIn(town, WORKSHOP_AT)[ws] || 0);
+  return mineAt(ws).filter(p => {
+    const cost = improveCost(p, ITEMS[p.id]);
+    return cost && !improveCheck(cost, ctx).length;
+  }).length;
+}
 function sheet({ town }) {
   if (!on_()) return '';
   const here = workshopsIn(town, WORKSHOP_AT);
-  const mine = ownedPieces(state, ITEMS).filter(p => ITEMS[p.id]?.set && p.r < IMPROVE_MAX);
+  const mine = improvable();
   let h = '';
   for (const ws in here) {
     const rows = mine
@@ -191,6 +210,10 @@ export function init() {
   feature('sets', 'Armour sets: a set for every region (needs Crafting, the Armoury and Story quests)');
   fxSource(s => (on_() ? setFx(counts(s), REGIONS) : {}));
   shopExtra('workshop', sheet);
+  for (const ws in WORKSHOPS) {
+    shopExtra('ws_' + ws, ({ town }) => improveSheet(ws, town));
+    shopReady('ws_' + ws, ({ town }) => improveReady(ws, town));
+  }
   // a region's story teaches its set, in all three types (Josh, 2026-12-17)
   on('storyDone', ev => {
     if (!on_() || !SET[ev?.region]) return;

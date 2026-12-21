@@ -68,6 +68,15 @@ export function craftCheck(r, ctx) {
   return miss;
 }
 
+// Which part of a workshop's own sheet a recipe goes in (plan 56), from craftCheck's answer: 'ready' to make now,
+// 'need' (materials, gold, skill or room), 'learn', 'away' (known, but this town's workshop is too small) or
+// 'have' (she owns one, or as many as she may).
+export function recipeShelf(miss) {
+  const has = k => miss.some(m => m.k === k);
+  if (!miss.length) return 'ready';
+  return has('recipe') ? 'learn' : has('owned') ? 'have' : has('town') || has('workshop') ? 'away' : 'need';
+}
+
 // Take the materials and gold, give the result. Returns a new {mats, gold, item, home} without changing its inputs.
 // home: the piece a home recipe made (home.js adds it to the home when it hears the craft event).
 export function craftApply(r, mats, gold) {
