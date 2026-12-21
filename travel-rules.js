@@ -5,8 +5,15 @@ import { chainDone } from './rules.js';
 // The level a place needs: its own (map review M1, set in the Map editor) or its region's, whichever is higher.
 export const placeLv = (place, regionLv) => Math.max(+regionLv || 1, +(place && place.lv) || 0);
 
-// Can this hero go there? Today only the level counts; G4 adds place req (stats) through the same meets().
+// Is this hero's level high enough? What the place itself asks for (`req`, economy G4) is checked in travel.js.
 export const enterCheck = (hero, place, regionLv) => meets(hero, { lv: placeLv(place, regionLv) });
+
+// The place that shuts the way: the first one on the cheapest route by level alone that she may not enter yet, or
+// '' when there is no such route or nothing on it is shut.
+export function wayBlock(from, to, roads, levelOk, canEnter) {
+  const r = planRoute(from, to, roads, levelOk);
+  return (r && r.path.find(id => !canEnter(id))) || '';
+}
 
 // Route planning (2.8, docs/plans/04-route-planning.md): the cheapest way by AP from one place to another,
 // through places this hero may enter. roads: [[a, b, ap], ...]. Returns {path, ap, legs} where path is the

@@ -7,6 +7,23 @@
 import { lvlFrom, statFromXP } from './rules.js';
 
 export const STAT_KEYS = ['STR', 'END', 'FLX', 'INT', 'CRE', 'CHA'];
+// each stat's name (as STATS in data.js has it) and the real-life quests that grow it
+export const STAT_N = {
+  STR: 'Strength',
+  END: 'Endurance',
+  FLX: 'Flexibility',
+  INT: 'Mind',
+  CRE: 'Craft',
+  CHA: 'Bond',
+};
+export const STAT_FROM = {
+  STR: 'strength quests',
+  END: 'walks and chores',
+  FLX: 'yoga and stretching',
+  INT: 'reading and tinkering',
+  CRE: 'music, tinkering and cooking',
+  CHA: 'family quests',
+};
 const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
 const KNOWN = new Set(['lv', 'st', 'ilvl', 'prof', 'tool']);
 
@@ -52,4 +69,56 @@ export function meets(hero, req) {
   const prof = req.prof && typeof req.prof === 'object' ? req.prof : {};
   for (const key in prof) check('prof', key, prof[key], h.prof?.[key]);
   return { ok: !missing.length, met, missing, unknown };
+}
+
+// ---------- what a place, a gathering spot or a monster asks for (economy G4, docs/plans/63-requirements.md) ----------
+// The monsters that ask for a stat before a fight can start: the toughest of each region after the first. Quests
+// and steps still wear them down, so they can always be beaten from real life. A monster spot's own `req`, set in
+// the Map editor, wins over this list. Each number is well under what the robot players had by that hero level.
+export const MONSTER_REQ = {
+  treant: { st: { INT: 3 } },
+  crab: { st: { CRE: 6 } },
+  gnoll: { st: { CHA: 4 } },
+  troll: { st: { END: 20 } },
+  salamander: { st: { CRE: 30 } },
+  wyvern: { st: { INT: 45 } },
+};
+// Only workouts (the Iron Path) and the Knight's story raise these two, and a kid hero has no daily or chore that
+// does, so nothing the game ships asks for them: it would be a door she can't open.
+export const WORKOUT_STATS = ['STR', 'FLX'];
+export const monsterReq = (id, spot) =>
+  spot && spot.req && typeof spot.req === 'object' ? spot.req : MONSTER_REQ[id] || null;
+
+// Admin's "how much do they ask for" (percent): scales the stat numbers, never below 1. 0 asks for no stat at all.
+export function scaleReq(req, pct = 100) {
+  if (!req || typeof req !== 'object' || !req.st || typeof req.st !== 'object') return req || null;
+  const p = Math.max(0, num(+pct) ?? 100),
+    { st, ...rest } = req;
+  if (!p) return rest;
+  const out = {};
+  for (const k in st) out[k] = num(st[k]) === null ? st[k] : Math.max(1, Math.round((st[k] * p) / 100));
+  return { ...rest, st: out };
+}
+
+// What to show first: the need she is furthest from, as a share of what it asks for
+export const needOrder = missing => [...(missing || [])].sort((a, b) => a.have / a.need - b.have / b.need);
+
+// One need in words: {n: 'Endurance', how: 'Walks and chores raise it.'}. profN(key) names a profession.
+export function needWords(e, profN = k => k) {
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  if (e.k === 'st')
+    return { n: STAT_N[e.key] || e.key, how: STAT_FROM[e.key] ? `${cap(STAT_FROM[e.key])} raise it.` : '' };
+  if (e.k === 'prof') return { n: profN(e.key), how: `Real-life ${profN(e.key)} quests raise it.` };
+  if (e.k === 'ilvl') return { n: 'Gear level', how: 'Better gear from shops, crafting and stories raises it.' };
+  if (e.k === 'tool') return { n: 'Tool tier', how: '' };
+  return { n: 'Level', how: 'Every quest raises it.' };
+}
+
+// A req with one stat set or taken away (n below 1), for the Map editor and the place list. key: a stat or 'all'.
+// Anything else in the req stays. Null when nothing is left.
+export function withStat(req, key, n) {
+  const { st, ...rest } = req && typeof req === 'object' ? req : {};
+  const v = Math.round(+n || 0);
+  if (v >= 1 && (key === 'all' || STAT_KEYS.includes(key))) return { ...rest, st: { [key]: Math.min(999, v) } };
+  return Object.keys(rest).length ? rest : null;
 }

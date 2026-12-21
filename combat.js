@@ -128,6 +128,8 @@ import { AP, apf, canEnter, mapDragged, myLevel } from './travel.js';
 import { closeTown, ico } from './town.js';
 import { lootToPack } from './gather.js';
 import { petBattleHelp } from './pets.js';
+import { needCheck, needHtml, needTxt } from './needs.js';
+import { monsterReq } from './req-rules.js';
 import { todaySky } from './livemap.js';
 import { WEATHER_NAME, weatherElement, weatherMul } from './sky-rules.js';
 import { DISTRACT_MS, QUICK_MUL, canAssist, freeHit } from './pets-rules.js';
@@ -175,6 +177,9 @@ function spawnEncounters() {
   }
   return true;
 }
+// what a monster asks for before a fight can start (economy G4): its spot's own, or its row in MONSTER_REQ. Quests
+// and steps wear it down all the same.
+const monNeed = (id, spot = '') => needCheck(monsterReq(id, spot && (WORLD.spots || []).find(s => s.id === spot)));
 const encTarget = () => (state.enc || []).find(x => x.id === state.encTarget) || (state.enc || [])[0];
 function encHit(n, kind) {
   spawnEncounters();
@@ -258,8 +263,9 @@ function monRows() {
         const M = MONSTERS[e.m],
           P = PLACE[e.at],
           left = ENC_DAYS - encAge(e),
-          on = t && t.id === e.id;
-        return `<div class="q mon${on ? ' tgt' : ''}"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${on ? ' <span class="badge tg">Target</span>' : ''}</div><div class="hp"><i style="width:${(100 * e.hp) / e.max}%"></i></div><div class="mt">${e.hp}/${e.max} HP · near ${esc(P.n)} · weak to ${WEAK_TXT[M.weak]} · ${left > 1 ? `leaves in ${left} days` : 'leaves after today'}</div></div><div class="mbtn">${on ? '' : `<button class="qb ghost" data-etarget="${e.id}">Target</button>`}<button class="qb" data-fight="${e.id}">${fightLabel()}</button></div></div>`;
+          on = t && t.id === e.id,
+          nd = monNeed(e.m, e.spot);
+        return `<div class="q mon${on ? ' tgt' : ''}"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${on ? ' <span class="badge tg">Target</span>' : ''}</div><div class="hp"><i style="width:${(100 * e.hp) / e.max}%"></i></div><div class="mt">${e.hp}/${e.max} HP · near ${esc(P.n)} · weak to ${WEAK_TXT[M.weak]} · ${left > 1 ? `leaves in ${left} days` : 'leaves after today'}</div>${nd.ok ? '' : `<div class="mt">Your quests can beat it now. To fight it yourself:</div>${needHtml(nd)}`}</div><div class="mbtn">${on ? '' : `<button class="qb ghost" data-etarget="${e.id}">Target</button>`}${nd.ok ? `<button class="qb" data-fight="${e.id}">${fightLabel()}</button>` : ''}</div></div>`;
       })
       .join('') || '<p class="empty">No monsters nearby. New ones wander in each day.</p>')
   );
@@ -291,6 +297,8 @@ function openBattle(id) {
   const e = (state.enc || []).find(x => x.id === id);
   if (!e) return;
   if (bt && !bt.over && bt.id === id) return;
+  const nd = monNeed(e.m, e.spot);
+  if (!nd.ok) return toast(`${MONSTERS[e.m].n}: ${needTxt(nd)} Your quests still wear it down.`);
   const paid = payFight();
   if (paid < 0) return;
   startFight({ id, paid, foes: [e] });
@@ -1189,7 +1197,7 @@ function rollBounty() {
   const day = gameDay();
   if (state.hunt?.day === day && MONSTERS[state.hunt.m]) return false;
   const ids = Object.values(MONSTERS)
-    .filter(M => (REGION[M.r]?.lv || 1) <= myLevel())
+    .filter(M => (REGION[M.r]?.lv || 1) <= myLevel() && monNeed(M.id).ok) // never one she may not fight yet
     .map(M => M.id);
   state.hunt = { day, m: bountyPick(day, ids), done: false };
   return true;
@@ -1232,14 +1240,15 @@ function huntCard() {
   const rows = Object.values(MONSTERS)
     .filter(M => M.r === here.r)
     .map(M => {
-      const bn = b && !b.done && b.m === M.id;
+      const bn = b && !b.done && b.m === M.id,
+        nd = monNeed(M.id);
       const btns = Array.from({ length: max }, (_, i) => i + 1)
         .map(
           n =>
             `<button class="qb${n > 1 ? ' ghost' : ''}" data-hunt="${M.id}" data-hn="${n}">${n === 1 ? `Hunt${cost ? ` · ${apf(cost)} AP` : ''}` : `Pack of ${n}`}</button>`,
         )
         .join('');
-      return `<div class="q mon"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${bn ? ' <span class="badge tg"><img class="pix" src="art/icons/bounty.png" alt="" width="16" height="16">Bounty</span>' : ''}</div><div class="mt">${weakChips(MONSTER_ELEMENT[M.id])}</div></div><div class="mbtn">${btns}</div></div>`;
+      return `<div class="q mon"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${bn ? ' <span class="badge tg"><img class="pix" src="art/icons/bounty.png" alt="" width="16" height="16">Bounty</span>' : ''}</div><div class="mt">${weakChips(MONSTER_ELEMENT[M.id])}</div>${needHtml(nd)}</div><div class="mbtn">${nd.ok ? btns : ''}</div></div>`;
     })
     .join('');
   if (!rows) return '';
@@ -1251,10 +1260,12 @@ function openHunt(mid, n) {
   const here = huntHere(),
     M = MONSTERS[mid];
   if (!here || !M || M.r !== here.r || (bt && !bt.over)) return;
+  const nd = monNeed(mid);
+  if (!nd.ok) return toast(`${M.n}: ${needTxt(nd)}`);
   n = Math.max(1, Math.min(packMax(myClassLv()), Math.round(n) || 1));
   const paid = payFight();
   if (paid < 0) return;
-  const pool = Object.values(MONSTERS).filter(x => x.r === M.r);
+  const pool = Object.values(MONSTERS).filter(x => x.r === M.r && monNeed(x.id).ok);
   const foes = [M, ...Array.from({ length: n - 1 }, () => pool[mgRand(pool.length)])].map((X, i) => {
     const hp = packHp(X.hp, n);
     return { id: 'hunt' + i, m: X.id, at: here.id, hp, max: hp };
@@ -1735,6 +1746,7 @@ const ADMIN_FIELDS = [
   ['towerRecipePct', 'Tower: chance a cleared floor teaches a crafting recipe (%)', 0, 100, 1],
   // the rune board (switch `runes`)
   ['runeToughPct', 'Rune board: chance a monster is Tough (%)', 0, 100, 5],
+  ['needPct', 'Places, spots and monsters: how much of a stat they ask for (%, 0 asks for nothing)', 0, 300, 10],
   ['runeToughXp', 'Rune board: extra class XP for a Tough or Elite monster (%)', 0, 200, 5],
   ['runeParXp', 'Rune board: extra class XP for a quick win, in par turns or fewer (%)', 0, 200, 5],
 ];

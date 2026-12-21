@@ -2582,3 +2582,21 @@ button.gi:not(:disabled):hover {
 #gearGold {
   margin-left: auto;
 }
+/* what a place, spot or monster asks for (needs.js): a picture, the number and how to raise it */
+.needs {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+.need {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.need > div {
+  flex: 1;
+  min-width: 0;
+}
+.need .bar {
+  margin: 4px 0;
+}
