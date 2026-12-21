@@ -42,7 +42,7 @@ Flags are listed as shipped (off by default). Josh may have switched some on in 
 
 ## What's left
 
-The whole remaining list as of 2026-12-21, in the order proposed by this pass. Josh sets the order (see Decisions, Open). It runs as lanes that don't share files, so two threads can work at once.
+The whole remaining list as of 2026-12-21. It runs as two lanes side by side (Josh, 2026-12-21) that share only `combat.js`, so two threads work at once.
 
 ### Step 0: settle what just landed (small, do first)
 
@@ -90,11 +90,11 @@ One tuning PR per area from what was seen (numbers in `settingDefaults()`, wordi
 ### What the pass found (2026-12-21)
 
 1. **The raid plan was sized for a game that has changed.** It counted a hit as "the XP the quest paid" and sized the boss for about 90 XP a day. Since then: each hero has a difficulty (a kid on Easy is paid 150%, a grown-up on Hard 75%), the curve runs to 105,000 XP, a regular kid was measured at about 230 XP a day, the lean will halve what Dailies pay, and past the Star cap a daily pays extra XP. Left alone, a kid would out-hit a grown-up for the same chore and every hero would reach the daily hit cap by lunchtime. Fixed in the plan: a hit counts the XP before difficulty (`ctx.baseXp`, which `award()` already passes), the cap's extra XP does not hit, and the boss is sized from the playthrough harness once the lean is in.
-2. **"Elite" now means three things, and Epic is no longer waiting for it.** `ECONOMY.md` says an elite is a region's big monster whose trophy upgrades armour to Epic. Cloudclimb Tower shipped that upgrade another way: Guardian trophies from floor 30 (`sets-rules.js` `IMPROVE`). The rune board has its own ranks (Normal, Tough, Elite: an Elite is a tower Guardian "and bosses when they come"), used in rune fights only; the same monster in a mini-game fight is a plain one. The tower also calls a lone monster above floor 60 an elite, which is only 30% more health. So the old item is smaller and different: make rank one rule for every fight and the map, decide whether a region elite is a second way to the Epic trophy, and define Legendary (the code waits for "a long real-life achievement").
-3. **The raid's finishing battle has more than one battle to be.** The plan said "the normal mini-game battle". Admin now picks each hero's games (mini-games or the rune board), there is a Battle screen, and the rune board already has a rank made for bosses. The plan now says: the finishing battle uses the hero's own game, the boss is an Elite, and it shows on the Battle screen while it waits.
-4. **The pot's three Stars a win are out of step with the prices.** `raidPot` 3 was set when a kid earned about 6.5 Stars a day. Treasure is now priced for 10 a day (a weekly treat 35, a fortnightly one 70, a monthly one 150). At 3 a week a movie-night pot would take most of a year without gifts. The raid's Stars are a special event, so by Josh's rule of 2026-12-21 they sit outside the daily cap; that part fits. The size is Josh's call.
-5. **Two plans were numbered 34** (family raids and grown-up Treasure). Raids is now `52-family-raids.md`; grown-up Treasure, already built, keeps 34.
-6. **Quest together and the card table want the same thing**: knowing which family heroes are in the same town right now, on their own devices. The card table built it (`tables`, plan 51). Quest together should sit on that, so it moves behind raids in the family lane and no longer needs its own presence design.
+1. **"Elite" now means three things, and Epic is no longer waiting for it.** `ECONOMY.md` says an elite is a region's big monster whose trophy upgrades armour to Epic. Cloudclimb Tower shipped that upgrade another way: Guardian trophies from floor 30 (`sets-rules.js` `IMPROVE`). The rune board has its own ranks (Normal, Tough, Elite: an Elite is a tower Guardian "and bosses when they come"), used in rune fights only; the same monster in a mini-game fight is a plain one. The tower also calls a lone monster above floor 60 an elite, which is only 30% more health. So the old item is smaller and different: make rank one rule for every fight and the map, decide whether a region elite is a second way to the Epic trophy, and define Legendary (the code waits for "a long real-life achievement").
+2. **The raid's finishing battle has more than one battle to be.** The plan said "the normal mini-game battle". Admin now picks each hero's games (mini-games or the rune board), there is a Battle screen, and the rune board already has a rank made for bosses. The plan now says: the finishing battle uses the hero's own game, the boss is an Elite, and it shows on the Battle screen while it waits.
+3. **The pot's three Stars a win are out of step with the prices.** `raidPot` 3 was set when a kid earned about 6.5 Stars a day. Treasure is now priced for 10 a day (a weekly treat 35, a fortnightly one 70, a monthly one 150). At 3 a week a movie-night pot would take most of a year without gifts. The raid's Stars are a special event, so by Josh's rule of 2026-12-21 they sit outside the daily cap; that part fits. The size is Josh's call.
+4. **Two plans were numbered 34** (family raids and grown-up Treasure). Raids is now `52-family-raids.md`; grown-up Treasure, already built, keeps 34.
+5. **Quest together and the card table want the same thing**: knowing which family heroes are in the same town right now, on their own devices. The card table built it (`tables`, plan 51). Quest together should sit on that, so it moves behind raids in the family lane and no longer needs its own presence design.
 7. **Armour on the hero predates the art direction.** See T3.
 8. **Two things were missing from the list:** the plant shelf's N3 and the three Star follow-ups. Both are added above.
 9. **The stack of unplayed systems is the biggest risk left, and it is growing.** 67 switches, save version 22, about twenty systems since the last pass, many marked "first pass" or "prototype". Josh's order stands (finish the game, then play). Within it, the cheapest protection is the playthrough harness: after each lane's build, run the simulated kid and grown-up weeks with every switch on, and keep every new number in Admin. Still parked alongside this: 1.13, and folding settled switches into the base game.
@@ -410,7 +410,7 @@ Build plan: `docs/plans/23-home.md` (H0 done 2026-12-17: one home per hero with 
 
 **Done:** Stage 0; waves 1, 2, 2b and 3; the platform items except 1.13; the 2026-12-19 list through the home's H4 (art wiring, gathering spots, fog per place, H1 to H4).
 
-**What remains** is the list in "What's left". Proposed on 2026-12-21; the first call in "Decisions, Open" is whether it runs as two lanes side by side or one item at a time.
+**What remains** is the list in "What's left". Josh chose two lanes side by side (2026-12-21).
 
 0. **Settle:** the lean lands, the Star follow-ups, the home's H5.
 1. **Family lane:** raids and the family pot (plan 52), then chore monsters, then Quest together.
@@ -455,7 +455,6 @@ Done since the last review: the 28 places are on the map, the bridge art is deli
 
 Asked one at a time in the roadmap thread (2026-12-21). Each has two picks: the best easy one and the best long-term one. Answers move to "Decided".
 
-1. **How the list runs.** Easy: one item at a time, family first (H5, raids and pot, G4, ranks, G5, the rest). Long-term: two lanes side by side as in "Order".
 2. **What a raid win pays the family pot, at the new prices.** Easy: raise `raidPot` from 3 to 10 a win. Long-term: 5 for each hero who won their finishing battle, so a family of three adds 15 a week and a 150 Star pot fills in about two months with a few gifts.
 3. **Epic armour: only from the tower, or from region elites too.** Easy: tower only, as built. Long-term: each region gets one elite on the map whose trophy also counts, so a hero who likes the map more than the tower has a way.
 4. **What Legendary asks for.** Easy: keep it off until the family has played. Long-term: a year-sized real-life feat per piece (for example 100 active days, 25 finished books, a finished class path), chosen by a grown-up in Admin.
@@ -465,6 +464,7 @@ Asked one at a time in the roadmap thread (2026-12-21). Each has two picks: the 
 
 ### Decided
 
+- **How what's left runs** (2026-12-21): two lanes side by side. A family lane (the home's H5, raids and the family pot, chore monsters, Quest together) and a game lane (G4, ranks and Legendary, G5), with the tidy items filling gaps. The rules between the lanes are in "Order".
 - **1.13 stays parked** (2026-12-19) until real play shows slow loads on a phone. Raids do not wait for it.
 - **How often a raid boss comes** (2026-12-19): a new one every week.
 - **What a raid win pays** (2026-12-19): in-game loot plus Stars into a family pot (2.17, built with the raid; switch `pot`, collection `pot`). A new source of Stars, with Josh's OK; they reach only the pot, never a hero's own count.
