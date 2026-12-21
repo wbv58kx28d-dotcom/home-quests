@@ -8,6 +8,7 @@ The town signs (plan 56) say what each workshop does with a material, but only o
 
 ## What shows
 
+- **Materials sit in an even grid** (with the switch on or off), grouped as Gathered, Made at workshops, Meals and From monsters. Each keeps its place as the counts change.
 - **Materials on the Me tab are buttons.** Tapping one opens a box with how many you have and what it makes.
 - **It follows the chain.** "Made from Hide" lists leather and the short bow; "Then made from Leather" lists boots, cap, gloves and the rest. A thing that needs both is listed once, at the first step.
 - **Each row says where** (the workshop, then the towns that have it at the right size), what it needs against what you have, and either "Ready to make" or the first thing missing.

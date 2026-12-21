@@ -2,6 +2,7 @@
 // 'craft' on. The Materials on the Me tab become buttons: tap Hide to see that the Tannery turns it into leather,
 // what the leather makes after that, and which town makes each. Read-only: making stays in the towns.
 import { matSteps } from './craft-rules.js';
+import { MAT_TIER } from './gather-rules.js';
 import { craftUses } from './craft.js';
 import { $, esc } from './util.js';
 import { feature, flag, loaded, state } from './core.js';
@@ -16,14 +17,37 @@ const have = k => Math.max(0, Math.floor(+state.mats?.[k] || 0));
 const MORE = [];
 export const matUses = fn => MORE.push(fn);
 
-// one material on the Me tab. eat: a meal's Eat button, or ''
-export function matTile(k, n, eat = '') {
-  const inner = `${ico(matIc(k), 32)}<b>${n}</b>${esc(matN(k))}`;
-  return on_()
-    ? `<span class="mtap"><button type="button" data-matuse="${esc(k)}" aria-label="${esc(matN(k))}, you have ${n}. What does it make?">${inner}</button>${eat}</span>`
-    : `<span title="${esc(matN(k))}">${inner}${eat}</span>`;
+// The Materials on the Me tab: an even grid of tiles, in groups, always in the same order (MATS's), so a material
+// keeps its place as the counts change. eatBtn(k): a meal's Eat button, or ''.
+const kindOf = k => (MEALS[k] ? 'meal' : REFINED.includes(k) ? 'made' : MAT_TIER[k] ? 'gathered' : 'monster');
+const KINDS = [
+  ['gathered', 'Gathered'],
+  ['made', 'Made at workshops'],
+  ['meal', 'Meals'],
+  ['monster', 'From monsters'],
+];
+function matTile(k, n, eat) {
+  const inner = `${ico(matIc(k), 40)}<b>${n}</b><span>${esc(matN(k))}</span>`;
+  const tile = on_()
+    ? `<button type="button" class="mtile" data-matuse="${esc(k)}" aria-label="${esc(matN(k))}, you have ${n}. What does it make?">${inner}</button>`
+    : `<div class="mtile">${inner}</div>`;
+  return `<li>${tile}${eat}</li>`;
 }
-export const matHint = () => (on_() ? '<p class="sub">Tap one to see what it makes, and where.</p>' : '');
+export function matsHtml(mats, eatBtn) {
+  const order = Object.keys(MATS);
+  const list = Object.entries(mats || {})
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+  if (!list.length) return '<p class="sub">Defeated monsters drop materials for crafting.</p>';
+  return `<div class="mats">${on_() ? '<p class="sub">Tap one to see what it makes, and where.</p>' : ''}${KINDS.map(
+    ([id, title]) => {
+      const mine = list.filter(([k]) => kindOf(k) === id);
+      return mine.length
+        ? `<h4>${title}</h4><ul class="mgrid">${mine.map(([k, n]) => matTile(k, n, eatBtn(k))).join('')}</ul>`
+        : '';
+    },
+  ).join('')}</div>`;
+}
 
 const needsHtml = u =>
   Object.entries(u.mats)
