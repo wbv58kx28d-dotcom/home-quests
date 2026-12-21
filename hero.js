@@ -22,7 +22,7 @@ import {
 } from './core.js';
 import { coin, ico } from './town.js';
 import { craftBook, eatBtn } from './craft.js';
-import { matHint, matTile } from './matuse.js';
+import { matsHtml } from './matuse.js';
 import { canEditQuest } from './board.js';
 import { pathProfCard } from './paths.js';
 
@@ -155,12 +155,7 @@ function renderChar() {
             return `<div class="q">${ico(it.ic, 36)}<div><div class="nm">${esc(it.n)}</div><div class="mt">${esc(SLOTS[it.slot])} · ${esc(fxText(it.fx))}</div></div><button data-pequip="${id}">Equip</button></div>`;
           })
           .join('');
-    const mats = Object.entries(state.mats || {}).filter(([, n]) => n > 0);
-    g +=
-      `<div class="sect">Materials</div>` +
-      (mats.length
-        ? `${matHint()}<div class="mats">${mats.map(([k, n]) => matTile(k, n, eatBtn(k))).join('')}</div>`
-        : '<p class="sub">Defeated monsters drop materials for crafting.</p>');
+    g += `<div class="sect">Materials</div>` + matsHtml(state.mats, eatBtn);
     g += craftBook();
     $('gearBox').innerHTML = g;
   }

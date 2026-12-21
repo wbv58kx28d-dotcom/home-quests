@@ -50,25 +50,6 @@
 #worldMap .monmk image {
   image-rendering: pixelated;
 }
-.mats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.mats span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--pan2);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 3px 10px 3px 4px;
-  font-size: 14px;
-  color: var(--dim);
-}
-.mats b {
-  color: var(--ink);
-}
 #battle {
   position: fixed;
   inset: 0;

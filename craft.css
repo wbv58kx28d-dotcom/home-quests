@@ -33,9 +33,6 @@
   border-radius: 6px;
   color: var(--rc, var(--dim));
 }
-.mats [data-eat] {
-  margin-top: 4px;
-}
 /* the Crafting Recipes book on the Me tab (Gear and gold, under Materials) */
 .cbook > summary .cok,
 .crow .si .cok {
@@ -81,23 +78,60 @@
   color: var(--acc);
   font-weight: 700;
 }
-/* what a material makes (matuse.js, plan 58): the Materials as buttons, and the box one opens */
-.mats .mtap {
-  padding: 0;
-}
-.mtap > [data-matuse] {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 3px 12px 3px 6px;
-  background: none;
-  border: 0;
+/* the Materials on the Me tab, and what one makes (matuse.js, plan 58) */
+.mats h4 {
+  margin: 14px 0 6px;
   font-size: 14px;
   color: var(--dim);
 }
-.mats .mtap [data-eat] {
-  margin: 0 6px 0 0;
+.mgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mgrid li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mtile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 18px 4px 4px;
+  background: var(--pan2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ink);
+}
+.mtile > span {
+  /* room for two lines, so every tile is the same height */
+  min-height: 2.4em;
+}
+.mtile b {
+  position: absolute;
+  top: 3px;
+  right: 7px;
+  line-height: 1;
+  padding-top: 3px;
+  text-shadow:
+    0 0 3px var(--pan2),
+    0 0 3px var(--pan2);
+  font-size: 15px;
+}
+.mgrid [data-eat] {
+  width: 100%;
+  min-height: 44px;
 }
 .muhead {
   display: flex;
