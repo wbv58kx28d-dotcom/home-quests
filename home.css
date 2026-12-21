@@ -80,7 +80,8 @@
 }
 .hroom > img,
 .hroom > svg,
-.hroom > .hhero {
+.hroom > .hhero,
+.hroom > .hhpet {
   position: absolute;
   image-rendering: pixelated;
 }
@@ -94,10 +95,27 @@
 .hroom .hm {
   transform: scaleX(-1);
 }
-.hroom .hhero svg {
+.hroom .hhero svg,
+.hroom .hhpet svg {
   display: block;
   width: 100%;
   height: auto;
+}
+/* visiting another hero's home (H5): the row on the Family list, and what stands in the room as plain text */
+.hvisit img {
+  flex: none;
+  width: 64px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.hvisit:hover b,
+.hvisit:focus-visible b {
+  color: var(--gold);
+}
+.hlist ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
 }
 .hshade polygon {
   fill: rgba(20, 12, 8, 0.28);
