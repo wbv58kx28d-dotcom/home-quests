@@ -92,7 +92,7 @@ Sketches that give an idea a place and a name. Each needs a planning pass before
 
 | # | Item | Sketch | State |
 |---|---|---|---|
-| 23 | A home of her own: buy a cottage, furnish it, make it bigger (switch `home`) | [23-home.md](23-home.md) | H1 to H4 built (PRs 133, 146); H5 open |
+| 23 | A home of her own: buy a cottage, furnish it, make it bigger (switch `home`) | [23-home.md](23-home.md) | Built (PRs 133, 146; H5 2026-12-21) |
 
 ## What's left (2026-12-21)
 
@@ -100,7 +100,6 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 
 | Item | Plan | State |
 |---|---|---|
-| The home, H5 (pet at home, visits) | [23-home.md](23-home.md) | Ready; H1 to H4 are built |
 | The plant shelf, N3 (plant book rewards, a bloomed plant in the home, planters, the Heartwood tree) | [39-plant-nursery.md](39-plant-nursery.md) | Ready; N1 and N2 are built |
 | One shared celebration, with sound and a mute | 62, to write | Family lane, between raids R1 and R2 |
 | Ranks in every fight and on the map (Normal, Tough, Elite), then Legendary gear | to write | Needs a planning pass. Epic is live through the tower's Guardian trophies; Josh chose (2026-12-21) that one Elite per region on the map gives the trophy too. Legendary asks for a year-sized real-life feat a grown-up picks in Admin (Josh, 2026-12-21) |

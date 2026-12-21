@@ -363,7 +363,7 @@ function catchHtml(pl) {
 // the pots and plants drawn on a placed shelf in the room picture
 function overlay(h, d, box) {
   if (!on_() || d.id !== SHELF) return '';
-  const pl = PL(),
+  const pl = plOf(h), // h may be another hero's home (a visit)
     ps = PIECES[SHELF].ps;
   return ps
     .map(([dx, dy], i) => {

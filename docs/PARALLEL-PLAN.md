@@ -33,7 +33,7 @@ Checked against `main` at `09ba09b` on 2026-12-21 (PR 200). `STATE_V` is 25. The
 | Map | 28 places live. Art V1 to V7 and V11, bridges, seed 2, gathering spots on the new places, fog per place (`placefog`), find-my-hero arrow, full-screen toggle, sharp zoom. Open: V8 to V10 |
 | Real-life half | Built: Treasure Shop (repriced for 10 Stars a day, plan 42), goals, wishes, grown-up rewards and Treasure, level gifts, library card, reading by the minute, recipe book with cook mode and shopping list, lessons (math, spelling, reading), routines and own routines, good-day dailies, songbook, thank-yous, printables, chore library, Quest boards, grown-up checks per skill, Stars by size (`starsize`), the daily Star cap (`starcap`), daily pace, the storybook, real-life stats |
 | Parents | Built: quest editing, Quest boards (one screen for a hero's quests), parent tools, shared household board, weekly summary, Admin reset with toggles and for every hero, intro tour, Admin Features in groups, difficulty per hero (Easy, Normal, Hard) |
-| The home (stream J, plan 23) | **H1 to H4 built** behind `home` (PRs 133, 146). **H5 (pet at home, visits) is open.** The plant shelf (plan 39, `nursery`): N1 and N2 built with the My plants page; **N3 open** |
+| The home (stream J, plan 23) | **Built** behind `home` (H1 to H4 in PRs 133 and 146, H5 on 2026-12-21). The plant shelf (plan 39, `nursery`): N1 and N2 built with the My plants page; **N3 open** |
 | Pixel Lab art | Fourteen passes delivered and wired. Open: the raid bosses and the family pot (asked 2026-12-21, `docs/ART-REQUESTS-COMBAT.md` section 7); stand-ins cover them |
 | Firestore rules publish (`rules.yml`) | **Publishes for real since 2026-12-21** (the service account secret and its two roles are set). A rules change goes live when its PR merges; earlier green runs had skipped the publish |
 | Played by the family | **Only a little.** A group quest and some tower fights have been done for real; nothing has met a full week of play. That first group quest found that helpers were paid nothing (fixed in PR 192). Otherwise checked by unit tests, the all-switches smoke test and simulated playthroughs run by hand |
@@ -56,7 +56,7 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 
 | # | What | Plan | Notes |
 |---|---|---|---|
-| F0 | **The home, H5, and the Star follow-ups** | `docs/plans/23-home.md`, `docs/plans/49-star-cap.md` | Two small PRs. H5: the pet at home, and visiting from the Family list. Stars: a finished book pays twice (reading's 5 and the book chain's boss 10); a double (teeth in a routine and as a library daily) pays twice; a kid sees no hint when the cap turns a Star into XP and gold |
+| F0 | **The home, H5, and the Star follow-ups** | `docs/plans/23-home.md`, `docs/plans/49-star-cap.md` | Two small PRs. **H5 is done**: the pet at home, and visiting from the Family list. Stars: a finished book pays twice (reading's 5 and the book chain's boss 10); a double (teeth in a routine and as a library daily) pays twice; a kid sees no hint when the cap turns a Star into XP and gold |
 | F1 | **Raids, R1: the shared bar** | `docs/plans/52-family-raids.md` | Damage rules corrected on 2026-12-21: what counts as a hit, quests done together, and hits that arrive late (see the plan, "What hits it"). Expected to take `STATE_V` 26 |
 | F2 | **One shared celebration** | to write, number 62 | Finishing a quest and levelling up are silent today; sound exists only in battle mini-games and the cook timer. One celebration, sized to the moment (quest, Star, level, raid win), with sound, a mute and a calm version when the device asks for less motion. Built before R2 so the raid's finish reuses it |
 | F3 | **Raids, R2 to R4, and the family pot** | `docs/plans/52-family-raids.md` | The finishing battle, the pot (5 Stars per hero who won), the trophy |
@@ -399,7 +399,7 @@ Plan: `docs/PETS.md`. Everything behind `flag('pets')`.
   8. **P6, family. Done** (`docs/plans/11-pets-family.md`): pets on the party list and map, playdates, giving a find, a treat from cooking, tricks, feed lines. It reads the other heroes' saves directly; move to the public summary when B's 1.13 lands.
 - **Collides with:** E on `shop.js` (the Stable); A on `asks` rules; D on finds from `arrive`/`discover` (events only, no imports).
 
-### J. Home (H1 to H4 built; H5 and the plant shelf N3 open)
+### J. Home (built; the plant shelf N3 open)
 
 Build plan: `docs/plans/23-home.md` (H0 done 2026-12-17: one home per hero with visits, fixed spots, isometric rooms, opened from the Me tab, bought at the Land office, built now behind the switch). Asked for by Josh on 2026-12-17. Everything behind a `home` switch. The name is `home`, never `house` (taken by the Household board).
 
@@ -536,8 +536,8 @@ Ask new ones one at a time, each with a best easy pick and a best long-term pick
 | F. Family and social | Active days, reactions, weekly summary, shared board, thank-yous, the card table (prototype), quests together, the reward record built. Next: raids R1 (plan 52), the shared celebration (plan 62), raids R2 to R4 with the pot, chore monsters, the "Quest together" prompt | |
 | G. Art and Map editor | Map art, bridges, seed 2 done; fourteen art passes delivered and wired. Next: the art pipeline in one command with the canvas map styles retired; V8 to V10 | |
 | H. Real-life content | Library card, reading minutes, recipe book with cook mode, shopping list and helper reward, lessons, songbook, routines, printables built. Next: nothing queued | |
-| I. Pets | P0 to P6 done, trick strips wired. Next: the pet at home (with H5) | |
-| J. Home | H1 to H4 built behind `home` (PRs 133, 146); plant shelf N1, N2 and My plants built (`nursery`). Next: H5, then N3 | |
+| I. Pets | P0 to P6 done, trick strips wired. The pet at home came with H5 | |
+| J. Home | Built behind `home`, H5 included; plant shelf N1, N2 and My plants built (`nursery`). Next: N3 | |
 | Paths (plan 28) | Built behind `paths` | |
 
 Finished threads' branches are gone. A new thread for a stream claims its row with its branch and draft PR.

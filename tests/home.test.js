@@ -25,9 +25,11 @@ import {
   homeOf,
   homeRecipes,
   layout,
+  petPlace,
   place,
   pt,
   roomSpots,
+  visitHome,
   shopPieces,
   spotsOf,
   stepsWith,
@@ -355,4 +357,38 @@ test('reward frames each show their own reward; plaques and stands carry their p
   h.own.plaque = 1;
   assert.equal(freeCount(h, 'plaque'), 0);
   assert.equal(tidy(h), 0, 'a plaque with its trophy is kept');
+});
+
+test('the companion is on its basket, or by the main room’s door without one', () => {
+  const h = HOME_DEFAULTS();
+  h.t = 3;
+  assert.deepEqual([petPlace(h).room, petPlace(h).bed], ['m', '']);
+  let d = layout(h, 'm', [5, 2], petPlace(h)).list.find(x => x.spot === 'pet');
+  assert.deepEqual([d.x, d.y], pt(...petPlace(h).at));
+  assert.ok(!layout(h, 'm', [5, 2]).list.some(x => x.spot === 'pet'), 'no pet, nothing drawn');
+  h.own.pet_bed = 1;
+  assert.ok(place(h, 'k.f6', 'pet_bed'));
+  assert.deepEqual([petPlace(h).room, petPlace(h).bed], ['k', 'k.f6']);
+  assert.ok(!layout(h, 'm', [5, 2], petPlace(h)).list.some(x => x.spot === 'pet'), 'in one room only');
+  const l = layout(h, 'k', [5, 2], petPlace(h)).list,
+    i = l.findIndex(x => x.spot === 'k.f6');
+  d = l[i + 1];
+  assert.equal(d.spot, 'pet', 'drawn right after its basket');
+  assert.equal(d.x, l[i].x + l[i].w / 2);
+  assert.ok(d.y > l[i].y && d.y < l[i].y + l[i].h, 'its feet are inside the basket');
+});
+
+test('a visit looks at a tidied copy and never changes the other hero’s save', () => {
+  assert.equal(visitHome(undefined), null);
+  assert.equal(visitHome(HOME_DEFAULTS()), null, 'no cottage, no visit');
+  const theirs = {
+      t: 1,
+      own: { candle: 1 },
+      put: { 'm.sill': 'candle', 'k.f4': 'table_plain', 'm.f4': 'no_such_piece' },
+    },
+    was = JSON.stringify(theirs);
+  const h = visitHome(theirs);
+  assert.deepEqual(h.put, { 'm.sill': 'candle' });
+  assert.deepEqual(h.fr, []);
+  assert.equal(JSON.stringify(theirs), was);
 });

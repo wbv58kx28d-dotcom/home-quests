@@ -1,4 +1,4 @@
-// Home Quests: the home (docs/plans/23-home.md, stream J; H1 to H3). A cottage bought at the Land office in
+// Home Quests: the home (docs/plans/23-home.md, stream J; H1 to H5). A cottage bought at the Land office in
 // Hearthstead at level 20, rooms added over the year, furniture placed on fixed spots in isometric rooms.
 // "Gold builds it, real life fills it" (Josh, 2026-12-17): gold and crafting pay for it, no Stars in or out.
 // Behind flag('home'). Rules and data in home-rules.js; the save is state.home (STATE_V 17).
@@ -23,6 +23,9 @@ import {
   labAct,
   labCard,
   loaded,
+  lookOf,
+  mapActors,
+  memberExtra,
   on,
   onLeave,
   onRender,
@@ -63,6 +66,7 @@ import {
   layout,
   maxOwn,
   ownCount,
+  petPlace,
   pieceWhere,
   place,
   priceOf,
@@ -73,6 +77,7 @@ import {
   stepsWith,
   takeAway,
   tidy,
+  visitHome,
 } from './home-rules.js';
 
 const on_ = () => flag('home');
@@ -112,17 +117,24 @@ const STEP_NAMES = [
   'Raise the tower room',
 ];
 const outside = h => steps()[Math.max(0, h.t - 1)].pic;
+const PET_W = 36; // the companion's box in the room picture, px of 384
 const HERO_AT = { room: [5.2, 2.6], garden: [4, 4] };
 
 let room = 'm',
-  pick = ''; // the spot whose picker is open
+  pick = '', // the spot whose picker is open
+  visit = '', // the hero whose home she is looking at ('' = her own), read-only (H5)
+  toVisit = ''; // set by the Visit button; becomes `visit` once the Family screen has been left
 
 // ---------- the room picture ----------
 const pc = (v, of) => `${((100 * v) / of).toFixed(3)}%`;
 const box = (x, y, w, h) => `left:${pc(x, 384)};top:${pc(y, 216)};width:${pc(w, 384)};height:${pc(h, 216)}`;
-function roomPicture(h, r) {
+// who: the hero whose home it is. Another hero's (a visit) has no spots to tap.
+function roomPicture(h, r, who = active) {
   const R = ROOMS[r],
-    L = layout(h, r, R.garden ? HERO_AT.garden : HERO_AT.room);
+    mine = who === active,
+    st = mine ? state : chars[who]?.state,
+    pet = mapActors(PET_W, who), // the hatched companion, as it is drawn on the map
+    L = layout(h, r, R.garden ? HERO_AT.garden : HERO_AT.room, pet ? petPlace(h) : null);
   let flat = '',
     rest = '';
   const shadows = L.list
@@ -131,12 +143,16 @@ function roomPicture(h, r) {
     .join('');
   for (const d of L.list) {
     if (d.spot === 'hero') {
-      rest += `<div class="hhero" style="${box(d.x - 24, d.y - 74, 48, 76)}">${heroSvg(profile.look, 48, false)}</div>`;
+      rest += `<div class="hhero" style="${box(d.x - 24, d.y - 74, 48, 76)}">${heroSvg(lookOf(who, profile.look), 48, false)}</div>`;
+      continue;
+    }
+    if (d.spot === 'pet') {
+      rest += `<div class="hhpet" style="${box(d.x - PET_W / 2, d.y - PET_W, PET_W, PET_W)}">${pet}</div>`;
       continue;
     }
     const img = `<img class="pix hpc${d.m ? ' hm' : ''}" src="art/home/${artOf(d.id)}.png" alt="" style="${box(d.x, d.y, d.w, d.h)}">`;
     if (PIECES[d.id].k === 'rug' || PIECES[d.id].k === 'pond') flat += img;
-    else rest += img + overlay(h, d) + hook('overlay', h, d, box);
+    else rest += img + overlay(h, d, st) + hook('overlay', h, d, box);
   }
   const spots = spotsOf(h)
     .filter(s => s.room === r)
@@ -149,16 +165,17 @@ function roomPicture(h, r) {
     .join('');
   return `<div class="hroom"><img class="pix hbg" src="art/home/${R.bg}.png" alt="${esc(R.n)}">${flat}
     <svg class="hshade" viewBox="0 0 384 216" aria-hidden="true">${shadows}</svg>${rest}
-    <svg class="hspots" viewBox="0 0 384 216" aria-hidden="true">${spots}</svg></div>`;
+    ${mine ? `<svg class="hspots" viewBox="0 0 384 216" aria-hidden="true">${spots}</svg>` : ''}</div>`;
 }
 // what a placed plaque, armour stand or reward frame shows on it (H4)
-function overlay(h, d) {
+// s: the save of the hero whose home it is
+function overlay(h, d, s) {
   const x = extraOf(h.put[d.spot]);
   if (!x) return '';
   if (d.id === 'plaque' && MONSTERS?.[x])
     return `<img class="pix hov" src="art/mon/${x}.png" alt="" style="${box(d.x + 13, d.y + 10, 22, 22)}">`;
   if (d.id === 'armour_stand') {
-    const ic = ITEMS[chestOf(x)]?.ic;
+    const ic = ITEMS[chestOf(x, s)]?.ic;
     return ic
       ? `<img class="pix hov" src="art/icons/${ic}.png" alt="" style="${box(d.x + 11, d.y + 20, 26, 26)}">`
       : '';
@@ -166,14 +183,16 @@ function overlay(h, d) {
   if (d.id === 'reward_frame') {
     const r = h.fr[+x];
     if (!r) return '';
-    const inner = r.p ? `<img class="pix" src="art/reward/${r.p}.png" alt="">` : `<span>${esc(r.i || '🎁')}</span>`;
+    const inner = r.p
+      ? `<img class="pix" src="art/reward/${esc(r.p)}.png" alt="">`
+      : `<span>${esc(r.i || '🎁')}</span>`;
     return `<div class="hov hframe${d.m ? ' hm' : ''}" style="${box(d.x + 16, d.y + 14, 16, 18)}">${inner}</div>`;
   }
   return '';
 }
 // the chest piece of a region's armour set she owns (any type), for the armour stand
-const chestOf = region =>
-  (state.inv || [])
+const chestOf = (region, s = state) =>
+  (s?.inv || [])
     .map(e => (typeof e === 'string' ? e : e?.id))
     .find(id => ITEMS[id]?.set === region && ITEMS[id]?.slot === 'chest') || '';
 const spotLabel = (h, s) => `${s.say}: ${PIECES[String(h.put[s.id] || '').split(':')[0]]?.n || 'empty'}`;
@@ -187,6 +206,7 @@ function renderHome() {
       '<div class="card"><header><h2>My home</h2></header><div class="body"><p class="empty">Homes aren’t open yet. A grown-up can switch them on in Admin.</p></div></div>';
     return;
   }
+  if (visit) return renderVisit(sec);
   const h = H();
   if (tidy(h)) save();
   if (!h.t) {
@@ -220,6 +240,57 @@ function renderHome() {
       .join('')}</details>
   </div></div>${pick ? picker(h, pick) : ''}`;
 }
+// ---------- visiting (H5) ----------
+// Another hero's home, read from their save (chars) and never written to: their rooms, what stands in them, their
+// hero and their pet. Nothing to tap but the rooms and the way back.
+const homeName = id => `${chars[id]?.name || 'Their'}${chars[id]?.name ? '’s' : ''} home`;
+const theirHome = id => (id && id !== active && chars[id] ? visitHome(chars[id].state?.home) : null);
+function renderVisit(sec) {
+  const h = theirHome(visit);
+  const back = '<a class="ghost mini" href="#family">Back to Family</a>';
+  if (!h) {
+    sec.innerHTML = `<div class="card hhome"><header><h2>${esc(homeName(visit))}</h2>${back}</header><div class="body"><p class="empty">There is no home to visit here yet.</p></div></div>`;
+    return;
+  }
+  const rooms = roomsOf(h);
+  if (!rooms.includes(room)) room = rooms[0];
+  const tabs = rooms
+    .map(
+      r =>
+        `<button type="button" role="tab" class="${r === room ? 'on' : ''}" aria-selected="${r === room}" data-homeroom="${r}">${esc(ROOMS[r].n)}</button>`,
+    )
+    .join('');
+  const things = spotsOf(h).filter(s => s.room === room && h.put[s.id] !== undefined);
+  sec.innerHTML = `<div class="card hhome${isKid() ? ' kid' : ''}"><header><h2>${esc(homeName(visit))}</h2>${back}</header><div class="body">
+    <div class="hout">${pic(outside(h), 256, 'hbig')}<div><b>You are visiting</b><p class="sub">${rooms.length} of ${ROOM_ORDER.length} rooms built.</p></div></div>
+    <div class="segtabs hrooms" role="tablist" aria-label="Rooms">${tabs}</div>
+    ${roomPicture(h, room, visit)}
+    ${things.length ? `<details class="hlist"><summary>What is in this room</summary><ul>${things.map(s => `<li>${esc(spotLabel(h, s))}</li>`).join('')}</ul></details>` : '<p class="sub">Nothing stands here yet.</p>'}
+  </div></div>`;
+}
+// under each hero on the Family list who has a home
+function visitRow(id) {
+  const h = on_() ? theirHome(id) : null;
+  if (!h) return '';
+  const n = roomsOf(h).length;
+  return `<button type="button" class="fpet hvisit" data-homevisit="${esc(id)}">${pic(outside(h), 64)}<span><b>Visit ${esc(homeName(id))}</b><span class="sub">${n} room${n > 1 ? 's' : ''}</span></span></button>`;
+}
+function goVisit(id) {
+  if (!theirHome(id)) return;
+  toVisit = id;
+  location.hash = 'home';
+}
+// every change of screen or hero: a visit starts or ends, and the home is drawn again when it does
+function leaving() {
+  pick = '';
+  const was = visit;
+  visit = toVisit;
+  toVisit = '';
+  if (visit === was) return;
+  room = 'm';
+  renderHome();
+}
+
 // the sheet that opens on a spot: what she owns that fits, and Take it away
 function picker(h, id) {
   const s = spotsOf(h).find(x => x.id === id);
@@ -560,7 +631,8 @@ export function init() {
   onRender(renderHome, { view: 'home' });
   onRender(meCard, { view: 'character' });
   onRender(helpCard, { view: 'help' });
-  onLeave(() => (pick = ''));
+  memberExtra(visitRow);
+  onLeave(leaving);
   shopExtra('landoffice', officeSheet);
   shopGate('landoffice', () => on_() && (H().t > 0 || level() >= num('homeTeaseLv')));
   onRender(checkKeepsakes, 'before');
@@ -583,6 +655,7 @@ export function init() {
   document.addEventListener('click', e => {
     if (!loaded) return;
     let b;
+    if ((b = e.target.closest('[data-homevisit]'))) return goVisit(b.dataset.homevisit);
     if ((b = e.target.closest('[data-homespot]'))) {
       pick = b.dataset.homespot;
       return renderHome();
@@ -634,6 +707,6 @@ function helpCard() {
   if (!sec || !on_() || isKid() || sec.querySelector('.hhelp')) return;
   sec.insertAdjacentHTML(
     'beforeend',
-    `<div class="card hhelp"><header><h2>My home</h2></header><div class="body"><p>At level ${steps()[0].lv} a hero can buy a cottage at the Land office in Hearthstead, then add a room every few weeks: kitchen, bedroom, garden, study and tower. Rooms and plain furniture cost gold; nicer furniture is made at the workshops, and the best recipes come from real-life boss steps.</p><p class="sub">Nothing in the home costs or pays Stars, and nothing in it gates a real-life quest. Prices and levels are in Admin, under My home.</p></div></div>`,
+    `<div class="card hhelp"><header><h2>My home</h2></header><div class="body"><p>At level ${steps()[0].lv} a hero can buy a cottage at the Land office in Hearthstead, then add a room every few weeks: kitchen, bedroom, garden, study and tower. Rooms and plain furniture cost gold; nicer furniture is made at the workshops, and the best recipes come from real-life boss steps. A hatched pet lives there too, on its basket if it has one, and the family can visit each other’s homes from the Family list, to look only.</p><p class="sub">Nothing in the home costs or pays Stars, and nothing in it gates a real-life quest. Prices and levels are in Admin, under My home.</p></div></div>`,
   );
 }
