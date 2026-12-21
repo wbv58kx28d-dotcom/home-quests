@@ -83,6 +83,7 @@ import { bySkill, pay, qtOn, typeCards } from './questtypes.js';
 import { AP } from './travel.js';
 import { battleBtn, hubOn } from './battlehub.js';
 import { countLine, leftLine } from './questtypes-rules.js';
+import { nextCard, nextOn } from './kidnext.js';
 
 // ---------- lock state ----------
 const KEY = 'hq-kid-unlock';
@@ -456,14 +457,15 @@ function itemPic(id, emoji) {
     ? `<img class="pix" src="${esc(src)}" alt="" width="48" height="48">`
     : `<span class="ktkemo" aria-hidden="true">${esc(emoji || '')}</span>`;
 }
-function foldHtml(t, pic_) {
-  const ticked = partsOf({ id: t.id, routine: t.routine }, state.daily.part).ticked;
-  const open = foldOpen.has(t.id),
-    n = ticked.length,
-    of = t.routine.length;
-  const pips = `<span class="kpips" aria-hidden="true">${t.routine.map(([id, , emoji]) => `<span class="${ticked.includes(id) ? 'y' : ''}">${itemPic(id, emoji)}</span>`).join('')}</span>`;
-  const head = `<button type="button" class="krow" data-rtfold="${esc(t.id)}" aria-expanded="${open}" aria-label="${esc(t.n)}: ${n} of ${of} done">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span>${open ? `<span class="km">${n} of ${of} · tap each one you did</span>` : `${pips}`}</span><span class="kbtn kop" aria-hidden="true">${open ? '▴' : '▾'}</span></button>`;
-  if (!open) return `<div class="kfold">${head}</div>`;
+const tickedOf = t => (t.routine ? partsOf({ id: t.id, routine: t.routine }, state.daily.part).ticked : []);
+// a tick list's items as tiny pictures
+function pipsHtml(t) {
+  const ticked = tickedOf(t);
+  return `<span class="kpips" aria-hidden="true">${t.routine.map(([id, , emoji]) => `<span class="${ticked.includes(id) ? 'y' : ''}">${itemPic(id, emoji)}</span>`).join('')}</span>`;
+}
+// and as big picture tiles to tap, with what the whole list pays at the end
+function tickTiles(t) {
+  const ticked = tickedOf(t);
   const tiles = t.routine
     .map(([id, words, emoji]) => {
       const y = ticked.includes(id);
@@ -471,15 +473,23 @@ function foldHtml(t, pic_) {
     })
     .join('');
   const end = t.stars
-    ? `<div class="ktk kend">★ ${t.stars}${t.check ? ' after a check' : ''}<br>when all ${of} are done</div>`
+    ? `<div class="ktk kend">★ ${t.stars}${t.check ? ' after a check' : ''}<br>when all ${t.routine.length} are done</div>`
     : '';
-  return `<div class="kfold open">${head}<div class="ktick">${tiles}${end}</div></div>`;
+  return `<div class="ktick">${tiles}${end}</div>`;
 }
+function foldHtml(t, pic_) {
+  const open = foldOpen.has(t.id),
+    n = tickedOf(t).length,
+    of = t.routine.length;
+  const head = `<button type="button" class="krow" data-rtfold="${esc(t.id)}" aria-expanded="${open}" aria-label="${esc(t.n)}: ${n} of ${of} done">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span>${open ? `<span class="km">${n} of ${of} · tap each one you did</span>` : pipsHtml(t)}</span><span class="kbtn kop" aria-hidden="true">${open ? '▴' : '▾'}</span></button>`;
+  return open ? `<div class="kfold open">${head}${tickTiles(t)}</div>` : `<div class="kfold">${head}</div>`;
+}
+const tilePic = t =>
+  t.emoji && !KID_ART.has(t.qid)
+    ? `<span class="kidpic kemo" aria-hidden="true">${t.emoji}</span>`
+    : pic(t.icon, t.prof, t.qid);
 function rowHtml(t, st) {
-  const pic_ =
-    t.emoji && !KID_ART.has(t.qid)
-      ? `<span class="kidpic kemo" aria-hidden="true">${t.emoji}</span>`
-      : pic(t.icon, t.prof, t.qid);
+  const pic_ = tilePic(t);
   if (st === 'wait')
     return `<div class="krow wait">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">A grown-up will check</span></span><span class="kbtn" aria-label="Waiting for a check"></span></div>`;
   if (st === 'ok')
@@ -505,6 +515,26 @@ function savingsHtml() {
  <div class="kgt"><div class="kgl">Saving for</div><div class="kidgnm">${esc(g.item.name)}</div>
  <div class="kgrow"><div class="bar kidbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings for ${esc(g.item.name)}"><i style="width:${g.pct}%"></i></div><span class="kidbig">${Math.min(g.stars, g.cost)}/${g.cost}</span></div>
  <p class="kidleft">${g.ready ? 'You did it! Go get it' : `${g.left} more ★ to go!`}</p>${coming}</div>${jar(g.pct)}</div></a>`;
+}
+// The top of the board: the savings card, or (switch `dofirst`) her next quest with the savings goal and the
+// streak as slim lines beside it. The family raid's line (plan 52) goes in `aside` too.
+function topHtml(tiles, waiting) {
+  if (!nextOn()) return savingsHtml();
+  const rows = tiles.filter(t => !rowState(t, waiting));
+  return nextCard({
+    rows,
+    dailiesLeft: rows.filter(t => t.kind === 'daily').length,
+    h: { pic: tilePic, pips: pipsHtml, tiles: tickTiles, ticked: tickedOf },
+    aside: savingsLine() + goodLine(true),
+  });
+}
+function savingsLine() {
+  const g = kidGoalInfo();
+  const coming = g.checkN ? `<small>${g.checkN} ★ coming after a grown-up checks</small>` : '';
+  const star = '<img class="pix" src="art/icons/rw_star.png" alt="" width="32" height="32">';
+  if (!g.item)
+    return `<a class="knline" href="#treasure">${star}<span class="knlt">Pick a treasure to save for${coming}</span><b>${g.stars.toLocaleString()}</b></a>`;
+  return `<a class="knline" href="#treasure">${rewardPic(g.item, { cls: 'knlpic' })}<span class="knlt">${g.ready ? `You did it! Go get ${esc(g.item.name)}` : esc(g.item.name)}${coming}<span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}" aria-label="Savings for ${esc(g.item.name)}"><i style="width:${g.pct}%"></i></span></span><b>${Math.min(g.stars, g.cost)}/${g.cost}</b></a>`;
 }
 // the pet's line (today's hearts, "ready to grow"), from the pets stream, when pets are on
 function petLine() {
@@ -596,9 +626,9 @@ function renderKid() {
       : left
         ? `${left} more quest${left > 1 ? 's' : ''} today. You've got this!`
         : 'All done today! Time for an adventure?');
-  box.innerHTML = `${savingsHtml()}${petLine()}
+  box.innerHTML = `${topHtml(tiles, waiting)}${petLine()}
  <div class="khead"><h2 class="kidh">Today</h2><span class="kcount">${doneN + waitN} of ${tiles.length}</span></div>
- ${paceLine()}${goodLine(true)}
+ ${paceLine()}${nextOn() ? '' : goodLine(true)}
  ${tiles.length ? `<div class="segbar" aria-hidden="true">${st.map(x => `<i class="${x}"></i>`).join('')}</div>` : ''}
  <div class="krows">${tiles.map((t, i) => rowHtml(t, st[i])).join('') || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}${lessonKid()}${festKid()}${songKid()}${thanksKid()}</div>
  ${daysKid()}
@@ -694,9 +724,9 @@ function renderTypes(box, tiles, waiting, foot) {
       html: rowHtml(r.t, r.st),
     }));
   const cards = typeCards(parts, { kid: true, entries });
-  box.innerHTML = `${savingsHtml()}
+  box.innerHTML = `${topHtml(tiles, waiting)}
  <div class="khead"><h2 class="kidh">Quests</h2>${today.length ? `<span class="kcount">${left ? `${doneN} of ${today.length} today` : 'All done today!'}</span>` : ''}</div>
- ${paceLine()}${goodLine(true)}
+ ${paceLine()}${nextOn() ? '' : goodLine(true)}
  ${cards || '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}
  ${daysKid()}
  <h2 class="kidh">Play</h2>
@@ -731,9 +761,9 @@ function renderSplit(box, tiles, waiting, foot) {
     rest = extra.filter(r => !top.includes(r));
   const lesson = lessonKid(), // a lesson is a once-a-day thing: it sits with Today, uncounted
     bonus = `${festKid()}${songKid()}${thanksKid()}`;
-  box.innerHTML = `${savingsHtml()}${petLine()}
+  box.innerHTML = `${topHtml(tiles, waiting)}${petLine()}
  <div class="khead"><h2 class="kidh">Today</h2>${today.length ? `<span class="kcount">${left ? `${doneN} of ${today.length}` : 'All done!'}</span>` : ''}</div>
- ${paceLine()}${goodLine(true)}
+ ${paceLine()}${nextOn() ? '' : goodLine(true)}
  ${today.length ? `<div class="segbar" aria-hidden="true">${today.map(r => `<i class="${r.st}"></i>`).join('')}</div>` : ''}
  <div class="krows">${html(today)}${lesson}${tiles.length || lesson ? '' : '<p class="empty">Nothing to do yet. Ask a grown-up for a quest!</p>'}</div>
  ${
