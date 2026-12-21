@@ -1435,13 +1435,28 @@ function towerWin(mul, kind) {
   const t = !kind.paid
     ? `Floor ${n} cleared again. Good practice!`
     : kind.first
-      ? `Floor ${n} cleared! The chest holds ${loot.join(', ')}`
+      ? `Floor ${n} cleared! ${isGuardian(n) ? 'The Guardian left a chest.' : 'There is a chest here.'}`
       : `Floor ${n} cleared again. You find ${loot.join(', ')}`;
+  // A new floor's chest: everything in it is already saved above, so the tap only shows it. She taps the chest,
+  // it springs open and lists what was inside, with the way to her pack.
+  const chips = [
+    ...Object.entries(got)
+      .filter(([k, v]) => v - (left[k] || 0) > 0)
+      .map(([k, v]) => `<span>${ico(matIc(k), 28)}<b>${v - (left[k] || 0)}</b>${esc(MATS[k])}</span>`),
+    gold ? `<span>${ico('coin', 28)}<b>${gold}</b>gold</span>` : '',
+  ].join('');
+  const lost = Object.entries(left)
+    .filter(([, v]) => v > 0)
+    .map(([k, v]) => `${v} ${MATS[k]}`);
+  const chest = kind.first
+    ? `<div class="twchest2${isGuardian(n) ? ' guard' : ''}" id="twChest">
+ <button type="button" class="twchestbtn" data-twchest aria-expanded="false">${towerImg(chestPic(n), 72)}<b>Tap to open</b></button>
+ <div class="twloot" hidden><p class="clsup"><b>${isGuardian(n) ? 'The Guardian’s chest opens!' : 'The chest opens!'}</b></p><div class="twlootrow">${chips}</div>${recipe ? `<p class="clsup"><b>New crafting recipe:</b> ${esc(recipe)}.</p>` : ''}${lost.length ? `<p class="sub">Left behind, your pack is full: ${esc(lost.join(', '))}.</p>` : ''}<p class="sub">It is all in your pack already. <a href="#character" data-twpack>See it in your pack</a></p></div>
+</div>`
+    : '';
   const more =
-    (kind.first
-      ? `<p class="clsup twopen">${towerImg(chestPic(n), 32)}<b>${isGuardian(n) ? 'The Guardian’s chest opens!' : 'A new floor!'}</b></p>`
-      : '') +
-    (recipe ? `<p class="clsup"><b>New crafting recipe:</b> ${esc(recipe)}.</p>` : '') +
+    chest +
+    (recipe && !kind.first ? `<p class="clsup"><b>New crafting recipe:</b> ${esc(recipe)}.</p>` : '') +
     `<p class="sub twleft">${
       !kind.paid
         ? 'Today’s tower rewards are all won, so this one was for fun. They come back tomorrow.'
@@ -1608,6 +1623,24 @@ export function init() {
     if (ab) return useAssist(ab.dataset.bassist);
     if (e.target.closest('[data-bstew]')) return eatStew();
     if ((b = e.target.closest('[data-hunt]'))) return openHunt(b.dataset.hunt, +b.dataset.hn || 1);
+    if ((b = e.target.closest('[data-twchest]'))) {
+      const box = b.closest('.twchest2');
+      box.classList.add('open');
+      b.setAttribute('aria-expanded', 'true');
+      b.disabled = true;
+      b.querySelector('b').textContent = 'Opened!';
+      box.querySelector('.twloot').hidden = false;
+      return;
+    }
+    if (e.target.closest('[data-twpack]')) {
+      // her pack is the Gear pane on the Me tab
+      closeBattle();
+      setTimeout(() => {
+        document.querySelector('[data-metab="gear"]')?.click();
+        document.querySelector('#gearBox .mats')?.scrollIntoView({ block: 'center' });
+      }, 60);
+      return;
+    }
     if ((b = e.target.closest('[data-tower]'))) return openTower(+b.dataset.tower);
     if ((b = e.target.closest('[data-bel]'))) return clsPick(b.dataset.bel);
     if ((b = e.target.closest('[data-btier]'))) return clsCast(bt?.cls?.el, +b.dataset.btier);

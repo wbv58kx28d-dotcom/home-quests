@@ -1586,3 +1586,93 @@ a.twtitle {
   vertical-align: middle;
   margin-right: 4px;
 }
+
+/* a new floor's chest on the win screen: she taps it and it springs open (the loot is saved already) */
+.twchest2 {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.twchestbtn {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 22px;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  background: rgb(244 195 79 / 12%);
+  color: var(--gold);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.twchestbtn img {
+  animation: twwiggle 1.4s ease-in-out infinite;
+}
+.twchest2.open .twchestbtn {
+  border-color: transparent;
+  background: none;
+  cursor: default;
+}
+.twchest2.open .twchestbtn img {
+  animation: twpop 0.45s ease-out;
+  filter: drop-shadow(0 0 10px rgb(244 195 79 / 80%));
+}
+.twlootrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.twlootrow span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--pan2);
+  animation: twpop 0.4s ease-out backwards;
+}
+.twlootrow span:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.twlootrow span:nth-child(3) {
+  animation-delay: 0.24s;
+}
+.twlootrow span:nth-child(n + 4) {
+  animation-delay: 0.36s;
+}
+@keyframes twwiggle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  78% {
+    transform: rotate(-7deg);
+  }
+  86% {
+    transform: rotate(7deg);
+  }
+  94% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes twpop {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .twchestbtn img,
+  .twlootrow span {
+    animation: none !important;
+  }
+}
