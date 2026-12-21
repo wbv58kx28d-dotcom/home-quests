@@ -97,6 +97,7 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | 54 | The reward record and the Me tab's Rewards pane | [54-rewards-record.md](54-rewards-record.md) | Built |
 | 55 | The rewards table when a quest is finished | [55-quest-recap.md](55-quest-recap.md) | Built |
 | 56 | Town shops in groups, a sign for every workshop (switch `shopsigns`) | [56-shop-signs.md](56-shop-signs.md) | Built |
+| 57 | A lasting record of requests: approvals pay once, gifts and repeat prices remember | [57-request-record.md](57-request-record.md) | Built |
 | 42 | Treasure prices from real-life frequency, the repeat bump, a wider grown-up shelf | [42-treasure-pricing.md](42-treasure-pricing.md) | Built |
 
 ## Leveling pace (Josh, 2026-12-17)

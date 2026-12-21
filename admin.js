@@ -203,7 +203,7 @@ const tickedResets = () => [...mo.querySelectorAll('[data-areset]')].filter(x =>
 // (returned as an error code), so a database rule on asks never blocks the level reset.
 async function resetHero(id, groups) {
   await updateDoc(doc(fs, 'chars', id), {
-    state: resetState(chars[id] && chars[id].state, groups),
+    state: resetState(chars[id] && chars[id].state, groups, Date.now()),
     ...(groups.includes('level') ? { xp: 0, level: 1 } : {}),
     adminRev: increment(1),
     stateRev: increment(1),
