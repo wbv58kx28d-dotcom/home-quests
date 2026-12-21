@@ -6,7 +6,7 @@ Everything here is our own design: carved stone tiles with our seven element sym
 
 ## 1. Rune stones (the main ask)
 
-One square stone per element, 48×48, transparent corners. A dark blue-violet slate tile (about `#211f38`) with slightly rounded corners and a thin rim that glows in the element's colour. The element's symbol sits in the middle, bright and readable on the dark stone, about 30 px tall. Today's Leaf, Stone, Storm and Shadow icons are too dark for this, so their symbols need a brighter redraw here.
+One square stone per element, 48×48, transparent corners. A dark warm-grey slate tile (about `#26242b`, neutral enough to sit on a charcoal, a purple or a green tray) with slightly rounded corners and a thin rim that glows in the element's colour. The element's symbol sits in the middle, bright and readable on the dark stone, about 30 px tall. Today's Leaf, Stone, Storm and Shadow icons are too dark for this, so their symbols need a brighter redraw here.
 
 | File | Element | Rim colour | Symbol |
 |---|---|---|---|
@@ -44,7 +44,7 @@ Each stone also needs a **lit** version for a rune in the chain, same name with 
 
 | File | What | Look | Stand-in today |
 |---|---|---|---|
-| `art/runes/tray.png` | The board the stones sit on, 336×336 for 6 by 6 stones with gaps, as a 9-slice frame | A near-black stone slab (about `#0c0b16`) with a faint carved grid and a thin violet edge | A CSS panel |
+| `art/runes/tray.png` | The board the stones sit on, 336×336 for 6 by 6 stones with gaps, as a 9-slice frame | A near-black stone slab with a faint carved grid and a thin edge, in three colours to match the hero's class: warm charcoal for the Knight (about `#131215`, `tray.png`), dusk plum for the Mage (about `#110e15`, `tray_mage.png`) and deep moss for the Ranger (about `#0c1412`, `tray_ranger.png`) | A CSS panel |
 | `art/icons/rank_tough.png` | A Tough monster's badge, 24×24 | A bronze shield with a spike | A text tag |
 | `art/icons/rank_elite.png` | An Elite's badge, 24×24 | A violet crowned skull, friendly not scary | A text tag |
 | `art/icons/pow_whirl.png` | Knight's power, 48×48 | A sword in a ring of wind | Text only |

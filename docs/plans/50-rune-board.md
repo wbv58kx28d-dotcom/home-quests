@@ -15,7 +15,7 @@ The game is our own. It borrows one idea that many puzzle games share, drawing a
 3. **Admin picks each hero's games.** The rune board, the mini-games, or both. A kid can have the board as well as her mini-games.
 4. **A hero with both picks at the start of each fight.** Two buttons, the last pick first.
 5. **Each class gets its own board power**, paid for with Focus.
-6. **The look**: square dark stones with a glowing rim in the element's colour, on a night tray, with space between the runes. The chain's line runs under the stones so the symbols stay clear. Good contrast between runes and background.
+6. **The look**: square dark stones with a glowing rim in the element's colour, on a dark tray, with space between the runes. The tray's colour follows the hero's class (Josh, after seeing it in the app): warm charcoal for the Knight, purple for the Mage, green for the Ranger. The chain's line runs under the stones so the symbols stay clear. Good contrast between runes and background.
 7. **From playing it**: runes a little dimmer; the runes the aimed monster is weak to get a mild highlight; damage dealt and taken must be obvious, with screen shake; small feedback on each link and a bigger one on a critical.
 8. **Three ranks of monster.** Normal monsters leave the board alone. About a quarter are Tough, with one board ability and better loot. Elites and bosses always have two.
 9. **Vibration**: sound and shake now. iPhones give web pages no vibration (the one workaround was closed in iOS 26.5), so real haptics would need the app wrapped as a native app. Decided later.

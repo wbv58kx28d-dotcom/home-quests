@@ -359,7 +359,7 @@ function renderBattle() {
   const pet = sceneActors(matchMedia('(min-width: 700px)').matches ? 120 : 88); // 80 px art: the hero's is twice that
   const diff = state.prefs.math || 'medium';
   $('battle').innerHTML =
-    `<div class="bw${bt.rune ? ' runes' : ''}"><div class="bscene" style="background-image:url(art/battle/${bt.tower ? towerBackdrop(bt.tower.n) : M.r}.png)">
+    `<div class="bw${bt.rune ? ` runes rc-${bt.cls.c}` : ''}"><div class="bscene" style="background-image:url(art/battle/${bt.tower ? towerBackdrop(bt.tower.n) : M.r}.png)">
   <div class="tbar"><button class="tback" data-bflee>‹ Run away</button><div class="bdiff segtabs" role="radiogroup" aria-label="Challenge">${['easy', 'medium', 'hard'].map(k => `<button type="button" role="radio" data-bdiff="${k}" class="${diff === k ? 'on' : ''}" aria-checked="${diff === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
   ${pet ? `<div class="ftr bpet">${pet}</div>` : ''}<p class="bubble bcheer" id="bCheer">${pet ? "Let's do this!" : ''}</p><span class="pill num bstreak" id="bStreak" hidden></span>
   <div class="ftr hero"><div class="fsp" id="bHero">${battleHero()}</div></div>
@@ -748,7 +748,7 @@ function pickStyle(k) {
   state.prefs.fight = k;
   if (k === 'runes') {
     runeStart(bt, runeApi());
-    document.querySelector('#battle .bw')?.classList.add('runes');
+    document.querySelector('#battle .bw')?.classList.add('runes', `rc-${bt.cls.c}`);
     const h = document.querySelector('#battle .bhint');
     if (h) h.textContent = `${REGION[MONSTERS[btEnc().m].r].n}. ${clsHintTxt()}`;
   }
