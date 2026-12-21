@@ -19,7 +19,7 @@ It is the shared version of something the game already does for one hero: a fini
 - **After the bar is empty**, a real-life quest later that week still counts as taking part.
 - **Gold only** (`raidGold` 100, before difficulty), to each hero who took part, once, the next time they are played. It is still paid for a boss beaten up to five weeks ago. R2 moves it to the finishing battle.
 - **Where it shows:** a card on the Family tab, a slim line under "Do this next" on her board, and the same line on top of a grown-up's Quests tab. The Test lab has its own boss and never touches the family's.
-- **Numbers:** `raidPer` 500, `raidDay` 120 and `raidGold` 100, all in Admin > Family raid.
+- **Numbers:** `raidPer` 500, `raidDay` 120 and `raidGold` 100, all in Admin > Family raid. The robots reach `raidDay` every day, with `lean` on and off, so the daily limit sets the pace: a full-size boss falls on the fifth day (Friday) when every hero does that. They are busier than a real family, so watch the first real weeks and lower `raidPer` if bosses keep getting away.
 
 ## Why it is worth building
 
