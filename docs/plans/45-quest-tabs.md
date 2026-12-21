@@ -22,6 +22,11 @@ from mockups and wants both, with a toggle so each player chooses.
   goes to that type's tab.
 - **Tower**: shows only when `tower` and `classes` are on. Goes to `#tower`.
 - Kid board and grown-up board both use it (it lives in `typeCards`).
+- **Wide screens** (Josh 2026-12-21: the iPad left empty space): with tabs on, the board drops its 760px cap and the
+  kid board widens to 1180px from 900px wide. A type's rows flow into as many columns as fit: kid tiles from 300px,
+  grown-up rows from 400px, Repeatables and the I need list from 540px (they carry a when-picker and a heart). One
+  column on a phone. From 900px the rail is a 190px labelled list (picture, name, count in a row); 760-899px it is
+  110px; the top chips wrap instead of scrolling.
 
 ## Code
 

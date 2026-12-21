@@ -411,12 +411,83 @@ body.kid:not(.kidfull) #qtWrap {
   color: var(--ink);
   font-size: 10px;
 }
-@media (min-width: 700px) {
+/* wide screens (iPad and up): the page and the rows use the width. Rows flow into as many columns as fit (one on a
+   phone, two on an iPad), the board drops the 760px cap, and the rail turns into a labelled list. */
+#qtWrap:has(.qtt) {
+  max-width: none;
+}
+.qtpane > .body,
+.qtt .qtneedcard > .body {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  column-gap: 20px;
+  align-content: start;
+}
+.qtpane > .body > :not(.q):not(.krow),
+.qtt .qtneedcard > .body > :not(.qtnrow) {
+  grid-column: 1 / -1;
+}
+.qtt .qtneedcard > .body > .qtnrow {
+  grid-column: auto;
+  border-top: 0;
+}
+@media (min-width: 760px) and (max-width: 899px) {
   .qtside .qtgrid {
-    grid-template-columns: minmax(0, 1fr) 120px;
+    grid-template-columns: minmax(0, 1fr) 110px;
   }
   .qtside .qttab,
   .qttower.side {
     font-size: 13px;
   }
+}
+.qtpane.qtkid > .body {
+  column-gap: 8px;
+}
+@media (min-width: 900px) {
+  body.kid:not(.kidfull) .kidboard:has(.qtt) {
+    max-width: 1180px;
+  }
+  .qtside .qtgrid {
+    grid-template-columns: minmax(0, 1fr) 190px;
+    gap: 14px;
+  }
+  .qtside .qttab,
+  .qttower.side {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    font-size: 15px;
+    text-align: left;
+  }
+  .qtside .qttab span,
+  .qttower.side span {
+    flex: 1;
+  }
+  .qtside .qtn {
+    position: static;
+    font-size: 12px;
+    padding: 1px 6px;
+  }
+  .qttower.side {
+    min-height: 64px;
+  }
+  .qttower.side small {
+    font-size: 12px;
+  }
+  .qttop .qttabs {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+/* grown-up rows carry more buttons (a when-picker, a heart), so they need wider columns than the kid's tiles */
+.qtt:not(.qtkidt) .qtpane > .body,
+.qtt:not(.qtkidt) .qtneedcard > .body {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+}
+/* repeatables (and the I need list, which holds them) carry a when-picker and a heart too: one wide column
+   unless the screen fits two of those */
+.qtt:not(.qtkidt) .qtpane[data-qt='rep'] > .body,
+.qtt:not(.qtkidt) .qtneedcard > .body {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr));
 }
