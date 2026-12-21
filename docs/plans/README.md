@@ -93,7 +93,7 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | Ranks in every fight and on the map (Normal, Tough, Elite), then Legendary gear | to write | Needs a planning pass. Epic is live through the tower's Guardian trophies; Josh chose (2026-12-21) that one Elite per region on the map gives the trophy too. Legendary asks for a year-sized real-life feat a grown-up picks in Admin (Josh, 2026-12-21) |
 | Economy G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready after G4; tool icons delivered |
 | Family boss raids (3.1) with the family pot (2.17) | [52-family-raids.md](52-family-raids.md) (was 34; that number is grown-up Treasure's) | Planned, calls made; re-fitted to the newer systems 2026-12-21; first in the family lane after H5 |
-| Armour drawn on the hero | trial art only | Waits for Josh's call on the hero art style (the trial predates the lo-fi direction) |
+| Armour drawn on the hero | trial art only | Josh, 2026-12-21: settle the hero art style for the lo-fi look first, then one request for heroes and armour together |
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
 | Chore monsters (3.9), then Quest together | to write | Family lane, after raids: chore monsters reuse the raid's rules and pay Stars outside the daily cap, one live monster per hero (Josh, 2026-12-21); Quest together reuses the card table's same-town seats |
 | Art pipeline in one command (3.7) with the canvas map styles retired (3.8) | to write | Tidy lane, one small build |

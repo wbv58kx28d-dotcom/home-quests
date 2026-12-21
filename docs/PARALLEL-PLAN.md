@@ -75,7 +75,7 @@ The whole remaining list as of 2026-12-21. It runs as two lanes side by side (Jo
 |---|---|---|
 | T1 | **Art pipeline in one command (3.7), with the canvas map styles retired (3.8)** | One small build. `mapart.js` and Admin's map style picker still carry the three old palettes; the art scripts have grown to about a dozen (`atlas.py`, `sets.py`, `droop.py` and more), each run by hand |
 | T2 | **Map V8 to V10 and the editor's publish preview** | V8 changes what a road is (cobble texture is delivered); V10 wants town sprites one and a half times larger; the reef needs more tiles first |
-| T3 | **Armour drawn on the hero** | Held. The trial (`art-src/battle/armour-trial/`) was drawn before Josh asked for the cozy lo-fi look (2026-12-20) and before the new hero looks. Decide the hero art style first, or the layers are drawn twice |
+| T3 | **The hero art style, then armour drawn on the hero** | Josh, 2026-12-21: the style comes first, in a short art thread with him; then one request for heroes and armour together. The trial (`art-src/battle/armour-trial/`) was drawn before Josh asked for the cozy lo-fi look (2026-12-20) and before the new hero looks. Decide the hero art style first, or the layers are drawn twice |
 
 ### Parked
 
@@ -415,7 +415,7 @@ Build plan: `docs/plans/23-home.md` (H0 done 2026-12-17: one home per hero with 
 0. **Settle:** the lean lands, the Star follow-ups, the home's H5.
 1. **Family lane:** raids and the family pot (plan 52), then chore monsters, then Quest together.
 2. **Game lane:** G4, then ranks everywhere and Legendary, then G5. The plant shelf's N3 any time.
-3. **Tidy lane**, when a lane waits on Josh: the art pipeline with the canvas map styles, V8 to V10. Armour on the hero waits for the hero art style.
+3. **Tidy lane**, when a lane waits on Josh: the art pipeline with the canvas map styles, V8 to V10, and the hero art style (then armour on the hero).
 
 Why this order: raids are the only goal the family reaches together and they turn everyone's real-life week into one story, which is the point of the game, so they lead. G4 leads the game lane because map elites and G5 both stand on it. Chore monsters and Quest together each reuse something the lane builds or already has.
 
@@ -443,7 +443,7 @@ Nothing here blocks a coding thread today.
 
 | What | Where | Unblocks |
 |---|---|---|
-| The calls in "Decisions, Open" | Asked one at a time in the roadmap thread | The order and the plans for raids, ranks and Legendary |
+| A look at hero pictures in the lo-fi style, when the art thread asks | The art thread | The armour layers (T3) |
 | Turn on and try `starsize`, `starcap`, then Admin > Treasure Shop > "Update starter treasures" | Admin | The new Star numbers on the live shelves |
 | Close PR 42 | GitHub | Nothing; it is a stale edit to the Status table |
 
@@ -453,13 +453,11 @@ Done since the last review: the 28 places are on the map, the bridge art is deli
 
 ### Open
 
-Asked one at a time in the roadmap thread (2026-12-21). Each has two picks: the best easy one and the best long-term one. Answers move to "Decided".
-
-1. **Armour on the hero.** Easy: leave it as icons and outfit colours. Long-term: decide the hero art style for the lo-fi look first, then ask for the layers once.
-
+None right now. The six calls of the 2026-12-21 pass are answered (the top six lines of "Decided"). Ask new ones one at a time, each with a best easy pick and a best long-term pick; record the answer here.
 
 ### Decided
 
+- **Armour on the hero** (2026-12-21): pick the hero art style first. The armour layers wait. A short art thread settles how heroes look in the cozy lo-fi style, then one Pixel Lab request covers heroes and armour together. Until then armour stays as icons, outfit colours and rarity trim, and the trial in `art-src/battle/armour-trial/` is a record only.
 - **What a chore monster pays** (2026-12-21): Stars, outside the daily cap. Beating one is a special quest, so its Stars are not counted in the 10 a day. One live monster per hero, and the grown-up who makes it sets its Stars. This is a Star source with Josh's OK; the chores that hurt the monster keep paying their own Stars under the cap as usual. For F2's plan.
 - **What Legendary asks for** (2026-12-21): a year-sized real-life feat. Each Legendary step needs one big real-life achievement that a grown-up picks for that hero in Admin, such as 100 active days, 25 finished books or a finished class path. No in-game trophy opens it. Planned with "ranks everywhere" in the game lane; the plan sets the list of feats (each read from the save, like the home's keepsakes), the default for a kid and for a grown-up, and what else the step costs. It gates gear only, never a real-life quest.
 - **Where Epic armour comes from** (2026-12-21): the tower and region elites both. Each region gets one Elite monster on the map whose trophy counts for the Epic step the same as a tower Guardian's, so a hero who prefers the map has a way that runs through travel and AP. Part of "ranks everywhere" in the game lane, after G4; its plan sets where each elite stands, what it asks for (`req`, an average item level) and how often its trophy drops. Stand-in art: the region's monster with the `rank_elite` badge.
