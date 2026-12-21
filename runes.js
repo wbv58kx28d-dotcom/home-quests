@@ -38,8 +38,10 @@ import {
 } from './rune-rules.js';
 
 const GRADE = ['Glancing', 'Solid', 'Critical'];
-// the Spark's picture is a stand-in until its own art lands (docs/ART-REQUESTS-RUNES.md)
-const runePic = k => (k === WILD ? 'art/icons/star.png' : `art/icons/el_${k}.png`);
+// each stone is its own picture (art/runes/, docs/ART-REQUESTS-RUNES.md), drawn by runes.css from the cell's
+// classes: e-<element> picks the stone, on the lit one, m-<mark> lays its mark over it
+const RUNE_NAME = { [WILD]: 'Spark', [ASH]: 'Ash' };
+const POW_PIC = { knight: 'whirl', ranger: 'swap', mage: 'transmute' };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Start a rune fight on bt (the fight combat.js just made). api: what this file may use of the battle screen.
@@ -77,16 +79,10 @@ export const runeResult = bt =>
 const cellHtml = (B, i, lv) => {
   const k = B.g[i],
     m = B.h[i];
-  if (k === ASH) return '';
-  const pic = m?.k === 'glare' ? '<b class="rnq">?</b>' : `<img class="pix" src="${runePic(k)}" alt="${esc(k)}">`;
-  const mark = !m
-    ? ''
-    : m.k === 'hex'
-      ? `<span class="rnmk hex${m.n === 1 ? ' last' : ''}">${m.n}</span>`
-      : m.k === 'shock'
-        ? '<span class="rnmk shock">!</span>'
-        : '';
-  return pic + mark + (k !== WILD && isDull(k, lv) ? '<span class="rnlock" aria-hidden="true"></span>' : '');
+  const name = m?.k === 'glare' ? 'Hidden rune' : RUNE_NAME[k] || ELEMENTS[k]?.n || k;
+  const mark = m?.k === 'hex' ? `<span class="rnmk hex${m.n === 1 ? ' last' : ''}">${m.n}</span>` : '';
+  const lock = k !== WILD && k !== ASH && isDull(k, lv) ? '<span class="rnlock" aria-hidden="true"></span>' : '';
+  return `<span class="rnname">${esc(name)}</span>` + mark + lock;
 };
 function cellClass(R, i, weak, kind, lv) {
   const B = R.B,
@@ -196,6 +192,8 @@ export function runeDraw(bt, api, fresh) {
   pow.innerHTML = R.mode
     ? `<b>${esc(P.n)} is on</b><span>Tap here to cancel.</span>`
     : `<b>${esc(P.n)} · ${P.cost} Focus</b><span>${esc(P.what)}</span>`;
+  if (POW_PIC[c.c])
+    pow.insertAdjacentHTML('afterbegin', `<img class="pix rnpowic" src="art/icons/pow_${POW_PIC[c.c]}.png" alt="">`);
   $('rnPar').textContent = `Turn ${R.turns + 1} · par ${R.par}`;
   drawLine(R);
   rankTags(bt, api);
@@ -206,7 +204,10 @@ function rankTags(bt, api) {
     const b = $(api.foeId(i)),
       r = bt.rune.rank[i];
     if (!b || !r || b.querySelector('.rntag')) return;
-    b.insertAdjacentHTML('beforeend', `<span class="rntag ${r}">${RANK_NAME[r]}</span>`);
+    b.insertAdjacentHTML(
+      'beforeend',
+      `<span class="rntag ${r}"><img class="pix" src="art/icons/rank_${r}.png" alt="">${RANK_NAME[r]}</span>`,
+    );
   });
 }
 

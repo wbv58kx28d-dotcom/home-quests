@@ -681,7 +681,7 @@ function clsHintTxt() {
   return top > c.lv
     ? `These monsters are level ${top} and your ${CLASSES[c.c].n} is level ${c.lv}, so your hits land softer. Hunting in an earlier region levels a class up fast.`
     : bt.rune
-      ? 'Three runes or more land a solid hit, six or more a critical. Runes with a gold dot are strong against the monster you are aiming at.'
+      ? 'Three runes or more land a solid hit, six or more a critical. Runes with a gold gem are strong against the monster you are aiming at.'
       : 'Pick an element. A right answer lands the hit, and a fast one is a critical.';
 }
 function clsFoesHtml() {

@@ -28,6 +28,7 @@ import {
   toast,
 } from './core.js';
 import { townExtra } from './town.js';
+import { sunTimes } from './sky-rules.js';
 import {
   LIVES,
   MAX_SEATS,
@@ -57,9 +58,18 @@ const rnd = (i, k) => {
 // docs/ART-REQUESTS-CARDS.md), Ashfall Camp's own (night), or its campfire set into a friendlier scene
 // (the older stand-ins, built by art-src/cards/campfire.py)
 const CAMPS = ['meadow', 'lake', 'hill', 'stargazers', 'wayfarersr', 'mill', 'ashfall'];
+// the campsite follows the hour (Josh, 2026-12-21): the dusk meadow by day, the evening lake from an hour before
+// sunset to two hours after, the starry hill through the night (sunset moves with the season: sky-rules.js)
+export const campAt = d => {
+  const h = d.getHours() + d.getMinutes() / 60,
+    { rise, set } = sunTimes(d);
+  if (h >= rise - 0.75 && h < set - 1) return 'meadow';
+  if (h >= set - 1 && h < set + 2) return 'lake';
+  return 'hill';
+};
 const campNow = () => {
-  const c = localStorage.getItem('hq-c31camp');
-  return CAMPS.includes(c) ? c : CAMPS[0];
+  const c = localStorage.getItem('hq-c31camp'); // for testing a scene
+  return CAMPS.includes(c) ? c : campAt(new Date());
 };
 function sceneBg() {
   const camp = campNow();
