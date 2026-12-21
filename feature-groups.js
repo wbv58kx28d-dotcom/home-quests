@@ -16,6 +16,7 @@ export const FEATURE_GROUPS = [
       'tour',
       'kid',
       'kidsplit',
+      'dofirst',
       'pace',
       'starsize',
       'starcap',
