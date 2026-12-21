@@ -243,6 +243,8 @@ Existing gear carries over: each of the sixteen current items gets a rarity and 
 
 ## Requirements
 
+Built as [plan 63](plans/63-requirements.md) (switch `needs`). The numbers in this section were written before the year-long level curve; the plan has the ones in use. The tool tier waits for G5, and story quests ask for nothing yet.
+
 A requirement is one shape used everywhere: `req: {lv, st: {END: 6}, ilvl: 20, prof: {tink: 25}, tool: 2}`. One pure function, `meets(hero, req)`, returns what is met and what is missing.
 
 | What | Can require | Example |

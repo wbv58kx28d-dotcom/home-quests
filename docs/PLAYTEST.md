@@ -100,6 +100,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `gearstats` | Rarity, item level, the Armoury | | |
 | `craft` | Workshops, recipes, the market | | `gather` |
 | `shopsigns` | Town shops in groups (Buy, Make, Learn, Pets and home), a sign and a short list for every workshop, tabs in the Outfitter (plan 56) | In Hearthstead with some hide: open the Tannery, make leather, fold open Recipes to learn; at Crossroads Keep open the Market | `craft` for the workshops |
+| `needs` | Some places, gathering spots and the toughest monster of each region ask for a real-life stat; the card says how much and what raises it (plan 63). The numbers for places and spots go live with the place list (Actions > Build map > Run workflow, tick the list) | Battle screen near Whisperwood: the Angry Sapling shows its need and no Fight button; map: tap Smuggler's Cove. Test lab: "What places ask for" | |
 | `matuse` | Tap a material on the Me tab to see what it makes, then what that makes, and which town makes each (plan 58) | Me tab, Gear, Materials: tap Hide and follow it from leather to boots; tap something nothing uses yet | `craft` |
 | `story` | A tale for every region | | |
 | `sets` | Armour sets for every region | | `craft`, `gearstats`, `story` |

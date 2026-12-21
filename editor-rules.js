@@ -1,5 +1,7 @@
 // Map editor rules with no page in them, so they can be tested: the world.js text that Publish sends,
 // and the reader for a pasted list of places and trails.
+import { SPOTS } from './gather-rules.js';
+import { STAT_N, withStat } from './req-rules.js';
 
 // the sprite a new place starts with, by kind
 export const DEF_ART = { town: 'hamlet_11', mark: 'tower_11', camp: 'bramble_2' };
@@ -35,6 +37,14 @@ export function worldText(w) {
     parts.join(',\n') +
     '\n};\n'
   );
+}
+
+// put a requirement on a place, a gathering spot or a monster spot, or take it off (null)
+export function setReq(o, req, inPlace = false) {
+  const x = inPlace ? o : { ...o };
+  if (req) x.req = req;
+  else delete x.req;
+  return x;
 }
 
 const KIND_WORDS = { town: 'town', settlement: 'town', mark: 'mark', landmark: 'mark', camp: 'camp' };
@@ -130,6 +140,9 @@ export function parseImport(text, world, regions) {
 // The first code block is the list as pasted into the editor; a block fenced ```after holds the by-hand steps:
 //   remove Name > Other name     takes a trail away (both ways)
 //   level Name, 29               sets a place's "Level needed"
+//   needs Name, Endurance 25     what a place asks for before a first visit (economy G4); "All 60" is every stat,
+//                                "none" takes it away
+//   gather Name, Endurance 20    the same for its gathering spot
 // Safe to run twice: places and trails already on the map are skipped, and a trail already gone stays gone.
 // Returns the new world, what changed, and what could not be read (nothing should be published if there is any).
 export function applyList(md, world, regions) {
@@ -177,7 +190,25 @@ export function applyList(md, world, regions) {
       p.lv = lv;
       return out.changes.push(`${p.n} level ${lv}`);
     }
-    out.errors.push(`${at}: “${ln}” is not a remove or level line.`);
+    m = ln.match(/^(needs|gather)\s+(.*?),\s*(?:(none)|([a-z]+)\s+(\d+))\s*$/i);
+    if (m) {
+      const p = find(m[2]),
+        gather = m[1].toLowerCase() === 'gather',
+        word = (m[4] || '').toLowerCase();
+      const key = word === 'all' ? 'all' : Object.keys(STAT_N).find(k => STAT_N[k].toLowerCase() === word);
+      if (!p) return out.errors.push(`${at}: can’t find ${m[2]}.`);
+      if (!m[3] && !key) return out.errors.push(`${at}: “${m[4]}” is not a stat.`);
+      const spot = p.gather && typeof p.gather === 'object' ? p.gather : SPOTS[p.id];
+      if (gather && !spot?.mat) return out.errors.push(`${at}: ${p.n} has no gathering spot.`);
+      const old = gather ? spot.req : p.req,
+        req = withStat(old, key, m[3] ? 0 : +m[5]);
+      if (JSON.stringify(req || null) === JSON.stringify(old || null))
+        return out.skipped.push(`${at}: ${p.n} already asks for that.`);
+      if (gather) p.gather = setReq(spot, req);
+      else setReq(p, req, true);
+      return out.changes.push(`${p.n}${gather ? ' (gathering)' : ''} asks for ${m[3] ? 'nothing' : `${m[4]} ${m[5]}`}`);
+    }
+    out.errors.push(`${at}: “${ln}” is not a remove, level, needs or gather line.`);
   });
   return out;
 }

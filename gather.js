@@ -26,6 +26,7 @@ import {
 import { AP, apf } from './travel.js';
 import { ico } from './town.js';
 import { statPts } from './combat.js';
+import { needCheck, needHtml, needShort, needTxt } from './needs.js';
 import { keepStep, packAdd, packCap, packUsed, spotAt, unitsFor } from './gather-rules.js';
 
 const on_ = () => flag('gather');
@@ -44,6 +45,8 @@ const used = () => packUsed(state.mats);
 const room = () => Math.max(0, cap() - used());
 // room left in the pack for crafting and the market (economy G2); no limit while gathering is off
 export const packRoom = () => (on_() ? room() : Infinity);
+// what the spot asks for (economy G4). Someone already gathering when it starts to ask may carry on.
+const spotNeed = s => needCheck(s?.req);
 const keeping = () => {
   const m = state.map;
   return !!(m.keep && m.keep === m.at && !m.to && spot(m.at));
@@ -58,6 +61,8 @@ function gatherNow(n) {
   const m = state.map,
     s = spot(m.at);
   if (!s || m.to) return;
+  const nd = spotNeed(s);
+  if (!nd.ok) return toast(needTxt(nd));
   n = Math.min(Math.floor(+n || 0), room(), unitsFor(m.ap, s.ap));
   if (n < 1) {
     toast(room() ? `You need ${apf(s.ap)} AP for one ${matN(s.mat)}` : 'Your pack is full');
@@ -78,6 +83,8 @@ function setKeep(onOff) {
   const m = state.map;
   if (onOff) {
     if (!spot(m.at) || m.to) return;
+    const nd = spotNeed(spot(m.at));
+    if (!nd.ok) return toast(needTxt(nd));
     if (!room()) {
       toast('Your pack is full');
       return;
@@ -156,7 +163,9 @@ export function gatherCard() {
     can = unitsFor(m.ap, s.ap, r),
     k = keeping();
   let h = `<div class="card gcard"><header>${ico(s.mat, 24)}<h2>Gather ${esc(n)}</h2><span class="badge">${apf(s.ap)} AP each</span></header><div class="body">${packBar()}`;
-  if (!r)
+  const nd = spotNeed(s);
+  if (!nd.ok && !k) h += `<p>You can't gather here yet.</p>${needHtml(nd)}`;
+  else if (!r)
     h +=
       '<p class="sub">Your pack is full. Gathering stops until there is room. A bigger pack from the Outfitter holds more.</p>';
   else if (k) {
@@ -178,7 +187,9 @@ export function gatherCard() {
 // One line for the card of a place you are looking at (planning a trip)
 export function spotLine(id) {
   const s = spot(id);
-  return s ? `<p class="sub">${ico(s.mat, 18)} Gather <b>${esc(matN(s.mat))}</b> here, ${apf(s.ap)} AP each.</p>` : '';
+  return s
+    ? `<p class="sub">${ico(s.mat, 18)} Gather <b>${esc(matN(s.mat))}</b> here, ${apf(s.ap)} AP each${spotNeed(s).ok ? '' : ` (${esc(needShort(spotNeed(s)))})`}.</p>`
+    : '';
 }
 
 // side effects (event listeners, first draw), run by app.js in order
@@ -189,7 +200,15 @@ export function init() {
   on('arrive', ({ place }) => {
     const s = spot(place);
     if (s && state.map.at === place && !state.map.to)
-      setTimeout(() => toast(`You can gather ${matN(s.mat)} here (${apf(s.ap)} AP each)`), 2600);
+      setTimeout(
+        () =>
+          toast(
+            spotNeed(s).ok
+              ? `You can gather ${matN(s.mat)} here (${apf(s.ap)} AP each)`
+              : `There is ${matN(s.mat)} here. ${needTxt(spotNeed(s))}`,
+          ),
+        2600,
+      );
   });
   document.addEventListener('submit', e => {
     if (!e.target.matches?.('[data-gform]')) return;

@@ -20,7 +20,8 @@ import {
   toast,
   withUndo,
 } from './core.js';
-import { canEnter, myLevel, routeBtn, setOutBtn } from './travel.js';
+import { needHtml } from './needs.js';
+import { canEnter, myLevel, placeNeed, routeBtn, setOutBtn } from './travel.js';
 import { CLASSES, CLASS_ORDER, weaponType } from './class-rules.js';
 import { wearLock } from './combat.js';
 
@@ -71,7 +72,7 @@ function renderTown() {
   <div class="tbody"><div class="chips"><span>${esc(PROF[R.bonus].n)} +10% XP here</span>${here ? '<span>You are here</span>' : ''}${fam.length ? `<span>${esc(fam.join(', '))} ${fam.length > 1 ? 'are' : 'is'} here</span>` : ''}</div>
   <p class="sub">${esc(P.d)}</p>`;
   if (!here)
-    h += `<p class="tnote">${m.to === townId ? 'You are on the road here.' : 'You are not in ' + esc(P.n) + '.'} Shops open when you arrive.${!m.to && len && canEnter(townId) ? ' ' + setOutBtn(townId, len) : !m.to && !len && canEnter(townId) ? ' ' + routeBtn(townId) : ''}</p>`;
+    h += `<p class="tnote">${m.to === townId ? 'You are on the road here.' : 'You are not in ' + esc(P.n) + '.'} Shops open when you arrive.${!m.to && len && canEnter(townId) ? ' ' + setOutBtn(townId, len) : !m.to && !len && canEnter(townId) ? ' ' + routeBtn(townId) : ''}</p>${needHtml(placeNeed(townId))}`;
   h += `${signs_() ? signGroups(here) : signGrid(here)}${TOWN_EXTRA.map(fn => fn({ town: townId, here }) || '').join('')}</div></div>`;
   if (shopKey && here) h += shopSheet();
   const sl = $('town').querySelector('.slist'),
