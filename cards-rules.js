@@ -318,12 +318,14 @@ export function quit(t0, cid) {
     t.took = '';
   }
   t.lives[cid] = 0;
+  t.left = { ...(t.left || {}), [cid]: true }; // folded: no gold for this game
   if (t.knock === cid) t.knock = '';
   say(t, `${nameOf(t, cid)} left the table.`);
   const still = aliveSeats(t);
   if (still.length <= 1) {
     t.status = 'over';
     t.winner = still[0]?.cid || '';
+    if (t.round < 2) t.short = true; // folded in the first round: not a game that pays
     if (t.winner) say(t, `${nameOf(t, t.winner)} wins the game!`);
     return { t };
   }
@@ -358,6 +360,47 @@ export function applyMove(t, cid, m, rng) {
 }
 // a table still worth listing: not finished, and touched recently
 export const liveTable = (t, now) => t && t.status !== 'over' && now - (t.at || 0) < STALE_MS;
+
+// ---------- gold for a finished family game ----------
+// A family game is one with two or more people at the table. Its winner is paid, and everyone else who stayed gets
+// a little; practice, games against bots alone, players who folded and games folded in the first round pay nothing.
+// Each hero's own game pays its own hero, once a table, and counts it toward the day's cap. Never Stars.
+export const CARD_DEFAULTS = {
+  cardWinGold: 10, // the winner of a family game
+  cardPlayGold: 3, // everyone else who played it through
+  cardGamesDay: 3, // family games that pay each hero in a day
+};
+export const cardSet = (settings, k) => {
+  const v = settings?.[k];
+  return v === undefined || v === null || v === '' || !isFinite(+v) ? CARD_DEFAULTS[k] : +v;
+};
+export const people = t => t.seats.filter(s => !s.bot);
+export const familyGame = t => people(t).length >= 2;
+// this hero's record: { day, n: paid games that day, done: [ids of tables already settled] }
+export const cardLeft = (rec, day, settings) =>
+  Math.max(0, cardSet(settings, 'cardGamesDay') - (rec?.day === day ? rec.n || 0 : 0));
+// does this finished table still have to be settled for the hero
+export const cardDue = (t, id, cid, rec) =>
+  t.status === 'over' &&
+  familyGame(t) &&
+  t.seats.some(s => s.cid === cid) &&
+  !t.left?.[cid] &&
+  !(rec?.done || []).includes(id);
+// settle one: the gold before the hero's difficulty, why, and the record afterwards
+export function cardPay(t, id, cid, rec, day, settings) {
+  const won = t.winner === cid,
+    n = rec?.day === day ? rec.n || 0 : 0,
+    done = [...(rec?.done || []), id].slice(-100);
+  const gold = cardSet(settings, won ? 'cardWinGold' : 'cardPlayGold');
+  const why = t.short ? 'short' : n >= cardSet(settings, 'cardGamesDay') ? 'cap' : gold > 0 ? 'paid' : 'off';
+  return { won, why, gold: why === 'paid' ? gold : 0, rec: { day, n: n + (why === 'paid' ? 1 : 0), done } };
+}
+// a table is cleared from Firestore once everyone it owes has settled it, or after a week untouched.
+// recOf(cid): that hero's record, undefined when unknown (still owed)
+export const KEEP_MS = 7 * 24 * 3600 * 1000;
+export const canClear = (t, id, recOf, now) =>
+  now - (t.at || 0) > KEEP_MS ||
+  (t.status === 'over' && (!familyGame(t) || people(t).every(s => !cardDue(t, id, s.cid, recOf(s.cid)))));
 
 // ---------- how a card looks (HTML strings; cards.css styles them) ----------
 // A face-up card: rank and a small suit picture in two corners, the suit's element in the middle (the class

@@ -284,7 +284,10 @@ export function applyEdit(stored, rows) {
 // 21: state.tower (Cloudclimb Tower): { best, day, paid }, the highest floor cleared and the day's paid wins. Plan 40.
 // 22: state.life (real-life stats): a lifetime tally of steps by month, real-life quests, Stars and days. Plan 44.
 // 23: state.led (the reward record): where Stars, gold, XP and materials came from. Plan 54.
-export const STATE_V = 24;
+// 24: state.asked and state.bought: requests settled and rewards bought, kept for good. Plan 57.
+// 25: state.cards (card table gold): { day, n, done }, paid family games today and the tables settled. Plan 51.
+//     In no reset group, like thanked: a finished table must not pay a second time.
+export const STATE_V = 25;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};
