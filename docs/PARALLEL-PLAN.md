@@ -113,7 +113,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `state.inv`, `state.equip` | State keys (exist) | E | Gear (G3a, `gear-rules.js`): `inv` holds catalogue ids and pieces of their own `{uid, id, r, ilvl}`; `equip` has nine slots (`armor` became `chest`, moved by `mergeState()`, `STATE_V` 2) and holds an id or a uid |
 | `armoury` | View | E | Reached from the Character tab, no nav link |
 | `state.pets` | State key | I | See `PETS.md` "Data" |
-| `state.asked`, `state.bought` | State keys (`STATE_V` 24) | A (plan 56) | Requests this hero has settled and Treasure it has bought (`asks-rules.js`). `state.asksDone` is the old list, only read now |
+| `state.asked`, `state.bought` | State keys (`STATE_V` 24) | A (plan 57) | Requests this hero has settled and Treasure it has bought (`asks-rules.js`). `state.asksDone` is the old list, only read now |
 | `state.bestiary`, flag `bestiary` | State key (`STATE_V` 8), switch | E (plan 17) | Wins per monster: `{monsterId: wins}` (`bestiary.js`) |
 | flags `wordlists`, `reactions`; settings `famWords`, `famRiddles`; feed field `re`; `MG_FAM` in `battle.js`; `feedExtra(fn)` in `family.js` | Switches, settings, document field, hooks | E, F (plan 17) | Family word lists for the mini-games; feed reactions `re: {heroId: kind}` (rules: update of `re` only) |
 | `craft`, `gather`, `gearstats`, `pets`, `kid` | Flags | E, D, E, I, A | |

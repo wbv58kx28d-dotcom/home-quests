@@ -1,4 +1,4 @@
-// Home Quests: the lasting record of Treasure requests (docs/plans/56-request-record.md). Pure, no DOM.
+// Home Quests: the lasting record of Treasure requests (docs/plans/57-request-record.md). Pure, no DOM.
 // The game listens to the family's newest 300 requests (chore checks, buys, wishes, goals). What was already
 // settled or bought must not depend on that window, so the save keeps its own record:
 //   state.asked  {done: {id: at}, floor, open: [ids], cut}: requests this hero has settled. Once there are many, the

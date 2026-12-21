@@ -623,7 +623,7 @@ test('wish list: a priced wish becomes a reward on that hero’s shelf only', ()
     'mia',
   );
   assert.equal(st.stars, 4);
-  assert.deepEqual(Object.keys(st.asked.done), ['w1', 'w2']); // the lasting record (plan 56)
+  assert.deepEqual(Object.keys(st.asked.done), ['w1', 'w2']); // the lasting record (plan 57)
 });
 
 // ---------- goals she proposes (wave 3) ----------

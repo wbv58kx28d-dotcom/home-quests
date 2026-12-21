@@ -22,13 +22,13 @@ import {
   withUndo,
   because,
 } from './core.js';
-import { craftApply, craftCheck, knows, marketPrice, nextRecipe, workshopsIn } from './craft-rules.js';
+import { craftApply, craftCheck, knows, marketPrice, nextRecipe, recipeShelf, workshopsIn } from './craft-rules.js';
 import { MAT_TIER } from './gather-rules.js';
 import { RARITY, newPiece } from './gear-rules.js';
 import { wearLock } from './combat.js';
 import { packRoom } from './gather.js';
 import { AP, apf } from './travel.js';
-import { coin, ico, shopExtra } from './town.js';
+import { coin, ico, shopExtra, shopFold, shopGate, shopReady } from './town.js';
 
 const on_ = () => flag('craft');
 const C = () => {
@@ -104,9 +104,8 @@ const withFee = r =>
   r.ws === 'forge' && fxSum('forgefee') > 0
     ? { ...r, gold: Math.round(r.gold * (1 - Math.min(20, fxSum('forgefee')) / 100)) }
     : r;
-function recipeRow(r, tierHere) {
-  r = withFee(r);
-  const miss = craftCheck(r, {
+const missFor = (r, tierHere) =>
+  craftCheck(r, {
     known: C().known,
     mats: state.mats,
     gold: state.gold,
@@ -117,7 +116,12 @@ function recipeRow(r, tierHere) {
     room: packRoom(),
     homeFull: r.kind === 'home' && homeHas(r.out) >= HOME_MAX,
   });
+function recipeRow(r, tierHere, own = false) {
+  r = withFee(r);
+  const miss = missFor(r, tierHere);
   const known = knows(r, C().known);
+  // on a workshop's own sheet, a recipe to learn says where it can be made when that isn't here
+  const away = own && !known && miss.some(m => m.k === 'town') ? `. Made at ${placeN(specialityTown(r.ws))}` : '';
   const x = r.item ? ITEMS[r.item] : null;
   const icon = x ? x.ic : matIc(r.out),
     home = r.kind === 'home';
@@ -148,7 +152,7 @@ function recipeRow(r, tierHere) {
     : miss.length
       ? `<button disabled>${coin(r.gold)}</button>`
       : `<button class="buy" data-craft="${r.id}">Make · ${coin(r.gold)}</button>`;
-  return `<div class="srow crow${known ? '' : ' locked'}">${home ? homeIco(r.out) : ico(icon)}<div class="si"><b>${esc(r.n)}${r.tier > 1 ? ` <i class="ctier" style="--rc:${RARITY[r.tier - 1 + (r.up || 0)].c}">${RARITY[r.tier - 1 + (r.up || 0)].n}</i>` : ''}</b><span>${what}</span><span class="cneeds">${needs}</span>${miss.length ? `<span class="cwhy">${esc(why(r, miss))}</span>` : ''}</div>${btn}</div>`;
+  return `<div class="srow crow${known ? '' : ' locked'}">${home ? homeIco(r.out) : ico(icon)}<div class="si"><b>${esc(r.n)}${r.tier > 1 ? ` <i class="ctier" style="--rc:${RARITY[r.tier - 1 + (r.up || 0)].c}">${RARITY[r.tier - 1 + (r.up || 0)].n}</i>` : ''}</b><span>${what}</span><span class="cneeds">${needs}</span>${miss.length ? `<span class="cwhy">${esc(why(r, miss) + away)}</span>` : ''}</div>${btn}</div>`;
 }
 function sheet({ town }) {
   if (!on_()) return '';
@@ -179,6 +183,37 @@ function sheet({ town }) {
       homeList.map(r => recipeRow(r, here[r.ws])).join('');
   if (town === MARKET_AT) h += market();
   return h;
+}
+// ---------- one sheet per workshop (plan 56, switch `shopsigns`) ----------
+// this workshop's recipes in its town, by what can be done about them (recipeShelf). Furniture for the home that
+// can't be made yet has a fold of its own, so it doesn't bury the gear.
+function shelves(ws, town) {
+  const tierHere = workshopsIn(town, WORKSHOP_AT)[ws] || 0;
+  const out = { ready: [], need: [], learn: [], away: [], have: [], home: [] };
+  for (const r of recipes())
+    if (r.ws === ws && (r.kind === 'home' || !r.item || itemOk(r.item)) && (r.how !== 'story' || knows(r, C().known))) {
+      const shelf = recipeShelf(missFor(withFee(r), tierHere));
+      out[r.kind === 'home' && shelf !== 'ready' ? 'home' : shelf].push(r);
+    }
+  return { tierHere, out };
+}
+function workshopSheet(ws, town) {
+  if (!on_()) return '';
+  const { tierHere, out } = shelves(ws, town);
+  const best = specialityTown(ws);
+  const rows = list => `<div class="srows">${list.map(r => recipeRow(r, tierHere, true)).join('')}</div>`;
+  const fold = (id, title) => (out[id].length ? shopFold(`${ws}:${id}`, title, out[id].length, rows(out[id])) : '');
+  return (
+    (tierHere < 3 && best
+      ? `<p class="sub">${esc(placeN(town))} makes the basics. ${esc(placeN(best))} makes everything.</p>`
+      : '') +
+    (out.ready.length ? `<div class="sect">Ready to make</div>${rows(out.ready)}` : '') +
+    (out.need.length ? `<div class="sect">Not ready yet</div>${rows(out.need)}` : '') +
+    fold('learn', 'Recipes to learn') +
+    fold('away', `Made only at ${placeN(best)}`) +
+    fold('have', 'You already have these') +
+    fold('home', 'Furniture for your home')
+  );
 }
 function market() {
   const pr = prices();
@@ -345,7 +380,7 @@ export function craftBook() {
     })
     .join('');
   const chips = `<div class="segtabs csort" role="group" aria-label="Sort Crafting Recipes">${BOOK_SORTS.map(([id, n]) => `<button type="button" data-csort="${id}" class="${bookSort === id ? 'on' : ''}" aria-pressed="${bookSort === id}">${n}</button>`).join('')}</div>`;
-  return `<div class="sect">Crafting Recipes</div><p class="sub">You know ${nKnown} Crafting Recipe${nKnown === 1 ? '' : 's'}${nReady ? `, and can make ${nReady} now` : ''}. Make them at a town's Workshops sign.</p>${chips}${body}`;
+  return `<div class="sect">Crafting Recipes</div><p class="sub">You know ${nKnown} Crafting Recipe${nKnown === 1 ? '' : 's'}${nReady ? `, and can make ${nReady} now` : ''}. ${flag('shopsigns') ? "Make them at a town's workshops" : "Make them at a town's Workshops sign"}.</p>${chips}${body}`;
 }
 
 // Recipes can also be bought (Josh, 2026-12-16: boss steps teach them, gold buys them, so a family that can't
@@ -464,6 +499,15 @@ export function init() {
     recipeGold3: 750, // buying a Rare one
   });
   shopExtra('workshop', sheet);
+  // with `shopsigns` on, each workshop has its own sign and sheet, and so has the market
+  shopGate('workshop', () => !flag('shopsigns'));
+  shopGate('market', () => flag('shopsigns'));
+  shopExtra('market', () => (on_() ? market() : ''));
+  for (const ws in WORKSHOPS) {
+    shopGate('ws_' + ws, () => flag('shopsigns'));
+    shopExtra('ws_' + ws, ({ town }) => workshopSheet(ws, town));
+    shopReady('ws_' + ws, ({ town }) => shelves(ws, town).out.ready.length);
+  }
   // a boss step in a real-life quest teaches the next recipe of that profession's craft (Josh, 2026-12-16)
   afterAward(ctx => {
     if (!on_() || !ctx.boss || !ctx.prof) return;

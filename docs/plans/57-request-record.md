@@ -1,4 +1,4 @@
-# 56. A lasting record of requests
+# 57. A lasting record of requests
 
 No switch: this is a fix. `STATE_V` 24, keys `state.asked` and `state.bought`.
 
@@ -19,4 +19,4 @@ A kid's approved checks, bought treasures, wishes and goals are documents in `as
 
 ## Checks
 
-`tests/plan56.test.js` plays 120 days with two kids, late answers, "not now" and a reload after every step, and compares the Stars with a separate count.
+`tests/plan57.test.js` plays 120 days with two kids, late answers, "not now" and a reload after every step, and compares the Stars with a separate count.
