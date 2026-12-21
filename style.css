@@ -1146,6 +1146,13 @@ body.kid:not(.kidfull) #waitCard {
   grid-template-columns: 28px 40px minmax(0, 1fr);
   align-items: center;
 }
+.obj.obj1 {
+  grid-template-columns: minmax(0, 1fr);
+  cursor: default;
+}
+.obj.obj1.objpic {
+  grid-template-columns: 40px minmax(0, 1fr);
+}
 .obj.objpic img {
   width: 40px;
   height: 40px;
