@@ -56,6 +56,10 @@ import {
   starTag,
   shown,
   stars,
+  starsNow,
+  starTaken,
+  oncePerDay,
+  starredToday,
   stepStars,
   state,
   toast,
@@ -551,7 +555,7 @@ function repRow(q) {
     icon: q.prof,
     col: PROF[q.prof].c,
     nm: `<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,
-    meta: `${PROF[q.prof].n} · ${st.min} min · ${quoteShow(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${starTag(q.id, q.prof)} · you've done it ${state.reps[q.id] || 0}×${(x => (x ? '<br>' + x : ''))(extraOf(q))}`,
+    meta: `${PROF[q.prof].n} · ${st.min} min · ${quoteShow(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${oncePerDay(q) && stars(q.id) ? (starredToday(q.id) ? ' · ★ again tomorrow' : starTag(q.id, q.prof) + ' once a day') : starTag(q.id, q.prof)} · you've done it ${state.reps[q.id] || 0}×${(x => (x ? '<br>' + x : ''))(extraOf(q))}`,
     // a tool beside the button (the limit box) makes two controls: keep them in one cell, so on a phone they
     // drop under the words together (style.css) and the words keep their width
     btn: (t => (t ? `<div class="row qtools">${t}${b}</div>` : b))(tools.map(f => f(q) || '').join('')),
@@ -970,7 +974,10 @@ export function init() {
         party: q.party,
         onDone: r => {
           state.reps[q.id] = (state.reps[q.id] || 0) + 1;
-          award({ xp: r.xp, prof: q.prof, diff: st.diff, txt: q.n, party: r.p, day: true, stars: stars(q.id) });
+          // a short chore pays its Stars once a day (switch `starsize`); the XP is paid every time
+          const pay = starsNow(q);
+          starTaken(q);
+          award({ xp: r.xp, prof: q.prof, diff: st.diff, txt: q.n, party: r.p, day: true, stars: pay });
           emit('questDone', { id: q.id, kind: 'rep' });
         },
       });

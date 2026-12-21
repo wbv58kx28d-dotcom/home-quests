@@ -14,6 +14,9 @@ import {
   fresh,
   mergeState,
   starsFor,
+  starsSized,
+  starOnce,
+  questMin,
   stepStarKey,
   needsCheck,
   paceAward,
@@ -57,6 +60,7 @@ import {
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, dkey, esc, makeBus } from './util.js';
+import { ROUTINES, routineIds } from './routines-rules.js';
 import { offlineError, outboxEntry, outboxKey, outboxPick, sameState } from './offline-rules.js';
 import { labResume, labStart, labStore } from './lab.js';
 
@@ -333,7 +337,26 @@ const liveQuests = () => Object.values(quests).filter(q => !q.gone && !q.bad);
 // a quest document from Firestore must have a known profession and well-formed steps, or it is skipped
 // (shown to the admin as broken) so one bad document can't stop the board from drawing for everyone
 const questOk = q => questShape(q, PROF);
-const stars = k => starsFor(k, settings.stars); // Stars a real-life quest pays (Admin sets them)
+// Stars a real-life quest pays (Admin sets them). With `starsize` on, one nobody set a number for pays by its
+// size: a quest by its minutes, a tick list by the ticks of the hero it is for (the one playing unless `cid`).
+const sizeOf = (k, cid) => {
+  const r = ROUTINES.find(x => x.id === k);
+  if (r) return { ticks: routineIds(chars[cid || active], r.k).length };
+  const q = quests[k] || STARTER.find(x => x.id === k) || KID_STARTER.find(x => x.id === k);
+  return q ? { min: questMin(q) } : null;
+};
+const stars = (k, cid) =>
+  flag('starsize') ? starsSized(k, settings.stars, sizeOf(k, cid)) : starsFor(k, settings.stars);
+// what a quest pays if it is done now: a short repeatable pays its Stars once a day (state.daily.star, which
+// goes with the rest of state.daily at the reset hour)
+const starredToday = id => state.daily?.day === gameDay() && (state.daily.star || []).includes(id);
+const oncePerDay = q => flag('starsize') && starOnce(q);
+const starsNow = q => (oncePerDay(q) && starredToday(q.id) ? 0 : stars(q.id));
+const starTaken = q => {
+  if (!oncePerDay(q) || starredToday(q.id) || !stars(q.id)) return;
+  if (state.daily.day !== gameDay()) state.daily = { day: gameDay(), done: [] };
+  state.daily.star = [...(state.daily.star || []), q.id];
+};
 const stepStars = (id, boss) => stars(stepStarKey(id, boss, settings.stars)); // a chain step; a boss may pay its own
 const isKid = () => !!chars[active]?.kid;
 // the XP and gold share for the hero playing now (rules.js difOf / difPct, docs/plans/43-difficulty.md)
@@ -1338,6 +1361,10 @@ export {
   shown,
   starTag,
   stars,
+  starsNow,
+  starTaken,
+  oncePerDay,
+  starredToday,
   stepStars,
   state,
   titleFor,

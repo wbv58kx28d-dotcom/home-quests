@@ -4,7 +4,7 @@
 // chore library, a quest someone made). "+ Add" opens one catalogue that says when a chore is already on the
 // board under another name. With the switch on this takes the place of the Quick chore and Chore library cards
 // and the quest list on the Quest Creator, and of Admin's Quests, Built-in dailies and Routines cards.
-import { STAR_MAX } from './rules.js';
+import { SHORT_MIN, STAR_MAX } from './rules.js';
 import {
   addDoc,
   collection,
@@ -104,10 +104,12 @@ const canSwitch = r => (isOwner && grownUp()) || (r.kind === 'own' && quests[r.i
 // ---------- pieces ----------
 const sw = (r, label) =>
   `<button type="button" class="qbsw${r.on ? ' on' : ''}" role="switch" aria-checked="${r.on}" data-qbsw="${esc(r.key)}" aria-label="${esc(label)}"${canSwitch(r) ? '' : ' disabled'}><i></i></button>`;
+// a tick list's Stars may follow its ticks (switch `starsize`), so they are read for the hero on screen
+const starsOf = k => stars(k, ui.hero === HOUSE ? undefined : ui.hero);
 const starBox = (k, label) =>
   isOwner && grownUp()
-    ? `<span class="starin qbst">★<input type="number" min="0" max="${STAR_MAX}" step="1" data-astars="${esc(k)}" value="${stars(k)}" aria-label="Stars for ${esc(label)}"></span>`
-    : `<span class="qbst qbstro">★ ${stars(k)}</span>`;
+    ? `<span class="starin qbst">★<input type="number" min="0" max="${STAR_MAX}" step="1" data-astars="${esc(k)}" value="${starsOf(k)}" aria-label="Stars for ${esc(label)}"></span>`
+    : `<span class="qbst qbstro">★ ${starsOf(k)}</span>`;
 const dayChips = (sel, attr) =>
   DAY_LETTER.map(
     (l, i) =>
@@ -169,7 +171,7 @@ function rowHtml(r, dbl) {
   const open = ui.edit === r.key;
   const warn = dbl[r.key] ? `<div class="qbwarn">Same thing as ${esc(dbl[r.key])}</div>` : '';
   return `<div class="qbrow${r.on ? '' : ' off'}${open ? ' open' : ''}" data-qbrow="${esc(r.key)}">${sw(r, `${r.n}: on ${heroName(ui.hero)}'s board`)}
-  <div class="qbtx"><div class="nm">${esc(r.n)}</div><div class="mt"><span class="qbsrc ${r.src}">${SRC[r.src]}</span> ${esc(rowMeta(r, ITEM_WORDS))}${P && r.type === 'chain' ? ' · ' + esc(P.n) : ''}</div>${warn}</div>
+  <div class="qbtx"><div class="nm">${esc(r.n)}</div><div class="mt"><span class="qbsrc ${r.src}">${SRC[r.src]}</span> ${esc(rowMeta(r, ITEM_WORDS))}${P && r.type === 'chain' ? ' · ' + esc(P.n) : ''}${flag('starsize') && r.type === 'rep' && r.min <= SHORT_MIN ? ' · Stars once a day' : ''}</div>${warn}</div>
   ${starBox(r.starKey, r.n)}<button type="button" class="ghost mini qbed" data-qbedit="${esc(r.key)}" aria-expanded="${open}">${open ? 'Close' : 'Edit'}</button></div>${open ? editHtml(r) : ''}`;
 }
 const TYPE_ID = { daily: 'daily', rep: 'rep', chain: 'chain' };
@@ -223,7 +225,7 @@ function mainHtml() {
   const rows = forDay(all, wd);
   const dbl = doubles(all);
   const groups = byType(rows);
-  const sum = boardSum(wd === null ? all : rows, stars);
+  const sum = boardSum(wd === null ? all : rows, starsOf);
   const dayName = ui.day === 'today' ? 'Today' : wd === null ? '' : DAY_NAME[wd];
   const order = [1, 2, 3, 4, 5, 6, 0];
   const chips =

@@ -153,6 +153,29 @@ export function starsFor(key, table) {
   const v = own(table, key) ? Number(table[key]) : own(STAR_DEFAULTS, key) ? STAR_DEFAULTS[key] : 1;
   return Math.max(0, Math.min(STAR_MAX, Math.round(v) || 0));
 }
+// Stars by size (docs/plans/47-stars-by-size.md, switch `starsize`). Until a grown-up sets a number, a quest
+// pays by how long it takes, about a Star per 15 minutes (1 to 4), and a tick list by how much is in it. A number
+// a grown-up set, and the built-in table above for everything that is not a tick list, still win.
+export const SHORT_MIN = 10; // a repeatable this short pays its Stars once a day (XP every time)
+export const sizeStars = min => Math.max(1, Math.min(4, Math.round((+min || 0) / 15)));
+export const tickStars = n => (n >= 4 ? 2 : n > 0 ? 1 : 0);
+// size: {ticks} for a tick list, {min} for a quest (a chain: its usual step), or nothing for anything else
+export function starsSized(key, table, size) {
+  if (own(table, key) || !size) return starsFor(key, table);
+  if (size.ticks !== undefined) return tickStars(size.ticks);
+  if (own(STAR_DEFAULTS, key) || !(size.min > 0)) return starsFor(key, table);
+  return sizeStars(size.min);
+}
+// the minutes a quest is sized by: its one step, or for a chain the usual (median) step that is not the boss
+export function questMin(q) {
+  const steps = (q?.steps || []).filter(s => s && !s.gone);
+  if (!steps.length) return 0;
+  if (q.type !== 'chain') return +steps[0].min || 0;
+  const m = (steps.some(s => !s.boss) ? steps.filter(s => !s.boss) : steps).map(s => +s.min || 0).sort((a, b) => a - b);
+  return m[Math.floor((m.length - 1) / 2)];
+}
+// does this repeatable pay its Stars once a day only
+export const starOnce = q => q?.type === 'repeat' && questMin(q) > 0 && questMin(q) <= SHORT_MIN;
 // The key a chain step pays by: a boss step pays its own number when one is set (in Admin or the defaults
 // above) under <id>-boss, otherwise what the quest's other steps pay.
 export const stepStarKey = (id, boss, table) =>
