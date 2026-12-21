@@ -685,3 +685,247 @@ button.c31top {
   background: #0003;
   border: 2px solid var(--trl);
 }
+
+/* ---------- full-screen landscapes (no table): camp, land, stars ---------- */
+.c31bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background-color: #0b0d18;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.c31bg ~ .c31wrap {
+  position: relative;
+  z-index: 1;
+  background: none;
+}
+.c31bg i {
+  position: absolute;
+  display: block;
+}
+.c31tint {
+  inset: 0;
+}
+/* On a phone held upright the picture sits along the bottom at a little over 3x, its top fading into a sky of its
+   own colour, with the interesting part (the campfire, the observatory) in the middle. Wider screens fill with it. */
+.bg-camp {
+  --fx: 0.77;
+  --fy: 0.74;
+  background-color: #1a1e3a;
+}
+.bg-stars {
+  --fx: 0.7;
+  --fy: 0.5;
+  background-color: #2b2b5c;
+}
+.bg-land {
+  --fx: 0.5;
+  --fy: 0.6;
+  background-color: #6da3cd;
+}
+@media (max-aspect-ratio: 1/1) {
+  .c31bg {
+    background-size: auto 55vh;
+    background-position: calc(50vw - var(--fx) * 97.8vh) bottom;
+  }
+  .c31bg:before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 55vh;
+    height: 10vh;
+    transform: translateY(100%);
+    background: linear-gradient(var(--sky, #0000), #0000);
+  }
+  .bg-camp .c31glow,
+  .bg-camp .c31ember {
+    top: calc(100vh - (1 - var(--fy)) * 55vh);
+  }
+}
+@media (min-aspect-ratio: 1/1) {
+  .c31bg {
+    background-position: calc(var(--fx) * 100%) calc(var(--fy) * 100%);
+  }
+  .bg-camp .c31glow,
+  .bg-camp .c31ember {
+    left: calc(var(--fx) * 100%);
+    top: calc(var(--fy) * 100%);
+  }
+}
+.bg-camp:before {
+  --sky: #1a1e3a;
+}
+.bg-stars:before {
+  --sky: #2b2b5c;
+}
+.bg-land:before {
+  --sky: #6da3cd;
+}
+.bg-camp .c31tint {
+  background:
+    linear-gradient(#0a0e26cc, #141836a0 50%, #1a102080 80%, #0a060899);
+  mix-blend-mode: normal;
+}
+.c31glow {
+  left: 50%;
+  top: 74%;
+  width: 70vmin;
+  height: 70vmin;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(#ffcf7a99, #ff7a2a44 40%, #0000 70%);
+  animation: c31flicker 2.3s infinite;
+  mix-blend-mode: screen;
+}
+@keyframes c31flicker {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  45% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) scale(0.97);
+  }
+  70% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1.03);
+  }
+}
+.c31ember {
+  left: 50%;
+  top: 73%;
+  width: 4px;
+  height: 4px;
+  background: #ffcf6a;
+  box-shadow: 0 0 6px #ff8a2a;
+  opacity: 0;
+  animation: c31rise 4s linear infinite;
+}
+@keyframes c31rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--h) * -1));
+  }
+}
+.c31star {
+  width: 2px;
+  height: 2px;
+  background: #fff;
+  box-shadow: 0 0 4px #cfe0ff;
+  animation: c31twinkle 4s ease-in-out infinite;
+}
+@keyframes c31twinkle {
+  50% {
+    opacity: 0.2;
+  }
+}
+/* the town you're in, in daylight, with slow clouds */
+.bg-land .c31tint {
+  background: linear-gradient(#0000 0, #0000 30%, #0b0d18aa 70%, #0b0d18e6);
+}
+.c31cloud {
+  top: 6%;
+  left: -40%;
+  width: 40%;
+  height: 8%;
+  border-radius: 999px;
+  background: #ffffff55;
+  filter: blur(6px);
+  animation: c31drift 70s linear infinite;
+}
+.c31cloud.c2 {
+  top: 14%;
+  width: 28%;
+  animation-duration: 95s;
+  animation-delay: -40s;
+}
+@keyframes c31drift {
+  to {
+    transform: translateX(380%);
+  }
+}
+/* the stargazers' ridge at night */
+.bg-stars .c31tint {
+  background: linear-gradient(#0000 0, #0000 40%, #0b0d18b0 75%, #0b0d18ee);
+}
+/* the table's pieces float on the scene as dark glass */
+.lk-camp .c31seat,
+.lk-land .c31seat,
+.lk-stars .c31seat,
+.lk-camp .c31hand,
+.lk-land .c31hand,
+.lk-stars .c31hand,
+.lk-camp .c31lobby .c31who,
+.lk-land .c31lobby .c31who,
+.lk-stars .c31lobby .c31who {
+  background: #120f1aa8;
+  border: 2px solid #ffffff1f;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.lk-camp .c31seat.turn,
+.lk-land .c31seat.turn,
+.lk-stars .c31seat.turn {
+  border-color: var(--gold);
+}
+.lk-camp .c31hand,
+.lk-land .c31hand,
+.lk-stars .c31hand {
+  padding: 10px 6px;
+  border-radius: 14px;
+}
+.lk-camp .c31felt,
+.lk-land .c31felt,
+.lk-stars .c31felt {
+  margin: 18px 0 6px;
+}
+.lk-camp .c31bar,
+.lk-land .c31bar,
+.lk-stars .c31bar {
+  background: none;
+}
+.lk-camp .c31status,
+.lk-land .c31status,
+.lk-stars .c31status,
+.lk-camp .c31pile span,
+.lk-land .c31pile span,
+.lk-stars .c31pile span,
+.lk-camp .c31rules,
+.lk-land .c31rules,
+.lk-stars .c31rules,
+.lk-camp .c31log,
+.lk-land .c31log,
+.lk-stars .c31log {
+  color: #fff4e0;
+  text-shadow:
+    0 1px 0 #000,
+    0 0 6px #000;
+}
+.lk-camp .c31status.mine,
+.lk-land .c31status.mine,
+.lk-stars .c31status.mine {
+  color: var(--gold);
+}
+.lk-camp .c31tot small,
+.lk-land .c31tot small,
+.lk-stars .c31tot small {
+  color: #fff4e0;
+}

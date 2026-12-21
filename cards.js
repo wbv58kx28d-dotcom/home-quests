@@ -49,7 +49,7 @@ import {
 } from './cards-rules.js';
 
 // table looks being tried (Josh 2026-12-21: keep the game's own look, not a green card table)
-const LOOKS = ['town', 'tavern', 'tray'];
+const LOOKS = ['camp', 'land', 'stars', 'town', 'tavern', 'tray'];
 const myClassName = () => {
   try {
     return myClass() || '';
@@ -57,6 +57,30 @@ const myClassName = () => {
     return '';
   }
 };
+// full-screen landscapes behind the table: the campfire at night (glow, embers, stars), the town you're in,
+// or the stargazers' ridge under a night sky. Effects are CSS only, so they cost nothing to draw.
+const rnd = (i, k) => (((i + 1) * 9301 + k * 49297) % 233280) / 233280;
+function sceneBg(look, townPic) {
+  const pic = look === 'camp' ? 'art/scene/ashfallcam.png' : look === 'stars' ? 'art/scene/stargazers.png' : townPic;
+  const stars =
+    look === 'land'
+      ? ''
+      : Array.from(
+          { length: 26 },
+          (_, i) =>
+            `<i class="c31star" style="left:${(rnd(i, 1) * 100).toFixed(1)}%;top:${(rnd(i, 2) * (look === 'camp' ? 30 : 45)).toFixed(1)}%;animation-delay:${(rnd(i, 3) * 4).toFixed(2)}s"></i>`,
+        ).join('');
+  const fire =
+    look === 'camp'
+      ? `<i class="c31glow"></i>${Array.from(
+          { length: 18 },
+          (_, i) =>
+            `<i class="c31ember" style="--dx:${((rnd(i, 4) - 0.5) * 120).toFixed(0)}px;--h:${(180 + rnd(i, 5) * 260).toFixed(0)}px;animation-delay:${(rnd(i, 6) * 5).toFixed(2)}s;animation-duration:${(3.5 + rnd(i, 7) * 3).toFixed(2)}s"></i>`,
+        ).join('')}`
+      : '';
+  const clouds = look === 'land' ? '<i class="c31cloud"></i><i class="c31cloud c2"></i>' : '';
+  return `<div class="c31bg bg-${look}" style="background-image:url(${pic})"><i class="c31tint"></i>${stars}${clouds}${fire}</div>`;
+}
 const BOT_NAMES = ['Pip', 'Bramble'];
 const BOT_LOOKS = [
   { race: 'elf', build: 'chibi', hair: 'bob', hairColor: 'blonde', tunic: 'teal', hat: 'none' },
@@ -369,7 +393,8 @@ function draw() {
     look === 'town'
       ? `<div class="c31scene"><img class="pix" src="${townPic}" alt=""><span>${esc(PLACE[t.town]?.n || 'Town square')}</span></div>`
       : '';
-  box.innerHTML = `<div class="c31wrap lk-${look} ${look === 'tray' ? 'cls-' + (myClassName() || 'knight') : ''}">${deco}<div class="c31bar"><button class="tback" data-c31close>‹ Town</button><b>Thirty-One${t.round ? ` · Round ${t.round}` : ''}</b><button data-c31leave class="c31leave">${t.status === 'over' ? 'Done' : 'Leave'}</button></div>
+  const bg = look === 'camp' || look === 'land' || look === 'stars' ? sceneBg(look, townPic) : '';
+  box.innerHTML = `${bg}<div class="c31wrap lk-${look} ${look === 'tray' ? 'cls-' + (myClassName() || 'knight') : ''}">${deco}<div class="c31bar"><button class="tback" data-c31close>‹ Town</button><b>Thirty-One${t.round ? ` · Round ${t.round}` : ''}</b><button data-c31leave class="c31leave">${t.status === 'over' ? 'Done' : 'Leave'}</button></div>
   ${t.status === 'open' ? '' : `<div class="c31seats">${others.map(s => seatHtml(t, s)).join('')}</div>`}
   ${mid}
   <p class="c31status ${myTurn ? 'mine' : ''}">${statusLine(t, mine, myTurn)}</p>
