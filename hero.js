@@ -4,7 +4,6 @@ import { levelColour, levelTop, lvlFrom, lvlLine, showLv, color, liveSteps, step
 import { $, esc } from './util.js';
 import {
   CNAME,
-  castToday,
   feature,
   flag,
   houseQuests,
@@ -22,6 +21,7 @@ import {
 } from './core.js';
 import { coin, ico } from './town.js';
 import { craftBook, eatBtn } from './craft.js';
+import { boostLine } from './gear.js';
 import { matsHtml } from './matuse.js';
 import { canEditQuest } from './board.js';
 import { pathProfCard } from './paths.js';
@@ -130,11 +130,11 @@ function renderChar() {
   $('meTop').innerHTML = meTop();
   if (!document.querySelector('[data-metab].on')) setMeTab(meTab);
   {
-    const ct = castToday();
-    let g = `<p>${coin(state.gold)} <span class="sub">Every quest pays 1 gold per ${GOLD_XP} XP. Spend it in town shops.</span></p><p class="starline"><b>★ ${(state.stars || 0).toLocaleString()} Stars</b> <span class="sub">Only real-life quests pay Stars, never battles or games. Save them for real rewards.</span></p>`;
+    $('gearGold').innerHTML = coin(state.gold);
+    let g = '';
     // with flag 'gearstats' the Armoury (gear.js) stands above this card, in #gearArm; this is the old view
     const armoury = flag('gearstats');
-    $('gearBoxH').textContent = armoury ? 'Gold and materials' : 'Gear and gold';
+    $('gearBoxH').textContent = armoury ? 'Materials' : 'Gear and materials';
     if (!armoury) {
       g += '<div class="gear">';
       for (const sl in SLOTS) {
@@ -143,8 +143,7 @@ function renderChar() {
       }
       g += '</div>';
     }
-    const pk = state.perks.map(id => PERKS[id]).filter(Boolean);
-    g += `<p class="sub" style="margin-top:10px">${ct ? `Spell today: <b>${esc(ct.n)}</b> (${esc(fxText(ct.fx))}). ` : ''}${pk.length ? 'Perks: ' + pk.map(p => esc(p.n)).join(', ') + '.' : 'No perks yet. The Trainer’s Hall teaches them.'}</p>`;
+    if (!armoury) g += boostLine(); // the Armoury shows it under the stats
     const pack = [...new Set(state.inv)].filter(id => ITEMS[id] && !Object.values(state.equip).includes(id));
     if (pack.length && !armoury)
       g +=
@@ -155,7 +154,7 @@ function renderChar() {
             return `<div class="q">${ico(it.ic, 36)}<div><div class="nm">${esc(it.n)}</div><div class="mt">${esc(SLOTS[it.slot])} · ${esc(fxText(it.fx))}</div></div><button data-pequip="${id}">Equip</button></div>`;
           })
           .join('');
-    g += `<div class="sect">Materials</div>` + matsHtml(state.mats, eatBtn);
+    g += (armoury ? '' : '<div class="sect">Materials</div>') + matsHtml(state.mats, eatBtn);
     g += craftBook();
     $('gearBox').innerHTML = g;
   }

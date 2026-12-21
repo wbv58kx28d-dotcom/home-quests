@@ -2551,3 +2551,34 @@ button.gi:not(:disabled):hover {
   opacity: 1;
   cursor: default;
 }
+/* the Me tab: its tabs take two rows on a phone, with Profile always last */
+#meTabs [data-metab='profile'] {
+  order: 1;
+}
+@media (max-width: 560px) {
+  #meTabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.mestack,
+.meside {
+  display: grid;
+  gap: 20px;
+}
+.mestack[hidden] {
+  display: none;
+}
+/* only the Gear pane uses the second column (Materials, Classes); without it the page is one column */
+.meside:not(:has(> .card:not([hidden]))) {
+  display: none;
+}
+.megrid:not(:has(> .meside > .card:not([hidden]))) {
+  grid-template-columns: minmax(0, 760px);
+}
+#plantsCard:not([hidden]) {
+  margin-bottom: 14px;
+}
+#gearGold {
+  margin-left: auto;
+}

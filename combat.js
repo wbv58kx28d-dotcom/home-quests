@@ -1157,9 +1157,10 @@ function renderClasses() {
     card.id = 'clsCard';
     card.innerHTML =
       '<header><h2>Classes</h2><span class="badge" id="clsNow"></span></header><div class="body" id="clsBody"></div>';
-    const rw = $('rewards')?.closest('.card');
-    if (rw) rw.before(card);
-    else host.append(card);
+    // the weapon is the class, so the card belongs to the Gear pane (hero.js setMeTab shows and hides it)
+    card.dataset.mepane = 'gear';
+    card.hidden = !document.querySelector('[data-metab="gear"].on');
+    ($('meSide') || host).append(card);
   }
   const mine = myClass();
   $('clsNow').textContent = CLASSES[mine].n;

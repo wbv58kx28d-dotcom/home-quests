@@ -123,13 +123,6 @@
   width: 100%;
   margin-top: 12px;
 }
-/* seven tabs don't fit a phone: they wrap onto two rows */
-@media (max-width: 560px) {
-  #meTabs:has([data-metab='rewards']:not([hidden])) {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
 .joins {
   margin: 12px 0 0;
   padding: 0;
