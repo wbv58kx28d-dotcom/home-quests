@@ -3,3 +3,5 @@ art-src/world.png
 art-src/world_tiles.png
 node_modules/
 firestore-debug.log
+play-out/
+play-stopped.png

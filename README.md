@@ -66,6 +66,7 @@ npm test        # rules.js maths and save migrations, data cross-checks, every m
 npm run lint
 npm run format       # Prettier; CI fails on unformatted code (npm run format:check)
 npm run test:rules   # firestore.rules against the Firestore emulator (needs Java): every tests/rules/*.mjs
+npm run play         # two robot players on the real screens for weeks, every switch on (docs/plans/61-robot-players.md)
 ```
 
 They run on every pull request (`.github/workflows/checks.yml`).

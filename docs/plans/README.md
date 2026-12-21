@@ -101,6 +101,7 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | 58 | What each material makes, from the Me tab | [58-material-uses.md](58-material-uses.md) | Built |
 | 59 | "Do this next": her next quest as one big card on top of the kid board, with Read to me (switch `dofirst`) | [59-do-this-next.md](59-do-this-next.md) | Built |
 | 60 | A shorter Gear page, and a Profile tab | [60-gear-page.md](60-gear-page.md) | Built |
+| 61 | Robot players: a kid and a grown-up play three weeks on the real screens on every pull request | [61-robot-players.md](61-robot-players.md) | Built |
 | 42 | Treasure prices from real-life frequency, the repeat bump, a wider grown-up shelf | [42-treasure-pricing.md](42-treasure-pricing.md) | Built |
 
 ## Leveling pace (Josh, 2026-12-17)
