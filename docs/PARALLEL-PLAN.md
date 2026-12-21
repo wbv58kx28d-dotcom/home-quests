@@ -65,7 +65,7 @@ The whole remaining list as of 2026-12-21. It runs as two lanes side by side (Jo
 | # | What | Plan | Notes |
 |---|---|---|---|
 | G-1 | **G4 requirements** | `ECONOMY.md`; build plan to write | `req` on places, spots, monsters and recipes through the existing `meets()`. Today only a place's level is checked (`travel-rules.js`). Place and spot numbers go in through the Map editor (trap 2), so the build hands Josh a list |
-| G-2 | **Ranks everywhere, then Legendary** | to write | Was "Elites, then Epic and Legendary". See finding 2 below: Epic is already live, and Tough and Elite exist only on the rune board. What is left is one rank rule for every kind of fight and for the map, one Elite per region on the map whose trophy also opens Epic (Josh, 2026-12-21), and what Legendary asks for. Needs G4 (an elite asks for an average item level) and the Legendary call |
+| G-2 | **Ranks everywhere, then Legendary** | to write | Was "Elites, then Epic and Legendary". See finding 2 below: Epic is already live, and Tough and Elite exist only on the rune board. What is left is one rank rule for every kind of fight and for the map, one Elite per region on the map whose trophy also opens Epic (Josh, 2026-12-21), and Legendary, which asks for a year-sized real-life feat a grown-up picks in Admin (Josh, 2026-12-21). Needs G4 (an elite asks for an average item level) |
 | G-3 | **G5 tools, the ferry, stat gems** | `ECONOMY.md`; build plan to write | Icons delivered. After G4 |
 | G-4 | **The plant shelf, N3** | `docs/plans/39-plant-nursery.md` | Plant book rewards, a bloomed plant in the home, planters, the Heartwood tree. Any time; touches only the nursery and home files |
 
@@ -455,13 +455,13 @@ Done since the last review: the 28 places are on the map, the bridge art is deli
 
 Asked one at a time in the roadmap thread (2026-12-21). Each has two picks: the best easy one and the best long-term one. Answers move to "Decided".
 
-1. **What Legendary asks for.** Easy: keep it off until the family has played. Long-term: a year-sized real-life feat per piece (for example 100 active days, 25 finished books, a finished class path), chosen by a grown-up in Admin.
-2. **Chore monsters and the daily Star cap** (when F2 is planned). Easy: a chore monster pays XP and gold only. Long-term: it pays Stars as a special quest outside the cap, with a limit of one live monster per hero.
-3. **Armour on the hero.** Easy: leave it as icons and outfit colours. Long-term: decide the hero art style for the lo-fi look first, then ask for the layers once.
+1. **Chore monsters and the daily Star cap** (when F2 is planned). Easy: a chore monster pays XP and gold only. Long-term: it pays Stars as a special quest outside the cap, with a limit of one live monster per hero.
+2. **Armour on the hero.** Easy: leave it as icons and outfit colours. Long-term: decide the hero art style for the lo-fi look first, then ask for the layers once.
 
 
 ### Decided
 
+- **What Legendary asks for** (2026-12-21): a year-sized real-life feat. Each Legendary step needs one big real-life achievement that a grown-up picks for that hero in Admin, such as 100 active days, 25 finished books or a finished class path. No in-game trophy opens it. Planned with "ranks everywhere" in the game lane; the plan sets the list of feats (each read from the save, like the home's keepsakes), the default for a kid and for a grown-up, and what else the step costs. It gates gear only, never a real-life quest.
 - **Where Epic armour comes from** (2026-12-21): the tower and region elites both. Each region gets one Elite monster on the map whose trophy counts for the Epic step the same as a tower Guardian's, so a hero who prefers the map has a way that runs through travel and AP. Part of "ranks everywhere" in the game lane, after G4; its plan sets where each elite stands, what it asks for (`req`, an average item level) and how often its trophy drops. Stand-in art: the region's monster with the `rank_elite` badge.
 - **What a raid win pays the family pot** (2026-12-21): 5 Stars for each hero who wins their finishing battle (`raidPot` 5, an Admin number), in place of 3 a boss. A family of three adds 15 a week. Set against Treasure priced for 10 Stars a day.
 - **How what's left runs** (2026-12-21): two lanes side by side. A family lane (the home's H5, raids and the family pot, chore monsters, Quest together) and a game lane (G4, ranks and Legendary, G5), with the tidy items filling gaps. The rules between the lanes are in "Order".
