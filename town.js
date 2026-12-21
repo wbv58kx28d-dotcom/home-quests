@@ -73,7 +73,7 @@ function renderTown() {
       ([k, S]) =>
         `<button class="sign" data-shop="${k}" ${here ? '' : 'disabled'}>${ico(S.ic, 48)}<b>${esc(S.n)}</b><span>${esc(S.sub)}</span></button>`,
     )
-    .join('')}</div></div></div>`;
+    .join('')}</div>${TOWN_EXTRA.map(fn => fn({ town: townId, here }) || '').join('')}</div></div>`;
   if (shopKey && here) h += shopSheet();
   const sl = $('town').querySelector('.slist'),
     st = sl ? sl.scrollTop : 0;
@@ -81,6 +81,9 @@ function renderTown() {
   const s2 = $('town').querySelector('.slist');
   if (s2 && shopKey) s2.scrollTop = st;
 }
+// A section of its own under a town's shops: townExtra(({ town, here }) => html) (the card table, plan 51)
+const TOWN_EXTRA = [];
+export const townExtra = fn => TOWN_EXTRA.push(fn);
 // shopGate('landoffice', () => bool): a module hides one shop's sign until it is ready (the home's teaser level)
 const SHOP_GATE = {};
 export const shopGate = (key, fn) => (SHOP_GATE[key] ??= []).push(fn);

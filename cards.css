@@ -1,0 +1,495 @@
+/* Thirty-One at the card table (cards.js, switch `cards`). Cards are drawn from the game's own icons:
+   the four element icons are the suits, the class shields the faces, the app crest the back. */
+.c31 {
+  --cw: 76px;
+  --sc: #8a7457;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--cw);
+  height: calc(var(--cw) * 1.4);
+  flex: none;
+  padding: 0;
+  border-radius: calc(var(--cw) * 0.1);
+  background: radial-gradient(120% 90% at 50% 40%, #fffaf0 0 55%, #f1e2c4 100%);
+  border: 2px solid #3b2a1c;
+  box-shadow:
+    inset 0 0 0 3px #fffaf0,
+    inset 0 0 0 5px color-mix(in srgb, var(--sc) 55%, #fffaf0),
+    0 3px 0 #0005;
+  color: var(--sc);
+  font: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.c31.c31big {
+  --cw: 96px;
+}
+.c31-f {
+  --sc: #d24a1f;
+}
+.c31-w {
+  --sc: #2471c4;
+}
+.c31-l {
+  --sc: #2f8a35;
+}
+.c31-s {
+  --sc: #7a6247;
+}
+.c31 img {
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.c31cor {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.85;
+  gap: 1px;
+}
+.c31cor b {
+  font-family: 'HQ Digits', 'Pixelify Sans', sans-serif;
+  font-size: calc(var(--cw) * 0.27);
+  font-weight: 400;
+}
+.c31cor.tl {
+  top: 5%;
+  left: 8%;
+}
+.c31cor.br {
+  bottom: 5%;
+  right: 8%;
+  transform: rotate(180deg);
+}
+.c31ico {
+  width: calc(var(--cw) * 0.2);
+  height: calc(var(--cw) * 0.2);
+  image-rendering: auto !important;
+}
+.c31mid {
+  width: calc(var(--cw) * 0.5);
+  height: calc(var(--cw) * 0.5);
+}
+.c31num,
+.c31ace,
+.c31face {
+  display: grid;
+  place-items: center;
+}
+.c31ace > * {
+  grid-area: 1 / 1;
+}
+.c31lau {
+  width: calc(var(--cw) * 0.78);
+  height: calc(var(--cw) * 0.78);
+  opacity: 0.9;
+}
+.c31ace .c31mid {
+  width: calc(var(--cw) * 0.42);
+  height: calc(var(--cw) * 0.42);
+}
+.c31face b {
+  margin-top: 1px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--sc);
+  color: #fffaf0;
+  font-size: calc(var(--cw) * 0.13);
+  letter-spacing: 0.02em;
+}
+.c31pts {
+  position: absolute;
+  bottom: 5%;
+  right: 8%;
+  min-width: 1.6em;
+  padding: 1px 3px;
+  border-radius: 999px;
+  background: #3b2a1c;
+  color: #ffe08a;
+  font-family: 'HQ Digits', sans-serif;
+  font-size: calc(var(--cw) * 0.15);
+  font-style: normal;
+  line-height: 1.1;
+  text-align: center;
+}
+.c31back {
+  background: repeating-linear-gradient(45deg, #1f3a6b 0 6px, #24447a 6px 12px);
+  border-color: #13213c;
+  box-shadow:
+    inset 0 0 0 3px #e2b44c,
+    inset 0 0 0 5px #1f3a6b,
+    0 3px 0 #0005;
+}
+.c31back img {
+  height: 62%;
+  max-width: 80%;
+  object-fit: contain;
+  width: auto;
+  filter: drop-shadow(0 2px 0 #0006);
+}
+/* a card that counts toward the score glows in its suit; others fade a little */
+.c31.c31on {
+  box-shadow:
+    inset 0 0 0 3px #fffaf0,
+    inset 0 0 0 5px var(--sc),
+    0 0 0 3px color-mix(in srgb, var(--sc) 70%, #fff),
+    0 3px 0 #0005;
+}
+.c31.c31off {
+  filter: saturate(0.6) brightness(0.92);
+}
+button.c31.pick {
+  cursor: pointer;
+}
+button.c31.pick:hover,
+button.c31.pick:focus-visible {
+  transform: translateY(-6px);
+}
+button.c31[disabled] {
+  cursor: default;
+}
+
+.c31pips {
+  position: absolute;
+  inset: 10% 10% 10% 30%;
+}
+.c31pips img {
+  position: absolute;
+  width: calc(var(--cw) * 0.22);
+  height: calc(var(--cw) * 0.22);
+  transform: translate(-50%, -50%);
+  image-rendering: auto;
+}
+.c31.c31xs {
+  --cw: 42px;
+}
+.c31.c31xs .c31cor b {
+  font-size: 19px;
+}
+.c31.c31xs .c31cor {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  gap: 3px;
+}
+.c31.c31xs .c31ico {
+  width: 18px;
+  height: 18px;
+}
+.c31.c31xs .c31pips,
+.c31.c31xs .c31face,
+.c31.c31xs .c31ace {
+  display: none;
+}
+.c31.c31xs .c31pts,
+.c31.c31xs .c31face b {
+  display: none;
+}
+.c31.c31mini {
+  --cw: 30px;
+}
+.c31empty {
+  background: #0003;
+  border: 2px dashed #fff3;
+  box-shadow: none;
+}
+/* a drawn card waits at the end of the hand; the one taken from the pile can't go back */
+.c31.fresh {
+  animation: c31in 0.3s ease-out;
+}
+.c31.took {
+  opacity: 0.55;
+  pointer-events: none;
+}
+@keyframes c31in {
+  from {
+    transform: translateY(-30px) scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* ---------- the town's card table section ---------- */
+.c31town .c31row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--rad);
+  background: var(--pan);
+}
+.c31town .c31row > div:nth-child(2) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.c31town .c31row span {
+  color: var(--dim);
+  font-size: 13px;
+}
+.c31btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 10px 0;
+}
+
+/* ---------- the table ---------- */
+#c31 {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(8, 8, 10, 0.88);
+}
+body.c31open {
+  overflow: hidden;
+}
+.c31wrap {
+  max-width: 760px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 0 12px 24px;
+  box-sizing: border-box;
+  background: radial-gradient(130% 70% at 50% 45%, #2f5a3a 0, #1f3b28 60%, #16291c 100%);
+  color: var(--ink);
+}
+.c31bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: linear-gradient(#16291cee, #16291c00);
+}
+.c31bar b {
+  font-family: 'HQ Digits', sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+}
+.c31seats {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.c31seat {
+  flex: 1 1 0;
+  min-width: 150px;
+  max-width: 340px;
+  padding: 8px 10px;
+  border-radius: var(--rad);
+  background: #0003;
+  border: 2px solid transparent;
+  transition: border-color 0.2s;
+}
+.c31seat.turn {
+  border-color: var(--gold);
+  box-shadow: 0 0 14px #f4c34f55;
+}
+.c31seat.gone {
+  opacity: 0.5;
+}
+.c31who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.c31who > div {
+  display: flex;
+  flex-direction: column;
+}
+.c31hearts {
+  display: inline-flex;
+  gap: 1px;
+}
+.c31knocked {
+  font-style: normal;
+  font-size: 12px;
+  color: #1b1a1e;
+  background: var(--gold);
+  border-radius: 999px;
+  padding: 0 7px;
+  width: fit-content;
+}
+.c31cards {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+  min-height: 56px;
+  align-items: center;
+}
+.c31out {
+  color: var(--dim);
+}
+.c31score {
+  margin-top: 4px;
+  font-family: 'HQ Digits', sans-serif;
+  font-size: 22px;
+}
+.c31score em {
+  font-style: normal;
+  font-size: 16px;
+  color: #ff8f8f;
+}
+.c31felt {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin: 18px 0 6px;
+}
+.c31pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #d8e8d0;
+  font-size: 13px;
+}
+.c31pile .c31 {
+  --cw: 80px;
+}
+button.c31deck:not([disabled]),
+button.c31top {
+  animation: c31glow 1.4s ease-in-out infinite;
+}
+@keyframes c31glow {
+  50% {
+    box-shadow:
+      inset 0 0 0 3px #e2b44c,
+      inset 0 0 0 5px #1f3a6b,
+      0 0 0 4px #f4c34faa,
+      0 3px 0 #0005;
+  }
+}
+button.c31top {
+  animation-name: c31glowf;
+}
+@keyframes c31glowf {
+  50% {
+    box-shadow:
+      inset 0 0 0 3px #fffaf0,
+      inset 0 0 0 5px var(--sc),
+      0 0 0 4px #f4c34faa,
+      0 3px 0 #0005;
+  }
+}
+.c31status {
+  text-align: center;
+  margin: 10px 0;
+  min-height: 1.4em;
+  color: #d8e8d0;
+}
+.c31status.mine {
+  color: var(--gold);
+  font-weight: 600;
+}
+.c31hand {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.c31hand.pickone .c31.c31big {
+  --cw: 86px;
+}
+.c31hand.pickone .c31.pick {
+  animation: c31nudge 1.6s ease-in-out infinite;
+}
+@keyframes c31nudge {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.c31me {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+.c31tot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: 'HQ Digits', sans-serif;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 0.9;
+  color: var(--gold);
+}
+.c31tot small {
+  font-family: 'Nunito Sans', sans-serif;
+  font-size: 12px;
+  color: #d8e8d0;
+}
+.c31knock {
+  background: var(--gold);
+  color: #1b1a1e;
+  font-weight: 700;
+}
+.c31lobby {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 24px 0 8px;
+}
+.c31lobby .c31who {
+  flex-direction: column;
+  width: 90px;
+}
+.c31lobby .c31who.empty {
+  height: 90px;
+  justify-content: center;
+  border: 2px dashed #fff3;
+  border-radius: var(--rad);
+  color: #d8e8d0aa;
+  font-size: 13px;
+}
+.c31msg {
+  text-align: center;
+  color: var(--dim);
+}
+.c31rules {
+  margin: 12px 0;
+  color: #d8e8d0;
+  font-size: 14px;
+}
+.c31log {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  text-align: center;
+  color: #d8e8d099;
+  font-size: 13px;
+}
+@media (max-width: 420px) {
+  .c31.c31big {
+    --cw: 88px;
+  }
+  .c31hand.pickone .c31.c31big {
+    --cw: 80px;
+  }
+  .c31hand {
+    gap: 6px;
+  }
+  .c31seat {
+    min-width: 0;
+    padding: 6px;
+  }
+  .c31.c31xs {
+    --cw: 34px;
+  }
+}

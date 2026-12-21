@@ -101,6 +101,11 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['day', 'today', 'last', 'steps']));
       allow delete: if isOwner();
     }
+    // card tables (plan 51): a game of Thirty-One between family heroes. Anyone in the family opens one, sits
+    // down, moves or puts one away; the game's own rules (cards-rules.js) run in each move's transaction
+    match /tables/{id} {
+      allow read, create, update, delete: if allowed();
+    }
     // family feed: add your own lines only
     match /feed/{id} {
       allow read: if allowed();
