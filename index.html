@@ -34,6 +34,8 @@
 <link rel="stylesheet" href="home.css">
 <link rel="stylesheet" href="plants.css">
 <link rel="stylesheet" href="life.css">
+<link rel="stylesheet" href="rewards.css">
+<link rel="stylesheet" href="recap.css">
 <link rel="stylesheet" href="questboards.css">
 <link rel="stylesheet" href="runes.css">
 <link rel="stylesheet" href="cards.css">
@@ -141,6 +143,12 @@
       <div class="row"><label>Stars a day from dailies and repeatables, every hero (switch Star cap; 0 = no limit)<input id="aStarCap" type="number" min="0" max="50"></label><label>Each Star over it becomes this much XP<input id="aStarCapXP" type="number" min="0" max="500" step="5"></label><label>and this much gold<input id="aStarCapGold" type="number" min="0" max="500" step="5"></label></div>
       <div class="row"><label>Kid daily XP at full rate (0 = no limit)<input id="aPaceXP" type="number" min="0" max="2000" step="10"></label><label>Kid Stars a day from daily quests (0 = no limit)<input id="aPaceStars" type="number" min="0" max="50"></label></div>
       <label>Past those, a kid's daily quests pay (%)<input id="aPacePct" type="number" min="0" max="100" step="5"></label>
+      <div class="sect">XP and AP lean by quest type (switch XP and AP lean)</div>
+      <p class="sub">Moving your body pays AP, using your mind pays XP. 1 = as written. Bosses and Stars are never changed.</p>
+      <div class="row"><label>Dailies: XP ×<input id="aLean_daily_0" type="number" min="0" max="5" step="0.25"></label><label>Dailies: AP ×<input id="aLean_daily_1" type="number" min="0" max="5" step="0.25"></label></div>
+      <div class="row"><label>Reading: XP ×<input id="aLean_read_0" type="number" min="0" max="5" step="0.25"></label><label>Reading: AP ×<input id="aLean_read_1" type="number" min="0" max="5" step="0.25"></label></div>
+      <div class="row"><label>Songbook: XP ×<input id="aLean_song_0" type="number" min="0" max="5" step="0.25"></label><label>Songbook: AP ×<input id="aLean_song_1" type="number" min="0" max="5" step="0.25"></label></div>
+      <div class="row"><label>Lessons: XP ×<input id="aLean_lesson_0" type="number" min="0" max="5" step="0.25"></label><label>Lessons: AP ×<input id="aLean_lesson_1" type="number" min="0" max="5" step="0.25"></label></div>
       <div class="sect">Difficulty: XP and gold earned (%)</div>
       <p class="sub">Each hero plays on Easy, Normal or Hard (pick it when you edit a character). Prices are the same for everyone.</p>
       <div class="row"><label>Easy<input id="aDif_easy" type="number" min="0" max="300" step="5"></label><label>Normal<input id="aDif_normal" type="number" min="0" max="300" step="5"></label><label>Hard<input id="aDif_hard" type="number" min="0" max="300" step="5"></label></div>
@@ -282,7 +290,8 @@
      <p class="sub" id="lkNext"></p>
      <div class="row lkbar" style="margin-top:10px"><button class="go" id="lkSave">Save look</button><button class="ghost" id="lkUndo">Undo</button><button class="ghost" id="lkRandom">Surprise me</button></div>
     </div></div>
-    <div class="card" data-mepane="gear" hidden><header><h2>Gear and gold</h2></header><div class="body" id="gearBox"></div></div>
+    <div id="gearArm" data-mepane="gear" hidden></div>
+    <div class="card" data-mepane="gear" hidden><header><h2 id="gearBoxH">Gear and gold</h2></header><div class="body" id="gearBox"></div></div>
     <div class="card" data-mepane="titles" hidden><header><h2>Titles</h2></header><div class="body"><div class="titles" id="titles"></div><div id="bestiaryBox"></div></div></div>
    </div>
    <div style="display:grid;gap:20px;align-content:start">

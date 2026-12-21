@@ -60,8 +60,10 @@ import {
   toast,
   views,
   lookOf,
+  lean,
 } from './core.js';
-import { chainAvail, dailyList, goodLine, questBlocked } from './board.js';
+import { chainAvail, dailyList, foldOpen, goodLine, questBlocked, ticksOn } from './board.js';
+import { partsOf, routinePic } from './routines-rules.js';
 import { jar, kidGoalInfo, rewardPic } from './treasure.js';
 import { colourOf } from './family.js';
 // a namespace import: petBoardLine() is the pets stream's, and the line stays away until it exists
@@ -445,6 +447,34 @@ const BTN = { daily: 'data-daily', rep: 'data-rep', step: 'data-step' };
 // waiting = done but its Stars wait for a grown-up's check
 // a chore at its daily limit (t.full) counts as done for today: nobody can do it again
 const rowState = (t, waiting) => (t.full ? 'ok' : t.done ? (t.check ? 'wait' : 'ok') : waiting.has(t.n) ? 'wait' : '');
+// Routines on the board (switch `boardticks`): a not-done row shows an empty ring, not an orange ✓ (which read as
+// done already), and a tick list folds open right on the board with a big picture per item to tap. board.js keeps
+// which are open (foldOpen) and handles the taps (data-rtfold, data-rttick).
+function itemPic(id, emoji) {
+  const src = routinePic(id);
+  return src
+    ? `<img class="pix" src="${esc(src)}" alt="" width="48" height="48">`
+    : `<span class="ktkemo" aria-hidden="true">${esc(emoji || '')}</span>`;
+}
+function foldHtml(t, pic_) {
+  const ticked = partsOf({ id: t.id, routine: t.routine }, state.daily.part).ticked;
+  const open = foldOpen.has(t.id),
+    n = ticked.length,
+    of = t.routine.length;
+  const pips = `<span class="kpips" aria-hidden="true">${t.routine.map(([id, , emoji]) => `<span class="${ticked.includes(id) ? 'y' : ''}">${itemPic(id, emoji)}</span>`).join('')}</span>`;
+  const head = `<button type="button" class="krow" data-rtfold="${esc(t.id)}" aria-expanded="${open}" aria-label="${esc(t.n)}: ${n} of ${of} done">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span>${open ? `<span class="km">${n} of ${of} · tap each one you did</span>` : `${pips}`}</span><span class="kbtn kop" aria-hidden="true">${open ? '▴' : '▾'}</span></button>`;
+  if (!open) return `<div class="kfold">${head}</div>`;
+  const tiles = t.routine
+    .map(([id, words, emoji]) => {
+      const y = ticked.includes(id);
+      return `<button type="button" class="ktk${y ? ' y' : ''}" data-rttick="${esc(t.id)}|${esc(id)}" aria-pressed="${y}"${y ? ' disabled' : ''}>${y ? '' : '<span class="kbx" aria-hidden="true"></span>'}${itemPic(id, emoji)}<span>${esc(words)}</span></button>`;
+    })
+    .join('');
+  const end = t.stars
+    ? `<div class="ktk kend">★ ${t.stars}${t.check ? ' after a check' : ''}<br>when all ${of} are done</div>`
+    : '';
+  return `<div class="kfold open">${head}<div class="ktick">${tiles}${end}</div></div>`;
+}
 function rowHtml(t, st) {
   const pic_ =
     t.emoji && !KID_ART.has(t.qid)
@@ -454,6 +484,7 @@ function rowHtml(t, st) {
     return `<div class="krow wait">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">A grown-up will check</span></span><span class="kbtn" aria-label="Waiting for a check"></span></div>`;
   if (st === 'ok')
     return `<div class="krow done">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">${t.full ? esc(t.full) : `Done${t.stars ? ` · ★ ${t.stars} earned` : ''}`}</span></span><span class="kbtn" aria-label="Done">✓</span></div>`;
+  if (ticksOn() && t.routine?.length) return foldHtml(t, pic_);
   const star = t.note
     ? esc(t.note)
     : t.stars
@@ -461,7 +492,7 @@ function rowHtml(t, st) {
       : t.of
         ? esc(t.of)
         : 'Tap when done';
-  return `<button type="button" class="krow" ${BTN[t.kind]}="${esc(t.id)}">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">${star}</span></span><span class="kbtn" aria-hidden="true">✓</span></button>`;
+  return `<button type="button" class="krow" ${BTN[t.kind]}="${esc(t.id)}">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">${star}</span></span><span class="kbtn${ticksOn() ? ' todo' : ''}" aria-hidden="true">${ticksOn() ? '' : '✓'}</span></button>`;
 }
 function savingsHtml() {
   const g = kidGoalInfo();
@@ -641,14 +672,17 @@ function renderTypes(box, tiles, waiting, foot) {
   const tilePay = t => {
     if (t.kind === 'daily') {
       const d = dl.find(x => x.id === t.id);
-      return pay(d?.min, null, d?.road ? { ap: AP.road() } : d?.walk ? { xp: d.min * 2 } : {});
+      return pay(d?.min, null, {
+        type: 'daily',
+        ...(d?.road ? { ap: AP.road() } : d?.walk ? { xp: Math.round(d.min * 2 * lean('daily').xp) } : {}),
+      });
     }
     const q = findQuest(t.qid);
     if (t.kind === 'step') {
       const s = q?.steps?.[+String(t.id).split(':').pop()];
       return pay(s?.min, null, { boss: !!s?.boss, party: q?.party });
     }
-    return pay(q?.steps?.[0]?.min, null, { party: q?.party });
+    return pay(q?.steps?.[0]?.min, null, { party: q?.party, type: t.note ? 'read' : 'rep' });
   };
   const TYPE_OF = { daily: 'daily', step: 'chain' };
   const entries = rows
@@ -856,6 +890,10 @@ export function init() {
     'Kid board in parts: a short Today list (routines and dailies), Extra quests to pick from, Story quests',
   );
   feature('kid', 'Kid mode: a simple board for kids and a PIN on grown-up screens');
+  feature(
+    'boardticks',
+    "Board ticks: routines and other tick lists fold open on the board (kid and grown-up) to tick item by item; one-tap buttons say Tick, and a kid's not-done rows show an empty ring instead of an orange ✓",
+  );
   settingDefaults({ kidPin: '', kidUnlockMin: 30, kidPics: {} });
   const box = document.createElement('div');
   box.id = 'kidBoard';

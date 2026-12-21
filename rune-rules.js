@@ -3,7 +3,17 @@
 // A rune fight is a class battle where one board of element runes lasts the whole fight. A turn is one chain
 // dragged through touching runes of one element: its length is the grade (2 glancing, 3 to 5 solid, 6 or more a
 // critical) and its element is the attack. Tougher monsters spoil the board.
-import { CRIT, ELEMENTS, GLANCE, SOLID, damage, monsterHit, strongAgainst, tierOf } from './class-rules.js';
+import {
+  CRIT,
+  ELEMENTS,
+  ELEMENT_ORDER,
+  GLANCE,
+  SOLID,
+  damage,
+  monsterHit,
+  strongAgainst,
+  tierOf,
+} from './class-rules.js';
 
 // Admin numbers, with their starting values
 export const RUNE_DEFAULTS = {
@@ -41,16 +51,19 @@ export const fightStyle = (c, on) => {
 };
 
 // ---------- the board ----------
-// The rune kinds of a fight: the element that is strong against each monster always comes first, then the
-// five of the wheel, then Light and Shadow, until there are n.
-const FILL = ['fire', 'leaf', 'stone', 'storm', 'water', 'light', 'shadow'];
-export function boardKinds(foeEls, n = 5) {
+// The rune kinds of a fight. Only elements the class has opened go on the board, so every rune on it is one
+// she can use at full strength: a board of greyed, locked runes read as "nothing to play" (Josh, 2026-12-21).
+// The element that is strong against each monster comes first (when she has it), then the rest in the order
+// they open, until there are n. A new class has three elements, so its first boards hold three kinds and grow
+// as she levels. With no class level given, every element counts as opened.
+export function boardKinds(foeEls, n = 5, lv = Infinity) {
+  const has = el => tierOf(el, lv) > 0;
   const out = [];
   for (const el of foeEls) {
     const s = strongAgainst(el);
-    if (s && !out.includes(s)) out.push(s);
+    if (s && has(s) && !out.includes(s)) out.push(s);
   }
-  for (const k of FILL) if (out.length < n && !out.includes(k)) out.push(k);
+  for (const k of ELEMENT_ORDER) if (out.length < n && has(k) && !out.includes(k)) out.push(k);
   return out.slice(0, Math.max(2, n));
 }
 export const rowOf = i => Math.floor(i / RN),

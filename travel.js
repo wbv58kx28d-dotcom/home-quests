@@ -44,6 +44,7 @@ import {
   settings,
   state,
   toast,
+  recapAP,
   toastTxt,
   withUndo,
   difEarn,
@@ -117,6 +118,7 @@ function earnAP(n, src, join) {
     m.ap = r1(Math.min(AP.cap(), m.ap + n));
     t += room < n ? ` · pool full (${apf(m.ap)} AP)` : ` · ${apf(m.ap)} AP ready`;
   }
+  recapAP(n, t, t.split(' · ').slice(1).join(' · '));
   toast(join && toastTxt ? toastTxt + ' · ' + t : t);
   if (arrived) arrive(true);
   else {
@@ -872,7 +874,7 @@ function completeQM(id) {
     if (rg || next) toast(msg + (rg ? ` · +${rg} gold` : '') + next);
     save();
     render();
-  });
+  }, 'Quest complete!');
 }
 
 // other modules change these through setters (an imported binding is read-only)

@@ -27,6 +27,7 @@ import {
   goalProgress,
   lvlFrom,
 } from './rules.js';
+import { withBuys } from './asks-rules.js';
 import {
   doc,
   setDoc,
@@ -40,6 +41,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, esc } from './util.js';
 import {
+  because,
   active,
   afterAward,
   beforeAward,
@@ -97,12 +99,14 @@ const sinceNow = () => ({ day: dayStartMs(gameDay()), week: dayStartMs(weekStart
 // level gifts (plan 18): with the switch on, canBuy hears the hero's level
 const lvNow = () => (flag('levelgifts') ? lvlFrom(state.xp).l : undefined);
 const allAsks = () => Object.values(lab ? { ...asks, ...labAsks } : asks);
+// the same, with what this hero bought before the requests in sight (level gifts, repeat prices)
+const buyAsks = () => withBuys(state, allAsks(), active);
 // a reward's price for the hero playing now, repeat bump included ({cost, base, heat})
 // (switch `repeatprice`; off, every reward costs its set price)
 const bumpOn = () => flag('repeatprice');
 const priceOf = it =>
   bumpOn()
-    ? priceNow(it, allAsks(), active, now())
+    ? priceNow(it, buyAsks(), active, now())
     : { base: +it.cost || 0, heat: 0, cost: Math.max(0, Math.round(+it.cost || 0)) };
 const bumpAt = () => (bumpOn() ? now() : undefined);
 const shopFor = cid =>
@@ -180,6 +184,7 @@ function processAsks() {
     got = buy.filter(a => a.status === 'given'),
     ok = chk.filter(a => a.status === 'given'),
     no = chk.filter(a => a.status !== 'given');
+  if (back.length) because(`Stars back: ${back.map(a => a.name).join(', ')}`, 'treasure');
   toast(
     [
       got.length ? `Enjoy: ${got.map(a => a.name).join(', ')}!` : '',
@@ -206,7 +211,7 @@ function buyReward(id) {
   const it = shop[id];
   const c = canBuy(it, {
     stars: state.stars,
-    asks: allAsks(),
+    asks: buyAsks(),
     cid: active,
     since: sinceNow(),
     level: lvNow(),
@@ -234,6 +239,7 @@ function buyReward(id) {
   const self = grownOn() && !isKid();
   if (self) a.self = true;
   state.stars -= cost;
+  because(`Treasure: ${a.name}`, 'treasure');
   if (state.goal === id) state.goal = '';
   if (self) emit('claim', { item: a.name, pic: a.pic || '', icon: a.icon || '' });
   save();
@@ -255,6 +261,7 @@ function buyReward(id) {
   feed(`${self ? 'cashed in' : 'asked for'} ${[a.icon, a.name].filter(Boolean).join(' ')} (${cost} ★)`, 0);
   addDoc(collection(fs, 'asks'), a).catch(err => {
     state.stars += cost;
+    because(`Stars back: ${a.name}`, 'treasure');
     save();
     render();
     toast('Could not send the request: ' + (err.code || 'error') + '. Your Stars are back.');
@@ -637,7 +644,7 @@ function renderTreasure() {
     items.length
       ? items
           .map(it => {
-            const c = canBuy(it, { stars: st, asks: allAsks(), cid: active, since, level: lvNow(), at: bumpAt() });
+            const c = canBuy(it, { stars: st, asks: buyAsks(), cid: active, since, level: lvNow(), at: bumpAt() });
             const p = priceOf(it),
               cost = p.cost,
               pct = cost ? Math.min(100, (100 * st) / cost) : 100;

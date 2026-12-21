@@ -1376,7 +1376,85 @@ img.elic {
   color: #7fe08a;
 }
 .clsel.down em {
-  color: var(--dim);
+  color: #ff9f9f;
+}
+.clsel em {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* what a monster is weak to and resists (weakChips in combat.js) */
+.marr {
+  flex: none;
+}
+.marr.up path {
+  fill: #7fe08a;
+}
+.marr.down path {
+  fill: #ff8f8f;
+}
+.mchips,
+.twfoe .mchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 3px 0;
+}
+.mchip,
+.twfoe .mchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px 0 6px;
+  border: 2px solid #3f7a48;
+  border-radius: 10px;
+  background: #1d2a20;
+  color: #7fe08a;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.mchip.down,
+.twfoe .mchip.down {
+  border-color: #5c3b41;
+  background: #292024;
+  color: #ff9f9f;
+}
+.mchip img.elic,
+.q.mon .mchip img.elic {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  image-rendering: pixelated;
+}
+#battle .bchips:has(.mchips) {
+  flex-wrap: wrap;
+  padding: 8px 14px 0;
+}
+/* the stew button takes its own line under the chips and the Focus rings */
+#battle .bchips:has(.mchips) [data-bstew] {
+  order: 1;
+}
+@media (max-width: 400px) {
+  .mchips,
+  .twfoe .mchips {
+    gap: 4px;
+  }
+  .mchip,
+  .twfoe .mchip {
+    gap: 3px;
+    padding: 0 5px 0 4px;
+    font-size: 12px;
+  }
+  #battle .bchips:has(.mchips) {
+    gap: 6px;
+    padding: 8px 10px 0;
+  }
+  #battle .bchips:has(.mchips) .bpips {
+    gap: 1px;
+  }
 }
 .clsel.down {
   opacity: 0.75;
@@ -1585,4 +1663,94 @@ a.twtitle {
   border-radius: 0;
   vertical-align: middle;
   margin-right: 4px;
+}
+
+/* a new floor's chest on the win screen: she taps it and it springs open (the loot is saved already) */
+.twchest2 {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.twchestbtn {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 22px;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  background: rgb(244 195 79 / 12%);
+  color: var(--gold);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.twchestbtn img {
+  animation: twwiggle 1.4s ease-in-out infinite;
+}
+.twchest2.open .twchestbtn {
+  border-color: transparent;
+  background: none;
+  cursor: default;
+}
+.twchest2.open .twchestbtn img {
+  animation: twpop 0.45s ease-out;
+  filter: drop-shadow(0 0 10px rgb(244 195 79 / 80%));
+}
+.twlootrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.twlootrow span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--pan2);
+  animation: twpop 0.4s ease-out backwards;
+}
+.twlootrow span:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.twlootrow span:nth-child(3) {
+  animation-delay: 0.24s;
+}
+.twlootrow span:nth-child(n + 4) {
+  animation-delay: 0.36s;
+}
+@keyframes twwiggle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  78% {
+    transform: rotate(-7deg);
+  }
+  86% {
+    transform: rotate(7deg);
+  }
+  94% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes twpop {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .twchestbtn img,
+  .twlootrow span {
+    animation: none !important;
+  }
 }

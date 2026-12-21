@@ -16,6 +16,7 @@ import {
   fs,
   gameDay,
   isOwner,
+  lean,
   loaded,
   render,
   save,
@@ -24,6 +25,7 @@ import {
   stars,
   state,
   toast,
+  withRecap,
 } from './core.js';
 import { AP, earnAP } from './travel.js';
 import {
@@ -233,20 +235,24 @@ function finish() {
   const R = lessonResult(k, before, { practice: L.right, test: L.score }, cfg(), gameDay());
   state.lessons = { ...(state.lessons || {}), [k]: R.save };
   const star = R.star ? stars('lesson') : 0;
+  const ln = lean('lesson'), // the XP and AP lean (switch `lean`): a lesson pays more XP and less AP
+    lxp = Math.round(R.xp * ln.xp);
   let xpMsg = '';
   if (R.xp || star) {
     // nocheck: the test is the check, so a kid's Star for it doesn't wait for a grown-up
-    award({
-      xp: R.xp,
-      prof: 'lore',
-      diff: R.passed ? Math.round(state.skill.lore) + 3 : undefined,
-      txt: `${SUBJECTS[k].n} lesson: ${before.rung.n} (${L.score} of ${LESSON_TEST})`,
-      stars: star,
-      nocheck: true,
-      day: true,
-    });
-    xpMsg = R.xp ? `+${R.xp} XP` : '';
-    if (R.passed && R.paid) earnAP(LESSON_MIN / AP.min(), 'quest', true);
+    withRecap(() => {
+      award({
+        xp: lxp,
+        prof: 'lore',
+        diff: R.passed ? Math.round(state.skill.lore) + 3 : undefined,
+        txt: `${SUBJECTS[k].n} lesson: ${before.rung.n} (${L.score} of ${LESSON_TEST})`,
+        stars: star,
+        nocheck: true,
+        day: true,
+      });
+      xpMsg = lxp ? `+${lxp} XP` : '';
+      if (R.passed && R.paid) earnAP((LESSON_MIN / AP.min()) * ln.ap, 'quest', true);
+    }, 'chips'); // the lesson's own result screen is up
   } else {
     save();
     render();

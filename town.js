@@ -6,6 +6,7 @@ import {
   active,
   castToday,
   chars,
+  feature,
   flag,
   fxSum,
   gameDay,
@@ -20,13 +21,17 @@ import {
   withUndo,
 } from './core.js';
 import { canEnter, myLevel, routeBtn, setOutBtn } from './travel.js';
+import { CLASSES, CLASS_ORDER, weaponType } from './class-rules.js';
 import { wearLock } from './combat.js';
 
 // ---------- towns and shops ----------
+const WEAPON_HEAD = { sword: 'Swords', bow: 'Bows', staff: 'Staffs' };
 // fx 'shop': percent off shop prices (a pet's Town cat), never more than 20% off
 const priceOf = p => Math.max(1, Math.round(p * (1 - Math.min(20, Math.max(0, fxSum('shop'))) / 100)));
 let townId = '',
-  shopKey = '';
+  shopKey = '',
+  shopTab = ''; // the open tab of a shop that has them (the Outfitter, plan 56)
+const signs_ = () => flag('shopsigns');
 const ico = (ic, sz = 44) => `<img class="pix" src="art/icons/${ic}.png" alt="" width="${sz}" height="${sz}">`;
 const coin = n => `<span class="gold">${ico('coin', 18)}${Number(n).toLocaleString()}</span>`;
 function openTown(id) {
@@ -67,13 +72,7 @@ function renderTown() {
   <p class="sub">${esc(P.d)}</p>`;
   if (!here)
     h += `<p class="tnote">${m.to === townId ? 'You are on the road here.' : 'You are not in ' + esc(P.n) + '.'} Shops open when you arrive.${!m.to && len && canEnter(townId) ? ' ' + setOutBtn(townId, len) : !m.to && !len && canEnter(townId) ? ' ' + routeBtn(townId) : ''}</p>`;
-  h += `<h3>Shops</h3><div class="signs">${Object.entries(SHOPS)
-    .filter(([k, S]) => (!S.flag || flag(S.flag)) && (!S.at || S.at.includes(townId)) && shopShown(k))
-    .map(
-      ([k, S]) =>
-        `<button class="sign" data-shop="${k}" ${here ? '' : 'disabled'}>${ico(S.ic, 48)}<b>${esc(S.n)}</b><span>${esc(S.sub)}</span></button>`,
-    )
-    .join('')}</div>${TOWN_EXTRA.map(fn => fn({ town: townId, here }) || '').join('')}</div></div>`;
+  h += `${signs_() ? signGroups(here) : signGrid(here)}${TOWN_EXTRA.map(fn => fn({ town: townId, here }) || '').join('')}</div></div>`;
   if (shopKey && here) h += shopSheet();
   const sl = $('town').querySelector('.slist'),
     st = sl ? sl.scrollTop : 0;
@@ -81,6 +80,41 @@ function renderTown() {
   const s2 = $('town').querySelector('.slist');
   if (s2 && shopKey) s2.scrollTop = st;
 }
+const shopOpen = k => {
+  const S = SHOPS[k];
+  return (!S.flag || flag(S.flag)) && (!S.at || S.at.includes(townId)) && shopShown(k);
+};
+const signGrid = here =>
+  `<h3>Shops</h3><div class="signs">${Object.entries(SHOPS)
+    .filter(([k]) => shopOpen(k))
+    .map(
+      ([k, S]) =>
+        `<button class="sign" data-shop="${k}" ${here ? '' : 'disabled'}>${ico(S.ic, 48)}<b>${esc(S.n)}</b><span>${esc(S.sub)}</span></button>`,
+    )
+    .join('')}</div>`;
+// the signs in groups (plan 56, switch `shopsigns`): Buy, Make, Learn, Pets and home. A workshop's sign says how
+// many things can be made there right now.
+const signGroups = here =>
+  SIGN_GROUPS.map(([n, words, keys]) => {
+    const list = keys.filter(shopOpen);
+    if (!list.length) return '';
+    return `<section class="sgroup"><h3>${esc(n)}${words ? ` <span>${esc(words)}</span>` : ''}</h3><div class="signs compact">${list
+      .map(k => {
+        const S = SHOPS[k],
+          n = here ? readyCount(k) : 0;
+        return `<button class="sign" data-shop="${k}" ${here ? '' : 'disabled'}>${ico(S.ic, 40)}<div><b>${esc(S.n)}</b><span>${esc(S.sub)}</span></div>${n ? `<i class="sready">${n} ready</i>` : ''}</button>`;
+      })
+      .join('')}</div></section>`;
+  }).join('');
+// shopReady('ws_forge', ({ town, tier }) => 3): how many things a hero can make at one shop now, for its sign
+const SHOP_READY = {};
+export const shopReady = (key, fn) => (SHOP_READY[key] ??= []).push(fn);
+const readyCount = k =>
+  (SHOP_READY[k] || []).reduce((t, fn) => t + (fn({ town: townId, tier: TOWNS[townId].tier }) || 0), 0);
+// A folded part of a shop's sheet; which ones are open survives a redraw
+const foldOpen = new Set();
+export const shopFold = (key, title, n, body) =>
+  `<details class="shelf sfold" data-sfold="${esc(key)}"${foldOpen.has(key) ? ' open' : ''}><summary><b>${esc(title)}</b> <span class="sub">${n}</span></summary>${body}</details>`;
 // A section of its own under a town's shops: townExtra(({ town, here }) => html) (the card table, plan 51)
 const TOWN_EXTRA = [];
 export const townExtra = fn => TOWN_EXTRA.push(fn);
@@ -104,14 +138,40 @@ function shopSheet() {
     lock(x)
       ? `<button disabled>${x.slot === 'weapon' && flag('classes') ? 'Locked' : `Lv ${showLv(x.lv)}`}</button>`
       : `<button class="buy" data-buy="${act}:${x.id}" ${g < priceOf(x.price) ? 'disabled' : ''}>${coin(priceOf(x.price))}</button>`;
-  let body = '';
+  let body = '',
+    tabs = '';
+  const extra = () => (SHOP_EXTRA[shopKey] || []).map(fn => fn({ town: townId, tier: T.tier })).join('');
+  // the Outfitter in tabs (plan 56): what it sells, looks before their level, and the stylist when there is one
+  const style = signs_() && S.looks ? extra() : '';
+  const inTabs = signs_() && !!S.looks;
+  if (inTabs) {
+    const list = [['gear', 'Gear'], ['looks', 'Looks'], ...(style ? [['style', 'Stylist']] : [])];
+    if (!list.some(t => t[0] === shopTab)) shopTab = 'gear';
+    tabs = `<div class="segtabs stabs" role="group" aria-label="${esc(S.n)}">${list
+      .map(
+        ([id, n]) =>
+          `<button type="button" data-shoptab="${id}" class="${shopTab === id ? 'on' : ''}" aria-pressed="${shopTab === id}">${n}</button>`,
+      )
+      .join('')}</div>`;
+  }
+  const showing = tab => !inTabs || shopTab === tab;
   if (S.kind === 'items') {
     // head and hands only while the Armoury (gear.js) is on
-    [...S.slots, ...(flag('gearstats') ? S.more || [] : []), ...(flag('gather') ? S.gather || [] : [])].forEach(sl => {
+    const slots = [...S.slots, ...(flag('gearstats') ? S.more || [] : []), ...(flag('gather') ? S.gather || [] : [])];
+    // with class battles on, the weapons go under a heading for each kind (plan 56)
+    const heads = slots.flatMap(sl =>
+      sl === 'weapon' && signs_() && flag('classes')
+        ? CLASS_ORDER.map(c => [sl, WEAPON_HEAD[CLASSES[c].wt], CLASSES[c].wt])
+        : [[sl, SLOTS[sl] || MORE_SLOTS[sl] || GATHER_SLOTS[sl], '']],
+    );
+    (showing('gear') ? heads : []).forEach(([sl, name, wt]) => {
+      const list = stock('items', T.tier).filter(
+        x => x.slot === sl && (!x.at || x.at === shopKey) && (!wt || weaponType(x.id) === wt),
+      );
+      if (!list.length) return;
       body +=
-        `<div class="sect">${SLOTS[sl] || MORE_SLOTS[sl] || GATHER_SLOTS[sl]}</div>` +
-        stock('items', T.tier)
-          .filter(x => x.slot === sl && (!x.at || x.at === shopKey))
+        `<div class="sect">${name}</div><div class="srows">` +
+        list
           .map(x => {
             const own = state.inv.includes(x.id),
               on = state.equip[sl] === x.id;
@@ -125,25 +185,35 @@ function shopSheet() {
                 : buyBtn(x, 'item'),
             );
           })
-          .join('');
+          .join('') +
+        '</div>';
     });
-    if (S.looks) {
+    if (S.looks && showing('looks')) {
       const L = lvlFrom(state.xp).c;
       const opts = LOOK_SLOTS.flatMap(([slot, label]) =>
         LOOK[slot]
           .filter(o => o[2] > L && !settings.unlockAll && !state.looks.includes(slot + ':' + o[0]))
           .map(o => ({ slot, label, id: o[0], n: o[1], need: o[2] })),
       );
+      const lookRow = o =>
+        `<div class="srow">${ico('dye')}<div class="si"><b>${esc(o.n)}</b><span>${esc(o.label)} · free at level ${showLv(o.need)}</span></div><button class="buy" data-buy="look:${o.slot}:${o.id}" ${g < o.need * LOOK_PRICE ? 'disabled' : ''}>${coin(o.need * LOOK_PRICE)}</button></div>`;
       body +=
         `<div class="sect">Looks early</div><p class="sub">Buy a look before its level. You can wear it from the Character tab.</p>` +
-        (opts.length
-          ? opts
-              .map(
-                o =>
-                  `<div class="srow">${ico('dye')}<div class="si"><b>${esc(o.n)}</b><span>${esc(o.label)} · free at level ${showLv(o.need)}</span></div><button class="buy" data-buy="look:${o.slot}:${o.id}" ${g < o.need * LOOK_PRICE ? 'disabled' : ''}>${coin(o.need * LOOK_PRICE)}</button></div>`,
-              )
-              .join('')
-          : '<p class="sub">You own every look.</p>');
+        (!opts.length
+          ? '<p class="sub">You own every look.</p>'
+          : inTabs
+            ? LOOK_SLOTS.map(([slot, label]) => [slot, label, opts.filter(o => o.slot === slot)])
+                .filter(x => x[2].length)
+                .map(([slot, label, list]) =>
+                  shopFold(
+                    'look:' + slot,
+                    label,
+                    list.length,
+                    `<div class="srows">${list.map(lookRow).join('')}</div>`,
+                  ),
+                )
+                .join('')
+            : opts.map(lookRow).join(''));
     }
   } else if (S.kind === 'spells') {
     const ct = castToday();
@@ -174,9 +244,9 @@ function shopSheet() {
         })
         .join('');
   }
-  (SHOP_EXTRA[shopKey] || []).forEach(fn => (body += fn({ town: townId, tier: T.tier })));
-  return `<div class="sheetdim" data-shop-close></div><div class="sheet" role="dialog" aria-label="${esc(S.n)}"><div class="grab"></div><div class="sbanner"><img class="pix" src="art/town/${typeof S.scene === 'function' ? S.scene(townId) : S.scene}.png" alt="" onerror="this.onerror=null;this.src='art/town/trainer.png'"><div class="stitle">${esc(T.keep[shopKey])}<span>${esc(S.n)}</span></div><button class="sclose" data-shop-close aria-label="Close shop">✕</button></div>
-  <div class="sgold">Your gold: ${coin(g)}</div><div class="slist">${body}</div></div>`;
+  body += inTabs ? (shopTab === 'style' ? style : '') : extra();
+  return `<div class="sheetdim" data-shop-close></div><div class="sheet" role="dialog" aria-label="${esc(S.n)}"><div class="grab"></div><div class="sbanner"><img class="pix" src="art/town/${typeof S.scene === 'function' ? S.scene(townId) : S.scene}.png" alt="" onerror="this.onerror=null;this.src='art/town/trainer.png'"><div class="stitle">${esc(T.keep[shopKey] || `${PLACE[townId].n} ${S.n}`)}<span>${esc(S.ws ? `${S.n} · ${PROF[WORKSHOPS[S.ws].prof]?.n || ''}` : S.n)}</span></div><button class="sclose" data-shop-close aria-label="Close shop">✕</button></div>
+  <div class="sgold">Your gold: ${coin(g)}</div>${tabs}<div class="slist${signs_() ? ' wide' : ''}">${body}</div></div>`;
 }
 function buy(spec) {
   const [kind, ...rest] = spec.split(':');
@@ -221,6 +291,17 @@ function buy(spec) {
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  feature('shopsigns', 'Town shops in groups, with a sign for each workshop and shorter shop lists (plan 56)');
+  document.addEventListener(
+    'toggle',
+    e => {
+      const k = e.target?.dataset?.sfold;
+      if (!k) return;
+      if (e.target.open) foldOpen.add(k);
+      else foldOpen.delete(k);
+    },
+    true,
+  );
   onLeave(() => !$('town').hidden && closeTown());
   onRender(() => {
     if (townId) queueMicrotask(renderTown);
@@ -236,7 +317,15 @@ export function init() {
     }
     if ((b = t.closest('[data-shop]')) && !b.disabled) {
       shopKey = b.dataset.shop;
+      shopTab = '';
       renderTown();
+      return;
+    }
+    if ((b = t.closest('[data-shoptab]'))) {
+      shopTab = b.dataset.shoptab;
+      renderTown();
+      const sl = $('town').querySelector('.slist');
+      if (sl) sl.scrollTop = 0;
       return;
     }
     if ((b = t.closest('[data-buy]')) && !b.disabled) return buy(b.dataset.buy);

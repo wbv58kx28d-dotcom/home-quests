@@ -47,7 +47,7 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Start a rune fight on bt (the fight combat.js just made). api: what this file may use of the battle screen.
 export function runeStart(bt, api) {
   const c = bt.cls;
-  const kinds = boardKinds(bt.foes.map(api.foeEl), KINDS[api.challenge()] || KINDS.medium);
+  const kinds = boardKinds(bt.foes.map(api.foeEl), KINDS[api.challenge()] || KINDS.medium, c.lv);
   bt.rune = {
     B: newBoard(kinds),
     rank: bt.foes.map(api.rankOf),

@@ -34,6 +34,7 @@ function readQuest(pick, quest) {
     .map(b => ({ id: b.id, t: b.t, left: Math.max(0, b.pages - b.read), kind: bookKind(b) }));
   const diffFor = b => (b ? diffOf(b) : Math.max(1, Math.round(state.skill.lore) + 3)); // another book: just right
   openQuest({
+    type: 'read',
     title: 'Reading',
     icon: 'lore',
     col: PROF.lore.c,
@@ -156,6 +157,7 @@ export function init() {
       const b = state.books.find(x => x.id === D.book);
       const diff = diffOf(b);
       openQuest({
+        type: 'read',
         title: b.t,
         icon: 'lore',
         col: PROF.lore.c,

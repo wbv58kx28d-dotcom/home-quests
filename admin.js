@@ -9,6 +9,8 @@ import {
   difPct,
   fresh,
   paceCfg,
+  LEAN,
+  leanCfg,
   RESET_GROUPS,
   resetState,
   STAR_MAX,
@@ -128,6 +130,7 @@ function renderAdmin() {
   $('aPaceXP').value = paceCfg(settings).xp;
   $('aPaceStars').value = paceCfg(settings).stars;
   $('aPacePct').value = paceCfg(settings).pct;
+  for (const [k, l] of Object.entries(leanCfg(settings))) l.forEach((v, i) => ($(`aLean_${k}_${i}`).value = v));
   for (const d of DIFS) $('aDif_' + d).value = difPct(settings, d);
   $('aDifKid').value = difDefault(true, settings);
   $('aDifGrown').value = difDefault(false, settings);
@@ -200,7 +203,7 @@ const tickedResets = () => [...mo.querySelectorAll('[data-areset]')].filter(x =>
 // (returned as an error code), so a database rule on asks never blocks the level reset.
 async function resetHero(id, groups) {
   await updateDoc(doc(fs, 'chars', id), {
-    state: resetState(chars[id] && chars[id].state, groups),
+    state: resetState(chars[id] && chars[id].state, groups, Date.now()),
     ...(groups.includes('level') ? { xp: 0, level: 1 } : {}),
     adminRev: increment(1),
     stateRev: increment(1),
@@ -485,6 +488,9 @@ export function init() {
       paceStars: Math.max(0, Math.min(50, Math.round(+$('aPaceStars').value || 0))),
       pacePct: Math.max(0, Math.min(100, Math.round(+$('aPacePct').value || 0))),
       difPct: Object.fromEntries(DIFS.map(d => [d, difPct({ difPct: { [d]: $('aDif_' + d).value || undefined } }, d)])),
+      lean: leanCfg({
+        lean: Object.fromEntries(Object.keys(LEAN).map(k => [k, [0, 1].map(i => $(`aLean_${k}_${i}`).value)])),
+      }),
       difKid: $('aDifKid').value,
       difGrown: $('aDifGrown').value,
       unlockAll: $('aUnlock').checked,

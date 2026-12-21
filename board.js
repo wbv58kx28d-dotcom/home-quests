@@ -1,4 +1,5 @@
 // Home Quests: The quest board and the other per-hero views, the quest modal, and quest actions.
+import { joinNames } from './together-rules.js';
 import { chainDone, color, firstStep, liveSteps, nextPick, stepStarKey } from './rules.js';
 import { BOOK_KINDS, READ_MAX, readSession, timerMin } from './reading-rules.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
@@ -45,6 +46,7 @@ import {
   profile,
   quote,
   quoteShow,
+  lean,
   difEarn,
   render,
   rested,
@@ -136,8 +138,8 @@ function dailyList() {
   ];
 }
 // A daily with parts (plan 35 step 2, built in plan 36): a tick list ticked a few at a time, Stars when all are
-// ticked. On with the good-day dailies or the quest types board.
-const partsOn = () => flag('goodday') || flag('questtypes');
+// ticked. On with the good-day dailies, the quest types board or ticking on the board (`boardticks`).
+const partsOn = () => flag('goodday') || flag('questtypes') || flag('boardticks');
 function withParts(d) {
   if (!partsOn() || !d.routine) return d;
   const parts = partsOf(d, state.daily.part);
@@ -166,50 +168,74 @@ function noteFinished() {
 function partsQuest(d) {
   const before = d.parts.ticked;
   openQuest({
+    type: 'daily',
     title: d.n,
     icon: d.prof,
     col: PROF[d.prof].c,
     sections: [['Tick what you have done. Come back later for the rest', routineObjectives(d)]],
     min: d.min,
     party: d.q?.party,
+    solo: true,
     parts: d.routine.map(i => before.includes(i[0])),
-    onDone: r => {
-      const now = d.routine.filter((_, i) => r.ticks[i]).map(i => i[0]);
-      const fresh = now.filter(id => !before.includes(id));
-      if (!fresh.length) return;
-      const ticked = [...before, ...fresh];
-      state.daily.part = { ...(state.daily.part || {}), [d.id]: ticked };
-      const all = ticked.length >= d.routine.length;
-      if (all) state.daily.done.push(d.id);
-      // each tick pays its share to its own skill (and stat), so reading-like ticks still grow the right stat;
-      // ticks of the same skill go together in one award. The Stars ride on the last award.
-      const groups = new Map();
-      for (const id of fresh) {
-        const it = d.routine.find(i => i[0] === id);
-        const key = (it[3] || d.prof) + ':' + (it[4] || '');
-        groups.set(key, [...(groups.get(key) || []), id]);
-      }
-      let n0 = before.length;
-      [...groups].forEach(([key, ids], gi) => {
-        const [prof, st] = key.split(':');
-        const last = gi === groups.size - 1;
-        award({
-          xp: partXP(r.xp, ids.length, n0, d.routine.length),
-          prof,
-          st: st || undefined,
-          diff: d.diff,
-          txt: all && last ? d.n : `${d.n}: ${ticked.length} of ${d.routine.length}`,
-          party: r.p,
-          day: true,
-          capped: true,
-          stars: all && last ? stars(d.id) : 0,
-          quiet: !last,
-        });
-        n0 += ids.length;
-      });
-      if (all) goodDayCheck();
-    },
+    onDone: r => partsDone(d, before, r),
   });
+}
+// the new ticks of a tick list (r.ticks: one flag per item, r.xp: the whole list's XP, r.p: who joined): each new
+// tick pays its share; the Stars land with the last tick, when the daily counts as done
+function partsDone(d, before, r) {
+  const now = d.routine.filter((_, i) => r.ticks[i]).map(i => i[0]);
+  const fresh = now.filter(id => !before.includes(id));
+  if (!fresh.length) return;
+  const ticked = [...before, ...fresh];
+  state.daily.part = { ...(state.daily.part || {}), [d.id]: ticked };
+  const all = ticked.length >= d.routine.length;
+  if (all) state.daily.done.push(d.id);
+  // each tick pays its share to its own skill (and stat), so reading-like ticks still grow the right stat;
+  // ticks of the same skill go together in one award. The Stars ride on the last award.
+  const groups = new Map();
+  for (const id of fresh) {
+    const it = d.routine.find(i => i[0] === id);
+    const key = (it[3] || d.prof) + ':' + (it[4] || '');
+    groups.set(key, [...(groups.get(key) || []), id]);
+  }
+  let n0 = before.length;
+  [...groups].forEach(([key, ids], gi) => {
+    const [prof, st] = key.split(':');
+    const last = gi === groups.size - 1;
+    award({
+      xp: partXP(r.xp, ids.length, n0, d.routine.length),
+      prof,
+      st: st || undefined,
+      diff: d.diff,
+      txt: all && last ? d.n : `${d.n}: ${ticked.length} of ${d.routine.length}`,
+      party: r.p,
+      day: true,
+      capped: true,
+      stars: all && last ? stars(d.id) : 0,
+      quiet: !last,
+      solo: true,
+    });
+    n0 += ids.length;
+  });
+  if (all) goodDayCheck();
+}
+// Tick one item of a routine right on the board (switch `boardticks`): no box to fill in, the tick saves at
+// once with the usual Undo. Pays like ticking that one box in the list's own box; p = who joined ('' = nobody).
+export function tickRoutine(id, item, p = '') {
+  const d = routineDailies().find(x => x.id === id);
+  if (!d || state.daily.done.includes(id) || !d.routine.some(i => i[0] === item)) return;
+  const before = partsOf(d, state.daily.part).ticked;
+  if (before.includes(item)) return;
+  const ticks = d.routine.map(i => before.includes(i[0]) || i[0] === item);
+  const xp = Math.round(quote(d.min, { allObj: true, party: p, type: 'daily' }));
+  const ap = ((d.min / AP.min()) * lean('daily').ap) / d.routine.length;
+  withUndo(
+    () => {
+      partsDone(d, before, { ticks, xp, p });
+      if (ap) earnAP(ap, 'quest', true);
+    },
+    () => (state.daily.done.includes(id) ? 'All done!' : 'chips'),
+  );
 }
 // Every good-day list done today: a Good Day. 3 in a row pays a bonus Star, 7 in a row 3 Stars and the
 // Good Week chest (plan 36).
@@ -245,18 +271,63 @@ function goodLine(kid) {
 const pips = p =>
   `<span class="steps partpips" aria-hidden="true">${Array.from({ length: p.of }, (_, i) => `<i class="${i < p.n ? 'f' : ''}"></i>`).join('')}</span>`;
 // one daily's row on the grown-up board
+// Tick lists that fold open on the board (switch `boardticks`), on the kid board and the grown-up one: which
+// are open on this device, and who joined (the grown-up fold's "With" picker), by daily id. Not saved.
+export const ticksOn = () => flag('boardticks');
+export const foldOpen = new Set();
+const foldWith = {};
+// the one-tap button's word: "Tick" reads as "do it", where "Done" could read as already done
+export const tapWord = () => (ticksOn() ? 'Tick' : 'Done');
+const itemImg = (id, emoji, px) => {
+  const src = routinePic(id);
+  return src
+    ? `<img class="pix" src="${esc(src)}" alt="" width="${px}" height="${px}">`
+    : `<span class="gtemo" aria-hidden="true">${esc(emoji || '')}</span>`;
+};
+// a routine's row on the grown-up board, folded (its items as tiny pictures) or open (a short list to tick)
+function foldRow(d) {
+  const { ticked } = partsOf(d, state.daily.part);
+  const open = foldOpen.has(d.id),
+    n = ticked.length,
+    of = d.routine.length;
+  const xp = Math.round(quote(d.min, { allObj: true, type: 'daily' }));
+  const pipsHtml = `<span class="gpips" aria-hidden="true">${d.routine.map(([id, , emoji]) => `<span class="${ticked.includes(id) ? 'y' : ''}">${itemImg(id, emoji, 14)}</span>`).join('')}</span>`;
+  const head = qRow({
+    icon: d.prof,
+    col: PROF[d.prof].c,
+    nm: esc(d.n),
+    pic: d.pic || routinePic(d.id),
+    meta: open
+      ? `${n} of ${of} · tick each one you did · ${difEarn(xp)} XP · ${PROF[d.prof].n}`
+      : `${n} of ${of} ${pipsHtml} · ${difEarn(xp)} XP${starTag(d.id, d.prof)}`,
+    btn: `<button type="button" class="qb gop" data-rtfold="${esc(d.id)}" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${esc(d.n)}">${open ? '▴' : '▾'}</button>`,
+  });
+  if (!open) return head;
+  const items = d.routine
+    .map(([id, words, emoji], i) => {
+      const y = ticked.includes(id);
+      return `<button type="button" class="gi${y ? ' y' : ''}" data-rttick="${esc(d.id)}|${esc(id)}" aria-pressed="${y}"${y ? ' disabled' : ''}>${itemImg(id, emoji, 28)}<span class="gnm">${esc(words)}</span><span class="gxp">+${difEarn(partXP(xp, 1, i, of))} XP</span><span class="gbx" aria-hidden="true">${y ? '✓' : ''}</span></button>`;
+    })
+    .join('');
+  const sr = stars(d.id);
+  const withSel = `<select data-rtwith="${esc(d.id)}" aria-label="Who joined you?"><option value="">With: just me</option>${others()
+    .map(([, m]) => `<option${foldWith[d.id] === m.name ? ' selected' : ''}>${esc(m.name)}</option>`)
+    .join('')}<option${foldWith[d.id] === 'Someone else' ? ' selected' : ''}>Someone else</option></select>`;
+  return `<div class="gfold">${head}<div class="glist">${items}</div><div class="gfoot"><span>${sr ? `★ ${sr} when all ${of} are ticked` : `Ticked as you go, all ${of} by the end of the day`}</span>${withSel}</div></div>`;
+}
 function dailyRow(d, done) {
+  if (ticksOn() && d.routine?.length && !done) return foldRow(d);
   const meta = d.meta
     ? esc(d.meta)
     : d.road
-      ? `+${apf(AP.road())} AP on the road · ${quoteShow(d.min, { allObj: 1 })} XP`
+      ? `+${apf(AP.road())} AP on the road · ${quoteShow(d.min, { allObj: 1, type: 'daily' })} XP`
       : d.walk
-        ? `Walk ${state.walkGoal} miles · ${difEarn(d.min * 2)}+ XP · Endurance`
+        ? `Walk ${state.walkGoal} miles · ${difEarn(Math.round(d.min * 2 * lean('daily').xp))}+ XP · Endurance`
         : d.parts?.n
           ? `${d.parts.n} of ${d.parts.of} ticked · Stars when all are done${pips(d.parts)}`
           : d.routine
-            ? `${d.routine.length} to tick${d.parts ? ', any time today' : ''} · ${quoteShow(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`
-            : `${d.min} min · ${quoteShow(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
+            ? `${d.routine.length} to tick${d.parts ? ', any time today' : ''} · ${quoteShow(d.min, { allObj: 1, type: 'daily' })} XP · ${PROF[d.prof].n}`
+            : `${d.min} min · ${quoteShow(d.min, { allObj: 1, type: 'daily' })} XP · ${PROF[d.prof].n}`;
   const sm = starTag(d.id, d.prof);
   return qRow({
     icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
@@ -267,7 +338,7 @@ function dailyRow(d, done) {
     cls: done ? 'done' : '',
     btn: done
       ? '<span class="qb ok" role="img" aria-label="Done today">✓</span>'
-      : `<button class="qb" data-daily="${esc(d.id)}">${d.parts?.n ? `${d.parts.n}/${d.parts.of}` : d.parts ? 'Tick' : 'Done'}</button>`,
+      : `<button class="qb" data-daily="${esc(d.id)}">${d.parts?.n ? `${d.parts.n}/${d.parts.of}` : d.parts ? 'Tick' : tapWord()}</button>`,
   });
 }
 function renderBoard() {
@@ -484,7 +555,7 @@ function typesBoard({
   };
   const repEntry = (q, type, house) => ({
     type,
-    ...pay(firstStep(q).min, q.id, { party: q.party }),
+    ...pay(firstStep(q).min, q.id, { party: q.party, type }),
     html: house ? houseTag(repRow(q)) : repRow(q),
   });
   const entries = [
@@ -492,7 +563,10 @@ function typesBoard({
       .filter(r => !r.done)
       .map(r => ({
         type: 'daily',
-        ...pay(r.d.min, r.d.id, r.d.road ? { ap: AP.road() } : r.d.walk ? { xp: r.d.min * 2 } : {}),
+        ...pay(r.d.min, r.d.id, {
+          type: 'daily',
+          ...(r.d.road ? { ap: AP.road() } : r.d.walk ? { xp: Math.round(r.d.min * 2 * lean('daily').xp) } : {}),
+        }),
         html: r.html,
       })),
     ...myReps.map(q => repEntry(q, 'rep')),
@@ -547,7 +621,7 @@ function nextLine(chains, reps) {
     meta: `${PROF[c.prof].n}${c.q.n !== c.n ? ' · ' + esc(c.q.n) : ''} · ${+c.min || 0} min`,
     btn:
       kind === 'rep'
-        ? `<button class="qb" data-rep="${esc(id)}">Done</button>`
+        ? `<button class="qb" data-rep="${esc(id)}">${tapWord()}</button>`
         : `<button class="qb" data-step="${esc(id)}:${i}">${c.boss ? 'Fight' : 'Start'}</button>`,
   })}</div>`;
 }
@@ -556,7 +630,7 @@ function repRow(q) {
   const [c] = color(st.diff, state.skill[q.prof]);
   const b = guardOf(q)
     ? `<span class="qb ok">${esc(guardOf(q))}</span>`
-    : `<button class="qb" data-rep="${esc(q.id)}">Done</button>`;
+    : `<button class="qb" data-rep="${esc(q.id)}">${tapWord()}</button>`;
   return qRow({
     icon: q.prof,
     col: PROF[q.prof].c,
@@ -695,6 +769,27 @@ function readHtml(a) {
   <div class="row"><label>Minutes read<input id="moMin" type="number" min="0" max="${READ_MAX}" step="1" value="0" inputmode="numeric"></label><label>Pages read<input id="moPages" type="number" min="0" step="1" value="0" inputmode="numeric"></label></div>
   <p class="sub" id="moReadHint"></p>`;
 }
+// Who joined in: one name in a list, or (switch `together`) everyone who helped. solo: the others earn nothing
+// from it, so the box says where they get theirs
+function joinHtml(party, solo) {
+  const pct = Math.round((partyMul() - 1) * 100);
+  if (!flag('together'))
+    return `<label style="margin-top:12px">Who joined you? (${party ? 'party quest' : 'optional'}, +${pct}% XP)<select id="moParty"><option value="">Just me</option>${others()
+      .map(([, m]) => `<option>${esc(m.name)}</option>`)
+      .join('')}<option ${party ? 'selected' : ''}>Someone else</option></select></label>`;
+  const box = (v, on) =>
+    `<label class="joinc"><input type="checkbox" value="${esc(v)}"${on ? ' checked' : ''}>${esc(v)}</label>`;
+  return `<fieldset class="joins" id="moParty"><legend>Who joined you? (${party ? 'party quest' : 'optional'}, +${pct}% XP)</legend><div>${others()
+    .map(([, m]) => box(m.name))
+    .join(
+      '',
+    )}${box('Someone else', party)}</div>${others().length ? `<p class="sub">${solo ? 'Everyone ticks this one on their own board to earn it.' : 'Pick everyone who helped. Each hero earns the full reward.'}</p>` : ''}</fieldset>`;
+}
+// everyone picked, as one line for the log: '' = just me
+function joined() {
+  const el = $('moParty');
+  return el.tagName === 'SELECT' ? el.value : joinNames([...el.querySelectorAll('input:checked')].map(c => c.value));
+}
 function openQuest({
   title,
   icon,
@@ -709,6 +804,8 @@ function openQuest({
   askMin,
   askRead,
   noAP,
+  solo, // the heroes who joined get nothing from this one (a tick list, the road quest)
+  type, // the quest type, for the XP and AP lean (switch `lean`)
   parts, // a daily with parts: one flag per objective, true = ticked earlier today (shown ticked, locked)
 }) {
   const readBook = () => askRead.books.find(b => b.id === $('moBook').value) || null;
@@ -724,20 +821,21 @@ function openQuest({
   // askMin: {lo, hi, start}: she says how many minutes it took (a practice session), and `min` follows it
   const minIn = () => Math.min(askMin.hi, Math.max(askMin.lo, Math.round(+($('moMin')?.value || 0)) || askMin.start));
   const pagesIn = () => Math.min(askPages, Math.max(1, Math.round(+($('moPages').value || 0))));
+  // a quest with a single objective has no tick box: there is nothing to tick off, and the box used to hold back
+  // the all-objectives XP (+10) until it was ticked, so Complete alone paid less than the board said
+  const single = !parts && sections.reduce((n, [, list]) => n + list.length, 0) === 1;
   mo.innerHTML = `<header>${spr(icon, 32, col)}<h2>${esc(title)}</h2><button class="ghost" data-close>Close</button></header><div class="body">
-  ${sections.map(([h, list]) => `<div class="sect">${esc(h)}</div>${list.map((o, oi) => `<label class="obj${o[3] ? ' objpic' : ''}"><input type="checkbox" data-o${parts?.[oi] ? ' checked disabled' : ''}>${o[3] ? `<img class="pix" src="${o[3]}" alt="" width="40" height="40">` : ''}<div><div><b>${esc(o[0])}</b> <span class="rx">${esc(o[1] || '')}</span></div>${o[2] ? `<div class="cue">${esc(o[2])}</div>` : ''}</div></label>`).join('')}`).join('')}
+  ${sections.map(([h, list]) => `<div class="sect">${esc(h)}</div>${list.map((o, oi) => `<label class="obj${o[3] ? ' objpic' : ''}${single ? ' obj1' : ''}">${single ? '' : `<input type="checkbox" data-o${parts?.[oi] ? ' checked disabled' : ''}>`}${o[3] ? `<img class="pix" src="${o[3]}" alt="" width="40" height="40">` : ''}<div><div><b>${esc(o[0])}</b> <span class="rx">${esc(o[1] || '')}</span></div>${o[2] ? `<div class="cue">${esc(o[2])}</div>` : ''}</div></label>`).join('')}`).join('')}
   ${askMiles ? `<label style="margin-top:12px">Miles walked<input id="moMiles" type="number" step="0.1" min="0" value="${state.walkGoal}"></label>` : ''}
   ${askMin ? `<label style="margin-top:12px">Minutes (${askMin.lo} to ${askMin.hi})<input id="moMin" type="number" min="${askMin.lo}" max="${askMin.hi}" step="5" value="${askMin.start}"></label>` : ''}
   ${askRead ? readHtml(askRead) : ''}
   ${askPages ? `<label style="margin-top:12px">Pages read this session (${askPages} left)<input id="moPages" type="number" min="1" max="${askPages}" value="${Math.min(20, askPages)}"></label>` : ''}
-  <label style="margin-top:12px">Who joined you? (${party ? 'party quest' : 'optional'}, +${Math.round((partyMul() - 1) * 100)}% XP)<select id="moParty"><option value="">Just me</option>${others()
-    .map(([, m]) => `<option>${esc(m.name)}</option>`)
-    .join('')}<option ${party ? 'selected' : ''}>Someone else</option></select></label>
+  ${joinHtml(party, solo)}
  </div><div class="foot"><span class="gain" id="moGain"></span><button class="go" id="moDone">Complete quest</button></div>`;
   const upd = () => {
     if (!$('moParty')) return; // the dialog box is shared: ignore typing in a later dialog
     const all = [...mo.querySelectorAll('[data-o]')].every(c => c.checked);
-    const p = $('moParty').value;
+    const p = joined();
     if (askMin) min = minIn();
     let rd = null;
     if (askRead) {
@@ -757,16 +855,17 @@ function openQuest({
         : 'Use the timer, or type the minutes or the pages you read.';
       $('moDone').disabled = !rd.min;
     }
+    const ln = lean(type, boss);
     let xp = askPages
-      ? Math.round(pagesIn() * 3 * (rested() ? 2 : 1) * (p ? partyMul() : 1))
-      : Math.round(quote(min, { allObj: askRead ? false : all, boss, party: p }));
-    let ap = noAP ? 0 : askPages ? pagesIn() / AP.pages : min / AP.min() + (boss ? AP.boss : 0);
+      ? Math.round(pagesIn() * 3 * ln.xp * (rested() ? 2 : 1) * (p ? partyMul() : 1))
+      : Math.round(quote(min, { allObj: askRead ? false : all, boss, party: p, type }));
+    let ap = noAP ? 0 : (askPages ? pagesIn() / AP.pages : min / AP.min()) * ln.ap + (boss ? AP.boss : 0);
     const ticks = [...mo.querySelectorAll('[data-o]')].map(c => c.checked);
     if (parts) {
       // the whole list's XP (every box counts) is shared out over its boxes: this time pays the new ticks' share
       const before = parts.filter(Boolean).length,
         fresh = ticks.filter((t, i) => t && !parts[i]).length;
-      xp = Math.round(quote(min, { allObj: true, party: p }));
+      xp = Math.round(quote(min, { allObj: true, party: p, type }));
       ap = (ap * fresh) / parts.length;
       $('moDone').disabled = !fresh;
       $('moDone').textContent = all ? 'Complete quest' : 'Save ticks';
@@ -811,10 +910,14 @@ function openQuest({
       clearInterval(readTick);
     }
     ov.classList.remove('on');
-    withUndo(() => {
-      onDone(r);
-      if (r.ap) earnAP(r.ap, 'quest', true);
-    });
+    withUndo(
+      () => {
+        onDone(r);
+        emit('questAP', { ap: r.ap });
+        if (r.ap) earnAP(r.ap, 'quest', true);
+      },
+      parts && !r.all ? 'Ticks saved' : 'Quest complete!',
+    );
   };
 }
 
@@ -833,6 +936,25 @@ export function init() {
     if (state.daily.day !== gameDay()) state.daily = { day: gameDay(), done: [] };
   });
   onRender(renderBoard, { view: 'board' });
+  // tick lists on the board (switch `boardticks`): fold one open or shut, tick one item, pick who joined
+  document.addEventListener('click', e => {
+    if (!loaded) return;
+    const f = e.target.closest('[data-rtfold]'),
+      t = e.target.closest('[data-rttick]');
+    if (f) {
+      const id = f.dataset.rtfold;
+      if (foldOpen.has(id)) foldOpen.delete(id);
+      else foldOpen.add(id);
+      render();
+    } else if (t) {
+      const [id, item] = t.dataset.rttick.split('|');
+      tickRoutine(id, item, foldWith[id] || '');
+    }
+  });
+  document.addEventListener('change', e => {
+    const id = e.target.dataset?.rtwith;
+    if (id) foldWith[id] = e.target.value;
+  });
   document.addEventListener('focusout', e => {
     const s = e.target.closest?.('[data-stale]');
     if (s)
@@ -919,6 +1041,7 @@ export function init() {
         ],
         min: 20,
         noAP: 1,
+        solo: true, // it is this hero's own march on the map
         onDone: r => {
           state.daily.done.push('d-road');
           award({
@@ -930,6 +1053,7 @@ export function init() {
             day: true,
             capped: true,
             stars: stars('d-road'),
+            solo: true,
           });
           earnAP(AP.road(), 'road', true);
         },
@@ -948,6 +1072,7 @@ export function init() {
       const d = base || { id: q.id, prof: q.prof, n: q.n, min: firstStep(q).min, diff: firstStep(q).diff };
       if (d.parts) return partsQuest(d);
       openQuest({
+        type: 'daily',
         title: d.n,
         icon: d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
         col: PROF[d.prof].c,
@@ -956,6 +1081,7 @@ export function init() {
           : [['Objective', [[d.walk ? `Walk ${state.walkGoal} miles` : d.n, d.min + ' min']]]],
         min: d.min,
         askMiles: d.walk,
+        solo: !!d.routine,
         party: d.q?.party,
         onDone: r => {
           state.daily.done.push(d.id);
@@ -970,6 +1096,8 @@ export function init() {
             day: true,
             capped: true,
             stars: stars(d.id),
+            solo: !!d.routine,
+            src: { kind: 'daily', id: d.id },
           });
           d.onDone?.();
         },
@@ -1003,6 +1131,7 @@ export function init() {
             day: true,
             capped: true,
             stars: pay,
+            src: { kind: 'rep', id: q.id },
           });
           emit('questDone', { id: q.id, kind: 'rep' });
         },
@@ -1033,6 +1162,7 @@ export function init() {
             party: r.p,
             boss: !!st.boss,
             stars: stepStars(q.id, st.boss),
+            src: { kind: 'step', id, step: +ix },
           });
           emit('questDone', { id, step: +ix, kind: 'step' });
         },

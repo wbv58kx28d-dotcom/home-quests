@@ -311,6 +311,45 @@ SHOPS.workshop = {
 };
 for (const id in TOWNS) TOWNS[id].keep.workshop ??= `${PLACE[id]?.n || 'Town'} workshops`;
 const MARKET_AT = 'cross'; // buys every material, sells tiers 1 and 2 dear
+// One sign per workshop (plan 56, switch `shopsigns`) in place of the one Workshops sign: SHOPS.ws_forge and so on,
+// each only in the towns that have it. craft.js draws the sheets and hides the signs the switch leaves out.
+// The line under the name says what goes in as well as what comes out, so a hero with hide finds the Tannery.
+const WORKSHOP_SIGN = {
+  forge: ['ingot', 'Ore into ingots, weapons, metal armor'],
+  kitchen: ['pot', 'Fish and grain into meals'],
+  sawmill: ['wood', 'Wood into planks, shields, bows'],
+  tannery: ['hide', 'Hide into leather, boots, packs'],
+  tailor: ['jerkin', 'Leather and herbs into cloth armor'],
+  herbalist: ['herb', 'Herbs into pouches and remedies'],
+  glassworks: ['crystal', 'Crystal into charms and trinkets'],
+};
+for (const ws in WORKSHOPS)
+  SHOPS['ws_' + ws] = {
+    n: WORKSHOPS[ws].n,
+    sub: WORKSHOP_SIGN[ws][1],
+    ic: WORKSHOP_SIGN[ws][0],
+    scene: WORKSHOP_SCENE[ws],
+    kind: 'craft',
+    flag: 'craft',
+    at: Object.keys(WORKSHOP_AT).filter(t => WORKSHOP_AT[t].includes(ws)),
+    ws,
+  };
+SHOPS.market = {
+  n: 'Market',
+  sub: 'Sell and buy materials',
+  ic: 'coin',
+  scene: 'ws_market',
+  kind: 'craft',
+  flag: 'craft',
+  at: [MARKET_AT],
+};
+// the town page's groups with the switch on: [heading, a few words, SHOPS keys]
+const SIGN_GROUPS = [
+  ['Buy', 'gear and goods for gold', ['smith', 'outfit', 'market']],
+  ['Make', 'from what you gather', Object.keys(WORKSHOPS).map(ws => 'ws_' + ws)],
+  ['Learn', 'spells, perks and paths', ['mage', 'trainer']],
+  ['Pets and home', '', ['stable', 'landoffice']],
+];
 // Refined goods and meals live in the pack (state.mats) like gathered materials; their names are in MATS (battle.js).
 // Meals are eaten from the Character tab (ap: AP once) or at the start of a battle (hp: % more HP for that fight).
 const REFINED = ['plank', 'ingot', 'leather', 'ration', 'stew', 'feast'];

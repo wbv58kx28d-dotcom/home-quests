@@ -13,8 +13,10 @@ import {
   MONSTER_ELEMENT,
   MONSTER_PART,
   PIP_MAX,
+  PLAY_MIX,
   SOLID,
   abilityName,
+  baseHealth,
   bountyPick,
   canUse,
   classLv,
@@ -23,6 +25,7 @@ import {
   classXpWin,
   damage,
   elementMul,
+  fightSheet,
   grade,
   heroMax,
   huntGold,
@@ -364,4 +367,19 @@ test('class weapons: three tiers each, hidden behind the switch, with Fine recip
   }
   assert.equal(used.size, 12);
   for (const r of Object.values(CRAFT)) if (ITEMS[r.item]?.sw) assert.equal(r.sw, ITEMS[r.item].sw, r.id);
+});
+
+test('the stat sheet matches what a fight does', () => {
+  const s = fightSheet({ cls: 'knight', pow: 20, hp: 130, plainHp: 118 });
+  assert.equal(s.solid, damage({ pow: 20, g: SOLID, cls: 'knight', lv: 5, monLv: 5 }));
+  assert.equal(s.crit, damage({ pow: 20, g: CRIT, cls: 'knight', lv: 5, monLv: 5 }));
+  assert.equal(s.armour, 12);
+  assert.ok(s.glance < s.perTurn && s.perTurn < s.crit);
+  assert.equal(
+    PLAY_MIX.reduce((a, b) => a + b, 0),
+    1,
+  );
+  // a Ranger's criticals do double damage, so the same power is worth more a turn
+  assert.ok(fightSheet({ cls: 'ranger', pow: 20, hp: 100, plainHp: 100 }).perTurn > s.perTurn);
+  assert.equal(baseHealth(10, 5), 100);
 });

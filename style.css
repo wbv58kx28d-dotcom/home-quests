@@ -1146,6 +1146,13 @@ body.kid:not(.kidfull) #waitCard {
   grid-template-columns: 28px 40px minmax(0, 1fr);
   align-items: center;
 }
+.obj.obj1 {
+  grid-template-columns: minmax(0, 1fr);
+  cursor: default;
+}
+.obj.obj1.objpic {
+  grid-template-columns: 40px minmax(0, 1fr);
+}
 .obj.objpic img {
   width: 40px;
   height: 40px;
@@ -2403,4 +2410,144 @@ details.fgroup[open] {
 }
 .festcard header .festbadge {
   margin-right: 2px;
+}
+/* Tick lists that fold open on the grown-up board (switch `boardticks`, board.js foldRow): .gfold wraps the row,
+   .glist the items (.gi: picture, words, XP, .gbx tick box; .y ticked) and .gfoot the Stars line and "With" picker.
+   .gpips are the items as tiny pictures on a folded row; .gop the open/close button. */
+.qb.gop {
+  min-width: 44px;
+  padding: 0;
+  background: var(--pan2);
+  border: 2px solid var(--line);
+  box-shadow: none;
+  color: var(--acc);
+  font-size: 18px;
+}
+.gfold {
+  border: 2px solid var(--acc);
+  border-radius: 12px;
+  margin: 4px 0;
+}
+.gfold > .q {
+  border: 0;
+}
+.gpips {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: middle;
+  margin: 0 2px;
+}
+.gpips > span {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  line-height: 1;
+}
+.gpips img {
+  width: 14px;
+  height: 14px;
+  opacity: 0.45;
+}
+.gpips .gtemo {
+  opacity: 0.45;
+}
+.gpips .y {
+  border-color: var(--d-gr);
+  background: #1f2a20;
+}
+.gpips .y img,
+.gpips .y .gtemo {
+  opacity: 1;
+}
+.glist {
+  display: grid;
+  gap: 4px;
+  padding: 0 10px 8px 44px;
+}
+.gi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 2px solid var(--line);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+}
+button.gi:not(:disabled):hover {
+  border-color: var(--acc);
+}
+.gi img {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.gi .gtemo {
+  width: 28px;
+  font-size: 22px;
+  text-align: center;
+  flex: none;
+}
+.gi .gnm {
+  flex: 1;
+}
+.gi .gxp {
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.gi .gbx {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  border: 3px solid var(--acc);
+}
+.gi.y {
+  background: #1f2a20;
+  border-color: #2f5a33;
+  color: var(--dim);
+}
+.gi.y img {
+  opacity: 0.55;
+}
+.gi.y .gbx {
+  border: 0;
+  background: var(--d-gr);
+  color: #1b1a1e;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+}
+.gfoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 10px 44px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--gold);
+}
+.gfoot select {
+  margin-left: auto;
+  width: auto;
+  min-height: 36px;
+  padding: 2px 8px;
+  font-size: 13px;
+}
+.gi:disabled {
+  opacity: 1;
+  cursor: default;
 }

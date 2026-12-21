@@ -331,3 +331,92 @@ body.townopen {
     height: 92vh;
   }
 }
+/* ---------- signs in groups and shorter sheets (plan 56, switch `shopsigns`) ---------- */
+.sgroup {
+  display: grid;
+  gap: 8px;
+}
+.sgroup h3 span {
+  font:
+    400 13px 'Nunito Sans',
+    sans-serif;
+  color: var(--dim);
+  margin-left: 4px;
+}
+.signs.compact .sign {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 68px;
+  padding: 8px 10px;
+}
+.signs.compact .sign img {
+  flex: none;
+}
+.signs.compact .sign div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.signs.compact .sign b {
+  font-size: 17px;
+}
+.signs.compact .sign span {
+  line-height: 1.25;
+}
+.sready {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: #2f6b3a;
+  color: #dff5e1;
+  font:
+    800 12px 'Nunito Sans',
+    sans-serif;
+}
+.stabs {
+  margin: 10px 14px 0;
+  flex: none;
+}
+.sfold {
+  margin-top: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #1a181d;
+}
+.sfold summary {
+  margin: 0;
+  padding: 4px 0;
+  font-size: 15px;
+}
+.sfold summary::after {
+  content: '▸';
+  margin-left: auto;
+  color: var(--dim);
+}
+.sfold[open] summary::after {
+  content: '▾';
+}
+.sfold summary b {
+  color: var(--ink);
+}
+.sfold summary .sub {
+  margin-left: 6px;
+}
+.sfold .srow:last-child {
+  border-bottom: 0;
+}
+@media (min-width: 700px) {
+  .signs.compact {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .slist.wide .srows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 22px;
+  }
+}

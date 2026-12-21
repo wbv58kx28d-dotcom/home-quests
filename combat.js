@@ -29,6 +29,7 @@ import {
   settingDefaults,
   settings,
   state,
+  statInfo,
   statTotal,
   toast,
   difEarn,
@@ -60,6 +61,8 @@ import {
   freshClasses,
   grade,
   bountyPick,
+  baseHealth,
+  fightSheet,
   heroMax,
   huntGold,
   landed,
@@ -298,10 +301,7 @@ function startFight({ id, paid, foes, hunt = null, tower = null }) {
   closeTown();
   // with the classes switch on, the weapon in hand is the class and the fight is turn by turn (class battles below)
   const cls = flag('classes') ? myClass() : '';
-  // in a class battle armour adds health by its rarity (class-rules.js armourMul)
-  const hmax = Math.round(
-    heroMax(60 + 3 * myLevel() + 2 * statPts('END'), cls) * (cls ? armourMul(wornPieces(state, ITEMS), myLevel()) : 1),
-  );
+  const hmax = heroHealth(cls);
   // the companion's battle abilities (pets P5): help = what it brings, used = what's spent this fight
   bt = {
     id,
@@ -365,7 +365,7 @@ function renderBattle() {
   <div class="ftr hero"><div class="fsp" id="bHero">${battleHero()}</div></div>
   ${bt.cls ? clsFoesHtml() : `<div class="ftr foe"><div class="fsp" id="bFoe"><img class="pix" src="art/mon/${M.id}.png" alt="${esc(M.n)}" width="112" height="112"></div></div>`}</div>
   <div class="bvs"><div class="fhp hero"><b>${esc(profile.name || 'You')}</b><div class="hp"><i id="bHeroHp"></i></div><span id="bHeroTxt"></span></div><span class="vs">VS</span><div class="fhp foe"><b id="bFoeName">${esc(M.n)}</b><div class="hp"><i id="bFoeHp"></i></div><span id="bFoeTxt"></span></div></div>
-  <div class="bchips">${bt.cls ? `<span class="bweak" id="bElem"></span>` : `<span class="bweak">Weak to ${WEAK_TXT[M.weak]}</span>`}${stewBtn()}${bt.cls ? `<span class="brounds">Focus <span class="bpips" id="bPips"></span></span>` : `<span class="brounds">Rounds <span id="bDots"></span></span>`}</div>
+  <div class="bchips">${bt.cls ? `<span id="bElem"></span>` : `<span class="bweak">Weak to ${WEAK_TXT[M.weak]}</span>`}${stewBtn()}${bt.cls ? `<span class="brounds">Focus <span class="bpips" id="bPips"></span></span>` : `<span class="brounds">Rounds <span id="bDots"></span></span>`}</div>
   <div class="bassist" id="bAssist" ${bt.help ? '' : 'hidden'}></div>
   <div class="bbody"><div class="mg" id="mgBox"></div><p class="sub bhint">${esc(R.n)}. ${bt.cls ? clsHintTxt() : 'Win a round to strike. Lose one and it strikes you.'}</p></div></div>`;
   bars();
@@ -655,19 +655,32 @@ function battleEnd(win, t, more = '') {
 // a quick game. bt.cls holds the turn state and bt.foes the monsters (the first is the map encounter itself,
 // so its wounds are kept; pack mates are plain {m, hp, max} objects). The maths is in class-rules.js.
 const CLS_GAMES = () => ({ mgDuel, mgWord, mgPairs, mgPath, mgRhythm, mgRiddle, mgRune, mgCalm });
-const heroWeapon = () => ITEMS[wornPieces(state, ITEMS).weapon?.id] || null;
-const myClass = () => classOf(weaponType(heroWeapon()?.id));
+// (s: a save to read the gear from; her own unless the Armoury asks what another piece would do)
+const heroWeapon = (s = state) => ITEMS[wornPieces(s, ITEMS).weapon?.id] || null;
+const myClass = (s = state) => classOf(weaponType(heroWeapon(s)?.id));
 // a class's level as shown: with Paths on it holds under 10, 20 and 30 until that path chapter is done (plan 28)
 const clsPath = c =>
   classPath(c, state.cls?.[c], { paths: state.paths, iron: profile.iron ? state.iron : null, kid: isKid() });
 const clsLvOf = c => (flag('paths') ? clsPath(c).lv : classLv(state.cls?.[c]));
 const myClassLv = (c = myClass()) => clsLvOf(c).l;
 // the weapon's rarity scales every hit (class-rules.js weaponMul)
-const classPower = c =>
+const classPower = (c, s = state) =>
   Math.round(
-    power(myClassLv(c), heroWeapon()?.tier || 1, statPts(CLASSES[c].stat)) *
-      weaponMul(wornPieces(state, ITEMS).weapon?.r),
+    power(myClassLv(c), heroWeapon(s)?.tier || 1, statInfo(CLASSES[c].stat, s).total) *
+      weaponMul(wornPieces(s, ITEMS).weapon?.r),
   );
+// Health at the start of a fight. In a class battle armour adds some by its rarity (class-rules.js armourMul).
+const plainHealth = (cls, s) => heroMax(baseHealth(myLevel(), statInfo('END', s).total), cls);
+const heroHealth = (cls, s = state) =>
+  Math.round(plainHealth(cls, s) * (cls ? armourMul(wornPieces(s, ITEMS), myLevel()) : 1));
+// The stat sheet on the Gear pane: her numbers in the gear `equip`. With class battles off only health (and no cls).
+function heroSheet(equip = state.equip) {
+  const s = { ...state, equip };
+  if (!flag('classes')) return { cls: '', hp: heroHealth('', s) };
+  const cls = myClass(s),
+    pow = classPower(cls, s);
+  return { cls, lv: myClassLv(cls), ...fightSheet({ cls, pow, hp: heroHealth(cls, s), plainHp: plainHealth(cls, s) }) };
+}
 const clsLive = () => bt.foes.filter(f => f.hp > 0);
 const foeId = i => (i ? 'bFoe' + i : 'bFoe');
 const foeEl = f => MONSTER_ELEMENT[f.m] || '';
@@ -697,8 +710,7 @@ function clsBars() {
   const c = bt.cls,
     t = bt.foes[c.tgt] || bt.foes[0],
     M = MONSTERS[t.m],
-    el = ELEMENTS[foeEl(t)],
-    strong = ELEMENTS[strongAgainst(el?.id)];
+    el = foeEl(t);
   $('bFoeName').textContent = M.n;
   $('bFoeHp').style.width = (100 * Math.max(0, t.hp)) / t.max + '%';
   $('bFoeTxt').textContent = `${Math.max(0, t.hp)}/${t.max}`;
@@ -710,7 +722,10 @@ function clsBars() {
     if (f.hp <= 0) b.classList.add('gone');
     b.disabled = f.hp <= 0;
   });
-  if (el) $('bElem').textContent = `${M.n}: ${el.n}. ${strong.n} is strong against it.`;
+  if (el && $('bElem').dataset.el !== el) {
+    $('bElem').dataset.el = el;
+    $('bElem').innerHTML = weakChips(el);
+  }
   const spent = c.phase === 'game' ? TIERS[c.tier].cost : 0;
   $('bPips').innerHTML = Array.from(
     { length: PIP_MAX },
@@ -784,6 +799,16 @@ const runeApi = () => ({
 });
 // class battle pictures (docs/ART-REQUESTS-COMBAT.md): an element's icon (el_<id>.png, el_mend.png), a class badge
 const elIc = (k, px = 36) => `<img class="pix elic" src="art/icons/el_${k}.png" alt="" width="${px}" height="${px}">`;
+// What a monster is weak to and what it resists, as two small chips: a green up arrow by the element that hits it
+// harder, a red down arrow by its own, which it shrugs off. The fight, the hunting ground and the tower all use it.
+const matchArrow = (up, px = 14) =>
+  `<svg class="marr ${up ? 'up' : 'down'}" width="${px}" height="${px}" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path d="${up ? 'M3 0h1v1h1v1h1v1h1v1H5v3H2V4H0V3h1V2h1V1h1z' : 'M2 0h3v3h2v1H6v1H5v1H4v1H3V6H2V5H1V4H0V3h2z'}"/></svg>`;
+export function weakChips(el) {
+  const strong = strongAgainst(el);
+  const chip = (k, up, word, label) =>
+    `<span class="mchip ${up ? 'up' : 'down'}" role="img" aria-label="${label} ${ELEMENTS[k].n}">${matchArrow(up)}${elIc(k, 24)}${word}</span>`;
+  return `<span class="mchips">${chip(strong, true, 'Weak', 'Weak to')}${chip(el, false, 'Resists', 'Resists')}</span>`;
+}
 const clsIc = (k, px = 24) =>
   `<img class="pix elic" src="art/icons/class_${k}.png" alt="" width="${px}" height="${px}">`;
 // today's weather helps one element by 15% (plan 31, switch `seasons`)
@@ -833,7 +858,7 @@ function clsDraw() {
       const E = ELEMENTS[k],
         has = tierOf(k, c.lv) > 0,
         mu = matchUp(k, mel);
-      return `<button type="button" class="clsel${mu > 0 ? ' up' : mu < 0 ? ' down' : ''}" style="--ec:${E.c}" data-bel="${k}" ${has ? '' : 'disabled'}>${elIc(k)}<b>${E.n}${wxEl() === k ? ' ✦' : ''}</b><span>${has ? E.does : `Level ${tierAt(k, 1)}`}</span>${has && mu ? `<em>${mu > 0 ? '▲ Strong' : '▼ Weak'}</em>` : ''}</button>`;
+      return `<button type="button" class="clsel${mu > 0 ? ' up' : mu < 0 ? ' down' : ''}" style="--ec:${E.c}" data-bel="${k}" ${has ? '' : 'disabled'}>${elIc(k)}<b>${E.n}${wxEl() === k ? ' ✦' : ''}</b><span>${has ? E.does : `Level ${tierAt(k, 1)}`}</span>${has && mu ? `<em>${matchArrow(mu > 0, 12)}${mu > 0 ? 'Strong' : 'Resisted'}</em>` : ''}</button>`;
     },
   ).join(
     '',
@@ -1206,16 +1231,14 @@ function huntCard() {
   const rows = Object.values(MONSTERS)
     .filter(M => M.r === here.r)
     .map(M => {
-      const el = ELEMENTS[MONSTER_ELEMENT[M.id]],
-        strong = ELEMENTS[strongAgainst(el.id)],
-        bn = b && !b.done && b.m === M.id;
+      const bn = b && !b.done && b.m === M.id;
       const btns = Array.from({ length: max }, (_, i) => i + 1)
         .map(
           n =>
             `<button class="qb${n > 1 ? ' ghost' : ''}" data-hunt="${M.id}" data-hn="${n}">${n === 1 ? `Hunt${cost ? ` · ${apf(cost)} AP` : ''}` : `Pack of ${n}`}</button>`,
         )
         .join('');
-      return `<div class="q mon"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${bn ? ' <span class="badge tg"><img class="pix" src="art/icons/bounty.png" alt="" width="16" height="16">Bounty</span>' : ''}</div><div class="mt">${elIc(el.id, 18)}${el.n} · ${elIc(strong.id, 18)}${strong.n} is strong against it</div></div><div class="mbtn">${btns}</div></div>`;
+      return `<div class="q mon"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${bn ? ' <span class="badge tg"><img class="pix" src="art/icons/bounty.png" alt="" width="16" height="16">Bounty</span>' : ''}</div><div class="mt">${weakChips(MONSTER_ELEMENT[M.id])}</div></div><div class="mbtn">${btns}</div></div>`;
     })
     .join('');
   if (!rows) return '';
@@ -1298,8 +1321,6 @@ const lockPic = lock => (/tomorrow/.test(lock) ? towerImg(STAIRS_PIC, 24) : '');
 function floorRow(n) {
   const foes = floorFoes(n),
     lead = MONSTERS[foes[0].m],
-    el = ELEMENTS[MONSTER_ELEMENT[lead.id]],
-    strong = ELEMENTS[strongAgainst(el.id)],
     lv = myClassLv(),
     flv = floorLv(n),
     lock = floorLock(n, state.tower, gameDay(), towerDay());
@@ -1314,7 +1335,7 @@ function floorRow(n) {
     chestTrophies(n) ? esc(MATS[TROPHY]) : '',
     chestRecipeTier(n) && flag('craft') ? 'a crafting recipe' : '',
   ].filter(Boolean);
-  return `<div class="q mon twnext${isGuardian(n) ? ' guard' : ''}"><img class="pix" src="art/mon/${lead.id}.png" alt="" width="56" height="56"><div><div class="nm">Floor ${n}: ${who}${isGuardian(n) ? ' <span class="badge tg"><img class="pix" src="art/icons/tower_guard.png" alt="" width="16" height="16">Guardian</span>' : ''}</div><div class="mt">Monsters of level ${flv} · ${elIc(el.id, 18)}${el.n} · ${elIc(strong.id, 18)}${strong.n} is strong against it</div><div class="mt twchest">${towerImg(chestPic(n), 18)}Chest: ${chest.join(', ')}</div>${flv > lv ? `<div class="mt">Your ${esc(CLASSES[myClass()].n)} is level ${lv}, so hits land softer up here.</div>` : ''}${lock ? `<div class="mt twlock">${lockPic(lock)}${esc(lock)}.</div>` : ''}</div>${lock ? '' : `<div class="mbtn"><button class="qb" data-tower="${n}">Climb</button></div>`}</div>`;
+  return `<div class="q mon twnext${isGuardian(n) ? ' guard' : ''}"><img class="pix" src="art/mon/${lead.id}.png" alt="" width="56" height="56"><div><div class="nm">Floor ${n}: ${who}${isGuardian(n) ? ' <span class="badge tg"><img class="pix" src="art/icons/tower_guard.png" alt="" width="16" height="16">Guardian</span>' : ''}</div><div class="mt">Monsters of level ${flv}</div><div class="mt">${weakChips(MONSTER_ELEMENT[lead.id])}</div><div class="mt twchest">${towerImg(chestPic(n), 18)}Chest: ${chest.join(', ')}</div>${flv > lv ? `<div class="mt">Your ${esc(CLASSES[myClass()].n)} is level ${lv}, so hits land softer up here.</div>` : ''}${lock ? `<div class="mt twlock">${lockPic(lock)}${esc(lock)}.</div>` : ''}</div>${lock ? '' : `<div class="mbtn"><button class="qb" data-tower="${n}">Climb</button></div>`}</div>`;
 }
 function towerCard() {
   if (!towerOn()) return '';
@@ -1435,13 +1456,28 @@ function towerWin(mul, kind) {
   const t = !kind.paid
     ? `Floor ${n} cleared again. Good practice!`
     : kind.first
-      ? `Floor ${n} cleared! The chest holds ${loot.join(', ')}`
+      ? `Floor ${n} cleared! ${isGuardian(n) ? 'The Guardian left a chest.' : 'There is a chest here.'}`
       : `Floor ${n} cleared again. You find ${loot.join(', ')}`;
+  // A new floor's chest: everything in it is already saved above, so the tap only shows it. She taps the chest,
+  // it springs open and lists what was inside, with the way to her pack.
+  const chips = [
+    ...Object.entries(got)
+      .filter(([k, v]) => v - (left[k] || 0) > 0)
+      .map(([k, v]) => `<span>${ico(matIc(k), 28)}<b>${v - (left[k] || 0)}</b>${esc(MATS[k])}</span>`),
+    gold ? `<span>${ico('coin', 28)}<b>${gold}</b>gold</span>` : '',
+  ].join('');
+  const lost = Object.entries(left)
+    .filter(([, v]) => v > 0)
+    .map(([k, v]) => `${v} ${MATS[k]}`);
+  const chest = kind.first
+    ? `<div class="twchest2${isGuardian(n) ? ' guard' : ''}" id="twChest">
+ <button type="button" class="twchestbtn" data-twchest aria-expanded="false">${towerImg(chestPic(n), 72)}<b>Tap to open</b></button>
+ <div class="twloot" hidden><p class="clsup"><b>${isGuardian(n) ? 'The Guardian’s chest opens!' : 'The chest opens!'}</b></p><div class="twlootrow">${chips}</div>${recipe ? `<p class="clsup"><b>New crafting recipe:</b> ${esc(recipe)}.</p>` : ''}${lost.length ? `<p class="sub">Left behind, your pack is full: ${esc(lost.join(', '))}.</p>` : ''}<p class="sub">It is all in your pack already. <a href="#character" data-twpack>See it in your pack</a></p></div>
+</div>`
+    : '';
   const more =
-    (kind.first
-      ? `<p class="clsup twopen">${towerImg(chestPic(n), 32)}<b>${isGuardian(n) ? 'The Guardian’s chest opens!' : 'A new floor!'}</b></p>`
-      : '') +
-    (recipe ? `<p class="clsup"><b>New crafting recipe:</b> ${esc(recipe)}.</p>` : '') +
+    chest +
+    (recipe && !kind.first ? `<p class="clsup"><b>New crafting recipe:</b> ${esc(recipe)}.</p>` : '') +
     `<p class="sub twleft">${
       !kind.paid
         ? 'Today’s tower rewards are all won, so this one was for fun. They come back tomorrow.'
@@ -1608,6 +1644,24 @@ export function init() {
     if (ab) return useAssist(ab.dataset.bassist);
     if (e.target.closest('[data-bstew]')) return eatStew();
     if ((b = e.target.closest('[data-hunt]'))) return openHunt(b.dataset.hunt, +b.dataset.hn || 1);
+    if ((b = e.target.closest('[data-twchest]'))) {
+      const box = b.closest('.twchest2');
+      box.classList.add('open');
+      b.setAttribute('aria-expanded', 'true');
+      b.disabled = true;
+      b.querySelector('b').textContent = 'Opened!';
+      box.querySelector('.twloot').hidden = false;
+      return;
+    }
+    if (e.target.closest('[data-twpack]')) {
+      // her pack is the Gear pane on the Me tab
+      closeBattle();
+      setTimeout(() => {
+        document.querySelector('[data-metab="gear"]')?.click();
+        document.querySelector('#gearBox .mats')?.scrollIntoView({ block: 'center' });
+      }, 60);
+      return;
+    }
     if ((b = e.target.closest('[data-tower]'))) return openTower(+b.dataset.tower);
     if ((b = e.target.closest('[data-bel]'))) return clsPick(b.dataset.bel);
     if ((b = e.target.closest('[data-btier]'))) return clsCast(bt?.cls?.el, +b.dataset.btier);
@@ -1718,4 +1772,5 @@ export {
   openBattle,
   spawnEncounters,
   statPts,
+  heroSheet,
 };

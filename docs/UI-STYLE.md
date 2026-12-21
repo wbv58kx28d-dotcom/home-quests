@@ -139,10 +139,13 @@ Picked: **A, "Character sheet with tabs"**, with the stat radar added as its own
 
 Picked: **A, "Paper doll"**, with the pet's gear tips from option C (2026-12-16).
 
-- Scene strip header, page title "Armoury".
+- It stands open at the top of the Gear pane on the Me tab (2026-12-21); there is no separate Armoury page.
 - **Paper doll card**: her hero standing big in the region scene in the middle (about 270px tall); the armour and
   weapon slots in two columns on each side (left: Head, Hands, Weapon; right: Chest, Feet, Trinket), 64px each with
   the slot name under it. The other slots (Shield, Pack, Tool) sit in a small row under the card.
+- **Stat sheet** under the paper doll: tiles for Damage per turn, Health, Armour and Item level; grown-ups can unfold
+  "All stats" (attack, defence, gear bonuses). The numbers come from the same functions a class battle uses
+  (`heroSheet` in combat.js), and the compare card shows what wearing a piece would change.
 - **Slot frames** show rarity: a 3px border in the rarity colour (Normal `#a7a3ad`, Uncommon `#4fc85a`, Rare
   `#4a9bf0`, Epic `#b77cf2`, Legendary `#ff8a2a`) around the item icon on a dark tile; empty slots are dashed
   `--line` borders. Wherever an item is named, its rarity word sits next to it in the same colour (outlined tag), so
@@ -168,6 +171,9 @@ Picked: **E, "A + pet in the fight"** (2026-12-16). Full screen, no header strip
   ("Times tables! You've got this!"), same style as the Pets and Armoury bubbles.
 - **VS bar** under the scene on `#141317`: hero name and green HP bar on the left, orange "VS", monster name and
   `#ff6b7a` HP bar on the right (fills from the right), HP numbers in Jersey 10 gold.
+- **Weak and Resists chips** (class battles, 2026-12-21): in place of a sentence, a green chip (up arrow, element
+  picture, "Weak") and a red one (down arrow, element picture, "Resists"). `weakChips` in combat.js; the hunting
+  ground and the tower use the same chips. Up/green always means hits harder, down/red means resisted.
 - **Chips row**: "Weak to steps" in AP blue on the left; **round dots** on the right ("Rounds" + one dot per round:
   green won, red lost, orange now, dark to come).
 - **Mini-game card** (standard card): game name in Pixelify gold, a short instruction on the right, a timer bar

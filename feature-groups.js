@@ -30,13 +30,16 @@ export const FEATURE_GROUPS = [
       'chorelib',
       'questboards',
       'questtypes',
+      'lean',
       'questtabs',
       'templates',
       'nextquest',
       'dailyoff',
       'routines',
+      'boardticks',
       'goodday',
       'houseboard',
+      'together',
     ],
   },
   {
@@ -47,12 +50,12 @@ export const FEATURE_GROUPS = [
   {
     key: 'treasure',
     label: 'Treasure and rewards',
-    flags: ['wishes', 'kidgoals', 'levelgifts', 'repeatprice', 'growntreasure', 'grownrewards'],
+    flags: ['recap', 'wishes', 'kidgoals', 'levelgifts', 'repeatprice', 'growntreasure', 'grownrewards'],
   },
   {
     key: 'family',
     label: 'Family',
-    flags: ['thanks', 'reactions', 'weeksum', 'lifestats', 'storybook', 'activedays', 'printables', 'cards'],
+    flags: ['thanks', 'reactions', 'weeksum', 'lifestats', 'rewards', 'storybook', 'activedays', 'printables', 'cards'],
   },
   {
     key: 'cooking',
@@ -72,7 +75,7 @@ export const FEATURE_GROUPS = [
   {
     key: 'gear',
     label: 'Gear, crafting and home',
-    flags: ['gearstats', 'sets', 'gather', 'craft', 'stylist', 'home', 'nursery'],
+    flags: ['gearstats', 'sets', 'gather', 'craft', 'shopsigns', 'stylist', 'home', 'nursery'],
   },
 ];
 

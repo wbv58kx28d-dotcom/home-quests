@@ -35,6 +35,7 @@ import {
   state,
   toast,
   withUndo,
+  because,
 } from './core.js';
 import { coin, shopExtra, shopGate } from './town.js';
 import {
@@ -273,6 +274,7 @@ function setExtra(kind, x) {
     const was = extraOf(h.put[pick]);
     if (was) state.mats['p_' + was] = (+state.mats['p_' + was] || 0) + 1;
     state.mats[k]--;
+    because('Changed a plaque at home');
     if (!state.mats[k]) delete state.mats[k];
   } else if (!chestOf(x)) return;
   h.put[pick] = `${kind}:${x}`;
@@ -303,6 +305,7 @@ function takeOff(spot) {
   if (v.startsWith('plaque:')) {
     const k = 'p_' + extraOf(v);
     state.mats[k] = (+state.mats[k] || 0) + 1;
+    because('Took a plaque down at home');
   }
   const gone = takeAway(h, spot);
   if (!gone.length) return toast('Move the plants first: tap each pot and clear it, then take the shelf away.');

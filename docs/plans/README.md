@@ -38,7 +38,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 32 | Wire the delivered art, third pass: story, workshops, lessons, real-life bridges, cook mode, class battles, hero looks, pet tricks | [32-wire-delivered-art-3.md](32-wire-delivered-art-3.md) | Built |
 | 33 | Gathering spots on the new places (sprites drawn on the map) and fog by place, map review M7 (switch `placefog`) | [33-map-spots-fog.md](33-map-spots-fog.md) | Built |
 | 34 | Treasure for grown-ups: treat yourself at your own price, your own goal opens the Quest Creator (switch `growntreasure`) | [34-grown-treasure.md](34-grown-treasure.md) | Built |
-| 35 | Quest types: named cards that fold, reward symbols with levels, an "I need" filter, a Battle screen, an XP and AP lean per type (switches `questtypes`, `battlehub`, `lean`) | [35-quest-types.md](35-quest-types.md) | Steps 1 to 4 built; step 5 (the `lean`) in build |
+| 35 | Quest types: named cards that fold, reward symbols with levels, an "I need" filter, a Battle screen, an XP and AP lean per type (switches `questtypes`, `battlehub`, `lean`) | [35-quest-types.md](35-quest-types.md) | Built |
 | 36 | Good-day dailies: tick lists for a baseline good day (Healthy body, Share your day; Take care of you, Family time, Home and head), ticked a few at a time with a Star at the end, and dailies with parts for plan 35 (switch `goodday`) | [36-good-day-dailies.md](36-good-day-dailies.md) | Built |
 | 37 | Choose your starting weapon: a hero with no weapon picks a free sword, bow or staff, which starts her class (switch `firstweapon`, needs `classes`) | [37-first-weapon.md](37-first-weapon.md) | Built |
 | 39 | The plant shelf: pots, seeds and plants that grow with watered days, a daily to water them, plant food and tonic from herbs, wild seeds from gathering, a plant book (switch `nursery`, needs `home`) | [39-plant-nursery.md](39-plant-nursery.md) | N1 and N2 built; N3 open |
@@ -55,6 +55,17 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 50 | The rune board: a puzzle fight on one board of element runes, chains for hits and criticals, class powers, a turn par, Tough and Elite monsters that spoil the board; Admin picks each hero's games (switch `runes`, needs `classes`) | [50-rune-board.md](50-rune-board.md) | Built (first pass) |
 | 51 | The card table: Thirty-One between family heroes in the same town on their own devices, live through Firestore, cards drawn from the game's element and class icons, practice against bots (switch `cards`) | [51-card-table.md](51-card-table.md) | Built (prototype) |
 | 52 | Family boss raids with the family pot (switches `raid`, `pot`). Was numbered 34 until 2026-12-21; 34 is grown-up Treasure | [52-family-raids.md](52-family-raids.md) | Planned |
+| 53 | Quests together: every helper earns the full reward | [53-together.md](53-together.md) | Built |
+| 54 | The reward record and the Me tab's Rewards pane | [54-rewards-record.md](54-rewards-record.md) | Built |
+| 55 | The rewards table when a quest is finished | [55-quest-recap.md](55-quest-recap.md) | Built |
+| 56 | Town shops in groups, a sign for every workshop (switch `shopsigns`) | [56-shop-signs.md](56-shop-signs.md) | Built |
+| 57 | A lasting record of requests: approvals pay once, gifts and repeat prices remember | [57-request-record.md](57-request-record.md) | Built |
+| 58 | Reserved: robots that play the real screens on every PR | to write | Next up |
+| 59 | Reserved: her first screen, one "do this next" card that reads aloud | to write | After 58 |
+| 60 | Reserved: one shared celebration for quests, Stars, levels and raid wins | to write | Family lane, before raids R2 |
+| 61 | Reserved: economy G4, requirements | to write | First in the game lane |
+
+**Taking a number:** add a "Reserved" row here in your first commit and open the draft PR straight away. The next free number is 62.
 
 ## Battles
 
@@ -89,15 +100,19 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 |---|---|---|
 | The home, H5 (pet at home, visits) | [23-home.md](23-home.md) | Ready; H1 to H4 are built |
 | The plant shelf, N3 (plant book rewards, a bloomed plant in the home, planters, the Heartwood tree) | [39-plant-nursery.md](39-plant-nursery.md) | Ready; N1 and N2 are built |
-| Economy G4 requirements | `docs/ECONOMY.md`; build plan to write | Ready; first in the game lane |
+| Robots that play several weeks on the real screens, on every PR | 58, to write | Next up |
+| Her first screen: one "do this next" card that reads aloud | 59, to write | After the robots, before the lanes |
+| One shared celebration, with sound and a mute | 60, to write | Family lane, between raids R1 and R2 |
+| Economy G4 requirements | `docs/ECONOMY.md`; build plan 61 to write | Ready; first in the game lane |
 | Ranks in every fight and on the map (Normal, Tough, Elite), then Legendary gear | to write | Needs a planning pass. Epic is live through the tower's Guardian trophies; Josh chose (2026-12-21) that one Elite per region on the map gives the trophy too. Legendary asks for a year-sized real-life feat a grown-up picks in Admin (Josh, 2026-12-21) |
 | Economy G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready after G4; tool icons delivered |
-| Family boss raids (3.1) with the family pot (2.17) | [52-family-raids.md](52-family-raids.md) (was 34; that number is grown-up Treasure's) | Planned, calls made; re-fitted to the newer systems 2026-12-21; first in the family lane after H5 |
+| Family boss raids (3.1) with the family pot (2.17) | [52-family-raids.md](52-family-raids.md) (was 34; that number is grown-up Treasure's) | Planned, calls made; damage rules corrected 2026-12-21; R1 first in the family lane after H5 |
 | Armour drawn on the hero | trial art only | Josh, 2026-12-21: settle the hero art style for the lo-fi look first, then one request for heroes and armour together |
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
-| Chore monsters (3.9), then Quest together | to write | Family lane, after raids: chore monsters reuse the raid's rules and pay Stars outside the daily cap, one live monster per hero (Josh, 2026-12-21); Quest together reuses the card table's same-town seats |
+| Chore monsters (3.9) | to write | Family lane, after raids: reuse the raid's rules and pay Stars outside the daily cap, one live monster per hero (Josh, 2026-12-21). A weekly limit is open |
+| "Quest together" prompt: same town, one tap, one joint feed line | none needed | Small add-on, last in the family lane; the main part shipped as plan 53 |
 | Art pipeline in one command (3.7) with the canvas map styles retired (3.8) | to write | Tidy lane, one small build |
-| Star follow-ups: a finished book pays twice, doubles pay twice, a hint when the cap turns Stars into XP and gold | [49-star-cap.md](49-star-cap.md) | Small, in the settle step |
+| Star follow-ups: a finished book pays twice, doubles pay twice, a hint when the cap turns Stars into XP and gold | [49-star-cap.md](49-star-cap.md) | Small, at the start of the family lane |
 | Slim the character document (1.13) | none | Parked by Josh |
 
 ## Leveling pace (Josh, 2026-12-17)

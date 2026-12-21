@@ -104,8 +104,8 @@ export function color(diff, skill) {
 // (balance pass 2.4: 150 and 2, settings bossXP and bossXPMin); party and rested multiply
 export const bossXP = (min, bossMin = 150, bossPerMin = 2) =>
   Math.round(Math.max(+bossMin || 0, (+min || 0) * (+bossPerMin || 0)));
-export function quoteXP(min, { boss, allObj, party, partyMul = 1, rested, bossMin, bossPerMin } = {}) {
-  let xp = boss ? bossXP(min, bossMin, bossPerMin) : min * 2 + (allObj ? 10 : 0);
+export function quoteXP(min, { boss, allObj, party, partyMul = 1, rested, bossMin, bossPerMin, lean = 1 } = {}) {
+  let xp = boss ? bossXP(min, bossMin, bossPerMin) : Math.round((min * 2 + (allObj ? 10 : 0)) * lean);
   if (party) xp = Math.round(xp * partyMul);
   if (rested) xp *= 2;
   return xp;
@@ -283,7 +283,8 @@ export function applyEdit(stored, rows) {
 // 20: state.made (make your hero): when the hero was made on the Make your hero card, 0 until then. Plan 38.
 // 21: state.tower (Cloudclimb Tower): { best, day, paid }, the highest floor cleared and the day's paid wins. Plan 40.
 // 22: state.life (real-life stats): a lifetime tally of steps by month, real-life quests, Stars and days. Plan 44.
-export const STATE_V = 22;
+// 23: state.led (the reward record): where Stars, gold, XP and materials came from. Plan 54.
+export const STATE_V = 24;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};
@@ -337,14 +338,16 @@ const freshBase = () => ({
   qm: [],
   grantsDone: [],
   stars: 0,
-  asksDone: [],
+  asksDone: [], // the settled requests before v24; now `asked` (asks-rules.js)
+  asked: { done: {}, floor: 0, open: [], cut: 0 },
+  bought: { from: 0, list: {} },
   goal: '',
   fin: [], // chains and one-offs finished, so a step added later doesn't reopen them (v5)
 });
 // Reset for re-running the first weeks (Admin > edit hero > Reset). Each group the admin ticks goes back to a
 // fresh save; every key in no group (or in an unticked one) is kept as it is: name and look live on the
 // character doc, and anything newer than this list (a future home, say) stays until it is added here.
-// The `stars` group also deletes the hero's reward asks (admin.js), or an approved check would pay again.
+// The `stars` group also deletes the hero's reward asks (admin.js), and starts the record of buys over from `at`.
 export const RESET_GROUPS = [
   ['level', 'Level, XP and stats', true, ['made', 'xp', 'statXP', 'skill', 'cap', 'log', 'days', 'last', 'cacheWk']],
   [
@@ -382,7 +385,7 @@ export const RESET_GROUPS = [
     true,
     ['map', 'enc', 'encDay', 'encTarget', 'cls', 'hunt', 'bestiary', 'wins'],
   ],
-  ['stars', 'Stars, wish list, goal and Treasure requests', true, ['stars', 'rewards', 'goal']],
+  ['stars', 'Stars, wish list, goal and Treasure requests', true, ['stars', 'rewards', 'goal', 'led', 'bought']],
   ['pets', 'Pets', true, ['pets']],
   ['looks', 'Unlocked hero looks', false, ['looks']],
   ['book', 'Storybook chapters', false, ['book']],
@@ -392,7 +395,7 @@ export const RESET_GROUPS = [
 ];
 export const RESET_DEFAULT = RESET_GROUPS.filter(g => g[2]).map(g => g[0]);
 // old = the hero's save, groups = the ids of the ticked groups
-export function resetState(old, groups = RESET_DEFAULT) {
+export function resetState(old, groups = RESET_DEFAULT, at = 0) {
   const f = fresh(),
     out = JSON.parse(JSON.stringify(old && typeof old === 'object' ? old : {}));
   for (const k in f) if (out[k] === undefined) out[k] = f[k];
@@ -402,6 +405,7 @@ export function resetState(old, groups = RESET_DEFAULT) {
       for (const k of keys)
         if (k in f) out[k] = f[k];
         else delete out[k];
+  if (at && groups.includes('stars')) out.bought = { from: at, list: {} };
   out.v = Math.max(f.v, +out.v || 0);
   return out;
 }
@@ -833,21 +837,8 @@ export function nextPick(cands, skills, regionProf) {
   });
 }
 
-// Apply requests a parent has answered, once each: "not now" gives the held Stars back. Returns what changed.
-export function settleAsks(state, asks, cid) {
-  const done = new Set(state.asksDone || []),
-    out = [];
-  for (const a of asks) {
-    if (!a || a.cid !== cid || done.has(a.id) || (a.status !== 'given' && a.status !== 'declined')) continue;
-    // a bought reward: "not now" gives the held Stars back. A chore check: approved pays its Stars, "not done" pays none.
-    const back = a.kind === 'check' ? a.status === 'given' : a.status === 'declined';
-    if (back) state.stars = (+state.stars || 0) + Math.max(0, Math.round(+a.stars || 0));
-    done.add(a.id);
-    out.push(a);
-  }
-  if (out.length) state.asksDone = [...done].slice(-200);
-  return out;
-}
+// Requests a parent has answered are applied once each: settleAsks() and its lasting record are in asks-rules.js
+export { settleAsks } from './asks-rules.js';
 // A family feed line's words after the name. A quest name reads "finished Dishes"; a line that already starts
 // with what happened ("Defeated Gray Wolf", "Cooked pancakes", "Walked 2,000 steps") stands by itself, lower case.
 const FEED_VERB =
@@ -942,6 +933,21 @@ export function paceAward(xp, stars, used, cfg) {
   }
   return { xp: outXP, stars: outStars, slowed: outXP < xp, starsCut: outStars < stars };
 }
+// The XP and AP lean (switch `lean`, docs/plans/35-quest-types.md): moving your body pays AP, using your mind pays
+// XP. Per quest type, [XP multiplier, AP multiplier]; a type not listed pays as written. A boss is never leaned.
+// settings.lean = {type: [xp, ap]} holds what a grown-up changed in Admin.
+export const LEAN = { daily: [0.5, 2], read: [1.5, 0.5], song: [1.5, 0.5], lesson: [2, 0.5] };
+const leanNum = (v, d) =>
+  v === '' || v == null || !isFinite(+v) ? d : Math.max(0, Math.min(5, Math.round(+v * 100) / 100));
+export const leanCfg = s =>
+  Object.fromEntries(
+    Object.entries(LEAN).map(([k, [x, a]]) => [k, [leanNum(s?.lean?.[k]?.[0], x), leanNum(s?.lean?.[k]?.[1], a)]]),
+  );
+// -> {xp, ap}: what to multiply a quest of this type by. on = the switch.
+export const leanOf = (cfg, type, on, boss) => {
+  const l = on && !boss && type ? cfg?.[type] : null;
+  return { xp: l ? l[0] : 1, ap: l ? l[1] : 1 };
+};
 // Savings goal: how far the Stars go toward one reward's price
 export function goalProgress(stars, cost) {
   cost = Math.max(0, Math.round(+cost || 0));

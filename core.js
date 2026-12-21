@@ -27,6 +27,8 @@ import {
   difOf,
   difPct,
   paceCfg,
+  leanCfg,
+  leanOf,
   paceUsed,
   tooNew,
   rankOf,
@@ -64,6 +66,8 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, dkey, esc, makeBus } from './util.js';
 import { ROUTINES, routineIds, setCustom } from './routines-rules.js';
+import { plainXP } from './together-rules.js';
+import { recapHear, recapStart } from './recap-rules.js';
 import { offlineError, outboxEntry, outboxKey, outboxPick, sameState } from './offline-rules.js';
 import { labResume, labStart, labStore } from './lab.js';
 
@@ -97,7 +101,7 @@ let settings = {
 //                                quiet: no toast of its own (game play, or a caller that words its own toast);
 //                                real: a quiet award that is real life all the same (the kitchen helper's).
 //                                award({nofeed}) writes no feed line (a thank-you: the giver's line said it).
-//                                Each note is added to the reward toast.
+//                                Each note is added to the reward toast, or a line under the rewards table.
 //   addView(id, label, {owner})  a new tab: its <section id="v-id">, nav link and route; returns the section
 //   adminCard(id, title, fn)     a card on the Admin tab; fn(body) draws it on every render (owner only)
 //   labCard(title, html)         a card of buttons on the Test lab tab (pair with labAct)
@@ -123,6 +127,7 @@ let settings = {
 //                                lands a kid's held Stars (the home's reward frames and star shelf, plan 23)
 //                                questDone {id, step, kind: 'rep'|'step'} from board.js, after a repeatable or chain
 //                                step has paid out (the shared household board)
+//                                questAP {ap} from board.js, after a quest paid out: the AP it was worth (together.js)
 //                                steps {days: [{day, prev, total}]} from travel.js, after steps are counted (each
 //                                day's new steps are total - prev; real-life stats, plan 44)
 //                                Add a new event the same way, and list it here.
@@ -271,11 +276,12 @@ export const emit = bus.emit;
 const statSources = [];
 export const statSource = fn => statSources.push(fn);
 export const statReal = k => statFromXP(state.statXP?.[k]);
-export function statInfo(k) {
+// s: a save to read the gear from, for "what if she wore this" (gear.js); her own by default
+export function statInfo(k, s = state) {
   let g = 0;
   for (const f of statSources) {
     try {
-      g += +(f(state) || {})[k] || 0;
+      g += +(f(s) || {})[k] || 0;
     } catch (e) {
       console.error('statSource failed', e);
     }
@@ -455,10 +461,23 @@ const obSet = (cid, box) => {
 };
 let offlineWait = false,
   boxPending = false;
+// onSave(fn): fn() runs just before the save is written, so a record can catch up with it (rewards.js)
+const saveHooks = [];
+const onSave = fn => saveHooks.push(fn);
+// A change to Stars, gold or materials that writes no log line says what it was: because('Sold wood', source).
+// The next look at the totals (rewards.js) uses the words once.
+let why = null;
+const because = (t, k = 'game') => (why = { t, k });
+const takeBecause = () => {
+  const w = why;
+  why = null;
+  return w;
+};
 function save() {
   if (!loaded || !active || staleCode) return;
   clearTimeout(saveT);
   if (lab) {
+    saveHooks.forEach(f => f());
     labStore();
     return;
   }
@@ -473,6 +492,7 @@ function writeSave() {
   const cid = saveCid;
   saveCid = null;
   if (!cid || cid !== active || lab || window.WORLD_TRY || staleCode) return;
+  saveHooks.forEach(f => f());
   const data = {
     name: profile.name,
     look: profile.look,
@@ -1017,10 +1037,52 @@ function levelUpShow(l) {
   clearTimeout(lvlUpT);
   lvlUpT = setTimeout(() => (el.hidden = true), 1900);
 }
-function toast(t, act) {
+// ---------- the rewards table of a finished quest (recap.js, plan 55) ----------
+// While a quest pays out, `rec` collects what award(), earnAP() and the toasts say; recap.js shows it as a table.
+let rec = null,
+  recView = null;
+export const setRecapView = fn => (recView = fn);
+// AP earned: n, the text the toast gives it, and what follows the number ("4 AP to Millbrook")
+export function recapAP(n, said, sub) {
+  if (!rec) return;
+  rec.ap.push({ n, sub });
+  rec.said.push(said);
+}
+// Pay something out and show it as a table. how: the popup's heading, or 'chips' for the small message; it may be
+// a function, asked once the pay is in. undo: what the Undo button does (withUndo). Without the `recap` switch,
+// or with nothing paid, the toasts stay as they were.
+export function withRecap(fn, how, undo) {
+  if (rec || !how || !flag('recap')) {
+    try {
+      fn();
+    } finally {
+      if (undo) toast($('toast').textContent || 'Quest complete', ['Undo', undo]);
+    }
+    return;
+  }
+  const r = (rec = recapStart(state)),
+    was = lvlFrom(state.xp).l;
+  toastTxt = '';
+  try {
+    fn();
+  } finally {
+    rec = null;
+    const l = lvlFrom(state.xp).l;
+    const level = l > was ? { l, rewards: state.rewards.filter(x => x.lvl > was && x.lvl <= l).map(x => x.t) } : null;
+    const got = recView?.(r, { how: typeof how === 'function' ? how() : how, level, undo }) || false;
+    if (got === true) {
+      clearTimeout(toastT);
+      $('toast').classList.remove('on');
+    } else if (undo || got) toast($('toast').textContent || 'Quest complete', undo && ['Undo', undo], got);
+  }
+}
+// html: drawn in place of the words t (which later toasts still add to)
+function toast(t, act, html) {
   const e = $('toast');
+  if (rec) recapHear(rec, t, toastTxt);
   toastTxt = t;
-  e.textContent = t;
+  if (html) e.innerHTML = html;
+  else e.textContent = t;
   if (act) {
     const b = document.createElement('button');
     b.className = 'tundo';
@@ -1041,34 +1103,38 @@ function flushUndo() {
   clearTimeout(undoP.t);
   const q = undoP.q;
   undoP = null;
+  $('rcUndo')?.remove(); // the rewards table may still be open: its Undo is over
   q.forEach(e => (typeof e === 'function' ? e() : postFeed(e[0], e[1])));
 }
-function withUndo(fn) {
+// how: show what was paid as a table (withRecap)
+function withUndo(fn, how) {
   flushUndo();
   const snap = JSON.stringify(state),
     cid = active;
   feedQ = [];
-  try {
-    fn();
-  } finally {
-    const q = feedQ;
-    feedQ = null;
-    undoP = { q, t: setTimeout(flushUndo, undoMs()) };
-    const e = $('toast');
-    toast(e.textContent || 'Quest complete', [
-      'Undo',
-      () => {
-        if (!undoP) return;
-        clearTimeout(undoP.t);
-        undoP = null;
-        if (active !== cid) return;
-        state = merge(JSON.parse(snap));
-        save();
-        render();
-        toast('Undone. Nothing was recorded.');
-      },
-    ]);
-  }
+  const undo = () => {
+    if (!undoP) return;
+    clearTimeout(undoP.t);
+    undoP = null;
+    if (active !== cid) return;
+    state = merge(JSON.parse(snap));
+    save();
+    render();
+    toast('Undone. Nothing was recorded.');
+  };
+  withRecap(
+    () => {
+      try {
+        fn();
+      } finally {
+        const q = feedQ;
+        feedQ = null;
+        undoP = { q, t: setTimeout(flushUndo, undoMs()) };
+      }
+    },
+    how,
+    undo,
+  );
 }
 
 // gear, perks and today's spell
@@ -1100,9 +1166,13 @@ function fxSum(k) {
 const rested = () =>
   settings.rested !== false && ((state.last && now() - state.last >= 3 * 864e5) || fxSum('rested') > 0);
 const partyMul = () => 1 + ((Number(settings.partyPct) || 0) + fxSum('party')) / 100;
+// the XP and AP lean for a quest type, {xp, ap}: both 1 with the switch off, for a boss, or for a type with no lean
+const lean = (type, boss) => leanOf(leanCfg(settings), type, flag('lean'), boss);
+// o.type: the quest type (questtypes-rules.js TYPES), so the lean is in every number quoted
 const quote = (min, o = {}) =>
   quoteXP(min, {
     ...o,
+    lean: lean(o.type, o.boss).xp,
     partyMul: partyMul(),
     rested: rested(),
     bossMin: settings.bossXP ?? 150,
@@ -1113,7 +1183,30 @@ const quote = (min, o = {}) =>
 const quoteShow = (min, o = {}) => difAmt(quote(min, o), difNow());
 // nocheck: these Stars never wait for a grown-up's check (a lesson's test is its own check)
 // day: a daily quest (daily, routine, repeatable chore, lesson, reading): it counts toward a kid's daily pace
-function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofeed, nocheck, day, capped, stars: sr }) {
+// solo: a party quest that pays only this hero (a tick list, which each hero has their own of); src {kind, id, step}:
+// the quest it came from. Both are for quests done together (together.js)
+function award({
+  xp,
+  prof,
+  st,
+  diff,
+  txt,
+  party,
+  nohit,
+  quiet,
+  real,
+  boss,
+  nofeed,
+  nocheck,
+  day,
+  capped,
+  solo,
+  src,
+  stars: sr,
+}) {
+  // the quest's worth before this hero's own bonuses, for the heroes who joined in
+  const plain = plainXP(xp, { partyMul: party ? partyMul() : 1, rested: rested() }),
+    rawStars = Math.max(0, Math.round(+sr || 0));
   const reg = REGION[PLACE[state.map.at]?.r];
   let rb = '';
   if (reg && prof && reg.bonus === prof && xp > 0) {
@@ -1169,6 +1262,12 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
     quiet,
     real: !!real,
     nocheck: !!nocheck,
+    day: !!day,
+    capped: !!capped,
+    solo: !!solo,
+    src,
+    plain,
+    rawStars,
     notes: [],
   };
   beforeHooks.forEach(f => f(ctx));
@@ -1177,10 +1276,12 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
   // difficulty scales the XP (after the kid pace cut, so the cap stays in base XP) and the gold that comes with it
   const baseXp = xp;
   xp = difAmt(xp, difNow());
+  const why = rb;
   const gold = (xp > 0 ? Math.floor(xp / GOLD_XP) : 0) + difAmt(capGold, difNow());
   state.gold += gold;
   if (gold) rb += ` · +${gold} gold`;
-  ctx.notes.forEach(n => (rb += ` · ${n}`));
+  const gotNotes = ctx.notes;
+  gotNotes.forEach(n => (rb += ` · ${n}`));
   if (sr) {
     state.stars = (state.stars || 0) + sr;
     rb += ` · +${sr} ★`;
@@ -1226,6 +1327,18 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
     levelUpShow(after);
   }
   ctx.notes.forEach(n => (msg += ' · ' + n));
+  if (rec) {
+    rec.awards.push({
+      txt,
+      xp,
+      stars: sr,
+      held: +ctx.check?.stars || 0,
+      quiet: !!quiet,
+      why: why.split(' · ').filter(Boolean),
+      notes: [...gotNotes, ...ctx.notes],
+    });
+    rec.said.push(msg);
+  }
   if (!quiet) toast(msg);
   if (after > before) emit('levelUp', { from: before, to: after });
   save();
@@ -1321,6 +1434,9 @@ export function init() {
 }
 
 export {
+  onSave,
+  because,
+  takeBecause,
   CNAME,
   FEATURES,
   GRANT_DAYS,
@@ -1369,6 +1485,7 @@ export {
   quests,
   quote,
   quoteShow,
+  lean,
   render,
   rested,
   save,

@@ -88,3 +88,13 @@ The ten parts, bottom to top. The detail should be small and sit on the wall; th
 | `art/tower/sky_1.png` to `sky_4.png` | 160×480 each, opaque | The sky behind the tower in four stretches, bottom to top. They are joined end to end, so the top rows of one match the bottom rows of the next, and the tower covers the middle third | 1: meadow and soft hills at the bottom, pale day sky, small clouds. 2: higher day sky, bigger clouds, a few birds. 3: sunset, orange to rose, a low sun on the right. 4: deep blue night, stars, a moon on the right |
 
 62 pictures in all. Order that helps most: part 0's five sections first as a style check, then the other nine parts, the roof and base, the skies, and the small pieces last.
+
+## 5. Closed chests for the win screen (open, asked 2026-12-21)
+
+**Not made yet.** A new floor's chest now waits on the win screen until she taps it. Today the closed chest is the open-lid picture with a wiggle; these two give it a real closed state. Same view, size and colours as the delivered chests so the swap on tap reads as the same chest opening.
+
+| File | Size | What | Look |
+|---|---|---|---|
+| `art/icons/tower_chest_closed.png` | 48×48 | A floor's chest before she opens it | `tower_chest.png` with the lid shut and no glow, a brass latch on the front |
+| `art/icons/tower_chest_guard_closed.png` | 48×48 | A Guardian's chest before she opens it | `tower_chest_guard.png` with the lid shut, the blue gem on the lock, a thin line of gold light under the lid |
+
