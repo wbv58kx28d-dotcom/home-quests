@@ -62,6 +62,7 @@ The range is across the three classes; the Knight is the sturdiest. The floors s
 | | Pays |
 |---|---|
 | A new floor's chest | Gold 3 + half the floor (double on a Guardian floor: 4 on floor 1, 66 on floor 60, 106 on floor 100; about 1,300 up to floor 60 and 2,100 more above it), 2 of the monster's loot (3 on a Guardian), the full class XP of a hunt at that level |
+| Opening it | The chest waits on the win screen and she taps it open (Josh, 2026-12-21: she won a chest and could not tell it had opened). The loot is saved the moment the floor is won, so nothing is lost if she leaves without tapping. The open chest lists what was inside and links to her pack (Me, Gear, Materials) |
 | A Guardian's chest, also | 2 of the Guardian's own monster part (the Fine weapon recipes need them) |
 | A Guardian's chest from floor 30, also | A **Guardian trophy** (2 above floor 60). The Epic step of improving a set piece needs one, so the tower is where Epic armour comes from |
 | Floors 20, 40, 60, 80 and 100, also | A crafting recipe she doesn't know (Uncommon at 20, up to Rare from 40), with `craft` on. If none is left the chest's gold is doubled |
