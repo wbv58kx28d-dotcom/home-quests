@@ -35,7 +35,7 @@ No green card table (Josh: keep the game's own look). The table sits over a full
 
 - One Firestore document per game, `tables/{id}`: seats, lives, the deck, the pile, every hand, whose turn, the knock, a short log. Every move runs the pure rule in a transaction, so two phones can't move at once, and each phone's listener shows the move about a second later.
 - A town's page lists its open tables. "Start a table" needs you in that town; family standing in the same town can "Sit down" (up to 3). The host deals once 2 or 3 are seated, and can fill a seat with a bot (the host's device plays it).
-- Leaving mid-game folds you (all lives gone) and the game goes on; the host leaving an unstarted table, or anyone leaving a finished game, puts the table away. Tables untouched for 6 hours drop off the list.
+- Leaving mid-game folds you (all lives gone) and the game goes on; the host leaving an unstarted table puts it away; a finished game is cleared once everyone has their gold. Tables untouched for 6 hours drop off the list.
 - When a move hands you the turn while the table is closed, a toast says so with a Play button.
 - **Practice**: 1 or 2 bots, on this device only, no Firestore. Works before the rule is published and in the Test lab.
 
@@ -49,8 +49,23 @@ Every hand sits in the shared document, so the cards are hidden by the screen, n
 
 Publish the new `tables` rule in `firestore.rules` (Firebase console, Firestore > Rules, or `firebase deploy --only firestore:rules`). Until then the town section says so and only practice works.
 
+## Gold for family games
+
+Josh, 2026-12-21: gold for family games with a daily cap. Never Stars, and practice pays nothing.
+
+| Admin > Card table | Setting | Start |
+| --- | --- | --- |
+| Winner of a family game | `cardWinGold` | 10 |
+| Everyone else who played it through | `cardPlayGold` | 3 |
+| Family games that pay, per hero per day | `cardGamesDay` | 3 |
+
+- Amounts are before the hero's difficulty, like all gold (Easy 150%: 15 and 5). Quests pay a regular kid about 46 a day before difficulty, so winning every paid game adds at most 30.
+- A family game has two or more people at the table; a bot may fill the third seat. If the bot wins, people still get the playing gold.
+- Folding pays nothing, and a game folded in its first round pays nobody.
+- Each device pays only its own hero, once a table: `state.cards` = `{ day, n, done }` (`STATE_V` 25, in no reset group, so a finished table can't pay twice). A hero who was away at the end is paid the next time they play.
+- A finished table stays in Firestore until everyone owed has settled it, then any device clears it. Any table untouched for a week is cleared too.
+
 ## Not in this pass (open calls)
 
-- Rewards: none yet. Stars stay real-life only; a small gold or XP prize for a win is an option.
 - More games on the same table: the deck, cards, seats and sync are game-agnostic, so a second game (Crazy Eights-style, Go Fish-style, or one of our own) mostly needs its own rules file.
 - Sound, card-flip animation, chat or emotes.

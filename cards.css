@@ -396,6 +396,19 @@ button.c31top {
   color: var(--gold);
   font-weight: 600;
 }
+.c31pay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--gold);
+  font-weight: 600;
+  text-align: center;
+  text-shadow:
+    0 1px 0 #000,
+    0 0 6px #000;
+}
 .c31hand {
   display: flex;
   justify-content: center;
