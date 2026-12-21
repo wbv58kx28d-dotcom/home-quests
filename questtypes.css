@@ -219,3 +219,275 @@ body.kid:not(.kidfull) #qtWrap {
 #kidBoard .qtneedcard {
   margin-top: 8px;
 }
+/* ---------- sub-tabs (switch `questtabs`): one type at a time ---------- */
+.qtt {
+  display: grid;
+  gap: 10px;
+}
+#kidBoard .qtt {
+  margin-top: 8px;
+}
+#kidBoard .qtt .qtcard,
+#kidBoard .qtt .qtneedbar,
+#kidBoard .qtt .qtneedcard {
+  margin-top: 0;
+}
+.qtlay {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.qtlay .qtchip {
+  padding: 3px 10px;
+  font-size: 13px;
+}
+.qtpage {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.qtpane > header .qthead {
+  flex: 1;
+}
+.qtpane > header h2 {
+  font-size: 21px;
+}
+.qtpane > header .badge {
+  flex: none;
+  white-space: nowrap;
+}
+.qtpane > header {
+  flex-wrap: nowrap;
+  padding: 10px 12px;
+}
+.qttab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 2px solid var(--line);
+  background: var(--pan);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.qttab.on {
+  border-color: var(--acc);
+  background: #3a2a1f;
+}
+.qtn {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 800;
+  text-align: center;
+  background: var(--line);
+  color: var(--ink);
+}
+.qtn.due {
+  background: var(--gold);
+  color: #1b1a1e;
+}
+/* the Cloudclimb Tower button */
+.qttower {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--ink);
+  border: 2px solid var(--gold);
+  border-radius: var(--rad);
+  background:
+    linear-gradient(90deg, rgba(27, 26, 30, 0.15), rgba(27, 26, 30, 0.85) 65%),
+    url(art/tower/sky_3.png) center / cover;
+  image-rendering: pixelated;
+}
+.qttower.top {
+  padding: 10px 14px;
+}
+.qttw {
+  flex: 1;
+  display: grid;
+  font-size: 13px;
+}
+.qttw b {
+  color: var(--gold);
+  font-size: 17px;
+}
+.qttower .qb {
+  flex: none;
+  pointer-events: none;
+}
+/* top: chips you swipe along */
+.qttop .qttabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0 4px;
+}
+.qttop .qttabs::-webkit-scrollbar {
+  display: none;
+}
+.qttop .qttab {
+  flex: none;
+  padding: 6px 12px 6px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+/* side: a rail down the right edge, in thumb reach on a big phone */
+.qtside .qtgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 70px;
+  gap: 8px;
+  align-items: start;
+}
+.qtside .qttabs {
+  position: sticky;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 5px;
+  background: var(--pan);
+  border: 2px solid var(--line);
+  border-radius: var(--rad);
+}
+.qtside .qttabs hr {
+  width: auto;
+  margin: 2px 4px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.qtside .qttab {
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 1.15;
+  text-align: center;
+}
+.qtside .qttab.on {
+  background: #3a2a1f;
+  color: var(--ink);
+  box-shadow: inset -3px 0 0 var(--acc);
+}
+.qtside .qttab[data-qttab='need'] {
+  color: var(--ink);
+  border: 1.5px dashed var(--line);
+}
+.qtside .qtn {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  min-width: 17px;
+  padding: 0 4px;
+  font-size: 11px;
+}
+.qttower.side {
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold);
+  text-align: center;
+  line-height: 1.15;
+  background:
+    linear-gradient(rgba(27, 26, 30, 0.3), rgba(27, 26, 30, 0.6)),
+    url(art/tower/sky_3.png) center / cover;
+}
+.qttower.side small {
+  color: var(--ink);
+  font-size: 10px;
+}
+/* wide screens (iPad and up): the page and the rows use the width. Rows flow into as many columns as fit (one on a
+   phone, two on an iPad), the board drops the 760px cap, and the rail turns into a labelled list. */
+#qtWrap:has(.qtt) {
+  max-width: none;
+}
+.qtpane > .body,
+.qtt .qtneedcard > .body {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  column-gap: 20px;
+  align-content: start;
+}
+.qtpane > .body > :not(.q):not(.krow),
+.qtt .qtneedcard > .body > :not(.qtnrow) {
+  grid-column: 1 / -1;
+}
+.qtt .qtneedcard > .body > .qtnrow {
+  grid-column: auto;
+  border-top: 0;
+}
+@media (min-width: 760px) and (max-width: 899px) {
+  .qtside .qtgrid {
+    grid-template-columns: minmax(0, 1fr) 110px;
+  }
+  .qtside .qttab,
+  .qttower.side {
+    font-size: 13px;
+  }
+}
+.qtpane.qtkid > .body {
+  column-gap: 8px;
+}
+@media (min-width: 900px) {
+  body.kid:not(.kidfull) .kidboard:has(.qtt) {
+    max-width: 1180px;
+  }
+  .qtside .qtgrid {
+    grid-template-columns: minmax(0, 1fr) 190px;
+    gap: 14px;
+  }
+  .qtside .qttab,
+  .qttower.side {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    font-size: 15px;
+    text-align: left;
+  }
+  .qtside .qttab span,
+  .qttower.side span {
+    flex: 1;
+  }
+  .qtside .qtn {
+    position: static;
+    font-size: 12px;
+    padding: 1px 6px;
+  }
+  .qttower.side {
+    min-height: 64px;
+  }
+  .qttower.side small {
+    font-size: 12px;
+  }
+  .qttop .qttabs {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+/* grown-up rows carry more buttons (a when-picker, a heart), so they need wider columns than the kid's tiles */
+.qtt:not(.qtkidt) .qtpane > .body,
+.qtt:not(.qtkidt) .qtneedcard > .body {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+}
+/* repeatables (and the I need list, which holds them) carry a when-picker and a heart too: one wide column
+   unless the screen fits two of those */
+.qtt:not(.qtkidt) .qtpane[data-qt='rep'] > .body,
+.qtt:not(.qtkidt) .qtneedcard > .body {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr));
+}

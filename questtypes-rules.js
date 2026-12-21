@@ -148,3 +148,22 @@ export function typeList(parts) {
     body: parts[k].body,
   }));
 }
+
+// ---------- sub-tabs (switch `questtabs`) ----------
+// One type at a time, picked from a row of tabs, instead of the long scroll of folding cards. Two layouts, picked on
+// each device: 'top' (chips you swipe along, over the open type) and 'side' (a rail down the right edge, in thumb
+// reach on a big phone). 'need' is the "I need" tab.
+export const LAYOUTS = ['side', 'top'];
+export const layoutRead = raw => (LAYOUTS.includes(raw) ? raw : LAYOUTS[0]);
+// The open tab: the one she picked if it is still on the board, else the first type with something due today,
+// else the first type.
+export function pickTab(list, cur) {
+  if (cur === 'need' || (list || []).some(t => t.id === cur)) return cur;
+  return (list || []).find(t => t.due)?.id || list?.[0]?.id || '';
+}
+// The number on a tab: the count that leads its status line ("5 of 5 left" -> 5, "8 quests" -> 8), or ''.
+// "All done" and lines with no number get none.
+export const tabCount = status => (String(status || '').match(/^(\d+)\b/) || [])[1] || '';
+// The tab's short name, where the type's own name is too long for a rail
+export const TAB_NAME = { fest: 'Festival', chain: 'Chains', pet: 'Pet' };
+export const tabName = id => TAB_NAME[id] || TYPES[id]?.[0] || '';

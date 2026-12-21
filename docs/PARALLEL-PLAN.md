@@ -148,6 +148,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `fastdraw` | Flag | B (plan 6) | Draw only the screen showing; once-a-day work on a tick (1.7) |
 | `mgBoost` | Global in `battle.js` | I (plan 7) | Help from outside a mini-game: `mul` (timer length), `add` (ms for the running timer), `timed`, `hint`. Only battles set it |
 | `hq-mgseen` | localStorage key | E (mini-game variety) | What she has seen lately in each mini-game list, so questions don't repeat across visits. `mgPick(list, key)` / `mgFresh(key, make)` in `battle.js`; the question bank is `mgbank.js` (loaded right after `battle.js`) |
+| `questtabs`, `hq-qlayout` | Flag, localStorage key | Quests (plan 45) | Quest types as tabs, one type open at a time; `hq-qlayout` is this device's layout, `side` (rail on the right, default) or `top` (chips). The open tab is kept for the visit only |
 | `grownrewards` | Flag | A (plan 8a) | A starter reward shelf for each grown-up hero, claimed by themselves |
 | `grownSeeded` | Key in `meta/settings` | A (plan 8a) | `{cid: true}` for grown-up heroes whose starter shelf was added |
 | `self` on an `asks` document | Field | A (plan 8a) | A grown-up's own claim: read as given through `askStatus()` in `rules.js` |
