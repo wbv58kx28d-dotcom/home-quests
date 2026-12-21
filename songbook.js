@@ -80,6 +80,7 @@ function practise(id) {
   const s = find(id);
   if (!s) return;
   openQuest({
+    type: 'song',
     title: s.t,
     icon: 'bard',
     col: PROF.bard.c,

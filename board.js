@@ -45,6 +45,7 @@ import {
   profile,
   quote,
   quoteShow,
+  lean,
   difEarn,
   render,
   rested,
@@ -166,6 +167,7 @@ function noteFinished() {
 function partsQuest(d) {
   const before = d.parts.ticked;
   openQuest({
+    type: 'daily',
     title: d.n,
     icon: d.prof,
     col: PROF[d.prof].c,
@@ -249,14 +251,14 @@ function dailyRow(d, done) {
   const meta = d.meta
     ? esc(d.meta)
     : d.road
-      ? `+${apf(AP.road())} AP on the road · ${quoteShow(d.min, { allObj: 1 })} XP`
+      ? `+${apf(AP.road())} AP on the road · ${quoteShow(d.min, { allObj: 1, type: 'daily' })} XP`
       : d.walk
-        ? `Walk ${state.walkGoal} miles · ${difEarn(d.min * 2)}+ XP · Endurance`
+        ? `Walk ${state.walkGoal} miles · ${difEarn(Math.round(d.min * 2 * lean('daily').xp))}+ XP · Endurance`
         : d.parts?.n
           ? `${d.parts.n} of ${d.parts.of} ticked · Stars when all are done${pips(d.parts)}`
           : d.routine
-            ? `${d.routine.length} to tick${d.parts ? ', any time today' : ''} · ${quoteShow(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`
-            : `${d.min} min · ${quoteShow(d.min, { allObj: 1 })} XP · ${PROF[d.prof].n}`;
+            ? `${d.routine.length} to tick${d.parts ? ', any time today' : ''} · ${quoteShow(d.min, { allObj: 1, type: 'daily' })} XP · ${PROF[d.prof].n}`
+            : `${d.min} min · ${quoteShow(d.min, { allObj: 1, type: 'daily' })} XP · ${PROF[d.prof].n}`;
   const sm = starTag(d.id, d.prof);
   return qRow({
     icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
@@ -484,7 +486,7 @@ function typesBoard({
   };
   const repEntry = (q, type, house) => ({
     type,
-    ...pay(firstStep(q).min, q.id, { party: q.party }),
+    ...pay(firstStep(q).min, q.id, { party: q.party, type }),
     html: house ? houseTag(repRow(q)) : repRow(q),
   });
   const entries = [
@@ -492,7 +494,10 @@ function typesBoard({
       .filter(r => !r.done)
       .map(r => ({
         type: 'daily',
-        ...pay(r.d.min, r.d.id, r.d.road ? { ap: AP.road() } : r.d.walk ? { xp: r.d.min * 2 } : {}),
+        ...pay(r.d.min, r.d.id, {
+          type: 'daily',
+          ...(r.d.road ? { ap: AP.road() } : r.d.walk ? { xp: Math.round(r.d.min * 2 * lean('daily').xp) } : {}),
+        }),
         html: r.html,
       })),
     ...myReps.map(q => repEntry(q, 'rep')),
@@ -709,6 +714,7 @@ function openQuest({
   askMin,
   askRead,
   noAP,
+  type, // the quest type, for the XP and AP lean (switch `lean`)
   parts, // a daily with parts: one flag per objective, true = ticked earlier today (shown ticked, locked)
 }) {
   const readBook = () => askRead.books.find(b => b.id === $('moBook').value) || null;
@@ -757,16 +763,17 @@ function openQuest({
         : 'Use the timer, or type the minutes or the pages you read.';
       $('moDone').disabled = !rd.min;
     }
+    const ln = lean(type, boss);
     let xp = askPages
-      ? Math.round(pagesIn() * 3 * (rested() ? 2 : 1) * (p ? partyMul() : 1))
-      : Math.round(quote(min, { allObj: askRead ? false : all, boss, party: p }));
-    let ap = noAP ? 0 : askPages ? pagesIn() / AP.pages : min / AP.min() + (boss ? AP.boss : 0);
+      ? Math.round(pagesIn() * 3 * ln.xp * (rested() ? 2 : 1) * (p ? partyMul() : 1))
+      : Math.round(quote(min, { allObj: askRead ? false : all, boss, party: p, type }));
+    let ap = noAP ? 0 : (askPages ? pagesIn() / AP.pages : min / AP.min()) * ln.ap + (boss ? AP.boss : 0);
     const ticks = [...mo.querySelectorAll('[data-o]')].map(c => c.checked);
     if (parts) {
       // the whole list's XP (every box counts) is shared out over its boxes: this time pays the new ticks' share
       const before = parts.filter(Boolean).length,
         fresh = ticks.filter((t, i) => t && !parts[i]).length;
-      xp = Math.round(quote(min, { allObj: true, party: p }));
+      xp = Math.round(quote(min, { allObj: true, party: p, type }));
       ap = (ap * fresh) / parts.length;
       $('moDone').disabled = !fresh;
       $('moDone').textContent = all ? 'Complete quest' : 'Save ticks';
@@ -948,6 +955,7 @@ export function init() {
       const d = base || { id: q.id, prof: q.prof, n: q.n, min: firstStep(q).min, diff: firstStep(q).diff };
       if (d.parts) return partsQuest(d);
       openQuest({
+        type: 'daily',
         title: d.n,
         icon: d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
         col: PROF[d.prof].c,

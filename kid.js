@@ -60,6 +60,7 @@ import {
   toast,
   views,
   lookOf,
+  lean,
 } from './core.js';
 import { chainAvail, dailyList, goodLine, questBlocked } from './board.js';
 import { jar, kidGoalInfo, rewardPic } from './treasure.js';
@@ -641,14 +642,17 @@ function renderTypes(box, tiles, waiting, foot) {
   const tilePay = t => {
     if (t.kind === 'daily') {
       const d = dl.find(x => x.id === t.id);
-      return pay(d?.min, null, d?.road ? { ap: AP.road() } : d?.walk ? { xp: d.min * 2 } : {});
+      return pay(d?.min, null, {
+        type: 'daily',
+        ...(d?.road ? { ap: AP.road() } : d?.walk ? { xp: Math.round(d.min * 2 * lean('daily').xp) } : {}),
+      });
     }
     const q = findQuest(t.qid);
     if (t.kind === 'step') {
       const s = q?.steps?.[+String(t.id).split(':').pop()];
       return pay(s?.min, null, { boss: !!s?.boss, party: q?.party });
     }
-    return pay(q?.steps?.[0]?.min, null, { party: q?.party });
+    return pay(q?.steps?.[0]?.min, null, { party: q?.party, type: t.note ? 'read' : 'rep' });
   };
   const TYPE_OF = { daily: 'daily', step: 'chain' };
   const entries = rows

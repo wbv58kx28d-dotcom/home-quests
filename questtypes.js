@@ -2,7 +2,7 @@
 // board.js and kid.js hand over what each type holds ({body, status, due}); this file draws the cards in the
 // fixed order, remembers on the device which ones she folded, and has the Open all / Fold all button.
 import { esc } from './util.js';
-import { feature, flag, gameDay, quote, render, settings, state, stars } from './core.js';
+import { feature, flag, gameDay, lean, quote, render, settings, state, stars } from './core.js';
 import { TOWER_NAME, TOWER_TOP, paidLeft, towerBest, towerSet } from './tower-rules.js';
 import { AP, apf } from './travel.js';
 import { hourName } from './admin.js';
@@ -54,14 +54,18 @@ const keep = s => {
 
 // What one sitting pays, for a board's entry: {star, xp, ap}. o: {boss, party, xp, ap} (xp and ap given as they
 // are when a quest has its own, like the Road quest's AP).
+// o.type: the quest type, so the lean (switch `lean`) is in the numbers; an xp or ap given outright is not leaned.
 export const pay = (min, key, o = {}) => ({
   star: key ? stars(key) : 0,
-  xp: o.xp ?? quote(+min || 0, o.boss ? { boss: 1, party: o.party } : { allObj: 1, party: o.party }),
-  ap: o.ap ?? (+min || 0) / AP.min() + (o.boss ? AP.boss : 0),
+  xp: o.xp ?? quote(+min || 0, o.boss ? { boss: 1, party: o.party } : { allObj: 1, party: o.party, type: o.type }),
+  ap: o.ap ?? ((+min || 0) / AP.min()) * lean(o.type, o.boss).ap + (o.boss ? AP.boss : 0),
 });
 const typical = () =>
   Object.fromEntries(
-    Object.entries(TYPICAL).map(([k, t]) => [k, { ...(t.min ? pay(t.min, t.key) : {}), abil: t.abil, pet: t.pet }]),
+    Object.entries(TYPICAL).map(([k, t]) => [
+      k,
+      { ...(t.min ? pay(t.min, t.key, { type: k }) : {}), abil: t.abil, pet: t.pet },
+    ]),
   );
 const LV = ['', 'a little', 'some', 'a lot'];
 const sym = (r, lv, size = 18) =>
@@ -215,6 +219,7 @@ export function bySkill(rows) {
 
 export function init() {
   feature('questtypes', 'Quest types: every kind of quest in its own named card that folds (plan 35)');
+  feature('lean', 'XP and AP lean: Dailies pay more AP and less XP, Reading, Songbook and Lessons more XP (plan 35)');
   feature(
     'questtabs',
     'Quest tabs: one quest type at a time, picked from tabs on top or a side rail (needs Quest types)',
