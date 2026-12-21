@@ -12,6 +12,7 @@ import {
   routeNext,
   stepXp,
   stepsToCredit,
+  wayBlock,
 } from './travel-rules.js';
 import {
   active,
@@ -59,6 +60,7 @@ import { battleBtn, hubOn } from './battlehub.js';
 import { gatherCard, keepEarn, spotLine, stopKeep } from './gather.js';
 import { actLine, placeCard, restUsed, tripRest } from './places.js';
 import { storyCard } from './story.js';
+import { needCheck, needHtml, needShort, needTxt } from './needs.js';
 
 // ---------- world map & travel ----------
 let selPlace = '',
@@ -67,8 +69,13 @@ let selPlace = '',
 const myLevel = () => lvlFrom(state.xp).c;
 // the level a place needs: its own (Map editor) or its region's, whichever is higher (map review M1)
 const lvOf = id => placeLv(PLACE[id], REGION[PLACE[id]?.r]?.lv);
-const canEnter = id => myLevel() >= lvOf(id);
-const lockTxt = id =>
+const levelOk = id => myLevel() >= lvOf(id);
+// what the place asks for besides its level (economy G4): nothing once she has been there, so no place she knows,
+// and none she stands in, ever shuts behind her
+const placeNeed = id => needCheck(state.map.visited.includes(id) ? null : PLACE[id]?.req);
+const canEnter = id => levelOk(id) && placeNeed(id).ok;
+const lockTxt = id => (levelOk(id) ? `${PLACE[id].n}: ${needTxt(placeNeed(id))}` : levelTxt(id));
+const levelTxt = id =>
   lvOf(id) > (REGION[PLACE[id].r]?.lv || 1)
     ? `${PLACE[id].n} opens at level ${showLv(lvOf(id))}`
     : `${REGION[PLACE[id].r].n} opens at level ${showLv(lvOf(id))}`;
@@ -130,6 +137,11 @@ function earnAP(n, src, join) {
 // ---------- routes (2.8, docs/plans/04-route-planning.md) ----------
 // the places still ahead after the leg she's on; [] with the flag off
 const routeLeft = () => (flag('routes') && Array.isArray(state.map.route) ? state.map.route : []);
+// why there is no way to a place she may enter: the place on the way that is still shut to her
+const wayTxt = id => {
+  const b = wayBlock(state.map.at, id, ROADS, levelOk, canEnter);
+  return b ? `The way goes through ${lockTxt(b)}` : 'There is no way there yet';
+};
 // the cheapest way from where she stands to a place, or null (no way, or routes are off)
 const routeTo = id => (flag('routes') ? planRoute(state.map.at, id, ROADS, canEnter) : null);
 // AP of the legs still ahead (after the current one), walking from `from`
@@ -148,7 +160,7 @@ function setOutRoute(dest) {
   const m = state.map;
   if (m.to) return toast('Finish your current journey first');
   const r = routeTo(dest);
-  if (!r) return toast(canEnter(dest) ? 'There is no way there yet' : lockTxt(dest));
+  if (!r) return toast(canEnter(dest) ? wayTxt(dest) : lockTxt(dest));
   m.route = r.path.slice(1);
   selPlace = '';
   setOut(r.path[0], 'start');
@@ -453,7 +465,7 @@ function mapLayer(art, cstyle) {
     const seen = m.visited.includes(p.id);
     const [x0, y0, x1, y1] = placeBox(p),
       pad = Math.max(3, 14 * inv - (x1 - x0) / 2);
-    s += `<g data-place="${p.id}" class="place${selPlace === p.id ? ' sel' : ''}${p.id === m.at ? ' here' : ''}${lv < lvOf(p.id) ? ' locked' : ''}"><rect x="${x0 - pad}" y="${y0 - pad}" width="${x1 - x0 + 2 * pad}" height="${y1 - y0 + 2 * pad}" rx="6" fill="transparent" stroke="${selPlace === p.id ? '#f4c34f' : 'none'}" stroke-width="${2 * inv}"/><text x="${(x0 + x1) / 2}" y="${y1 + pad + 13 * inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen ? '' : ' ?'}</text></g>`;
+    s += `<g data-place="${p.id}" class="place${selPlace === p.id ? ' sel' : ''}${p.id === m.at ? ' here' : ''}${canEnter(p.id) ? '' : ' locked'}"><rect x="${x0 - pad}" y="${y0 - pad}" width="${x1 - x0 + 2 * pad}" height="${y1 - y0 + 2 * pad}" rx="6" fill="transparent" stroke="${selPlace === p.id ? '#f4c34f' : 'none'}" stroke-width="${2 * inv}"/><text x="${(x0 + x1) / 2}" y="${y1 + pad + 13 * inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen ? '' : ' ?'}</text></g>`;
   });
   // monsters waiting near places
   // overworld scale (Josh's pick B): small figures with a soft ground shadow, big invisible tap areas
@@ -650,8 +662,8 @@ function renderMap() {
         `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">${go ? 'Next trip' : { town: 'Settlement', mark: 'Landmark', camp: 'Waypoint' }[sel.k]}</div><h2 class="tripname">${go ? `${esc(here.n)} to ${esc(sel.n)}` : esc(sel.n)}</h2>
   ${go ? `${apMeter(m.ap, len)}<p class="sub">${apf(Math.min(m.ap, len))} of ${apf(len)} AP${apAtLeast(m.ap, len) ? ' · ready to go' : ` · ${apf(len - m.ap)} more to go`}</p>` : ''}
   <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}
-  ${!len ? `<p class="sub">${flag('routes') && canEnter(sel.id) && !m.to ? 'There is no way there yet.' : m.to && flag('routes') ? 'Finish your current journey first.' : 'No road from where you are. Travel through a neighbouring place.'}</p>` : !canEnter(sel.id) ? `<p class="sub">Opens at level ${showLv(lvOf(sel.id))}.</p>` : m.to ? '<p class="sub">Finish your current journey first.</p>' : ''}
-  <div class="tripbtns">${go ? setOutBtn(sel.id, len) : ''}<button class="qb ghost" data-selclear>${go ? 'Change' : 'Close'}</button></div></div></div>` +
+  ${!len ? `<p class="sub">${flag('routes') && canEnter(sel.id) && !m.to ? esc(wayTxt(sel.id).replace(/\.$/, '')) + '.' : m.to && flag('routes') ? 'Finish your current journey first.' : 'No road from where you are. Travel through a neighbouring place.'}</p>` : !canEnter(sel.id) ? (levelOk(sel.id) ? '' : `<p class="sub">Opens at level ${showLv(lvOf(sel.id))}.</p>`) : m.to ? '<p class="sub">Finish your current journey first.</p>' : ''}
+  ${needHtml(placeNeed(sel.id))}<div class="tripbtns">${go ? setOutBtn(sel.id, len) : ''}<button class="qb ghost" data-selclear>${go ? 'Change' : 'Close'}</button></div></div></div>` +
         hh;
   }
   h += `<div class="card"><header><h2>Roads from ${esc(here.n)}</h2></header><div class="body">${roadsFrom(m.at)
@@ -662,7 +674,7 @@ function renderMap() {
         icon: P.k,
         col: ok ? '#e3b35b' : '#8a8790',
         nm: esc(P.n) + (m.visited.includes(P.id) ? '' : ' (new)'),
-        meta: `${apf(r.len)} AP · ${esc(REGION[P.r].n)}${ok ? '' : ' · level ' + showLv(lvOf(P.id))}`,
+        meta: `${apf(r.len)} AP · ${esc(REGION[P.r].n)}${ok ? '' : levelOk(P.id) ? ` · ${esc(needShort(placeNeed(P.id)))}` : ' · level ' + showLv(lvOf(P.id))}`,
         cls: ok ? '' : 'lock',
         btn: ok && !m.to ? `<button class="qb ghost" data-setout="${P.id}">Set out</button>` : '',
       });
@@ -1137,6 +1149,7 @@ export {
   arrive,
   cam,
   canEnter,
+  placeNeed,
   earnAP,
   logSteps,
   lvOf,

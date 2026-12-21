@@ -74,6 +74,18 @@ remove Anvilhold > Sky Citadel
 remove Crossroads Keep > Anvilhold
 remove Crossroads Keep > Cinder Keep
 level Sky Citadel, 29
+# What places ask for before a first visit (docs/plans/63-requirements.md)
+needs Smuggler's Cove, Mind 8
+needs The Standing Stones, Bond 4
+needs Dragon's Tooth, Craft 18
+needs Stormwatch Tower, Endurance 28
+needs Giant's Stair, Endurance 30
+needs The Sleeping Caldera, Mind 40
+needs Sky Citadel, Bond 22
+# What gathering asks for
+gather Deepvein Mine, Endurance 22
+gather Glasswalk, Craft 32
+gather Stargazer's Rest, Mind 48
 ```
 
 - Art needs no picking: each of the 14 comes in with its own sprite (`NAME_ART` in `editor-rules.js`). Change one in the place's art picker if you like another better.

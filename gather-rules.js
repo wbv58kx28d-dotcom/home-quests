@@ -24,7 +24,7 @@ export const SPOTS = {
 const tenths = n => Math.round((+n || 0) * 10);
 
 // The spot at a place, or null. costs = AP a unit at tier 1, 2, 3 (settings).
-// Returns {mat, ap, tier, own}: own says the Map editor set it.
+// Returns {mat, ap, tier, own}: own says the Map editor set it; req: what the spot asks for (economy G4), if anything.
 export function spotAt(place, costs = [2, 3, 4]) {
   if (!place) return null;
   const own = place.gather && typeof place.gather === 'object';
@@ -32,7 +32,7 @@ export function spotAt(place, costs = [2, 3, 4]) {
   if (!g || !MAT_TIER[g.mat]) return null;
   const tier = MAT_TIER[g.mat];
   const ap = +g.ap > 0 ? g.ap : costs[tier - 1];
-  return { mat: g.mat, ap: Math.max(0.1, r1(+ap || 2)), tier, own: !!own };
+  return { mat: g.mat, ap: Math.max(0.1, r1(+ap || 2)), tier, own: !!own, ...(g.req ? { req: g.req } : {}) };
 }
 
 // What the pack holds: every unit of material and refined goods (state.mats). Gear never counts.

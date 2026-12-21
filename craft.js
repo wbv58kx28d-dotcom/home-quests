@@ -26,6 +26,7 @@ import { craftApply, craftCheck, knows, marketPrice, nextRecipe, recipeShelf, wo
 import { MAT_TIER } from './gather-rules.js';
 import { RARITY, newPiece } from './gear-rules.js';
 import { wearLock } from './combat.js';
+import { needsOn } from './needs.js';
 import { packRoom } from './gather.js';
 import { AP, apf } from './travel.js';
 import { coin, ico, shopExtra, shopFold, shopGate, shopReady } from './town.js';
@@ -76,13 +77,18 @@ const prices = () => ({
 });
 
 // ---------- the Workshops sheet ----------
-function why(r, miss) {
+// the skill a recipe still to be learned will ask for, so nobody pays for one they can't make yet (economy G4)
+const skillAhead = (miss, P) => {
+  const m = needsOn() && miss.find(x => x.k === 'skill');
+  return m ? `. Making it needs ${P} ${m.need} (you have ${m.have})` : '';
+};
+function why(r, miss, price = '') {
   const m = miss[0];
   if (!m) return '';
   const P = PROF[r.prof]?.n || r.prof;
   switch (m.k) {
     case 'recipe':
-      return `Learn it: finish a boss step in a ${P} quest, or buy it`;
+      return `Learn it: finish a boss step in a ${P} quest, or buy it${price}${skillAhead(miss, P)}`;
     case 'town':
       return `Made only at ${placeN(specialityTown(r.ws))}`;
     case 'skill':
@@ -277,7 +283,7 @@ function bookRow(r, gap = 0) {
   const where = madeAt(r);
   const P = PROF[r.prof]?.n || r.prof;
   const line = !known
-    ? `Not learned yet. Finish a boss step in a ${P} quest, or buy it at any ${WORKSHOPS[r.ws].n} for ${learnPrice(r)} gold.`
+    ? `Not learned yet. Finish a boss step in a ${P} quest, or buy it at any ${WORKSHOPS[r.ws].n} for ${learnPrice(r)} gold${skillAhead(miss, P)}.`
     : !miss.length
       ? `Ready to make${where ? ` at ${where}` : ''}.`
       : `${why(r, miss)}${where && miss[0].k !== 'owned' ? `. Made at ${where}.` : '.'}`;
@@ -308,7 +314,7 @@ export function craftUses() {
         where: madeAt(r),
         shelf,
         home: r.kind === 'home',
-        line: shelf === 'learn' ? `${why(f, miss)} for ${learnPrice(r)} gold` : why(f, miss),
+        line: shelf === 'learn' ? why(f, miss, ` for ${learnPrice(r)} gold`) : why(f, miss),
       };
     });
 }

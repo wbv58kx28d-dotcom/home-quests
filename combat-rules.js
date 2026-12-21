@@ -12,6 +12,7 @@ export const BATTLE_DEFAULTS = {
   battleXpPct: 50, // battle XP as a share of the first curve's, on the one-year level curve (flag levels), so
   // real-life quests stay the main source of XP (docs/plans/00-leveling.md); gold, drops and pets are untouched
   gearStatDiv: 5, // gear stat points: item level / this x the rarity multiplier (docs/plans/03-gear-stats.md)
+  needPct: 100, // how much of a stat places, spots and monsters ask for (percent of what is written; economy G4)
   windQuests: 3, // Second Wind: 2× XP on this many quests on the day it is cast
 };
 

@@ -1,5 +1,6 @@
 // Crafting maths (economy G2, stream E). Pure: no DOM, no Firebase, no globals. craft.js imports these;
 // tests/craft.test.js checks them. Recipe data (CRAFT, WORKSHOPS, WORKSHOP_AT) lives in shop.js.
+import { meets } from './req-rules.js';
 
 // The workshop a profession's boss steps teach recipes for (Iron Path: the forge, like Tinkering)
 export const PROF_WORKSHOPS = {
@@ -25,6 +26,9 @@ export const REGION_MAT = {
 // what monsters drop with crafting on: their own parts, never the gathered materials
 export const MONSTER_PARTS = ['fang', 'hide'];
 
+// What a recipe asks of the hero, as a requirement (req-rules.js): its profession's skill
+export const recipeReq = r => (r.skill ? { prof: { [r.prof]: r.skill } } : null);
+
 const n0 = v => Math.max(0, Math.floor(+v || 0));
 
 // The workshops open in a town, and the highest recipe tier each can make there. Tier 1 recipes can be made at
@@ -48,8 +52,8 @@ export function craftCheck(r, ctx) {
   if (!knows(r, ctx.known)) miss.push({ k: 'recipe' });
   if (!ctx.tierHere) miss.push({ k: 'workshop' });
   else if ((r.at ?? r.tier) > ctx.tierHere) miss.push({ k: 'town' });
-  const sk = n0(ctx.skill?.[r.prof]);
-  if (r.skill && sk < r.skill) miss.push({ k: 'skill', need: r.skill, have: sk });
+  for (const e of meets({ prof: ctx.skill }, recipeReq(r)).missing)
+    miss.push({ k: 'skill', need: e.need, have: n0(e.have) });
   for (const [m, n] of Object.entries(r.mats)) {
     const have = n0(ctx.mats?.[m]);
     if (have < n) miss.push({ k: 'mat', mat: m, need: n, have });
