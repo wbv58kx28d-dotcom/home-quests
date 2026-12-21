@@ -7,17 +7,9 @@
 // tower-rules.js.
 import { $, esc } from './util.js';
 import { addView, flag, gameDay, loaded, onRender, profile, settings, state } from './core.js';
-import {
-  CLASSES,
-  ELEMENTS,
-  MONSTER_ELEMENT,
-  MONSTER_PART,
-  armourMul,
-  strongAgainst,
-  weaponMul,
-} from './class-rules.js';
+import { CLASSES, MONSTER_ELEMENT, MONSTER_PART, armourMul, weaponMul } from './class-rules.js';
 import { wornPieces } from './gear-rules.js';
-import { myClass, myClassLv } from './combat.js';
+import { myClass, myClassLv, weakChips } from './combat.js';
 import { myLevel } from './travel.js';
 import {
   LEVEL_FLOORS,
@@ -66,7 +58,6 @@ let view,
   wasOpen = false;
 
 const cap = () => towerSet(settings, 'towerDaily');
-const elIc = (k, px = 18) => `<img class="pix elic" src="art/icons/el_${k}.png" alt="" width="${px}" height="${px}">`;
 const GUARD_IMG = '<img class="pix" src="art/icons/tower_guard.png" alt="" width="20" height="20">';
 const mon = (id, px, cls = '') =>
   `<img class="pix ${cls}" src="art/mon/${id}.png" alt="" width="${px}" height="${px}" loading="lazy">`;
@@ -111,10 +102,8 @@ function detail(n, best, next) {
     ? `<p class="sub">Mist hides this floor. Climb closer to see who waits here.</p>`
     : foes
         .map(f => {
-          const M = MONSTERS[f.m],
-            el = ELEMENTS[MONSTER_ELEMENT[f.m]],
-            strong = ELEMENTS[strongAgainst(el.id)];
-          return `<div class="twfoe">${mon(f.m, 48)}<div><b>${guard ? 'Guardian ' : ''}${esc(M.n)}</b><span>${elIc(el.id)}${el.n} · ${elIc(strong.id)}${strong.n} is strong against it</span><span>${f.max} health · hits for ${f.atk}</span></div></div>`;
+          const M = MONSTERS[f.m];
+          return `<div class="twfoe">${mon(f.m, 48)}<div><b>${guard ? 'Guardian ' : ''}${esc(M.n)}</b>${weakChips(MONSTER_ELEMENT[f.m])}<span>${f.max} health · hits for ${f.atk}</span></div></div>`;
         })
         .join('');
   const chest = [
