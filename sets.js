@@ -22,6 +22,7 @@ import {
 } from './core.js';
 import { RARITY, ownedPieces, wornPieces } from './gear-rules.js';
 import { workshopsIn } from './craft-rules.js';
+import { matUses } from './matuse.js';
 import { isRealQuest } from './story-rules.js';
 import {
   IMPROVE_MAX,
@@ -130,6 +131,28 @@ function improveSheet(ws, town) {
     .join('');
   return rows ? `<div class="sect">Improve your set</div><div class="srows">${rows}</div>` : '';
 }
+// the next step of each set piece she owns, as lines of "what does this material make?" (matuse.js, plan 58)
+function improveUses() {
+  if (!on_()) return [];
+  return improvable().flatMap(p => {
+    const cost = improveCost(p, ITEMS[p.id]);
+    if (!cost) return [];
+    const miss = improveCheck(cost, ctxFor(cost.ws, 3)),
+      learnIt = miss.some(m => m.k === 'recipe');
+    return {
+      n: `${p.n}, improved to ${RARITY[cost.to].n}`,
+      pic: ico(p.ic),
+      mats: cost.mats,
+      makes: '',
+      ws: cost.ws,
+      where: PLACE[speciality(cost.ws)]?.n || '',
+      shelf: !miss.length ? 'ready' : learnIt ? 'learn' : 'need',
+      line: learnIt
+        ? `Learn it: finish a boss step in a ${profN(REGION[ITEMS[p.id].set]?.bonus)} quest, or buy it for ${upPrice()} gold`
+        : why(cost, miss, cost.ws),
+    };
+  });
+}
 function improveReady(ws, town) {
   if (!on_()) return 0;
   const ctx = ctxFor(ws, workshopsIn(town, WORKSHOP_AT)[ws] || 0);
@@ -209,6 +232,7 @@ export function init() {
   Object.assign(CRAFT, setRecipes(WORKSHOPS));
   feature('sets', 'Armour sets: a set for every region (needs Crafting, the Armoury and Story quests)');
   fxSource(s => (on_() ? setFx(counts(s), REGIONS) : {}));
+  matUses(improveUses);
   shopExtra('workshop', sheet);
   for (const ws in WORKSHOPS) {
     shopExtra('ws_' + ws, ({ town }) => improveSheet(ws, town));
