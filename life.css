@@ -1,0 +1,91 @@
+/* Real-life stats on the Me tab (life.js, plan 44) */
+.lftiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.lftile {
+  background: var(--pan2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 2px;
+}
+.lftile b {
+  font:
+    400 26px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: var(--ink);
+  line-height: 1.1;
+}
+.lftile span {
+  color: var(--dim);
+  font-size: 13px;
+}
+.lfbars {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  height: 130px;
+  padding-top: 4px;
+}
+.lfbar {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+}
+.lfbar i {
+  display: block;
+  width: 100%;
+  max-width: 30px;
+  background: #62c96d;
+  opacity: 0.6;
+  border-radius: 4px 4px 0 0;
+}
+.lfbar.on i {
+  opacity: 1;
+}
+.lfbar .lfv {
+  font-size: 11px;
+  color: var(--ink);
+  min-height: 14px;
+  white-space: nowrap;
+}
+.lfbar .lfl {
+  font-size: 11px;
+  color: var(--dim);
+  border-top: 1px solid var(--line);
+  width: 100%;
+  text-align: center;
+  padding-top: 3px;
+}
+.lfbar.on .lfl {
+  color: var(--ink);
+  font-weight: 700;
+}
+.lfnote {
+  margin-top: 8px;
+}
+.lflist {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.lfprof {
+  grid-template-columns: 138px minmax(0, 1fr) minmax(32px, auto);
+}
+.lfprof .sn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+#meTabs [data-metab='life'] {
+  white-space: nowrap;
+}

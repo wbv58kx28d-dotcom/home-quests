@@ -259,7 +259,8 @@ export function applyEdit(stored, rows) {
 // 19: state.wpick (starting weapon): the class picked with the free first weapon, '' until then. Plan 37.
 // 20: state.made (make your hero): when the hero was made on the Make your hero card, 0 until then. Plan 38.
 // 21: state.tower (Cloudclimb Tower): { best, day, paid }, the highest floor cleared and the day's paid wins. Plan 40.
-export const STATE_V = 21;
+// 22: state.life (real-life stats): a lifetime tally of steps by month, real-life quests, Stars and days. Plan 44.
+export const STATE_V = 22;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};
@@ -363,6 +364,8 @@ export const RESET_GROUPS = [
   ['looks', 'Unlocked hero looks', false, ['looks']],
   ['book', 'Storybook chapters', false, ['book']],
   ['home', 'My home: the cottage, its rooms and furniture', true, ['home']],
+  // real life really happened, so a reset keeps it unless the admin ticks it
+  ['life', 'Real-life stats (steps, real-life quests and Stars counted so far)', false, ['life']],
 ];
 export const RESET_DEFAULT = RESET_GROUPS.filter(g => g[2]).map(g => g[0]);
 // old = the hero's save, groups = the ids of the ticked groups

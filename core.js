@@ -116,6 +116,8 @@ let settings = {
 //                                lands a kid's held Stars (the home's reward frames and star shelf, plan 23)
 //                                questDone {id, step, kind: 'rep'|'step'} from board.js, after a repeatable or chain
 //                                step has paid out (the shared household board)
+//                                steps {days: [{day, prev, total}]} from travel.js, after steps are counted (each
+//                                day's new steps are total - prev; real-life stats, plan 44)
 //                                Add a new event the same way, and list it here.
 //   sceneActor(fn)               fn(size, id) returns HTML for a sprite that stands beside the hero in the scene
 //                                strip and the kid board's banner (the pet), or ''
