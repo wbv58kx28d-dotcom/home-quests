@@ -160,7 +160,8 @@
     filter 0.12s;
 }
 .rnc.on {
-  background-image: var(--mk), var(--wk), var(--st-on);
+  /* the plain stone stays under the lit one: a linked rune must never be blank while the lit picture loads */
+  background-image: var(--mk), var(--wk), var(--st-on), var(--st);
   transform: scale(1.07);
   filter: drop-shadow(0 0 5px var(--e));
   animation: none;

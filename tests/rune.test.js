@@ -2,6 +2,7 @@
 // and whole fights played by a careful player to hold the pace and the difficulty.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   CLASS_ORDER,
   CRIT,
@@ -444,4 +445,12 @@ test('a pack of three at class level 20 and up is usually won', () => {
     assert.ok(r.turns >= 4 && r.turns <= 10, `${cls} v pack: ${r.turns.toFixed(1)} turns`);
     assert.ok(r.win >= 0.8, `${cls} v pack: wins ${r.win}`);
   }
+});
+
+test('a linked rune is never blank: the plain stone stays under its lit picture', () => {
+  const css = readFileSync(new URL('../runes.css', import.meta.url), 'utf8');
+  const on = css.match(/\.rnc\.on \{[^}]*\}/)[0];
+  assert.match(on, /background-image:[^;]*var\(--st-on\), var\(--st\);/);
+  for (const [, f] of css.matchAll(/url\((art\/runes\/[^)]+)\)/g))
+    assert.ok(existsSync(new URL('../' + f, import.meta.url)), f);
 });
