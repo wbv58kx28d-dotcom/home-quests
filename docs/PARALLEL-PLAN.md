@@ -2,7 +2,7 @@
 
 How work on Home Quests is split so several Claude sessions can work at once with few merge conflicts. Read this before starting a feature. Update your own row in the Status table when your stream starts, opens a PR or finishes.
 
-Last updated: 2026-12-21 (evening), checked against `main` at `af03169` (PR 197). Everything in waves 1 to 3 and the platform items is built behind switches; "What's left" below is the whole remaining list. The roadmap pass of that morning was reviewed a second time the same day and re-ordered (see "Order"). Reconciled with the feature plans:
+Last updated: 2026-12-21 (evening), checked against `main` at `09ba09b` (PR 200). Everything in waves 1 to 3 and the platform items is built behind switches; "What's left" below is the whole remaining list. The roadmap pass of that morning was reviewed a second time the same day and re-ordered (see "Order"). Reconciled with the feature plans:
 
 | Doc | What it holds | Streams |
 |---|---|---|
@@ -19,7 +19,7 @@ Where this file and a feature plan disagree on *who* or *when*, this file wins. 
 
 ## Where things stand
 
-Checked against `main` at `af03169` on 2026-12-21 (PR 197). `STATE_V` is 24. The game has 73 switches, all off by default; `docs/PLAYTEST.md` lists them with what each needs. Built since the 2026-12-19 pass: the home's H4, the plant shelf (N1, N2) and the My plants page, Cloudclimb Tower, the rune board, the card table, quest types as tabs, Quest boards, good-day dailies, Stars by size and the 10 Star daily cap, Treasure repriced, difficulty settings and the slower year curve, the first weapon pick, Make your hero, the storybook, seasons, real-life stats, grown-up Treasure. Merged later on 2026-12-21, after the pass began: the XP and AP lean (PR 186, `lean`), tower chests opened by hand (188), routines that fold open to tick (189, `boardticks`), rune board elements by class level (190), the Armoury stat sheet (191), quests together and the reward record (192, `together`, `rewards`), the rewards table on a finished quest (194, `recap`), weakness symbols in fights (195), town shops in groups (196, `shopsigns`) and the lasting record of requests that fixes repeated Star payouts (197).
+Checked against `main` at `09ba09b` on 2026-12-21 (PR 200). `STATE_V` is 25. The game has 75 switches, all off by default; `docs/PLAYTEST.md` lists them with what each needs. Built since the 2026-12-19 pass: the home's H4, the plant shelf (N1, N2) and the My plants page, Cloudclimb Tower, the rune board, the card table, quest types as tabs, Quest boards, good-day dailies, Stars by size and the 10 Star daily cap, Treasure repriced, difficulty settings and the slower year curve, the first weapon pick, Make your hero, the storybook, seasons, real-life stats, grown-up Treasure. Merged later on 2026-12-21, after the pass began: the XP and AP lean (PR 186, `lean`), tower chests opened by hand (188), routines that fold open to tick (189, `boardticks`), rune board elements by class level (190), the Armoury stat sheet (191), quests together and the reward record (192, `together`, `rewards`), the rewards table on a finished quest (194, `recap`), weakness symbols in fights (195), town shops in groups (196, `shopsigns`) and the lasting record of requests that fixes repeated Star payouts (197), what each material makes (198 and 201, `matuse`), gold for family card games (199) and the "do this next" card (200, `dofirst`).
 
 | Area | State |
 |---|---|
@@ -49,16 +49,16 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 | # | What | Plan | Notes |
 |---|---|---|---|
 | S1 | ~~Requests pay their Stars once~~ | plan 57 | **Done (PR 197).** Old approvals could pay again on every load once a hero had more than 200 answered requests |
-| S2 | **Robots that play the real screens on every PR** | to write, number 58 | A simulated kid and a simulated grown-up play several weeks in the running game, with every switch on, as part of `checks.yml`. The scripts exist but live outside the repo and break when a screen changes: the kid robot only works today with `herostart`, `questtabs` and `boardticks` off. They move into the repo, so a PR that changes a screen fixes the robot too. They check what unit tests can't: Stars, XP, gold and AP over weeks, nothing paid twice after a reload, gifts and repeat prices still remembered, no dead buttons. A short run on every PR; the long run can be nightly if it is too slow |
-| S3 | **Her first screen: one "do this next" card** | to write, number 59 | On a phone her first quest starts near the bottom of the first screen, and quests have no read-aloud. One big card at the top shows the next quest, reads it out on a tap and starts it. What sits above her quests today folds away or moves down. The browser's own speech is already used by the storybook and cook mode; `art/kid/readaloud.png` is delivered. Done before raids, because raids add one more line to this screen |
+| S2 | **Robots that play the real screens on every PR** | number 61, in build | A simulated kid and a simulated grown-up play several weeks in the running game, with every switch on, as part of `checks.yml`. The scripts exist but live outside the repo and break when a screen changes: the kid robot only works today with `herostart`, `questtabs` and `boardticks` off. They move into the repo, so a PR that changes a screen fixes the robot too. They check what unit tests can't: Stars, XP, gold and AP over weeks, nothing paid twice after a reload, gifts and repeat prices still remembered, no dead buttons. A short run on every PR; the long run can be nightly if it is too slow |
+| S3 | ~~Her first screen: one "do this next" card~~ | plan 59 | **Done (PR 200)**, behind `dofirst`. One big card with her next quest and Read to me, with slim lines for savings and the streak. The raid adds its own slim line there |
 
 ### Family lane: things the family does together
 
 | # | What | Plan | Notes |
 |---|---|---|---|
 | F0 | **The home, H5, and the Star follow-ups** | `docs/plans/23-home.md`, `docs/plans/49-star-cap.md` | Two small PRs. H5: the pet at home, and visiting from the Family list. Stars: a finished book pays twice (reading's 5 and the book chain's boss 10); a double (teeth in a routine and as a library daily) pays twice; a kid sees no hint when the cap turns a Star into XP and gold |
-| F1 | **Raids, R1: the shared bar** | `docs/plans/52-family-raids.md` | Damage rules corrected on 2026-12-21: what counts as a hit, quests done together, and hits that arrive late (see the plan, "What hits it"). Expected to take `STATE_V` 25 |
-| F2 | **One shared celebration** | to write, number 60 | Finishing a quest and levelling up are silent today; sound exists only in battle mini-games and the cook timer. One celebration, sized to the moment (quest, Star, level, raid win), with sound, a mute and a calm version when the device asks for less motion. Built before R2 so the raid's finish reuses it |
+| F1 | **Raids, R1: the shared bar** | `docs/plans/52-family-raids.md` | Damage rules corrected on 2026-12-21: what counts as a hit, quests done together, and hits that arrive late (see the plan, "What hits it"). Expected to take `STATE_V` 26 |
+| F2 | **One shared celebration** | to write, number 62 | Finishing a quest and levelling up are silent today; sound exists only in battle mini-games and the cook timer. One celebration, sized to the moment (quest, Star, level, raid win), with sound, a mute and a calm version when the device asks for less motion. Built before R2 so the raid's finish reuses it |
 | F3 | **Raids, R2 to R4, and the family pot** | `docs/plans/52-family-raids.md` | The finishing battle, the pot (5 Stars per hero who won), the trophy |
 | F4 | **Chore monsters (3.9)** | to write | Reuses `raid-rules.js`: the same bar for one job and one hero. Made from Quest boards, not the Test lab. Pays Stars outside the daily cap, one live monster per hero, Stars set by the grown-up who makes it (Josh, 2026-12-21). **A weekly limit is open** (see "Decisions, Open") |
 | F5 | **"Quest together" prompt (small add-on)** | none needed | Most of the old item shipped as `together` (plan 53, PR 192): pick everyone who helped, and each earns the full reward. Left: when two heroes are in the same town, a one-tap prompt that fills in the companion, and one joint feed line. Uses the card table's `tables` to know who is there |
@@ -67,7 +67,7 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 
 | # | What | Plan | Notes |
 |---|---|---|---|
-| G-1 | **G4 requirements** | `ECONOMY.md`; build plan to write, number 61 | `req` on places, spots, monsters and recipes through the existing `meets()`. Today only a place's level is checked (`travel-rules.js`). Place and spot numbers go in through the Map editor (trap 2), so the build hands Josh a list |
+| G-1 | **G4 requirements** | `ECONOMY.md`; build plan to write, number 63 | `req` on places, spots, monsters and recipes through the existing `meets()`. Today only a place's level is checked (`travel-rules.js`). Place and spot numbers go in through the Map editor (trap 2), so the build hands Josh a list |
 | G-2 | **Ranks everywhere, then Legendary** | to write | Was "Elites, then Epic and Legendary". See finding 2 below: Epic is already live, and Tough and Elite exist only on the rune board. What is left is one rank rule for every kind of fight and for the map, one Elite per region on the map whose trophy also opens Epic (Josh, 2026-12-21), and Legendary, which asks for a year-sized real-life feat a grown-up picks in Admin (Josh, 2026-12-21). Needs G4 (an elite asks for an average item level) |
 | G-3 | **G5 tools, the ferry, stat gems** | `ECONOMY.md`; build plan to write | Icons delivered. After G4 |
 | G-4 | **The plant shelf, N3** | `docs/plans/39-plant-nursery.md` | Plant book rewards, a bloomed plant in the home, planters, the Heartwood tree. Any time; touches only the nursery and home files |
@@ -78,11 +78,11 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 |---|---|---|
 | T1 | **Art pipeline in one command (3.7), with the canvas map styles retired (3.8)** | One small build. `mapart.js` and Admin's map style picker still carry the three old palettes; the art scripts have grown to about a dozen (`atlas.py`, `sets.py`, `droop.py` and more), each run by hand |
 | T2 | **Map V8 to V10 and the editor's publish preview** | V8 changes what a road is (cobble texture is delivered); V10 wants town sprites one and a half times larger; the reef needs more tiles first |
-| T3 | **The hero art style, then armour drawn on the hero** | Josh, 2026-12-21: the style comes first, in a short art thread with him; then one request for heroes and armour together. The trial (`art-src/battle/armour-trial/`) was drawn before Josh asked for the cozy lo-fi look (2026-12-20) and before the new hero looks. Decide the hero art style first, or the layers are drawn twice |
+| T3 | **Armour drawn on the hero** | The style is settled: the heroes stay as they are (Josh, 2026-12-21, after seeing three lo-fi samples). 216 armour layers are asked for in `docs/ART-REQUESTS-GEAR.md` section 4, a first batch of 12 to check before the rest. Code follows the art |
 
 ### Parked
 
-- **1.13 slim the character document** (Josh, 2026-12-17 and again 2026-12-19). The save is now at version 24.
+- **1.13 slim the character document** (Josh, 2026-12-17 and again 2026-12-19). The save is now at version 25.
 - **3.4 and 3.5** (Cloud Functions, Blaze plan).
 - **Generator stages 2 and 3**; **her own account on her own device**.
 
@@ -98,13 +98,13 @@ One tuning PR per area from what was seen (numbers in `settingDefaults()`, wordi
 4. **The pot's three Stars a win are out of step with the prices.** `raidPot` 3 was set when a kid earned about 6.5 Stars a day. Treasure is now priced for 10 a day (a weekly treat 35, a fortnightly one 70, a monthly one 150). At 3 a week a movie-night pot would take most of a year without gifts. The raid's Stars are a special event, so by Josh's rule of 2026-12-21 they sit outside the daily cap; that part fits. Josh chose 5 Stars for each hero who wins their finishing battle (2026-12-21).
 5. **Two plans were numbered 34** (family raids and grown-up Treasure). Raids is now `52-family-raids.md`; grown-up Treasure, already built, keeps 34.
 6. **Quest together and the card table want the same thing**: knowing which family heroes are in the same town right now, on their own devices. The card table built it (`tables`, plan 51). Quest together should sit on that, so it needs no presence design of its own. Since then most of it shipped another way (PR 192), and only a small add-on is left (F5).
-7. **Armour on the hero predates the art direction.** See T3.
+7. **The armour trial was drawn before the lo-fi direction.** Settled the same day: the heroes keep their style, so armour matches them. See T3.
 8. **Two things were missing from the list:** the plant shelf's N3 and the three Star follow-ups. Both are added above.
-9. **The stack of unplayed systems is the biggest risk left, and it is growing.** 73 switches, save version 24, about twenty systems since the last pass, many marked "first pass" or "prototype". Josh's order stands (finish the game, then play). Within it, the protection is robots that play simulated weeks with every switch on (S2), and every new number kept in Admin. Still parked alongside this: 1.13, and folding settled switches into the base game.
+9. **The stack of unplayed systems is the biggest risk left, and it is growing.** 75 switches, save version 25, about twenty systems since the last pass, many marked "first pass" or "prototype". Josh's order stands (finish the game, then play). Within it, the protection is robots that play simulated weeks with every switch on (S2), and every new number kept in Admin. Still parked alongside this: 1.13, and folding settled switches into the base game.
 10. **This file had drifted again**: it said H4 was open, that class battle art was not wired, that the rules publish worked (it had been skipping the publish until the secret was set on 2026-12-21). Fixed in this pass, along with stale rows in the art index.
 11. **Second review, the same evening: three holes in the raid's damage.** (a) The plan said the Star cap's extra XP doesn't hit, but `award()` adds it before it sets `ctx.baseXp`, so it would have. Potions and gear bonuses are in that number too, which broke the plan's own rule that gold can't buy damage. (b) A quest done together (PR 192) is paid to each helper through `award()`, so one quest would have hit once per helper. (c) A helper is paid when they next open the game, which can be the week after, so an old quest could hit a new boss. All three are fixed in plan 52.
 12. **The safety net the plan leaned on does not work with every switch on.** See S2. That is why it comes before the lanes.
-13. **The lanes share more than `combat.js`.** Of the 11 merges between PR 185 and PR 197, `board.js` was changed by 5, `feature-groups.js` by 5, `core.js` by 4, `rules.js` by 3. Two threads also took plan number 56 on the same day. See "Rules between the lanes".
+13. **The lanes share more than `combat.js`.** Of the 11 merges between PR 185 and PR 197, `board.js` was changed by 5, `feature-groups.js` by 5, `core.js` by 4, `rules.js` by 3. Plan numbers 56, 58 and 60 were each picked by two threads on the same day. See "Rules between the lanes".
 
 ## Read this first: traps
 
@@ -172,6 +172,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `mgBoost` | Global in `battle.js` | I (plan 7) | Help from outside a mini-game: `mul` (timer length), `add` (ms for the running timer), `timed`, `hint`. Only battles set it |
 | `hq-mgseen` | localStorage key | E (mini-game variety) | What she has seen lately in each mini-game list, so questions don't repeat across visits. `mgPick(list, key)` / `mgFresh(key, make)` in `battle.js`; the question bank is `mgbank.js` (loaded right after `battle.js`) |
 | `questtabs`, `hq-qlayout` | Flag, localStorage key | Quests (plan 45) | Quest types as tabs, one type open at a time; `hq-qlayout` is this device's layout, `side` (rail on the right, default) or `top` (chips). The open tab is kept for the visit only |
+| `dofirst`, `kidnext.js`, `.kntop` / `.kn*` | Flag, module, CSS | Kid board (plan 59) | The "Do this next" card. A slim line beside it is a `.knline` added to `aside` in `topHtml()` (`kid.js`); the family raid's line goes there |
 | `grownrewards` | Flag | A (plan 8a) | A starter reward shelf for each grown-up hero, claimed by themselves |
 | `grownSeeded` | Key in `meta/settings` | A (plan 8a) | `{cid: true}` for grown-up heroes whose starter shelf was added |
 | `self` on an `asks` document | Field | A (plan 8a) | A grown-up's own claim: read as given through `askStatus()` in `rules.js` |
@@ -414,24 +415,24 @@ Build plan: `docs/plans/23-home.md` (H0 done 2026-12-17: one home per hero with 
 
 ## Order
 
-**Done:** Stage 0; waves 1, 2, 2b and 3; the platform items except 1.13; the 2026-12-19 list through the home's H4 (art wiring, gathering spots, fog per place, H1 to H4); the lean; the Star fix (PR 197).
+**Done:** Stage 0; waves 1, 2, 2b and 3; the platform items except 1.13; the 2026-12-19 list through the home's H4 (art wiring, gathering spots, fog per place, H1 to H4); the lean; the Star fix (PR 197); her first screen (PR 200).
 
 **What remains** is the list in "What's left". Josh chose two lanes side by side (2026-12-21), and that evening the order below with the full version of each new step.
 
 1. **The Star fix** (S1). **Done (PR 197).**
-2. **Robots that play the real screens on every PR** (S2).
-3. **Her first screen: the "do this next" card** (S3).
+2. **Robots that play the real screens on every PR** (S2). In build.
+3. **Her first screen: the "do this next" card** (S3). **Done (PR 200).**
 4. **Both lanes start.**
    - **Family lane:** H5 and the Star follow-ups; raids R1; the shared celebration; raids R2 to R4 with the family pot; chore monsters; the small "Quest together" prompt.
    - **Game lane:** G4; ranks everywhere and Legendary; G5. The plant shelf's N3 any time.
-5. **Tidy lane**, when a lane waits on Josh: the art pipeline with the canvas map styles, V8 to V10, and the hero art style (then armour on the hero).
+5. **Tidy lane**, when a lane waits on Josh: the art pipeline with the canvas map styles, V8 to V10, and armour on the hero once its first pictures arrive.
 
 Why this order: the robots come first because every later step leans on them. Her first screen comes before raids because raids add to it. Raids are the only goal the family reaches together, so they lead their lane. The celebration comes before the raid's finishing battle so it is built once and used there. G4 leads the game lane because map elites and G5 both stand on it.
 
 **Rules between the lanes**
 
-- **Plan numbers are reserved before the work starts**, in the "Reserved" rows of `docs/plans/README.md`. A thread that needs a new number adds its row in its first commit and opens its draft PR straight away. Taken now: 58 robots, 59 her first screen, 60 the celebration, 61 G4.
-- **Save versions follow merge order.** `main` is at 24 and raids expect 25. Write the expected number in the draft PR, then check `rules.js` on `main` again just before merging: if another PR took it, move up by one.
+- **Plan numbers are reserved before the work starts**, in the "Reserved" rows of `docs/plans/README.md`. A thread that needs a new number adds its row in its first commit and opens its draft PR straight away. Taken now: 60 the Gear page (PR 203), 61 the robots, 62 the celebration, 63 G4.
+- **Save versions follow merge order.** `main` is at 25 and raids expect 26. Write the expected number in the draft PR, then check `rules.js` on `main` again just before merging: if another PR took it, move up by one.
 - **`combat.js` has one holder at a time.** R1 has no battle, so the game lane does G4's monster part first; then R2 goes in.
 - **`core.js`, `board.js`, `kid.js`, `rules.js` and `feature-groups.js` are shared.** Keep changes there to a few lines, name them in the PR, and merge `main` in before asking for the merge. If both lanes need a real change to one of them, the PR opened first goes first.
 - **Every lane PR keeps the robots green** with every switch on, once S2 is in.
@@ -453,7 +454,7 @@ Nothing here blocks a coding thread today.
 
 | What | Where | Unblocks |
 |---|---|---|
-| A look at hero pictures in the lo-fi style, when the art thread asks | The art thread | The armour layers (T3) |
+| Run the first batch of 12 armour pictures in the Pixel Lab session | `docs/ART-REQUESTS-GEAR.md` section 4 | The fit check, then the other 204 (T3) |
 | Turn on and try `starsize`, `starcap` and `lean`, then Admin > Treasure Shop > "Update starter treasures" | Admin | The new Star numbers on the live shelves |
 | Close PR 42 | GitHub | Nothing; it is a stale edit to the Status table |
 
@@ -470,7 +471,7 @@ Ask new ones one at a time, each with a best easy pick and a best long-term pick
 ### Decided
 
 - **The order, second look** (2026-12-21, evening): the Star fix, then robots that play the real screens on every PR, then her first screen, then both lanes, with the celebration before the raid's final battle. Josh picked the full version of each: robots in the checks, one "do this next" card that reads aloud, one shared celebration. "Quest together" shrinks to a small add-on. The six calls below stand.
-- **Armour on the hero** (2026-12-21): pick the hero art style first. The armour layers wait. A short art thread settles how heroes look in the cozy lo-fi style, then one Pixel Lab request covers heroes and armour together. Until then armour stays as icons, outfit colours and rarity trim, and the trial in `art-src/battle/armour-trial/` is a record only.
+- **Armour on the hero** (2026-12-21): the heroes keep today's art. Josh first chose to settle the hero style before any armour, then saw three lo-fi samples that evening and preferred the current heroes. Armour layers are drawn to match them (`docs/ART-REQUESTS-GEAR.md` section 4).
 - **What a chore monster pays** (2026-12-21): Stars, outside the daily cap. Beating one is a special quest, so its Stars are not counted in the 10 a day. One live monster per hero, and the grown-up who makes it sets its Stars. Whether there is also a weekly limit is open. This is a Star source with Josh's OK; the chores that hurt the monster keep paying their own Stars under the cap as usual. For F4's plan.
 - **What Legendary asks for** (2026-12-21): a year-sized real-life feat. Each Legendary step needs one big real-life achievement that a grown-up picks for that hero in Admin, such as 100 active days, 25 finished books or a finished class path. No in-game trophy opens it. Planned with "ranks everywhere" in the game lane; the plan sets the list of feats (each read from the save, like the home's keepsakes), the default for a kid and for a grown-up, and what else the step costs. It gates gear only, never a real-life quest.
 - **Where Epic armour comes from** (2026-12-21): the tower and region elites both. Each region gets one Elite monster on the map whose trophy counts for the Epic step the same as a tower Guardian's, so a hero who prefers the map has a way that runs through travel and AP. Part of "ranks everywhere" in the game lane, after G4; its plan sets where each elite stands, what it asks for (`req`, an average item level) and how often its trophy drops. Stand-in art: the region's monster with the `rank_elite` badge.
@@ -526,11 +527,11 @@ Ask new ones one at a time, each with a best easy pick and a best long-term pick
 | Stream | State | Branch / PR |
 |---|---|---|
 | A. Kid rewards | Queue done: kid mode, sign-in, Treasure tab, grown-up rewards, wishes, goals, level gifts, grown-up checks per skill, daily pace, kid board in parts. Next: nothing queued | |
-| B. Platform | 1.7, 1.10, 2.11 built behind switches. 1.13 parked by Josh. Next: the robots in the checks (S2, plan 58) | |
-| C. Quests and board | Queue done: quest editing, templates, tour (rebuilt, PR 128), next quest, easy quest making (plan 27), chore library (plan 29), quest types with the lean, quest tabs, Quest boards, board ticks, the rewards table. Next: her first screen (S3, plan 59) | |
+| B. Platform | 1.7, 1.10, 2.11 built behind switches. 1.13 parked by Josh. Next: the robots in the checks (S2, plan 61) | |
+| C. Quests and board | Queue done: quest editing, templates, tour (rebuilt, PR 128), next quest, easy quest making (plan 27), chore library (plan 29), quest types with the lean, quest tabs, Quest boards, board ticks, the rewards table, the "do this next" card. Next: nothing queued | |
 | D. World, travel, gathering | G0 to G2, routes, landmarks, story, quest markers, spots on the new places, fog per place built; 28 places live. Next: G4 (places and spots), in the game lane | |
-| E. Combat, items, gear, crafting | G2 to G3c, class battles, bestiary, word lists, the tower, the rune board, the Battle screen built. Next: G4 (plan 61: monsters and recipes), ranks in every fight and on the map, Legendary, G5 | |
-| F. Family and social | Active days, reactions, weekly summary, shared board, thank-yous, the card table (prototype), quests together, the reward record built. Next: raids R1 (plan 52), the shared celebration (plan 60), raids R2 to R4 with the pot, chore monsters, the "Quest together" prompt | |
+| E. Combat, items, gear, crafting | G2 to G3c, class battles, bestiary, word lists, the tower, the rune board, the Battle screen built. Next: G4 (plan 63: monsters and recipes), ranks in every fight and on the map, Legendary, G5 | |
+| F. Family and social | Active days, reactions, weekly summary, shared board, thank-yous, the card table (prototype), quests together, the reward record built. Next: raids R1 (plan 52), the shared celebration (plan 62), raids R2 to R4 with the pot, chore monsters, the "Quest together" prompt | |
 | G. Art and Map editor | Map art, bridges, seed 2 done; fourteen art passes delivered and wired. Next: the art pipeline in one command with the canvas map styles retired; V8 to V10 | |
 | H. Real-life content | Library card, reading minutes, recipe book with cook mode, shopping list and helper reward, lessons, songbook, routines, printables built. Next: nothing queued | |
 | I. Pets | P0 to P6 done, trick strips wired. Next: the pet at home (with H5) | |

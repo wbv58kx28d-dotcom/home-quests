@@ -288,6 +288,30 @@ function bookRow(r, gap = 0) {
   const ready = known && !miss.length;
   return `<div class="srow crow${known ? '' : ' locked'}${ready ? ' cready' : ''}">${home ? homeIco(r.out) : ico(x ? x.ic : matIc(r.out))}<div class="si"><b>${esc(r.n)}${tier}</b>${x ? `<span>${[itemStatHtml(x.id), esc(fxText(x.fx) || '')].filter(Boolean).join(' · ')}</span>` : ''}<span class="cneeds">${needs}<span class="cgold">${coin(r.gold)}</span>${gap ? `<span class="cgap">${gap} to gather</span>` : ''}</span><span class="${ready ? 'cok' : 'cwhy'}">${esc(line)}</span></div></div>`;
 }
+// Every recipe as a line of "what does this material make?" (matuse.js, plan 58), checked as if she stood in the
+// workshop's own town, so only her own gaps show
+export function craftUses() {
+  if (!on_()) return [];
+  return recipes()
+    .filter(r => (r.kind === 'home' || !r.item || itemOk(r.item)) && (r.how !== 'story' || knows(r, C().known)))
+    .map(r => {
+      const f = withFee(r),
+        miss = missFor(f, 3),
+        shelf = recipeShelf(miss),
+        x = r.item ? ITEMS[r.item] : null;
+      return {
+        n: r.n,
+        pic: r.kind === 'home' ? homeIco(r.out) : ico(x ? x.ic : matIc(r.out)),
+        mats: r.mats,
+        makes: x || r.kind === 'home' ? '' : r.out,
+        ws: r.ws,
+        where: madeAt(r),
+        shelf,
+        home: r.kind === 'home',
+        line: shelf === 'learn' ? `${why(f, miss)} for ${learnPrice(r)} gold` : why(f, miss),
+      };
+    });
+}
 // how the book is sorted (Josh, 2026-12-19): by what's left to gather (ready ones on top), type, rarity or workshop
 let bookSort = 'gather';
 const BOOK_SORTS = [

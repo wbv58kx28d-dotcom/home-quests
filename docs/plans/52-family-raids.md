@@ -30,7 +30,7 @@ It is the shared version of something the game already does for one hero: a fini
 - **Undo:** a hit is sent once the Undo window has passed, the way `together` sends its notes, so an undone quest never hits.
 - **The grown-up check** works as it does now: XP lands at once, so the hit does too.
 - **Fair between a kid and a grown-up** (_proposed_): each hero's hits count up to a daily amount (`raidDay`, 120 to start), so one long grown-up session can't finish the boss alone and her 30 minutes matters as much as theirs.
-- **How big the boss is** (_proposed_): `raidPer` (500 to start) for each hero who played last week, so a family of three faces 1,500. A regular day now reaches the `raidDay` cap of 120 (a regular kid was measured at about 230 XP a day before the lean), so a hero doing their usual week gives about 120 a day and the bar empties around Friday. The lean is merged but off by default, so both numbers are checked by the robots (plan 58) with `lean` on and off before R1 merges.
+- **How big the boss is** (_proposed_): `raidPer` (500 to start) for each hero who played last week, so a family of three faces 1,500. A regular day now reaches the `raidDay` cap of 120 (a regular kid was measured at about 230 XP a day before the lean), so a hero doing their usual week gives about 120 a day and the bar empties around Friday. The lean is merged but off by default, so both numbers are checked by the robots (plan 61) with `lean` on and off before R1 merges.
 - **The finishing battle** costs no AP, can be retried, and is won on Easy as well as Hard. It is the in-game half of the raid. It is fought in the hero's own game (mini-games or the rune board, as Admin set for that hero); on the rune board the boss is an **Elite** (`rank` in `rune-rules.js`, two board abilities). While it waits it shows at the top of the Battle screen (`battlehub`).
 - **Loot** (_proposed_, all in-game): gold, a few of the boss's region materials, a bestiary page, and a trophy for the home's plaque (plan 23, H4). A title after 5 and 20 bosses.
 - **Stars to the family pot** (Josh, 2026-12-19): each hero who wins their finishing battle drops Stars into the family pot (`raidPot`, 5 a hero, once a boss for each hero; Josh, 2026-12-21, after Treasure was repriced). No hero's own Stars change. See "The family pot".
@@ -79,9 +79,9 @@ Seven to start, one per region, in turn: the region's top monster, drawn bigger 
 | The home, H4 (built) | The boss trophy is one more `PIECES` row for the plaque; R4 no longer waits on anything |
 | The card table (plan 51) | Same pattern as `tables`: one small shared document, each hero writes their own key. Reuse its rules tests as the model |
 | Rules publish | Works on merge since 2026-12-21, so R1's new `raids` rule goes live with the PR. Add, don't tighten |
-| Save version | `main` is at 24 (PR 197), so `state.raid` is expected to be `STATE_V` 25; check `rules.js` on `main` before merging |
-| The shared celebration (plan 60) | Built between R1 and R2. The empty bar and a won finishing battle use its biggest size; the raid makes no effects of its own |
-| Her first screen (plan 59) | Built before R1. The raid gets one line below the "do this next" card, never above it. The card may offer the finishing battle once her quests are done |
+| Save version | `main` is at 25 (card table gold), so `state.raid` is expected to be `STATE_V` 26; check `rules.js` on `main` before merging |
+| The shared celebration (plan 62) | Built between R1 and R2. The empty bar and a won finishing battle use its biggest size; the raid makes no effects of its own |
+| Her first screen (plan 59, built, `dofirst`) | The raid gets one slim line beside or under the "do this next" card, never above it: one more `.knline` in `aside`, in `topHtml()` (`kid.js`). The card may offer the finishing battle once her quests are done |
 | The reward record (plan 54) | Loot names its source with `because()`, so it shows as the raid's and not as "Other changes" |
 
 ## The family pot (roadmap 2.17, built with the raid)
@@ -109,7 +109,7 @@ One shared reward the whole family saves for, such as a movie night or a park da
 | Phase | What |
 |---|---|
 | R1 | The shared bar: collection, rules, hits from real-life quests with the rules above, the Family card, her board line, the offline queue. Loot is gold only |
-| R2 | After the shared celebration (plan 60). The finishing battle, elements, full loot, bestiary page, feed lines, weekly summary line |
+| R2 | After the shared celebration (plan 62). The finishing battle, elements, full loot, bestiary page, feed lines, weekly summary line |
 | R3 | The family pot (`pot`) and the raid's Stars into it |
 | R4 | The home trophy, titles, boss pictures when delivered |
 

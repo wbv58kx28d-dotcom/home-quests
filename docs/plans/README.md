@@ -60,12 +60,14 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 55 | The rewards table when a quest is finished | [55-quest-recap.md](55-quest-recap.md) | Built |
 | 56 | Town shops in groups, a sign for every workshop (switch `shopsigns`) | [56-shop-signs.md](56-shop-signs.md) | Built |
 | 57 | A lasting record of requests: approvals pay once, gifts and repeat prices remember | [57-request-record.md](57-request-record.md) | Built |
-| 58 | Reserved: robots that play the real screens on every PR | to write | Next up |
-| 59 | Reserved: her first screen, one "do this next" card that reads aloud | to write | After 58 |
-| 60 | Reserved: one shared celebration for quests, Stars, levels and raid wins | to write | Family lane, before raids R2 |
-| 61 | Reserved: economy G4, requirements | to write | First in the game lane |
+| 58 | What each material makes, from the Me tab | [58-material-uses.md](58-material-uses.md) | Built |
+| 59 | "Do this next": her next quest as one big card on top of the kid board, with Read to me (switch `dofirst`) | [59-do-this-next.md](59-do-this-next.md) | Built |
+| 60 | Taken: a shorter Gear page and a Profile tab | in PR 203 | In review |
+| 61 | Reserved: robots that play the real screens on every PR | to write | In build |
+| 62 | Reserved: one shared celebration for quests, Stars, levels and raid wins | to write | Family lane, before raids R2 |
+| 63 | Reserved: economy G4, requirements | to write | First in the game lane |
 
-**Taking a number:** add a "Reserved" row here in your first commit and open the draft PR straight away. The next free number is 62.
+**Taking a number:** add a "Reserved" row here in your first commit and open the draft PR straight away. The next free number is 64.
 
 ## Battles
 
@@ -100,14 +102,13 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 |---|---|---|
 | The home, H5 (pet at home, visits) | [23-home.md](23-home.md) | Ready; H1 to H4 are built |
 | The plant shelf, N3 (plant book rewards, a bloomed plant in the home, planters, the Heartwood tree) | [39-plant-nursery.md](39-plant-nursery.md) | Ready; N1 and N2 are built |
-| Robots that play several weeks on the real screens, on every PR | 58, to write | Next up |
-| Her first screen: one "do this next" card that reads aloud | 59, to write | After the robots, before the lanes |
-| One shared celebration, with sound and a mute | 60, to write | Family lane, between raids R1 and R2 |
-| Economy G4 requirements | `docs/ECONOMY.md`; build plan 61 to write | Ready; first in the game lane |
+| Robots that play several weeks on the real screens, on every PR | 61, to write | In build |
+| One shared celebration, with sound and a mute | 62, to write | Family lane, between raids R1 and R2 |
+| Economy G4 requirements | `docs/ECONOMY.md`; build plan 63 to write | Ready; first in the game lane |
 | Ranks in every fight and on the map (Normal, Tough, Elite), then Legendary gear | to write | Needs a planning pass. Epic is live through the tower's Guardian trophies; Josh chose (2026-12-21) that one Elite per region on the map gives the trophy too. Legendary asks for a year-sized real-life feat a grown-up picks in Admin (Josh, 2026-12-21) |
 | Economy G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready after G4; tool icons delivered |
 | Family boss raids (3.1) with the family pot (2.17) | [52-family-raids.md](52-family-raids.md) (was 34; that number is grown-up Treasure's) | Planned, calls made; damage rules corrected 2026-12-21; R1 first in the family lane after H5 |
-| Armour drawn on the hero | trial art only | Josh, 2026-12-21: settle the hero art style for the lo-fi look first, then one request for heroes and armour together |
+| Armour drawn on the hero | `docs/ART-REQUESTS-GEAR.md` section 4 | Style settled (today's heroes stay; Josh, 2026-12-21); waits for the first 12 pictures |
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
 | Chore monsters (3.9) | to write | Family lane, after raids: reuse the raid's rules and pay Stars outside the daily cap, one live monster per hero (Josh, 2026-12-21). A weekly limit is open |
 | "Quest together" prompt: same town, one tap, one joint feed line | none needed | Small add-on, last in the family lane; the main part shipped as plan 53 |

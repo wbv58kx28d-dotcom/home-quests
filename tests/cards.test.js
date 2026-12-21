@@ -4,12 +4,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BLITZ,
+  CARD_DEFAULTS,
+  KEEP_MS,
   LIVES,
   applyMove,
   bestDrop,
   bestSuit,
   botMove,
+  canClear,
   canKnock,
+  cardDue,
+  cardLeft,
+  cardPay,
   cardHtml,
   backHtml,
   discard,
@@ -27,6 +33,7 @@ import {
   whoseTurn,
 } from '../cards-rules.js';
 import { existsSync } from 'node:fs';
+import { RESET_GROUPS, STATE_V } from '../rules.js';
 
 const table3 = () => {
   let t = newTable({ host: 'a', name: 'Ann' });
@@ -237,4 +244,65 @@ test('cards are drawn from art that exists', () => {
   assert.equal(pics('f7').filter(f => f.includes('el_fire')).length, 1 + 7, 'seven pips and the corner');
   const back = backHtml().match(/src="([^"]+)"/)[1];
   assert.ok(existsSync(new URL('../' + back, import.meta.url)));
+});
+
+// ---------- gold for family games ----------
+const finished = (o = {}) => ({ ...table3(), status: 'over', round: 4, winner: 'a', at: 1000, ...o });
+
+test('a family game pays the winner, everyone else a little, once each', () => {
+  const t = finished();
+  const a = cardPay(t, 't1', 'a', undefined, 'd1', {});
+  assert.deepEqual([a.why, a.gold], ['paid', CARD_DEFAULTS.cardWinGold]);
+  assert.equal(cardPay(t, 't1', 'b', undefined, 'd1', {}).gold, CARD_DEFAULTS.cardPlayGold);
+  assert.ok(cardDue(t, 't1', 'a', undefined));
+  assert.ok(!cardDue(t, 't1', 'a', a.rec), 'settled once');
+  assert.ok(!cardDue(t, 't1', 'z', undefined), 'not at the table');
+  assert.ok(!cardDue({ ...t, status: 'show' }, 't1', 'a', undefined), 'not finished');
+});
+
+test('the daily cap, and it starts over the next day', () => {
+  let rec;
+  const why = [];
+  for (let i = 0; i < 4; i++) {
+    const p = cardPay(finished(), 't' + i, 'a', rec, 'd1', { cardGamesDay: 2 });
+    rec = p.rec;
+    why.push(p.why);
+  }
+  assert.deepEqual(why, ['paid', 'paid', 'cap', 'cap']);
+  assert.equal(cardLeft(rec, 'd1', { cardGamesDay: 2 }), 0);
+  assert.equal(cardLeft(rec, 'd2', { cardGamesDay: 2 }), 2);
+  assert.equal(cardPay(finished(), 't9', 'a', rec, 'd2', {}).why, 'paid');
+  assert.equal(cardPay(finished(), 't9', 'a', undefined, 'd1', { cardWinGold: 0 }).why, 'off');
+});
+
+test('no gold against bots alone, for folding, or for a game folded in round 1', () => {
+  let t = newTable({ host: 'a', name: 'Ann' });
+  t = join(t, { cid: 'bot0', name: 'Pip', bot: true }).t;
+  assert.ok(!cardDue({ ...t, status: 'over', winner: 'a' }, 't1', 'a', undefined));
+  let two = join(newTable({ host: 'a', name: 'Ann' }), { cid: 'b', name: 'Ben' }).t;
+  two = { ...two, status: 'play', round: 1, turn: 0, hands: { a: ['f2', 'w3', 'l4'], b: ['s2', 's3', 'f4'] } };
+  const early = quit(two, 'b').t;
+  assert.equal(early.status, 'over');
+  assert.equal(cardPay(early, 't1', 'a', undefined, 'd1', {}).why, 'short');
+  assert.ok(!cardDue(early, 't1', 'b', undefined), 'the one who folded');
+  const late = quit({ ...two, round: 3 }, 'b').t;
+  assert.equal(cardPay(late, 't1', 'a', undefined, 'd1', {}).gold, CARD_DEFAULTS.cardWinGold);
+  assert.ok(!cardDue(late, 't1', 'b', undefined));
+});
+
+test('a finished table waits until everyone owed has settled it, or a week', () => {
+  const t = finished(),
+    recs = { a: { done: ['t1'] }, b: { done: ['t1'] } };
+  const of = c => recs[c];
+  assert.ok(!canClear(t, 't1', of, 2000), 'c is still owed');
+  assert.ok(canClear({ ...t, left: { c: true } }, 't1', of, 2000), 'c folded');
+  recs.c = { done: ['t1'] };
+  assert.ok(canClear(t, 't1', of, 2000));
+  assert.ok(!canClear({ ...t, status: 'play' }, 't1', of, 2000), 'still playing');
+  assert.ok(canClear({ ...t, status: 'play' }, 't1', of, 1001 + KEEP_MS));
+});
+
+test('state.cards is a registered save key (STATE_V 25) that no reset clears', () => {
+  assert.ok(STATE_V >= 25);
+  assert.ok(!RESET_GROUPS.some(g => g[3].includes('cards')));
 });

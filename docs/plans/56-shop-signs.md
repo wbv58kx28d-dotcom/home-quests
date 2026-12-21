@@ -22,6 +22,6 @@ With the switch off, everything is as before, except that a heading with nothing
 
 `SHOPS` in `shop.js` has an entry per workshop (`ws_forge` and so on) and one for the market; `shopGate` shows either those or the old Workshops sign. `SIGN_GROUPS` is the order on the town page. The sheets still come through `shopExtra`, now per workshop; `shopReady` gives a sign its count, and `shopFold` draws a folded part that stays open through a redraw. `recipeShelf` in `craft-rules.js` picks the part a recipe goes in.
 
-Not built: starting from a material in the pack ("what can I make with this hide?").
+Starting from a material ("what can I make with this hide?") is on the Me tab: [58-material-uses.md](58-material-uses.md).
 
 Tests: `tests/plan56.test.js`.

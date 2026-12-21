@@ -10,26 +10,41 @@ import {
   deleteDoc,
   onSnapshot,
   runTransaction,
+  setDoc,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, esc } from './util.js';
 import {
   active,
+  adminCard,
+  because,
   chars,
+  difEarn,
   feature,
   flag,
   fs,
+  gameDay,
+  isOwner,
   lab,
   loaded,
   lookOf,
   onLeave,
+  onLoadChar,
+  onReady,
   onRender,
   profile,
   render,
+  save,
+  setSettings,
+  settingDefaults,
+  settings,
+  state,
   toast,
 } from './core.js';
+import { stateDefaults } from './rules.js';
 import { townExtra } from './town.js';
 import { sunTimes } from './sky-rules.js';
 import {
+  CARD_DEFAULTS,
   LIVES,
   MAX_SEATS,
   SUITS,
@@ -37,9 +52,15 @@ import {
   applyMove,
   backHtml,
   bestSuit,
+  canClear,
   canKnock,
+  cardDue,
   cardHtml,
+  cardLeft,
   cardName,
+  cardPay,
+  cardSet,
+  familyGame,
   handScore,
   join,
   liveTable,
@@ -99,6 +120,8 @@ let tables = {}, // id -> table, the town tables from Firestore
   practice = null, // the practice table (local only)
   busy = false,
   botT = null,
+  paid = {}, // table id -> what this device just paid for it, for the game-over screen
+  clearing = new Set(), // tables this device has asked Firestore to delete
   lastTurn = {}; // table id -> whose turn it was last time we looked (for "your turn" toasts)
 
 const me = () => active;
@@ -113,9 +136,13 @@ function watch() {
   sub = onSnapshot(
     collection(fs, 'tables'),
     s => {
+      const was = tables[open];
       tables = {};
       s.docs.forEach(d => (tables[d.id] = { ...d.data(), id: d.id }));
+      // a finished game stays on this screen even when another device has cleared the table away
+      if (was?.status === 'over') tables[open] ??= was;
       noticeTurns();
+      payDue();
       if (open && open !== 'practice') draw();
       if (!$('town').hidden) queueMicrotask(redrawTown);
       runBots();
@@ -134,6 +161,55 @@ function unwatch() {
 }
 // the town page draws itself on render: draw again so its card table section is fresh
 const redrawTown = () => render();
+
+// ---------- gold for a finished family game (cards-rules.js) ----------
+// Each device pays only the hero it is playing, so no device writes another hero's save. A hero who was away when
+// the game ended is paid the next time that hero is played, so the finished table waits in Firestore until then.
+function payDue() {
+  if (!loaded || lab || window.WORLD_TRY || !active || !flag('cards') || !state.cards) return;
+  let gold = 0,
+    won = false,
+    settled = false;
+  for (const [id, t] of Object.entries(tables)) {
+    if (!cardDue(t, id, active, state.cards)) continue;
+    const p = cardPay(t, id, active, state.cards, gameDay(), settings);
+    const g = difEarn(p.gold);
+    state.cards = p.rec;
+    paid[id] = { cid: active, why: p.why, won: p.won, gold: g };
+    settled = true;
+    gold += g;
+    won ||= p.won;
+    if (open !== id && g)
+      toast(p.won ? `You won Thirty-One at the card table! +${g} gold` : `Thirty-One is over. +${g} gold for playing`);
+  }
+  if (gold) {
+    state.gold += gold;
+    because(won ? 'Won Thirty-One' : 'Played Thirty-One');
+  }
+  if (settled) save();
+  if (gold) render();
+  tidy();
+}
+// Clear away finished tables everyone has settled, and ones a week old. Who has settled is read from the family's
+// saves; a hero not (yet) in that list counts as still owed, so a table is never cleared too early.
+function tidy() {
+  if (!loaded || lab || window.WORLD_TRY || !flag('cards')) return;
+  const now = Date.now();
+  for (const [id, t] of Object.entries(tables)) {
+    if (clearing.has(id) || !canClear(t, id, cid => chars[cid]?.state?.cards, now)) continue;
+    clearing.add(id);
+    putAway(id);
+  }
+}
+function payLine(id, t) {
+  if (id === 'practice') return 'Practice games pay no gold.';
+  if (!familyGame(t)) return 'Games against bots pay no gold.';
+  const p = paid[id];
+  if (!p || p.cid !== me()) return '';
+  if (p.why === 'cap') return "No gold this time: today's paid games are used up. Tomorrow brings more.";
+  if (p.why === 'short') return 'No gold: the game ended in the first round.';
+  return p.gold ? `+${p.gold} gold for ${p.won ? 'winning' : 'playing'}` : '';
+}
 
 // run one move on a table: a transaction on Firestore, or straight on the practice table
 async function move(id, cid, m) {
@@ -232,6 +308,8 @@ async function leaveTable() {
   close();
   if (!t) return;
   if (id === 'practice') return putAway(id);
+  // a finished family game stays until everyone in it has their gold (tidy)
+  if (t.status === 'over' && familyGame(t)) return tidy();
   // a finished game, or the host leaving a table nobody else sat at, is put away; otherwise you fold
   const people = t.seats.filter(s => !s.bot && s.cid !== me());
   if (t.status === 'over' || (t.host === me() && (!people.length || t.status === 'open'))) return putAway(id);
@@ -294,7 +372,14 @@ function townSection({ town, here }) {
     subErr === 'rules'
       ? '<p class="tnote">Playing with family needs the card table database rule. Practice works now.</p>'
       : '';
-  return `<h3>Card table</h3><div class="c31town"><p class="sub">Thirty-One for 2 or 3. Get your best suit closest to 31. Family in ${esc(PLACE[town]?.n || 'this town')} can sit down at your table.</p>${note}${rows}
+  const left = cardLeft(state.cards, gameDay(), settings),
+    win = difEarn(cardSet(settings, 'cardWinGold')),
+    play = difEarn(cardSet(settings, 'cardPlayGold'));
+  const pays =
+    !cardSet(settings, 'cardGamesDay') || !(win || play)
+      ? ''
+      : `<p class="tnote">${left ? `Family games pay ${win} gold to win and ${play} to play. ${left} more ${left === 1 ? 'pays' : 'pay'} today.` : "Today's paid games are used up. Play on for fun!"}</p>`;
+  return `<h3>Card table</h3><div class="c31town"><p class="sub">Thirty-One for 2 or 3. Get your best suit closest to 31. Family in ${esc(PLACE[town]?.n || 'this town')} can sit down at your table.</p>${pays}${note}${rows}
   <div class="c31btns"><button class="primary" data-c31new="${town}" ${here && !seated && subErr !== 'rules' ? '' : 'disabled'}>Start a table</button>${practice && practice.status !== 'over' ? '<button data-c31open="practice">Back to practice</button>' : `<button data-c31practice="1" data-c31town="${town}">Practice with 1 bot</button><button data-c31practice="2" data-c31town="${town}">Practice with 2 bots</button>`}</div>
   ${here ? '' : '<p class="tnote">Come to this town to sit down with family.</p>'}</div>`;
 }
@@ -397,6 +482,7 @@ function draw() {
   ${t.status === 'open' ? '' : `<div class="c31seats">${others.map(s => seatHtml(t, s)).join('')}</div>`}
   ${mid}
   <p class="c31status ${myTurn ? 'mine' : ''}">${statusLine(t, mine, myTurn)}</p>
+  ${t.status === 'over' && payLine(open, t) ? `<p class="c31pay">${paid[open]?.gold ? '<img class="pix" src="art/icons/coin.png" alt="" width="24" height="24">' : ''}${payLine(open, t)}</p>` : ''}
   ${handHtml}
   ${foot ? `<div class="c31btns">${foot}</div>` : ''}
   <details class="c31rules"><summary>How to play</summary><p>Everyone has 3 cards and 3 lives. Your score is your best suit added up: Ace 11, Ranger, Mage and Knight 10, the rest their number. Three of a kind is 30.</p><p>On your turn take the deck's top card or the pile's, then let one card go onto the pile. When you think you're winning, knock instead of drawing: everyone else gets one more turn, then hands are shown. Lowest hand loses a life (a knocker who's lowest loses two). Hit 31 and everyone else loses a life at once. Last hero with a life wins.</p></details>
@@ -412,9 +498,42 @@ function draw() {
   document.body.classList.add('c31open');
 }
 
+// ---------- Admin ----------
+const FIELDS = [
+  ['cardWinGold', 'Gold for winning a family game', 0, 500, 1],
+  ['cardPlayGold', 'Gold for everyone else who played', 0, 500, 1],
+  ['cardGamesDay', 'Family games that pay, per hero per day', 0, 50, 1],
+];
+function renderAdmin(body) {
+  if (body.dataset.drawn) {
+    FIELDS.forEach(([k]) => {
+      const i = body.querySelector(`[data-cardset="${k}"]`);
+      if (i && document.activeElement !== i) i.value = cardSet(settings, k);
+    });
+    return;
+  }
+  body.dataset.drawn = '1';
+  body.innerHTML = `<p class="sub">Thirty-One with two or more family heroes at the table. Amounts are before each hero's difficulty (Easy gets more, Hard less). Practice and bot games pay nothing, and card games never pay Stars.</p>
+    ${FIELDS.map(([k, t, lo, hi, st]) => `<label class="row">${esc(t)} <input type="number" min="${lo}" max="${hi}" step="${st}" data-cardset="${k}" value="${cardSet(settings, k)}"></label>`).join('')}`;
+}
+
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
   feature('cards', 'Card table: Thirty-One with family in the same town (plan 51)');
+  stateDefaults({ cards: { day: '', n: 0, done: [] } });
+  settingDefaults({ ...CARD_DEFAULTS });
+  adminCard('aCards', 'Card table', renderAdmin);
+  onLoadChar(() => setTimeout(payDue, 0));
+  onReady(payDue);
+  document.addEventListener('change', e => {
+    const k = e.target.dataset?.cardset;
+    if (!k || !isOwner) return;
+    const f = FIELDS.find(x => x[0] === k);
+    const v = Math.max(f[2], Math.min(f[3], Math.round(+e.target.value || 0)));
+    e.target.value = v;
+    setSettings({ ...settings, [k]: v });
+    setDoc(doc(fs, 'meta', 'settings'), settings).catch(err => toast('Could not save: ' + err.message));
+  });
   const box = document.createElement('div');
   box.id = 'c31';
   box.hidden = true;
@@ -429,6 +548,8 @@ export function init() {
     }
     // keep listening once a game of yours is going, so your turn reaches you anywhere in the app
     if (!sub && !subErr) watch();
+    // the family's saves arrive on their own: a table may be ready to clear now
+    tidy();
   });
   onLeave(() => open && close());
   document.addEventListener('click', e => {

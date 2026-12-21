@@ -16,6 +16,7 @@ export const FEATURE_GROUPS = [
       'tour',
       'kid',
       'kidsplit',
+      'dofirst',
       'pace',
       'starsize',
       'starcap',
@@ -75,7 +76,7 @@ export const FEATURE_GROUPS = [
   {
     key: 'gear',
     label: 'Gear, crafting and home',
-    flags: ['gearstats', 'sets', 'gather', 'craft', 'shopsigns', 'stylist', 'home', 'nursery'],
+    flags: ['gearstats', 'sets', 'gather', 'craft', 'shopsigns', 'matuse', 'stylist', 'home', 'nursery'],
   },
 ];
 

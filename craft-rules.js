@@ -77,6 +77,23 @@ export function recipeShelf(miss) {
   return has('recipe') ? 'learn' : has('owned') ? 'have' : has('town') || has('workshop') ? 'away' : 'need';
 }
 
+// What a material goes into (plan 58), as steps: [{mat, uses}]. The first step is everything that needs the
+// material itself; each refined good made there (hide into leather) is a step of its own after it. A thing is listed
+// once, at the first step that needs it. uses: [{mats, makes}], makes: the material it gives, '' for anything else.
+export function matSteps(mat, uses) {
+  const steps = [],
+    queue = [mat],
+    seen = new Set();
+  while (queue.length) {
+    const m = queue.shift();
+    const list = uses.filter(u => u.mats[m] > 0 && !seen.has(u));
+    list.forEach(u => seen.add(u));
+    if (list.length) steps.push({ mat: m, uses: list });
+    for (const u of list) if (u.makes && u.makes !== mat && !queue.includes(u.makes)) queue.push(u.makes);
+  }
+  return steps;
+}
+
 // Take the materials and gold, give the result. Returns a new {mats, gold, item, home} without changing its inputs.
 // home: the piece a home recipe made (home.js adds it to the home when it hears the craft event).
 export function craftApply(r, mats, gold) {
