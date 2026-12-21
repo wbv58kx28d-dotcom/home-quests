@@ -56,7 +56,7 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 
 | # | What | Plan | Notes |
 |---|---|---|---|
-| F0 | **The home, H5, and the Star follow-ups** | `docs/plans/23-home.md`, `docs/plans/49-star-cap.md` | Two small PRs. **H5 is done**: the pet at home, and visiting from the Family list. Stars: a finished book pays twice (reading's 5 and the book chain's boss 10); a double (teeth in a routine and as a library daily) pays twice; a kid sees no hint when the cap turns a Star into XP and gold |
+| F0 | ~~The home, H5, and the Star follow-ups~~ | `docs/plans/23-home.md`, `docs/plans/49-star-cap.md` | **Done (2026-12-21).** The pet at home and visits from the Family list (PR 206). A finished book and a doubled chore pay their Stars once, and a kid sees when the cap has turned a Star into XP and gold (plan 49, "Paid once") |
 | F1 | **Raids, R1: the shared bar** | `docs/plans/52-family-raids.md` | Damage rules corrected on 2026-12-21: what counts as a hit, quests done together, and hits that arrive late (see the plan, "What hits it"). Expected to take `STATE_V` 26 |
 | F2 | **One shared celebration** | to write, number 62 | Finishing a quest and levelling up are silent today; sound exists only in battle mini-games and the cook timer. One celebration, sized to the moment (quest, Star, level, raid win), with sound, a mute and a calm version when the device asks for less motion. Built before R2 so the raid's finish reuses it |
 | F3 | **Raids, R2 to R4, and the family pot** | `docs/plans/52-family-raids.md` | The finishing battle, the pot (5 Stars per hero who won), the trophy |

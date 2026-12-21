@@ -36,6 +36,40 @@ export function bankRead(bank, min, cfg) {
 }
 // whole minutes on a running timer, at least 1 once it has been started
 export const timerMin = (t0, now) => Math.max(1, Math.min(READ_MAX, Math.round((now - t0) / 60000)));
+// ---------- a finished book pays once (docs/plans/49-star-cap.md) ----------
+// A real book can finish in two places: on the reading log (book-done) and as the boss of the built-in chain
+// "Finish a chapter book" (Tell the family the story). For one book the two together pay the larger number, in
+// whichever order they come: the second pays only what is left. One book goes with one telling, within two weeks.
+export const TELL = 'k-book';
+const NEAR = 14 * 864e5;
+const left = (worth, paid) => Math.max(0, (+worth || 0) - Math.max(0, +paid || 0));
+const near = (at, t) => Number.isFinite(+at) && Math.abs(t - at) <= NEAR;
+// the finished book a telling now would be about: the newest one no telling has used
+const toldBook = (books, t) =>
+  (books || []).filter(b => b?.done && !b.told && near(b.fin, t)).sort((a, b) => b.fin - a.fin)[0] || null;
+// What the telling pays. was: what book-done pays, for a book finished before this was kept. {stars, paid, book}
+export function tellStars(books, worth, was, t) {
+  const book = toldBook(books, t),
+    paid = book ? (book.paid ?? was) : 0;
+  return { stars: left(worth, paid), paid: Math.min(+paid || 0, +worth || 0), book };
+}
+// The telling is done: its book is used, or (told before the last pages were logged) state.read.told waits for it
+export function tellDone(read, books, worth, t) {
+  const b = toldBook(books, t);
+  if (b) b.told = 1;
+  else read.told = { at: t, paid: +worth || 0 };
+}
+// Book b is finished: the Stars it pays, less what an earlier telling already paid. Marks b and clears read.told.
+export function bookStars(read, b, worth, t) {
+  const told = read?.told;
+  if (read) delete read.told;
+  if (told && near(told.at, t)) {
+    b.told = 1;
+    return left(worth, told.paid);
+  }
+  b.paid = +worth || 0;
+  return b.paid;
+}
 // "12 of 15 minutes to your next ★"
 export const bankLine = (bank, cfg) =>
   `${Math.floor(Math.max(0, +bank || 0))} of ${cfg.starMin} minutes to your next ★`;

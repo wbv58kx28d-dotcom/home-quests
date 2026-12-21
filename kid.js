@@ -19,7 +19,8 @@ import {
   whoNeeded,
   whoTiles,
 } from './kid-rules.js';
-import { chainDone, stepStarKey } from './rules.js';
+import { chainDone, paySay, payWords, stepStarKey } from './rules.js';
+import { TELL, tellStars } from './reading-rules.js';
 import { readLine, readOn } from './reading.js';
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
@@ -56,6 +57,10 @@ import {
   settings,
   stars,
   starsNow,
+  payNow,
+  capNow,
+  now,
+  dayStart,
   state,
   toast,
   views,
@@ -438,10 +443,35 @@ function pic(icon, prof, qid) {
 }
 // daily pace: tell her when today's Stars or XP are past the daily amount, so a smaller reward is no surprise
 function paceLine() {
+  // the daily Star cap (plan 49) is full: say what more of the same pays, and where Stars still are
+  const cap = capNow(),
+    full = cap && !cap.left;
+  const capped = full
+    ? `<p class="kpace">You earned all ${cap.cap} Stars for daily quests and chores today! More of them pay extra XP and gold. Reading, lessons and story quests still pay Stars.</p>`
+    : '';
   const p = paceNow();
-  if (!p || (!p.starsFull && !p.xpFull)) return '';
+  // with the cap on, the pace's own Star count stands aside
+  if (p && cap) p.starsFull = false;
+  if (!p || (!p.starsFull && !p.xpFull)) return capped;
   const what = p.starsFull && p.xpFull ? 'XP and Stars' : p.starsFull ? 'Stars' : 'XP';
-  return `<p class="kpace">Daily goal smashed! More daily quests pay bonus-time ${what} (smaller). Story quests and adventures pay in full.</p>`;
+  return `${capped}<p class="kpace">Daily goal smashed! More daily quests pay bonus-time ${what} (smaller). Story quests and adventures pay in full.</p>`;
+}
+// What each open daily and chore pays right now: a Star may be paid somewhere else (a double) or be over the
+// daily cap. t.pay is the row's words for it, t.say the sentence Read to me says. One already done shows the
+// Stars it did pay (cx on its log entry: Stars that became XP and gold).
+function payToday(tiles) {
+  const since = dayStart();
+  for (const t of tiles) {
+    if (t.kind !== 'daily' && (t.kind !== 'rep' || t.note)) continue;
+    if (t.done) {
+      const over = state.log.find(e => e.ts >= since && e.cx && e.t === t.n)?.cx;
+      if (over) t.stars = Math.max(0, t.stars - over);
+    } else if (!t.full) {
+      const p = payNow(findQuest(t.id) || { id: t.id });
+      Object.assign(t, { stars: p.stars, check: t.check && !!p.stars, pay: payWords(p), say: paySay(p) });
+    }
+  }
+  return tiles;
 }
 const BTN = { daily: 'data-daily', rep: 'data-rep', step: 'data-step' };
 // a quest row (docs/UI-STYLE.md "Kid board"): picture, name, Star line and a big round button on the right.
@@ -472,9 +502,11 @@ function tickTiles(t) {
       return `<button type="button" class="ktk${y ? ' y' : ''}" data-rttick="${esc(t.id)}|${esc(id)}" aria-pressed="${y}"${y ? ' disabled' : ''}>${y ? '' : '<span class="kbx" aria-hidden="true"></span>'}${itemPic(id, emoji)}<span>${esc(words)}</span></button>`;
     })
     .join('');
-  const end = t.stars
-    ? `<div class="ktk kend">★ ${t.stars}${t.check ? ' after a check' : ''}<br>when all ${t.routine.length} are done</div>`
-    : '';
+  const end = t.pay
+    ? `<div class="ktk kend">${esc(t.pay)}<br>when all ${t.routine.length} are done</div>`
+    : t.stars
+      ? `<div class="ktk kend">★ ${t.stars}${t.check ? ' after a check' : ''}<br>when all ${t.routine.length} are done</div>`
+      : '';
   return `<div class="ktick">${tiles}${end}</div>`;
 }
 function foldHtml(t, pic_) {
@@ -497,11 +529,13 @@ function rowHtml(t, st) {
   if (ticksOn() && t.routine?.length) return foldHtml(t, pic_);
   const star = t.note
     ? esc(t.note)
-    : t.stars
-      ? `★ ${t.stars}${t.check ? ' after a check' : ''}${t.of && flag('kidsplit') ? ` · ${esc(t.of)}` : ''}`
-      : t.of
-        ? esc(t.of)
-        : 'Tap when done';
+    : t.pay
+      ? esc(t.pay)
+      : t.stars
+        ? `★ ${t.stars}${t.check ? ' after a check' : ''}${t.of && flag('kidsplit') ? ` · ${esc(t.of)}` : ''}`
+        : t.of
+          ? esc(t.of)
+          : 'Tap when done';
   return `<button type="button" class="krow" ${BTN[t.kind]}="${esc(t.id)}">${pic_}<span class="kt"><span class="kn">${esc(t.n)}</span><span class="km">${star}</span></span><span class="kbtn${ticksOn() ? ' todo' : ''}" aria-hidden="true">${ticksOn() ? '' : '✓'}</span></button>`;
 }
 function savingsHtml() {
@@ -600,17 +634,25 @@ function renderKid() {
   const dailies = dailyList().map(d =>
     d.road ? { ...d, n: 'March to ' + (PLACE[state.map.to]?.n || 'the next town') } : d,
   );
-  const tiles = kidTiles({
-    dailies,
-    repeats: all.filter(q => q.type === 'repeat'),
-    chains,
-    done: state.daily.done,
-    // a short repeatable that already paid its Star today shows none (switch `starsize`)
-    stars: k => (findQuest(k) ? starsNow(findQuest(k)) : stars(k)),
-    check: checkFor,
-    full: questBlocked,
-    note: q => (q.read && readOn() ? readLine() : ''),
-  });
+  const tiles = payToday(
+    kidTiles({
+      dailies,
+      repeats: all.filter(q => q.type === 'repeat'),
+      chains,
+      done: state.daily.done,
+      // a short repeatable that already paid its Star today shows none (switch `starsize`)
+      // and telling a book's story pays what the finished book didn't already
+      stars: k =>
+        k === TELL + '-boss'
+          ? tellStars(state.books, stars(k), stars('book-done'), now()).stars
+          : findQuest(k)
+            ? starsNow(findQuest(k))
+            : stars(k),
+      check: checkFor,
+      full: questBlocked,
+      note: q => (q.read && readOn() ? readLine() : ''),
+    }),
+  );
   const waiting = new Set(kidGoalInfo().checkNames || []);
   if (qtOn()) return renderTypes(box, tiles, waiting, foot);
   if (flag('kidsplit')) return renderSplit(box, tiles, waiting, foot);

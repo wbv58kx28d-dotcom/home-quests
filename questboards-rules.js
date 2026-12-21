@@ -52,6 +52,37 @@ const ownTokens = q => {
   const id = q.lib || LIB_BY_NAME[norm(q.n)];
   return id ? ['lib:' + id] : [];
 };
+// ---------- a double pays its Stars once (docs/plans/49-star-cap.md) ----------
+// The tokens a quest or a daily stands for. q: {id} for a built-in one, the quest document for a custom one.
+const starTokens = q => (GROUP['b:' + q?.id] !== undefined ? ['b:' + q.id] : q ? ownTokens(q) : []);
+// brushing in the morning and at bedtime are two real things: a list for the other end of the day is no double
+const OTHER_END = { 'lib:teeth-am': 'evening', 'lib:teeth-pm': 'morning' };
+// Why this quest pays no Stars now, or '': another place already pays them for the same real thing.
+//   lists: this hero's tick lists that pay Stars [{k, n, routine: [[item, ...]]}]. The list always wins, whichever
+//          is done first, so what a row says it pays doesn't change through the day.
+//   marks: what paid today, state.daily.same (starMark). Two different library chores of one group are both real
+//          (loading the dishwasher and washing up by hand), so only a built-in one or a copy counts.
+// The XP is never touched.
+export function starDouble(q, lists, marks) {
+  for (const tok of starTokens(q)) {
+    const g = GROUP[tok];
+    if (g !== undefined) {
+      const l = (lists || []).find(
+        r => r.k !== OTHER_END[tok] && (r.routine || []).some(i => GROUP['rt:' + i[0]] === g),
+      );
+      if (l) return `with your ${l.n}`;
+    }
+    for (const m of marks || []) {
+      const [t, id] = String(m).split('|');
+      if (id === String(q.id)) continue;
+      if (t === tok || (g !== undefined && GROUP[t] === g && !(t.startsWith('lib:') && tok.startsWith('lib:'))))
+        return 'already earned today';
+    }
+  }
+  return '';
+}
+// the mark a quest leaves when it pays its Stars: 'token|quest id', or '' when nothing doubles it
+export const starMark = q => (starTokens(q)[0] ? `${starTokens(q)[0]}|${q.id}` : '');
 // For the rows that are on: {row key: name of the other row it doubles}. A tick list is named with the item
 // ("Brush your teeth" in Morning routine).
 export function doubles(rows) {

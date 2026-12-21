@@ -34,8 +34,23 @@ above the cap should earn extra gold and xp. Check that this meshes with other s
 | Life stats, weekly summary, family feed | They read what was paid, so they show the capped Stars and the larger XP. |
 | Undo | The whole award is undone, the `cs` mark with it. |
 
+## Paid once, and what a kid sees (2026-12-21)
+
+Three follow-ups from the balance pass. No new switch; each needs only the switches its parts already have.
+
+- **A finished book pays once.** The reading log's book-done Stars (5) and the boss of the built-in "Finish a chapter book" (`k-book`, 10) are the same book. Together they now pay the larger number, in either order: the second pays only what is left. One book goes with one telling, within two weeks. The chain's three reading steps and the reading minutes are unchanged. Kept on the book (`paid`, `told`) and in `state.read.told`.
+- **The same real thing pays its Stars in one place.** The doubles table Quest boards warns with (`SAME`) now decides pay too. A chore that is also in one of the hero's tick lists pays its Stars with the list, whichever is done first; the chore still pays its XP. A built-in quest and its library copy (Tidy your room, Water the plants, dishes) pay Stars once a day between them (`state.daily.same`). Two different library chores of one group both pay, and so does brushing at bedtime when only the morning list has teeth in it.
+- **A kid sees where the Stars went.** With the cap full, her board says so in one line and names what still pays Stars. Each daily and chore shows what it pays now ("★ full: +30 XP, +15 gold"), "Do this next" and Read to me say the same, and a double says "★ with your Morning routine". The rewards table's note is in plain words.
+- Someone who helped (`together`) is still paid the quest's full worth; only their own doubles and cap apply to them.
+- The kid pace's "bonus-time Stars" line no longer shows while the cap is on (its Star side stands aside).
+
+No `STATE_V` change: everything sits in keys the save already has.
+
 ## Files
 
 `rules.js` (`STAR_CAP`, `capCfg`, `capUsed`, `capAward`; `tests/plan49.test.js`), `core.js` (`award({capped})`,
 `capNow`), `board.js` (the four capped awards, the Today badge), `admin.js` and `index.html` (the three numbers),
 `kid.js` (the switch), `questboards.js` (the day line).
+Paid once: `questboards-rules.js` (`starDouble`, `starMark`), `reading-rules.js` (`tellStars`, `tellDone`,
+`bookStars`), `rules.js` (`payWords`, `paySay`), `core.js` (`sameAs`, `payNow`, `award({why, worth})`), `board.js`,
+`reading.js`, `together.js`, `kid.js`, `kidnext.js`; `tests/star-doubles.test.js`.
