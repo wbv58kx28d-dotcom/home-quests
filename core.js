@@ -27,6 +27,8 @@ import {
   difOf,
   difPct,
   paceCfg,
+  leanCfg,
+  leanOf,
   paceUsed,
   tooNew,
   rankOf,
@@ -1100,9 +1102,13 @@ function fxSum(k) {
 const rested = () =>
   settings.rested !== false && ((state.last && now() - state.last >= 3 * 864e5) || fxSum('rested') > 0);
 const partyMul = () => 1 + ((Number(settings.partyPct) || 0) + fxSum('party')) / 100;
+// the XP and AP lean for a quest type, {xp, ap}: both 1 with the switch off, for a boss, or for a type with no lean
+const lean = (type, boss) => leanOf(leanCfg(settings), type, flag('lean'), boss);
+// o.type: the quest type (questtypes-rules.js TYPES), so the lean is in every number quoted
 const quote = (min, o = {}) =>
   quoteXP(min, {
     ...o,
+    lean: lean(o.type, o.boss).xp,
     partyMul: partyMul(),
     rested: rested(),
     bossMin: settings.bossXP ?? 150,
@@ -1369,6 +1375,7 @@ export {
   quests,
   quote,
   quoteShow,
+  lean,
   render,
   rested,
   save,

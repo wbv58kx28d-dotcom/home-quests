@@ -191,3 +191,31 @@ test('every type has a how-often chip, and gold and gear are game-only', () => {
   assert.deepEqual(GAME_ONLY, ['gold', 'gear']);
   assert.ok(NEED.every(r => REWARDS[r]));
 });
+
+// ---------- step 5: the XP and AP lean ----------
+import { LEAN, leanCfg, leanOf, quoteXP } from '../rules.js';
+test('lean: defaults are the approved numbers', () => {
+  assert.deepEqual(leanCfg({}), { daily: [0.5, 2], read: [1.5, 0.5], song: [1.5, 0.5], lesson: [2, 0.5] });
+  assert.deepEqual(leanCfg(null), LEAN);
+});
+test('lean: Admin numbers are kept, clamped, and a blank falls back to the default', () => {
+  const c = leanCfg({ lean: { daily: ['1', '9'], read: ['', undefined], bogus: [3, 3] } });
+  assert.deepEqual(c.daily, [1, 5]);
+  assert.deepEqual(c.read, [1.5, 0.5]);
+  assert.equal(c.bogus, undefined);
+  assert.deepEqual(leanCfg({ lean: { lesson: [0, -2] } }).lesson, [0, 0]);
+});
+test('lean: off, a boss, or a type with no lean pays as written', () => {
+  const c = leanCfg({});
+  assert.deepEqual(leanOf(c, 'daily', true), { xp: 0.5, ap: 2 });
+  assert.deepEqual(leanOf(c, 'daily', false), { xp: 1, ap: 1 });
+  assert.deepEqual(leanOf(c, 'song', true, true), { xp: 1, ap: 1 });
+  assert.deepEqual(leanOf(c, 'rep', true), { xp: 1, ap: 1 });
+  assert.deepEqual(leanOf(c, undefined, true), { xp: 1, ap: 1 });
+});
+test('lean: quoteXP leans the quest, not the boss floor', () => {
+  assert.equal(quoteXP(10, { allObj: 1, lean: 0.5 }), 15);
+  assert.equal(quoteXP(15, { lean: 1.5 }), 45);
+  assert.equal(quoteXP(10, { allObj: 1 }), 30);
+  assert.equal(quoteXP(10, { boss: 1, lean: 0.5 }), 150);
+});

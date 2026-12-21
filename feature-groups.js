@@ -30,6 +30,7 @@ export const FEATURE_GROUPS = [
       'chorelib',
       'questboards',
       'questtypes',
+      'lean',
       'questtabs',
       'templates',
       'nextquest',

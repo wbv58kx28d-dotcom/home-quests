@@ -104,8 +104,8 @@ export function color(diff, skill) {
 // (balance pass 2.4: 150 and 2, settings bossXP and bossXPMin); party and rested multiply
 export const bossXP = (min, bossMin = 150, bossPerMin = 2) =>
   Math.round(Math.max(+bossMin || 0, (+min || 0) * (+bossPerMin || 0)));
-export function quoteXP(min, { boss, allObj, party, partyMul = 1, rested, bossMin, bossPerMin } = {}) {
-  let xp = boss ? bossXP(min, bossMin, bossPerMin) : min * 2 + (allObj ? 10 : 0);
+export function quoteXP(min, { boss, allObj, party, partyMul = 1, rested, bossMin, bossPerMin, lean = 1 } = {}) {
+  let xp = boss ? bossXP(min, bossMin, bossPerMin) : Math.round((min * 2 + (allObj ? 10 : 0)) * lean);
   if (party) xp = Math.round(xp * partyMul);
   if (rested) xp *= 2;
   return xp;
@@ -942,6 +942,21 @@ export function paceAward(xp, stars, used, cfg) {
   }
   return { xp: outXP, stars: outStars, slowed: outXP < xp, starsCut: outStars < stars };
 }
+// The XP and AP lean (switch `lean`, docs/plans/35-quest-types.md): moving your body pays AP, using your mind pays
+// XP. Per quest type, [XP multiplier, AP multiplier]; a type not listed pays as written. A boss is never leaned.
+// settings.lean = {type: [xp, ap]} holds what a grown-up changed in Admin.
+export const LEAN = { daily: [0.5, 2], read: [1.5, 0.5], song: [1.5, 0.5], lesson: [2, 0.5] };
+const leanNum = (v, d) =>
+  v === '' || v == null || !isFinite(+v) ? d : Math.max(0, Math.min(5, Math.round(+v * 100) / 100));
+export const leanCfg = s =>
+  Object.fromEntries(
+    Object.entries(LEAN).map(([k, [x, a]]) => [k, [leanNum(s?.lean?.[k]?.[0], x), leanNum(s?.lean?.[k]?.[1], a)]]),
+  );
+// -> {xp, ap}: what to multiply a quest of this type by. on = the switch.
+export const leanOf = (cfg, type, on, boss) => {
+  const l = on && !boss && type ? cfg?.[type] : null;
+  return { xp: l ? l[0] : 1, ap: l ? l[1] : 1 };
+};
 // Savings goal: how far the Stars go toward one reward's price
 export function goalProgress(stars, cost) {
   cost = Math.max(0, Math.round(+cost || 0));

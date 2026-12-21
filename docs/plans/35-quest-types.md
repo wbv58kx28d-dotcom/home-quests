@@ -96,23 +96,29 @@ A row of chips under the heading: All, Stars, XP, AP, Gold, Gear, Abilities. Pic
 with one list of open quests that pay it, most first, each row tagged with its type and keeping its own button.
 "Show types" goes back. Gold and Gear point at the Battle screen and the map, since no real-life quest pays them.
 
-## Retune: XP and AP only (to confirm with numbers)
+## Retune: XP and AP only (switch `lean`, built)
 
-Proposed rule, easy to say out loud: **moving your body pays AP, using your mind pays XP, finishing something
-big pays both.** A multiplier per type on XP and on AP, in settings so Admin can change it:
+The rule, easy to say out loud: **moving your body pays AP, using your mind pays XP.** A multiplier per type on
+XP and on AP. Numbers approved 2026-12-19 and 2026-12-21 after the playthrough simulation:
 
 | Type | XP | AP | Reads as |
 |---|---|---|---|
-| Dailies | ×1 | ×1.5 | keeps you moving on the map every day |
-| Repeatables | ×1 | ×1 | the baseline |
-| Reading, Songbook | ×1.5 | ×0.5 | levels you, does not move you |
-| Lessons | ×2 | ×0.5 | short and worth it |
-| Recipes | ×1 | ×1 | as today, plus the first-cook bonus |
-| Quest chains, Paths | ×1 | ×1 | as today; the boss is the big XP |
-| Festival quests | ×1 | ×1 | the keepsake is the point |
+| Dailies | ×0.5 | ×2 | the lists are the travel engine: do them and you can walk a road a day |
+| Reading, Songbook practice | ×1.5 | ×0.5 | levels you, does not move you |
+| Lessons | ×2 | ×0.5 | short and worth it: the best XP for the minutes on her board |
+| Everything else | ×1 | ×1 | as written |
 
-Stars are not touched. Before it ships: run the playthrough simulation (`playthrough-sim/`) so the year to level
-60 and the kid's daily pace (plan 30) still hold; the numbers above are a starting point, not final.
+- Stars are not touched. A boss is never leaned (a finished book, a performed song, a chain or path boss).
+- The Road quest's own AP (`roadAP`) and the steps AP are not leaned. Quest AP is still capped a day (`apDay`,
+  10), so the AP side shows most on a light day: the four kid lists alone now give 8 AP.
+- Why Dailies give XP up: in the simulation the four daily lists alone paid more XP a day than the first year
+  plan's whole day. The level curve has since been re-sized ([41](41-slower-leveling.md),
+  [43](43-difficulty.md)); with the lean a regular kid is about 10% slower than plan 41's table.
+- Where it lives: `rules.js` `LEAN`, `leanCfg`, `leanOf`; `core.js` `lean(type, boss)` and `quote(min, {type})`,
+  so tiles, the quest dialog and the type headers' bars all show the leaned numbers; `openQuest({type})` in
+  `board.js` leans the AP; `lessons.js` leans a lesson's XP and AP. `settings.lean = {type: [xp, ap]}`, eight
+  fields in Admin > Game settings. No save key, no STATE_V bump.
+- The lean comes before the kid daily pace and before difficulty, so the pace cap counts leaned XP.
 
 ## The Battle screen
 
@@ -130,7 +136,7 @@ notes (plan C1) when this phase is built.
    (`TYPICAL` in `questtypes-rules.js`) and is one "Open" row in the filter's list.
 4. `battlehub`: the Battle screen and the two buttons. **Built**: bounty, monsters nearby, the hunting ground
    where she stands. The story step that is a fight stays on the Map for now.
-5. `lean`: the XP and AP multipliers, after the simulation.
+5. `lean`: the XP and AP multipliers. **Built.**
 
 With every switch off the board is exactly today's.
 
@@ -141,6 +147,5 @@ in until they arrive.
 
 ## Open
 
-- The lean numbers (after the simulation).
 - Whether Offers show on a kid's board (today they do not).
 - Gathering is not a quest type: it spends AP. It is covered by plan 33.
