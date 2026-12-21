@@ -4,6 +4,7 @@
 // P3: finds from the world, the Stable in every town (swap, colours, letting go), treats.
 // P4a: built-in traits, the three-offer ability pick, plain bonuses and the bonus Star. Behind flag('pets').
 // The rules (hearts, limits, hatching) are in pets-rules.js; this file draws them and wires them in.
+import { heroesIn } from './together-rules.js';
 import { lvlFrom, showLv, stateDefaults } from './rules.js';
 import {
   KINDS,
@@ -1559,7 +1560,7 @@ export function init() {
     // a real-life quest done with a family hero is a playdate for the two pets (one a day)
     if (isRealLife(ctx) && ctx.party && p.list.length) {
       const t = tryPlaydate(
-        others().find(o => o.name === ctx.party),
+        others().find(o => heroesIn(ctx.party, chars, active).includes(o.id)),
         'quest',
       );
       if (t) ctx.notes.push(t);

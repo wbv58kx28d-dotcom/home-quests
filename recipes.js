@@ -26,7 +26,7 @@ import {
   toast,
 } from './core.js';
 import { mo, openQuest } from './board.js';
-import { helpLine, sendHelp } from './kitchenhelp.js';
+import { helpLine, kitchenOn, sendHelp } from './kitchenhelp.js';
 import {
   DISH_PICS,
   FIRST_COOK_XP,
@@ -124,6 +124,7 @@ export function cook(id, allTicked) {
         diff: r.diff,
         txt: `Cooked ${r.n}${c.first ? ' for the first time' : ''}`,
         party: q.p,
+        solo: kitchenOn(),
         stars: stars('recipe'),
       });
       sendHelp(r, q.p);

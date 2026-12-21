@@ -1,4 +1,5 @@
 // Home Quests: The quest board and the other per-hero views, the quest modal, and quest actions.
+import { joinNames } from './together-rules.js';
 import { chainDone, color, firstStep, liveSteps, nextPick, stepStarKey } from './rules.js';
 import { BOOK_KINDS, READ_MAX, readSession, timerMin } from './reading-rules.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
@@ -174,6 +175,7 @@ function partsQuest(d) {
     sections: [['Tick what you have done. Come back later for the rest', routineObjectives(d)]],
     min: d.min,
     party: d.q?.party,
+    solo: true,
     parts: d.routine.map(i => before.includes(i[0])),
     onDone: r => partsDone(d, before, r),
   });
@@ -211,6 +213,7 @@ function partsDone(d, before, r) {
       capped: true,
       stars: all && last ? stars(d.id) : 0,
       quiet: !last,
+      solo: true,
     });
     n0 += ids.length;
   });
@@ -763,6 +766,27 @@ function readHtml(a) {
   <div class="row"><label>Minutes read<input id="moMin" type="number" min="0" max="${READ_MAX}" step="1" value="0" inputmode="numeric"></label><label>Pages read<input id="moPages" type="number" min="0" step="1" value="0" inputmode="numeric"></label></div>
   <p class="sub" id="moReadHint"></p>`;
 }
+// Who joined in: one name in a list, or (switch `together`) everyone who helped. solo: the others earn nothing
+// from it, so the box says where they get theirs
+function joinHtml(party, solo) {
+  const pct = Math.round((partyMul() - 1) * 100);
+  if (!flag('together'))
+    return `<label style="margin-top:12px">Who joined you? (${party ? 'party quest' : 'optional'}, +${pct}% XP)<select id="moParty"><option value="">Just me</option>${others()
+      .map(([, m]) => `<option>${esc(m.name)}</option>`)
+      .join('')}<option ${party ? 'selected' : ''}>Someone else</option></select></label>`;
+  const box = (v, on) =>
+    `<label class="joinc"><input type="checkbox" value="${esc(v)}"${on ? ' checked' : ''}>${esc(v)}</label>`;
+  return `<fieldset class="joins" id="moParty"><legend>Who joined you? (${party ? 'party quest' : 'optional'}, +${pct}% XP)</legend><div>${others()
+    .map(([, m]) => box(m.name))
+    .join(
+      '',
+    )}${box('Someone else', party)}</div>${others().length ? `<p class="sub">${solo ? 'Everyone ticks this one on their own board to earn it.' : 'Pick everyone who helped. Each hero earns the full reward.'}</p>` : ''}</fieldset>`;
+}
+// everyone picked, as one line for the log: '' = just me
+function joined() {
+  const el = $('moParty');
+  return el.tagName === 'SELECT' ? el.value : joinNames([...el.querySelectorAll('input:checked')].map(c => c.value));
+}
 function openQuest({
   title,
   icon,
@@ -777,6 +801,7 @@ function openQuest({
   askMin,
   askRead,
   noAP,
+  solo, // the heroes who joined get nothing from this one (a tick list, the road quest)
   type, // the quest type, for the XP and AP lean (switch `lean`)
   parts, // a daily with parts: one flag per objective, true = ticked earlier today (shown ticked, locked)
 }) {
@@ -799,14 +824,12 @@ function openQuest({
   ${askMin ? `<label style="margin-top:12px">Minutes (${askMin.lo} to ${askMin.hi})<input id="moMin" type="number" min="${askMin.lo}" max="${askMin.hi}" step="5" value="${askMin.start}"></label>` : ''}
   ${askRead ? readHtml(askRead) : ''}
   ${askPages ? `<label style="margin-top:12px">Pages read this session (${askPages} left)<input id="moPages" type="number" min="1" max="${askPages}" value="${Math.min(20, askPages)}"></label>` : ''}
-  <label style="margin-top:12px">Who joined you? (${party ? 'party quest' : 'optional'}, +${Math.round((partyMul() - 1) * 100)}% XP)<select id="moParty"><option value="">Just me</option>${others()
-    .map(([, m]) => `<option>${esc(m.name)}</option>`)
-    .join('')}<option ${party ? 'selected' : ''}>Someone else</option></select></label>
+  ${joinHtml(party, solo)}
  </div><div class="foot"><span class="gain" id="moGain"></span><button class="go" id="moDone">Complete quest</button></div>`;
   const upd = () => {
     if (!$('moParty')) return; // the dialog box is shared: ignore typing in a later dialog
     const all = [...mo.querySelectorAll('[data-o]')].every(c => c.checked);
-    const p = $('moParty').value;
+    const p = joined();
     if (askMin) min = minIn();
     let rd = null;
     if (askRead) {
@@ -883,6 +906,7 @@ function openQuest({
     ov.classList.remove('on');
     withUndo(() => {
       onDone(r);
+      emit('questAP', { ap: r.ap });
       if (r.ap) earnAP(r.ap, 'quest', true);
     });
   };
@@ -1008,6 +1032,7 @@ export function init() {
         ],
         min: 20,
         noAP: 1,
+        solo: true, // it is this hero's own march on the map
         onDone: r => {
           state.daily.done.push('d-road');
           award({
@@ -1019,6 +1044,7 @@ export function init() {
             day: true,
             capped: true,
             stars: stars('d-road'),
+            solo: true,
           });
           earnAP(AP.road(), 'road', true);
         },
@@ -1046,6 +1072,7 @@ export function init() {
           : [['Objective', [[d.walk ? `Walk ${state.walkGoal} miles` : d.n, d.min + ' min']]]],
         min: d.min,
         askMiles: d.walk,
+        solo: !!d.routine,
         party: d.q?.party,
         onDone: r => {
           state.daily.done.push(d.id);
@@ -1060,6 +1087,8 @@ export function init() {
             day: true,
             capped: true,
             stars: stars(d.id),
+            solo: !!d.routine,
+            src: { kind: 'daily', id: d.id },
           });
           d.onDone?.();
         },
@@ -1093,6 +1122,7 @@ export function init() {
             day: true,
             capped: true,
             stars: pay,
+            src: { kind: 'rep', id: q.id },
           });
           emit('questDone', { id: q.id, kind: 'rep' });
         },
@@ -1123,6 +1153,7 @@ export function init() {
             party: r.p,
             boss: !!st.boss,
             stars: stepStars(q.id, st.boss),
+            src: { kind: 'step', id, step: +ix },
           });
           emit('questDone', { id, step: +ix, kind: 'step' });
         },

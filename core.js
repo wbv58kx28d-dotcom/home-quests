@@ -66,6 +66,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, dkey, esc, makeBus } from './util.js';
 import { ROUTINES, routineIds, setCustom } from './routines-rules.js';
+import { plainXP } from './together-rules.js';
 import { offlineError, outboxEntry, outboxKey, outboxPick, sameState } from './offline-rules.js';
 import { labResume, labStart, labStore } from './lab.js';
 
@@ -125,6 +126,7 @@ let settings = {
 //                                lands a kid's held Stars (the home's reward frames and star shelf, plan 23)
 //                                questDone {id, step, kind: 'rep'|'step'} from board.js, after a repeatable or chain
 //                                step has paid out (the shared household board)
+//                                questAP {ap} from board.js, after a quest paid out: the AP it was worth (together.js)
 //                                steps {days: [{day, prev, total}]} from travel.js, after steps are counted (each
 //                                day's new steps are total - prev; real-life stats, plan 44)
 //                                Add a new event the same way, and list it here.
@@ -457,10 +459,23 @@ const obSet = (cid, box) => {
 };
 let offlineWait = false,
   boxPending = false;
+// onSave(fn): fn() runs just before the save is written, so a record can catch up with it (rewards.js)
+const saveHooks = [];
+const onSave = fn => saveHooks.push(fn);
+// A change to Stars, gold or materials that writes no log line says what it was: because('Sold wood', source).
+// The next look at the totals (rewards.js) uses the words once.
+let why = null;
+const because = (t, k = 'game') => (why = { t, k });
+const takeBecause = () => {
+  const w = why;
+  why = null;
+  return w;
+};
 function save() {
   if (!loaded || !active || staleCode) return;
   clearTimeout(saveT);
   if (lab) {
+    saveHooks.forEach(f => f());
     labStore();
     return;
   }
@@ -475,6 +490,7 @@ function writeSave() {
   const cid = saveCid;
   saveCid = null;
   if (!cid || cid !== active || lab || window.WORLD_TRY || staleCode) return;
+  saveHooks.forEach(f => f());
   const data = {
     name: profile.name,
     look: profile.look,
@@ -1119,7 +1135,30 @@ const quote = (min, o = {}) =>
 const quoteShow = (min, o = {}) => difAmt(quote(min, o), difNow());
 // nocheck: these Stars never wait for a grown-up's check (a lesson's test is its own check)
 // day: a daily quest (daily, routine, repeatable chore, lesson, reading): it counts toward a kid's daily pace
-function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofeed, nocheck, day, capped, stars: sr }) {
+// solo: a party quest that pays only this hero (a tick list, which each hero has their own of); src {kind, id, step}:
+// the quest it came from. Both are for quests done together (together.js)
+function award({
+  xp,
+  prof,
+  st,
+  diff,
+  txt,
+  party,
+  nohit,
+  quiet,
+  real,
+  boss,
+  nofeed,
+  nocheck,
+  day,
+  capped,
+  solo,
+  src,
+  stars: sr,
+}) {
+  // the quest's worth before this hero's own bonuses, for the heroes who joined in
+  const plain = plainXP(xp, { partyMul: party ? partyMul() : 1, rested: rested() }),
+    rawStars = Math.max(0, Math.round(+sr || 0));
   const reg = REGION[PLACE[state.map.at]?.r];
   let rb = '';
   if (reg && prof && reg.bonus === prof && xp > 0) {
@@ -1175,6 +1214,12 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
     quiet,
     real: !!real,
     nocheck: !!nocheck,
+    day: !!day,
+    capped: !!capped,
+    solo: !!solo,
+    src,
+    plain,
+    rawStars,
     notes: [],
   };
   beforeHooks.forEach(f => f(ctx));
@@ -1327,6 +1372,9 @@ export function init() {
 }
 
 export {
+  onSave,
+  because,
+  takeBecause,
   CNAME,
   FEATURES,
   GRANT_DAYS,

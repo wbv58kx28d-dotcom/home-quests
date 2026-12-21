@@ -283,7 +283,8 @@ export function applyEdit(stored, rows) {
 // 20: state.made (make your hero): when the hero was made on the Make your hero card, 0 until then. Plan 38.
 // 21: state.tower (Cloudclimb Tower): { best, day, paid }, the highest floor cleared and the day's paid wins. Plan 40.
 // 22: state.life (real-life stats): a lifetime tally of steps by month, real-life quests, Stars and days. Plan 44.
-export const STATE_V = 22;
+// 23: state.led (the reward record): where Stars, gold, XP and materials came from. Plan 54.
+export const STATE_V = 23;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};
@@ -382,7 +383,7 @@ export const RESET_GROUPS = [
     true,
     ['map', 'enc', 'encDay', 'encTarget', 'cls', 'hunt', 'bestiary', 'wins'],
   ],
-  ['stars', 'Stars, wish list, goal and Treasure requests', true, ['stars', 'rewards', 'goal']],
+  ['stars', 'Stars, wish list, goal and Treasure requests', true, ['stars', 'rewards', 'goal', 'led']],
   ['pets', 'Pets', true, ['pets']],
   ['looks', 'Unlocked hero looks', false, ['looks']],
   ['book', 'Storybook chapters', false, ['book']],

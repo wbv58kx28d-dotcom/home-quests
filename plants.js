@@ -34,6 +34,7 @@ import {
   state,
   toast,
   withUndo,
+  because,
 } from './core.js';
 import { apf } from './travel.js';
 import { coin, shopExtra } from './town.js';
@@ -762,6 +763,7 @@ function pickIt(slot) {
   if (packRoom() < 1) return toast('Your pack is full. It will wait for you.');
   const got = pick(pl, slot, Math.random(), cfg());
   if (!got) return;
+  because(`Picked from your ${low(PLANTS[p.k].n)}`, 'gather');
   state.mats[got.mat] = (+state.mats[got.mat] || 0) + Math.min(got.n, packRoom());
   save();
   render();
