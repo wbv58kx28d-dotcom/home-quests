@@ -1,6 +1,6 @@
 /* The rune board (docs/plans/50-rune-board.md, switch `runes`). Look: square dark stones with a glowing rim in
    their element's colour on a night tray, with gaps so the chain's line runs under the runes and every symbol
-   stays clear. The stones and the tray are drawn here until their own art lands (docs/ART-REQUESTS-RUNES.md). */
+   stays clear. Stones, marks and the tray are Pixel Lab pictures in art/runes/ (docs/ART-REQUESTS-RUNES.md). */
 #battle {
   --rn-fire: #ff7a4a;
   --rn-leaf: #6fcf62;
@@ -11,28 +11,22 @@
   --rn-shadow: #b58cff;
   --rn-wild: #fff3d6;
   /* the board's own colours follow the hero's class: Knight warm charcoal (the default), Mage dusk plum, Ranger deep moss */
-  --rn-stone-bg: #26242b;
   --rn-bg0: #35313a;
   --rn-bg1: #25232a;
   --rn-bg2: #1b1a1e;
   --rn-line: #4a4550;
-  --rn-tray: #131215;
 }
 #battle .bw.rc-mage {
-  --rn-stone-bg: #261f2c;
   --rn-bg0: #453a52;
   --rn-bg1: #2b2434;
   --rn-bg2: #18141d;
   --rn-line: #5c4a66;
-  --rn-tray: #110e15;
 }
 #battle .bw.rc-ranger {
-  --rn-stone-bg: #1a2623;
   --rn-bg0: #2c4a40;
   --rn-bg1: #1c2f2a;
   --rn-bg2: #111b18;
   --rn-line: #3f6650;
-  --rn-tray: #0c1412;
 }
 .rnbolt {
   --c: #fff3d6;
@@ -98,23 +92,29 @@
   color: #f7d58a;
   text-shadow: 0 0 12px #e9a25a;
 }
+/* the tray (art/runes/tray*.png, 336 px square, in the class's colour) with its carved 6x6 grid; the
+   padding puts each stone on a carved cell (the grid runs from about 37 to 298 px) */
 .rnwrap {
   --lc: #fff3d6;
   position: relative;
   touch-action: none;
   max-width: min(100%, 50vh);
   margin: 0 auto;
-  background: var(--rn-tray);
-  border: 1px solid var(--rn-line);
-  border-radius: 16px;
-  padding: 12px;
+  padding: 11.1%;
+  background: url(art/runes/tray.png) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+#battle .bw.rc-mage .rnwrap {
+  background-image: url(art/runes/tray_mage.png);
+}
+#battle .bw.rc-ranger .rnwrap {
+  background-image: url(art/runes/tray_ranger.png);
 }
 .rngrid {
   position: relative;
   z-index: 1;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 10px;
 }
 .rnline {
   position: absolute;
@@ -139,73 +139,80 @@
   stroke: #fff3d6;
   stroke-width: 8;
 }
-/* a rune stone */
+/* a rune stone: its picture (48 px, the stone itself about 42 of it) with any mark laid over it.
+   --st is the stone, --st-on its lit version, --mk a mark, --wk the strong-against gem */
 .rnc {
   --e: #55526a;
+  --st: none;
+  --mk: none;
+  --wk: none;
   position: relative;
   aspect-ratio: 1;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  background: var(--rn-stone-bg);
-  border: 2.5px solid color-mix(in srgb, var(--e) 58%, var(--rn-stone-bg));
-  box-shadow:
-    inset 0 0 8px color-mix(in srgb, var(--e) 16%, transparent),
-    0 3px 0 #05040a;
+  background: var(--mk), var(--wk), var(--st);
+  /* a little under the carved cell, so the chain's line shows in the gaps */
+  background-size: 90% 90%;
+  background-position: center;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
   transition:
     transform 0.12s,
-    opacity 0.12s;
+    opacity 0.12s,
+    filter 0.12s;
 }
-.rnc img {
-  width: 74%;
-  height: 74%;
-  pointer-events: none;
+.rnc.on {
+  background-image: var(--mk), var(--wk), var(--st-on);
+  transform: scale(1.07);
+  filter: drop-shadow(0 0 5px var(--e));
+  animation: none;
+}
+.rnname {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .rnc.e-fire {
   --e: var(--rn-fire);
+  --st: url(art/runes/fire.png);
+  --st-on: url(art/runes/fire_on.png);
 }
 .rnc.e-leaf {
   --e: var(--rn-leaf);
+  --st: url(art/runes/leaf.png);
+  --st-on: url(art/runes/leaf_on.png);
 }
 .rnc.e-stone {
   --e: var(--rn-stone);
+  --st: url(art/runes/stone.png);
+  --st-on: url(art/runes/stone_on.png);
 }
 .rnc.e-storm {
   --e: var(--rn-storm);
+  --st: url(art/runes/storm.png);
+  --st-on: url(art/runes/storm_on.png);
 }
 .rnc.e-water {
   --e: var(--rn-water);
+  --st: url(art/runes/water.png);
+  --st-on: url(art/runes/water_on.png);
 }
 .rnc.e-light {
   --e: var(--rn-light);
+  --st: url(art/runes/light.png);
+  --st-on: url(art/runes/light_on.png);
 }
 .rnc.e-shadow {
   --e: var(--rn-shadow);
-}
-/* the dark symbols need a lift on a dark stone until the glyphs are redrawn */
-.rnc.e-leaf img,
-.rnc.e-stone img,
-.rnc.e-storm img,
-.rnc.e-shadow img {
-  filter: brightness(1.22);
+  --st: url(art/runes/shadow.png);
+  --st-on: url(art/runes/shadow_on.png);
 }
 /* a Spark links anything */
 .rnc.e-wild {
   --e: var(--rn-wild);
-  border-color: #fff3d6;
-  box-shadow:
-    inset 0 0 10px #ffffff55,
-    0 0 8px 1px #ffffff55,
-    0 3px 0 #05040a;
-}
-.rnc.on {
-  transform: scale(1.07);
-  background: color-mix(in srgb, var(--e) 34%, var(--rn-stone-bg));
-  border-color: #fff3d6;
-  box-shadow:
-    inset 0 0 12px var(--e),
-    0 0 14px 3px var(--e);
-  animation: none;
+  --st: url(art/runes/spark.png);
+  --st-on: url(art/runes/spark_on.png);
 }
 .rnc.dim {
   opacity: 0.5;
@@ -219,117 +226,64 @@
     opacity: 0.2;
   }
 }
-/* a mild cue on runes that are strong against the monster she is aiming at */
+/* a mild cue on runes that are strong against the monster she is aiming at: a gold gem and a soft pulse */
 .rnc.weak {
-  border-color: var(--e);
+  --wk: url(art/runes/m_weak.png);
   animation: rnweak 1.8s ease-in-out infinite;
-}
-.rnc.weak::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 5px var(--gold);
 }
 @keyframes rnweak {
   50% {
-    box-shadow:
-      inset 0 0 12px color-mix(in srgb, var(--e) 45%, transparent),
-      0 0 9px 1px color-mix(in srgb, var(--e) 55%, transparent),
-      0 3px 0 #05040a;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--e) 70%, transparent));
   }
 }
-/* an element the class has not opened yet: a dull rune with a small lock */
-.rnc.dull {
-  --e: #6d6a80;
-}
-.rnc.dull img {
-  filter: grayscale(1) brightness(0.9);
+/* an element the class has not opened yet: its own stone greyed, with a small lock (cut from art/runes/dull.png
+   by art-src/runes/lock.py) so the element still reads; a dull rune still chains */
+.rnc.dull:not(.on) {
+  filter: grayscale(0.85) brightness(0.8);
 }
 .rnlock {
   position: absolute;
-  right: 2px;
-  bottom: 2px;
-  width: 9px;
-  height: 8px;
-  border-radius: 2px;
-  background: #8e8aa3;
-}
-.rnlock::before {
-  content: '';
-  position: absolute;
-  left: 1.5px;
-  top: -5px;
-  width: 6px;
-  height: 6px;
-  border: 1.5px solid #8e8aa3;
-  border-bottom: 0;
-  border-radius: 3px 3px 0 0;
-  box-sizing: border-box;
+  right: 4%;
+  bottom: 4%;
+  width: 26%;
+  height: 32%;
+  background: url(art/runes/lock.png) center / contain no-repeat;
+  image-rendering: pixelated;
 }
 /* bad runes */
 .rnc.e-ash {
-  --e: #55526a;
-  background: #131220;
-  border-style: dashed;
-  box-shadow: none;
-}
-.rnc.e-ash::before {
-  content: '';
-  width: 38%;
-  height: 38%;
-  border-radius: 3px;
-  background: #3a3748;
-  rotate: 45deg;
+  --st: url(art/runes/ash.png);
+  --st-on: url(art/runes/ash.png);
 }
 .rnc.m-hex {
-  border-color: #b06cff;
-  box-shadow:
-    inset 0 0 12px #b06cff99,
-    0 0 10px 1px #b06cff88,
-    0 3px 0 #05040a;
+  --mk: url(art/runes/m_hex.png);
   animation: none;
 }
 .rnc.m-frost {
-  border-color: #cfefff;
-  background: #2c4a66;
-  box-shadow:
-    inset 0 0 14px #cfefffaa,
-    0 3px 0 #05040a;
+  --mk: url(art/runes/m_frost.png);
   animation: none;
-}
-.rnc.m-frost img {
-  opacity: 0.45;
 }
 .rnc.m-shock {
-  border-color: #fff36b;
-  border-style: dotted;
-  box-shadow:
-    inset 0 0 10px #fff36b88,
-    0 0 8px 1px #fff36b77,
-    0 3px 0 #05040a;
-  animation: none;
+  --mk: url(art/runes/m_shock.png);
+  animation: rnshock 0.9s steps(2) infinite;
 }
+@keyframes rnshock {
+  50% {
+    filter: drop-shadow(0 0 3px #fff36b);
+  }
+}
+/* glare hides the symbol: the burst covers the whole face */
 .rnc.e-glare {
   --e: #fff3d6;
-  background: #fff3d633;
+  --st: url(art/runes/m_glare.png);
+  --st-on: url(art/runes/m_glare.png);
+  --mk: none;
   animation: none;
-}
-.rnq {
-  font:
-    700 22px 'HQ Digits',
-    'Pixelify Sans',
-    monospace;
-  color: #fff3d6;
 }
 .rnmk {
   position: absolute;
-  left: -6px;
-  top: -6px;
+  left: -3px;
+  top: -3px;
   min-width: 20px;
   height: 20px;
   border-radius: 10px;
@@ -348,10 +302,6 @@
   background: #c0264a;
   border-color: #ffd0d8;
   animation: rntick 0.5s infinite alternate;
-}
-.rnmk.shock {
-  background: #6b5a00;
-  border: 1.5px solid #fff36b;
 }
 @keyframes rntick {
   to {
@@ -381,6 +331,20 @@
 }
 .rnpow b {
   font-size: 15px;
+}
+.rnpow {
+  position: relative;
+}
+.rnpow:has(.rnpowic) {
+  padding-left: 58px;
+}
+.rnpowic {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 40px;
+  height: 40px;
 }
 .rnpow span {
   font-size: 12px;
@@ -420,8 +384,19 @@
   letter-spacing: 0.5px;
   text-transform: uppercase;
   border-radius: 4px;
-  padding: 0 5px;
+  padding: 0 5px 0 2px;
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+/* (the monster's own img rules in combat.css reach the badge too, so this wins on specificity) */
+.ftr.foe .fsp .rntag img,
+.rntag img {
+  display: inline;
+  width: 24px;
+  height: 24px;
+  margin: -4px 0;
 }
 .rntag.tough {
   background: #d9822b;

@@ -31,7 +31,7 @@ A rune fight is a class battle (plan C1) with the board in place of the element 
 - **A critical leaves a Spark** at the top of the column the chain ended in. A Spark links any runes.
 - **Focus**: a solid chain earns 1, a critical 2, up to 5. Powers: Knight **Whirl** (3, the next chain hits every monster), Ranger **Quick Swap** (2, swap any two runes), Mage **Transmute** (3, the four runes beside a rune turn into it). Swap and Transmute don't use the turn.
 - **Their turn**: every monster standing hits. On each third turn the lead winds up a big hit, and the chain she just made is her block: solid halves it, a critical stops it.
-- **The weak-to cue**: runes strong against the monster she aims at have a gold dot and a soft pulse.
+- **The weak-to cue**: runes strong against the monster she aims at have a gold gem (`art/runes/m_weak.png`) and a soft pulse.
 - **Par**: total monster health / (2.1 solid hits) rounded up, plus a turn for each extra monster. A win in par or fewer is a Quick win: +25% class XP (Admin number).
 
 Left out of rune fights for now: Mend (it plays a mini-game), and a pet's Distract and Sharp eyes (they need a timer or a hint). Ember and Guard work.
