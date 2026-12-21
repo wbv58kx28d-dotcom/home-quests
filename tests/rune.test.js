@@ -91,7 +91,18 @@ test('who plays what: Admin picks per hero, kids default to mini-games and grown
 });
 
 test('the board: kinds put the strong element first, chains link touching runes of one kind', () => {
-  assert.deepEqual(boardKinds(['leaf']), ['fire', 'leaf', 'stone', 'storm', 'water']);
+  assert.deepEqual(boardKinds(['leaf']), ['fire', 'leaf', 'water', 'stone', 'storm']);
+  // only elements the class has opened go on the board: no greyed, locked runes at any level
+  for (let lv = 1; lv <= 30; lv++)
+    for (const el of Object.values(MONSTER_ELEMENT))
+      for (const n of Object.values(KINDS)) {
+        const ks = boardKinds([el], n, lv);
+        assert.ok(ks.length >= 3 && ks.length <= n, `lv ${lv} ${el} ${n}: ${ks}`);
+        assert.ok(!ks.some(k => isDull(k, lv)), `lv ${lv} ${el}: a locked rune on the board (${ks})`);
+        if (!isDull(strongAgainst(el), lv)) assert.equal(ks[0], strongAgainst(el));
+      }
+  assert.deepEqual(boardKinds(['shadow'], KINDS.hard, 1), ['fire', 'leaf', 'water']);
+  assert.deepEqual(boardKinds(['shadow'], KINDS.medium, 5), ['light', 'fire', 'leaf', 'water', 'stone']);
   // a Shadow monster brings Light onto the board; two monsters bring both their strong elements
   assert.equal(boardKinds(['shadow'])[0], 'light');
   assert.deepEqual(boardKinds(['shadow', 'light']).slice(0, 2), ['light', 'shadow']);
