@@ -38,6 +38,7 @@ import {
   starredToday,
   state,
   toast,
+  withRecap,
 } from './core.js';
 import { dailyList } from './board.js';
 import { earnAP } from './travel.js';
@@ -78,8 +79,12 @@ function repStars(h, stars) {
 
 function pay() {
   if (!loaded || lab || !on_() || !active || !Array.isArray(state.helped)) return;
+  const due = questsDue(notes, { to: active, done: state.helped, now: Date.now() });
+  if (due.length) withRecap(() => payAll(due), 'You helped!');
+}
+function payAll(due) {
   const said = [];
-  for (const h of questsDue(notes, { to: active, done: state.helped, now: Date.now() })) {
+  for (const h of due) {
     state.helped = [...state.helped, h.id].slice(-PAID_KEEP); // marked first: award() saves and draws
     const p = notePay(h, PROF);
     const by = String(chars[h.from]?.name || h.by || 'Someone').slice(0, 40);

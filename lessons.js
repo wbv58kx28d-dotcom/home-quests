@@ -25,6 +25,7 @@ import {
   stars,
   state,
   toast,
+  withRecap,
 } from './core.js';
 import { AP, earnAP } from './travel.js';
 import {
@@ -239,17 +240,19 @@ function finish() {
   let xpMsg = '';
   if (R.xp || star) {
     // nocheck: the test is the check, so a kid's Star for it doesn't wait for a grown-up
-    award({
-      xp: lxp,
-      prof: 'lore',
-      diff: R.passed ? Math.round(state.skill.lore) + 3 : undefined,
-      txt: `${SUBJECTS[k].n} lesson: ${before.rung.n} (${L.score} of ${LESSON_TEST})`,
-      stars: star,
-      nocheck: true,
-      day: true,
-    });
-    xpMsg = lxp ? `+${lxp} XP` : '';
-    if (R.passed && R.paid) earnAP((LESSON_MIN / AP.min()) * ln.ap, 'quest', true);
+    withRecap(() => {
+      award({
+        xp: lxp,
+        prof: 'lore',
+        diff: R.passed ? Math.round(state.skill.lore) + 3 : undefined,
+        txt: `${SUBJECTS[k].n} lesson: ${before.rung.n} (${L.score} of ${LESSON_TEST})`,
+        stars: star,
+        nocheck: true,
+        day: true,
+      });
+      xpMsg = lxp ? `+${lxp} XP` : '';
+      if (R.passed && R.paid) earnAP((LESSON_MIN / AP.min()) * ln.ap, 'quest', true);
+    }, 'chips'); // the lesson's own result screen is up
   } else {
     save();
     render();

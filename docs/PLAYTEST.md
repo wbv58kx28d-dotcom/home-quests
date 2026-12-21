@@ -41,6 +41,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `kidgoals` | She proposes a goal; a grown-up turns it into a quest | | |
 | `repeatprice` | A treasure bought again before its "every N days" is up costs 25% more per early buy; each full gap takes one step off | Buy the same treat twice in a row, see the price go up | — |
 | `growntreasure` | Grown-up Treasure: treat yourself at your own price; your own goal opens the Quest Creator | Add a treat, make a goal quest | `wishes`, `kidgoals` |
+| `recap` | A finished quest opens a table of what it paid (Stars, XP, gold, AP, skill, hearts, materials) with the new totals; one routine tick shows small icons instead (plan 55) | Finish a quest, press Undo in the popup, finish it again; tick one routine item, then the last; finish a kid quest whose Stars wait for a check | |
 | `levelgifts` | Treasure Shop rewards that unlock at a level; old level rewards move over | Set a gift at her next level; she levels up and asks for it | |
 
 ### 4. Reading and cooking

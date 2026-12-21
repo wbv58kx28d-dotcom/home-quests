@@ -1,0 +1,101 @@
+/* The finished-quest rewards table (recap.js, plan 55) */
+.rchead h2 {
+  color: var(--gold);
+}
+.rchead p {
+  margin: 2px 0 0;
+  font-weight: 700;
+}
+.rctab {
+  width: 100%;
+  border-collapse: collapse;
+}
+.rctab thead th {
+  padding: 0 0 6px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.rctab tbody tr {
+  border-top: 1px solid var(--line);
+}
+.rctab tbody td,
+.rctab tbody th {
+  padding: 8px 0;
+  vertical-align: middle;
+}
+.rctab .rcic {
+  width: 44px;
+  line-height: 0;
+}
+.rctab tbody th {
+  text-align: left;
+  font-size: 17px;
+  font-weight: 800;
+}
+.rctab small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--dim);
+}
+.rctab .rcn,
+.rctab .rch {
+  padding-left: 12px;
+  text-align: right;
+  white-space: nowrap;
+  font-family: 'HQ Digits', 'Pixelify Sans', monospace;
+}
+.rctab .rcn {
+  font-size: 26px;
+  color: var(--ink);
+}
+.rctab .rc-stars .rcn {
+  color: #ffd95a;
+}
+.rctab .rc-held .rcn,
+.rctab .rch {
+  color: var(--dim);
+}
+.rctab .rch {
+  font-size: 18px;
+}
+.rclevel {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+}
+.rclevel b {
+  color: var(--gold);
+}
+.rcnotes {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
+}
+.rcnotes li {
+  padding: 4px 0;
+  font-size: 15px;
+}
+.rcchips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 14px;
+}
+.rcchips > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.rcmore {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--dim);
+}

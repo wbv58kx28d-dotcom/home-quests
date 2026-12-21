@@ -229,10 +229,13 @@ export function tickRoutine(id, item, p = '') {
   const ticks = d.routine.map(i => before.includes(i[0]) || i[0] === item);
   const xp = Math.round(quote(d.min, { allObj: true, party: p, type: 'daily' }));
   const ap = ((d.min / AP.min()) * lean('daily').ap) / d.routine.length;
-  withUndo(() => {
-    partsDone(d, before, { ticks, xp, p });
-    if (ap) earnAP(ap, 'quest', true);
-  });
+  withUndo(
+    () => {
+      partsDone(d, before, { ticks, xp, p });
+      if (ap) earnAP(ap, 'quest', true);
+    },
+    () => (state.daily.done.includes(id) ? 'All done!' : 'chips'),
+  );
 }
 // Every good-day list done today: a Good Day. 3 in a row pays a bonus Star, 7 in a row 3 Stars and the
 // Good Week chest (plan 36).
@@ -907,11 +910,14 @@ function openQuest({
       clearInterval(readTick);
     }
     ov.classList.remove('on');
-    withUndo(() => {
-      onDone(r);
-      emit('questAP', { ap: r.ap });
-      if (r.ap) earnAP(r.ap, 'quest', true);
-    });
+    withUndo(
+      () => {
+        onDone(r);
+        emit('questAP', { ap: r.ap });
+        if (r.ap) earnAP(r.ap, 'quest', true);
+      },
+      parts && !r.all ? 'Ticks saved' : 'Quest complete!',
+    );
   };
 }
 

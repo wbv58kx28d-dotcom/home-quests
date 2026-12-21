@@ -67,6 +67,7 @@ import {
 import { $, dkey, esc, makeBus } from './util.js';
 import { ROUTINES, routineIds, setCustom } from './routines-rules.js';
 import { plainXP } from './together-rules.js';
+import { recapHear, recapStart } from './recap-rules.js';
 import { offlineError, outboxEntry, outboxKey, outboxPick, sameState } from './offline-rules.js';
 import { labResume, labStart, labStore } from './lab.js';
 
@@ -100,7 +101,7 @@ let settings = {
 //                                quiet: no toast of its own (game play, or a caller that words its own toast);
 //                                real: a quiet award that is real life all the same (the kitchen helper's).
 //                                award({nofeed}) writes no feed line (a thank-you: the giver's line said it).
-//                                Each note is added to the reward toast.
+//                                Each note is added to the reward toast, or a line under the rewards table.
 //   addView(id, label, {owner})  a new tab: its <section id="v-id">, nav link and route; returns the section
 //   adminCard(id, title, fn)     a card on the Admin tab; fn(body) draws it on every render (owner only)
 //   labCard(title, html)         a card of buttons on the Test lab tab (pair with labAct)
@@ -1036,10 +1037,52 @@ function levelUpShow(l) {
   clearTimeout(lvlUpT);
   lvlUpT = setTimeout(() => (el.hidden = true), 1900);
 }
-function toast(t, act) {
+// ---------- the rewards table of a finished quest (recap.js, plan 55) ----------
+// While a quest pays out, `rec` collects what award(), earnAP() and the toasts say; recap.js shows it as a table.
+let rec = null,
+  recView = null;
+export const setRecapView = fn => (recView = fn);
+// AP earned: n, the text the toast gives it, and what follows the number ("4 AP to Millbrook")
+export function recapAP(n, said, sub) {
+  if (!rec) return;
+  rec.ap.push({ n, sub });
+  rec.said.push(said);
+}
+// Pay something out and show it as a table. how: the popup's heading, or 'chips' for the small message; it may be
+// a function, asked once the pay is in. undo: what the Undo button does (withUndo). Without the `recap` switch,
+// or with nothing paid, the toasts stay as they were.
+export function withRecap(fn, how, undo) {
+  if (rec || !how || !flag('recap')) {
+    try {
+      fn();
+    } finally {
+      if (undo) toast($('toast').textContent || 'Quest complete', ['Undo', undo]);
+    }
+    return;
+  }
+  const r = (rec = recapStart(state)),
+    was = lvlFrom(state.xp).l;
+  toastTxt = '';
+  try {
+    fn();
+  } finally {
+    rec = null;
+    const l = lvlFrom(state.xp).l;
+    const level = l > was ? { l, rewards: state.rewards.filter(x => x.lvl > was && x.lvl <= l).map(x => x.t) } : null;
+    const got = recView?.(r, { how: typeof how === 'function' ? how() : how, level, undo }) || false;
+    if (got === true) {
+      clearTimeout(toastT);
+      $('toast').classList.remove('on');
+    } else if (undo || got) toast($('toast').textContent || 'Quest complete', undo && ['Undo', undo], got);
+  }
+}
+// html: drawn in place of the words t (which later toasts still add to)
+function toast(t, act, html) {
   const e = $('toast');
+  if (rec) recapHear(rec, t, toastTxt);
   toastTxt = t;
-  e.textContent = t;
+  if (html) e.innerHTML = html;
+  else e.textContent = t;
   if (act) {
     const b = document.createElement('button');
     b.className = 'tundo';
@@ -1060,34 +1103,38 @@ function flushUndo() {
   clearTimeout(undoP.t);
   const q = undoP.q;
   undoP = null;
+  $('rcUndo')?.remove(); // the rewards table may still be open: its Undo is over
   q.forEach(e => (typeof e === 'function' ? e() : postFeed(e[0], e[1])));
 }
-function withUndo(fn) {
+// how: show what was paid as a table (withRecap)
+function withUndo(fn, how) {
   flushUndo();
   const snap = JSON.stringify(state),
     cid = active;
   feedQ = [];
-  try {
-    fn();
-  } finally {
-    const q = feedQ;
-    feedQ = null;
-    undoP = { q, t: setTimeout(flushUndo, undoMs()) };
-    const e = $('toast');
-    toast(e.textContent || 'Quest complete', [
-      'Undo',
-      () => {
-        if (!undoP) return;
-        clearTimeout(undoP.t);
-        undoP = null;
-        if (active !== cid) return;
-        state = merge(JSON.parse(snap));
-        save();
-        render();
-        toast('Undone. Nothing was recorded.');
-      },
-    ]);
-  }
+  const undo = () => {
+    if (!undoP) return;
+    clearTimeout(undoP.t);
+    undoP = null;
+    if (active !== cid) return;
+    state = merge(JSON.parse(snap));
+    save();
+    render();
+    toast('Undone. Nothing was recorded.');
+  };
+  withRecap(
+    () => {
+      try {
+        fn();
+      } finally {
+        const q = feedQ;
+        feedQ = null;
+        undoP = { q, t: setTimeout(flushUndo, undoMs()) };
+      }
+    },
+    how,
+    undo,
+  );
 }
 
 // gear, perks and today's spell
@@ -1229,10 +1276,12 @@ function award({
   // difficulty scales the XP (after the kid pace cut, so the cap stays in base XP) and the gold that comes with it
   const baseXp = xp;
   xp = difAmt(xp, difNow());
+  const why = rb;
   const gold = (xp > 0 ? Math.floor(xp / GOLD_XP) : 0) + difAmt(capGold, difNow());
   state.gold += gold;
   if (gold) rb += ` · +${gold} gold`;
-  ctx.notes.forEach(n => (rb += ` · ${n}`));
+  const gotNotes = ctx.notes;
+  gotNotes.forEach(n => (rb += ` · ${n}`));
   if (sr) {
     state.stars = (state.stars || 0) + sr;
     rb += ` · +${sr} ★`;
@@ -1278,6 +1327,18 @@ function award({
     levelUpShow(after);
   }
   ctx.notes.forEach(n => (msg += ' · ' + n));
+  if (rec) {
+    rec.awards.push({
+      txt,
+      xp,
+      stars: sr,
+      held: +ctx.check?.stars || 0,
+      quiet: !!quiet,
+      why: why.split(' · ').filter(Boolean),
+      notes: [...gotNotes, ...ctx.notes],
+    });
+    rec.said.push(msg);
+  }
   if (!quiet) toast(msg);
   if (after > before) emit('levelUp', { from: before, to: after });
   save();
