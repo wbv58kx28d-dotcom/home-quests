@@ -6,6 +6,7 @@
 import { r1, apAtLeast } from './rules.js';
 import { esc } from './util.js';
 import {
+  because,
   emit,
   feature,
   flag,
@@ -65,6 +66,7 @@ function gatherNow(n) {
   withUndo(() => {
     m.ap = r1(Math.max(0, m.ap - n * s.ap));
     addMat(s.mat, n);
+    because(`Gathered ${matN(s.mat)}`, 'gather');
     toast(`Gathered ${n} ${matN(s.mat)} for ${apf(n * s.ap)} AP · pack ${used()} / ${cap()}`);
     emit('gather', { mat: s.mat, n, place: m.at });
     save();
@@ -109,6 +111,7 @@ export function keepEarn(n) {
   const k = keepStep(m.gprog || 0, n, s.ap, room());
   if (k.units) {
     addMat(s.mat, k.units);
+    because(`Gathered ${matN(s.mat)}`, 'gather');
     emit('gather', { mat: s.mat, n: k.units, place: m.at });
   }
   let t = k.units ? ` · gathered ${k.units} ${matN(s.mat)}` : '';

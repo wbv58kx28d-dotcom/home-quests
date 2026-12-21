@@ -20,6 +20,7 @@ import {
   state,
   toast,
   withUndo,
+  because,
 } from './core.js';
 import { craftApply, craftCheck, knows, marketPrice, nextRecipe, workshopsIn } from './craft-rules.js';
 import { MAT_TIER } from './gather-rules.js';
@@ -409,6 +410,7 @@ function sell(k) {
   state.mats[k] = have(k) - 1;
   if (!state.mats[k]) delete state.mats[k];
   state.gold += p;
+  because(`Sold ${matN(k)}`);
   toast(`Sold 1 ${matN(k)} for ${p} gold`);
   save();
   render();
@@ -419,6 +421,7 @@ function buyMat(k) {
   if (state.gold < p) return toast('Not enough gold yet');
   if (packRoom() < 1) return toast('Your pack is full');
   state.gold -= p;
+  because(`Bought ${matN(k)}`);
   state.mats[k] = have(k) + 1;
   toast(`Bought 1 ${matN(k)}`);
   save();
@@ -433,6 +436,7 @@ function eat(k) {
   if ((+m.ap || 0) >= cap) return toast('Your AP pool is full. Save it for later.');
   state.mats[k] = have(k) - 1;
   if (!state.mats[k]) delete state.mats[k];
+  because(`Ate a ${matN(k)}`);
   const before = m.ap;
   m.ap = r1(Math.min(cap, (+m.ap || 0) + M.ap));
   toast(`Ate a ${matN(k)}: +${apf(m.ap - before)} AP`);

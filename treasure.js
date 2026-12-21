@@ -40,6 +40,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, esc } from './util.js';
 import {
+  because,
   active,
   afterAward,
   beforeAward,
@@ -180,6 +181,7 @@ function processAsks() {
     got = buy.filter(a => a.status === 'given'),
     ok = chk.filter(a => a.status === 'given'),
     no = chk.filter(a => a.status !== 'given');
+  if (back.length) because(`Stars back: ${back.map(a => a.name).join(', ')}`, 'treasure');
   toast(
     [
       got.length ? `Enjoy: ${got.map(a => a.name).join(', ')}!` : '',
@@ -234,6 +236,7 @@ function buyReward(id) {
   const self = grownOn() && !isKid();
   if (self) a.self = true;
   state.stars -= cost;
+  because(`Treasure: ${a.name}`, 'treasure');
   if (state.goal === id) state.goal = '';
   if (self) emit('claim', { item: a.name, pic: a.pic || '', icon: a.icon || '' });
   save();
@@ -255,6 +258,7 @@ function buyReward(id) {
   feed(`${self ? 'cashed in' : 'asked for'} ${[a.icon, a.name].filter(Boolean).join(' ')} (${cost} ★)`, 0);
   addDoc(collection(fs, 'asks'), a).catch(err => {
     state.stars += cost;
+    because(`Stars back: ${a.name}`, 'treasure');
     save();
     render();
     toast('Could not send the request: ' + (err.code || 'error') + '. Your Stars are back.');

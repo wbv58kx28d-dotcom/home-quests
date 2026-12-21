@@ -32,24 +32,27 @@ import {
   toast,
 } from './core.js';
 import { AP, earnAP } from './travel.js';
+import { PAID_KEEP, heroesIn } from './together-rules.js';
 import { helpNote, helpReward, helpStars, helpsDue } from './recipes-rules.js';
 
-const on_ = () => flag('kitchenhelp') && flag('recipes');
+// also asked by recipes.js: with it on, a cook's helpers earn this reward, not the whole recipe's
+export const kitchenOn = () => flag('kitchenhelp') && flag('recipes');
 let notes = [];
 
 // a line on the recipe page, so the cook knows picking a helper does something
 export const helpLine = () =>
-  on_() && others().length
+  kitchenOn() && others().length
     ? `<p class="sub"><img class="pix" src="art/kid/helper.png" alt="" width="16" height="16"> Cooking with someone? Pick them under "Who joined you?" and their hero earns a kitchen helper reward of its own.</p>`
     : '';
 
 // Called by recipes.js when the cook finishes. `who` is the name picked in "Who joined you?".
 export function sendHelp(r, who) {
-  if (!on_() || lab || !who || !r) return;
-  const to = Object.keys(chars)
-    .sort()
-    .find(id => id !== active && chars[id].name === who);
-  if (!to) return; // "Someone else": no hero to reward
+  if (!kitchenOn() || lab || !who || !r) return;
+  // "Someone else" is no hero to reward
+  heroesIn(who, chars, active).forEach(to => sendTo(r, to));
+}
+function sendTo(r, to) {
+  const who = chars[to].name;
   const note = helpNote(r, {
     from: active,
     by: profile.name,
@@ -68,10 +71,10 @@ export function sendHelp(r, who) {
 
 // pay the notes the hero being played is owed
 function pay() {
-  if (!loaded || lab || !on_() || !active || !Array.isArray(state.helped)) return;
+  if (!loaded || lab || !kitchenOn() || !active || !Array.isArray(state.helped)) return;
   const due = helpsDue(notes, { to: active, done: state.helped, now: Date.now() });
   for (const h of due) {
-    state.helped = [...state.helped, h.id].slice(-100); // marked first: award() saves and draws
+    state.helped = [...state.helped, h.id].slice(-PAID_KEEP); // marked first: award() saves and draws
     const rw = helpReward(h);
     const cook = chars[h.from];
     const msg = award({

@@ -325,6 +325,7 @@ export function helpsDue(notes, { to, done, now }) {
     .filter(
       h =>
         h &&
+        !h.k && // a quest done together (together-rules.js) shares the collection
         h.id &&
         h.to === to &&
         h.from !== to &&

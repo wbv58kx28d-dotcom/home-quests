@@ -5,6 +5,7 @@ import { contentLv, feedWords } from './rules.js';
 import {
   active,
   chars,
+  flag,
   fs,
   listen,
   loaded,
@@ -71,7 +72,7 @@ function renderBanner() {
   $('famBanner').innerHTML =
     `<div class="scene famscene" style="${sceneStyle()}">${sceneLightHtml()}<div class="fparty">${heroes}</div><span class="pill whopill">Your party</span><div class="pills"><span class="a">➤ ${apf(state.map.ap)} AP</span></div></div>`;
   $('famBonus').innerHTML =
-    `<img class="pix" src="art/icons/mugs.png" alt="" width="40" height="40"><div><div class="nm">Quests done together give everyone +${Math.round(+settings.partyPct || 0)}% XP</div><div class="sub">Party quests this week</div></div><b class="fnum">${partyN}</b>`;
+    `<img class="pix" src="art/icons/mugs.png" alt="" width="40" height="40"><div><div class="nm">Quests done together give everyone +${Math.round(+settings.partyPct || 0)}% XP${flag('together') ? ', and everyone who helped earns the reward' : ''}</div><div class="sub">Party quests this week</div></div><b class="fnum">${partyN}</b>`;
 }
 function setFamTab(t) {
   famTab = t;

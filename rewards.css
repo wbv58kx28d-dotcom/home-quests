@@ -1,0 +1,162 @@
+/* Rewards on the Me tab (rewards.js, plan 54) and the "Who joined you?" list (together.js, plan 53) */
+.rwtiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.rwtiles button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 2px;
+  background: var(--pan2);
+  border: 2px solid transparent;
+  border-radius: 10px;
+}
+.rwtiles button.on {
+  border-color: var(--gold);
+}
+.rwtiles b {
+  font:
+    400 20px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: var(--ink);
+}
+.rwtiles span {
+  font-size: 12px;
+  color: var(--dim);
+}
+.rwtiles small {
+  font-size: 11px;
+  color: #62c96d;
+}
+.rwsrc {
+  display: grid;
+  gap: 6px;
+}
+.rwsrc > div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) minmax(32px, auto);
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+.rwsrc p {
+  margin: 0;
+  height: 10px;
+  background: var(--pan2);
+  border-radius: 5px;
+}
+.rwsrc i {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+}
+.rwsrc b {
+  text-align: right;
+}
+.rwnote {
+  margin: 8px 0 0;
+}
+.rwmats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rwmats span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  background: var(--pan2);
+  border-radius: 99px;
+  font-size: 13px;
+}
+.rwday {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 800;
+}
+.rwday em {
+  font-style: normal;
+  color: var(--gold);
+  text-align: right;
+}
+.rwlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rwlist li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+}
+.rwlist b {
+  display: block;
+  font-weight: 700;
+  font-size: 15px;
+}
+.rwlist small {
+  color: var(--dim);
+  font-size: 12px;
+}
+.rwv {
+  display: grid;
+  justify-items: end;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--gold);
+}
+.rwv .neg {
+  color: #ff8a6b;
+}
+.rwmore {
+  width: 100%;
+  margin-top: 12px;
+}
+/* seven tabs don't fit a phone: they wrap onto two rows */
+@media (max-width: 560px) {
+  #meTabs:has([data-metab='rewards']:not([hidden])) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.joins {
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.joins > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.joinc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid var(--line);
+  border-radius: 99px;
+  cursor: pointer;
+}
+.joinc:has(input:checked) {
+  border-color: var(--gold);
+}
+.joinc input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}

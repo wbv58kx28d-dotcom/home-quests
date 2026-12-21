@@ -39,6 +39,7 @@ export const FEATURE_GROUPS = [
       'boardticks',
       'goodday',
       'houseboard',
+      'together',
     ],
   },
   {
@@ -54,7 +55,7 @@ export const FEATURE_GROUPS = [
   {
     key: 'family',
     label: 'Family',
-    flags: ['thanks', 'reactions', 'weeksum', 'lifestats', 'storybook', 'activedays', 'printables', 'cards'],
+    flags: ['thanks', 'reactions', 'weeksum', 'lifestats', 'rewards', 'storybook', 'activedays', 'printables', 'cards'],
   },
   {
     key: 'cooking',
