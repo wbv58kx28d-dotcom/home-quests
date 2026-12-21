@@ -63,7 +63,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 58 | What each material makes, from the Me tab | [58-material-uses.md](58-material-uses.md) | Built |
 | 59 | "Do this next": her next quest as one big card on top of the kid board, with Read to me (switch `dofirst`) | [59-do-this-next.md](59-do-this-next.md) | Built |
 | 60 | A shorter Gear page, and a Profile tab | [60-gear-page.md](60-gear-page.md) | Built |
-| 61 | Reserved: robots that play the real screens on every PR | to write | In build |
+| 61 | Robot players: a kid and a grown-up play three weeks on the real screens, on high-risk pull requests (payouts, the save, a new day or week) | [61-robot-players.md](61-robot-players.md) | Built |
 | 62 | Reserved: one shared celebration for quests, Stars, levels and raid wins | to write | Family lane, before raids R2 |
 | 63 | Reserved: economy G4, requirements | to write | First in the game lane |
 
@@ -102,7 +102,6 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 |---|---|---|
 | The home, H5 (pet at home, visits) | [23-home.md](23-home.md) | Ready; H1 to H4 are built |
 | The plant shelf, N3 (plant book rewards, a bloomed plant in the home, planters, the Heartwood tree) | [39-plant-nursery.md](39-plant-nursery.md) | Ready; N1 and N2 are built |
-| Robots that play several weeks on the real screens, on every PR | 61, to write | In build |
 | One shared celebration, with sound and a mute | 62, to write | Family lane, between raids R1 and R2 |
 | Economy G4 requirements | `docs/ECONOMY.md`; build plan 63 to write | Ready; first in the game lane |
 | Ranks in every fight and on the map (Normal, Tough, Elite), then Legendary gear | to write | Needs a planning pass. Epic is live through the tower's Guardian trophies; Josh chose (2026-12-21) that one Elite per region on the map gives the trophy too. Legendary asks for a year-sized real-life feat a grown-up picks in Admin (Josh, 2026-12-21) |

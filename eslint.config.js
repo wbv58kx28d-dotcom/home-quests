@@ -41,4 +41,10 @@ export default [
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: globals.node },
     rules: common,
   },
+  {
+    // the robot players: node, with pieces that run in the page
+    files: ['tests/play/*'],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
+    rules: common,
+  },
 ];

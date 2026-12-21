@@ -49,7 +49,7 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 | # | What | Plan | Notes |
 |---|---|---|---|
 | S1 | ~~Requests pay their Stars once~~ | plan 57 | **Done (PR 197).** Old approvals could pay again on every load once a hero had more than 200 answered requests |
-| S2 | **Robots that play the real screens on every PR** | number 61, in build | A simulated kid and a simulated grown-up play several weeks in the running game, with every switch on, as part of `checks.yml`. The scripts exist but live outside the repo and break when a screen changes: the kid robot only works today with `herostart`, `questtabs` and `boardticks` off. They move into the repo, so a PR that changes a screen fixes the robot too. They check what unit tests can't: Stars, XP, gold and AP over weeks, nothing paid twice after a reload, gifts and repeat prices still remembered, no dead buttons. A short run on every PR; the long run can be nightly if it is too slow |
+| S2 | **Robots that play the real screens on high-risk PRs** | **Done** ([plan 61](plans/61-robot-players.md)) | A simulated kid and a simulated grown-up play three weeks in the running game, with every switch on, as the `play` job of `checks.yml` (`npm run play`, `tests/play/`). Josh, 2026-12-21: only on high-risk changes, not on every PR. They check what unit tests can't: Stars counted a second way, errors, dead buttons, save size, and that every kind of play still happens |
 | S3 | ~~Her first screen: one "do this next" card~~ | plan 59 | **Done (PR 200)**, behind `dofirst`. One big card with her next quest and Read to me, with slim lines for savings and the streak. The raid adds its own slim line there |
 
 ### Family lane: things the family does together
@@ -103,7 +103,7 @@ One tuning PR per area from what was seen (numbers in `settingDefaults()`, wordi
 9. **The stack of unplayed systems is the biggest risk left, and it is growing.** 75 switches, save version 25, about twenty systems since the last pass, many marked "first pass" or "prototype". Josh's order stands (finish the game, then play). Within it, the protection is robots that play simulated weeks with every switch on (S2), and every new number kept in Admin. Still parked alongside this: 1.13, and folding settled switches into the base game.
 10. **This file had drifted again**: it said H4 was open, that class battle art was not wired, that the rules publish worked (it had been skipping the publish until the secret was set on 2026-12-21). Fixed in this pass, along with stale rows in the art index.
 11. **Second review, the same evening: three holes in the raid's damage.** (a) The plan said the Star cap's extra XP doesn't hit, but `award()` adds it before it sets `ctx.baseXp`, so it would have. Potions and gear bonuses are in that number too, which broke the plan's own rule that gold can't buy damage. (b) A quest done together (PR 192) is paid to each helper through `award()`, so one quest would have hit once per helper. (c) A helper is paid when they next open the game, which can be the week after, so an old quest could hit a new boss. All three are fixed in plan 52.
-12. **The safety net the plan leaned on does not work with every switch on.** See S2. That is why it comes before the lanes.
+12. **The safety net the plan leaned on did not work with every switch on.** Fixed by S2. That is why it comes before the lanes.
 13. **The lanes share more than `combat.js`.** Of the 11 merges between PR 185 and PR 197, `board.js` was changed by 5, `feature-groups.js` by 5, `core.js` by 4, `rules.js` by 3. Plan numbers 56, 58 and 60 were each picked by two threads on the same day. See "Rules between the lanes".
 
 ## Read this first: traps
@@ -420,7 +420,7 @@ Build plan: `docs/plans/23-home.md` (H0 done 2026-12-17: one home per hero with 
 **What remains** is the list in "What's left". Josh chose two lanes side by side (2026-12-21), and that evening the order below with the full version of each new step.
 
 1. **The Star fix** (S1). **Done (PR 197).**
-2. **Robots that play the real screens on every PR** (S2). In build.
+2. **Robots that play the real screens** (S2). **Done** (plan 61), on high-risk PRs only.
 3. **Her first screen: the "do this next" card** (S3). **Done (PR 200).**
 4. **Both lanes start.**
    - **Family lane:** H5 and the Star follow-ups; raids R1; the shared celebration; raids R2 to R4 with the family pot; chore monsters; the small "Quest together" prompt.
@@ -435,7 +435,7 @@ Why this order: the robots come first because every later step leans on them. He
 - **Save versions follow merge order.** `main` is at 25 and raids expect 26. Write the expected number in the draft PR, then check `rules.js` on `main` again just before merging: if another PR took it, move up by one.
 - **`combat.js` has one holder at a time.** R1 has no battle, so the game lane does G4's monster part first; then R2 goes in.
 - **`core.js`, `board.js`, `kid.js`, `rules.js` and `feature-groups.js` are shared.** Keep changes there to a few lines, name them in the PR, and merge `main` in before asking for the merge. If both lanes need a real change to one of them, the PR opened first goes first.
-- **Every lane PR keeps the robots green** with every switch on, once S2 is in.
+- **High-risk PRs keep the robots green** with every switch on. High risk is payouts (Stars, XP, gold), the save, and what happens on a new day or week; the `play` job works it out by itself ([plan 61](plans/61-robot-players.md)). For anything else you are unsure about, or a big change to a screen, add the label `simulate`.
 
 **Playtest** comes when Josh chooses; nothing above blocks it, and every item stays behind a switch so it can land before or after. Each area then does one tuning PR from what was seen.
 
@@ -527,7 +527,7 @@ Ask new ones one at a time, each with a best easy pick and a best long-term pick
 | Stream | State | Branch / PR |
 |---|---|---|
 | A. Kid rewards | Queue done: kid mode, sign-in, Treasure tab, grown-up rewards, wishes, goals, level gifts, grown-up checks per skill, daily pace, kid board in parts. Next: nothing queued | |
-| B. Platform | 1.7, 1.10, 2.11 built behind switches. 1.13 parked by Josh. Next: the robots in the checks (S2, plan 61) | |
+| B. Platform | 1.7, 1.10, 2.11 built behind switches. 1.13 parked by Josh. The robots are in the checks (S2, plan 61) | |
 | C. Quests and board | Queue done: quest editing, templates, tour (rebuilt, PR 128), next quest, easy quest making (plan 27), chore library (plan 29), quest types with the lean, quest tabs, Quest boards, board ticks, the rewards table, the "do this next" card. Next: nothing queued | |
 | D. World, travel, gathering | G0 to G2, routes, landmarks, story, quest markers, spots on the new places, fog per place built; 28 places live. Next: G4 (places and spots), in the game lane | |
 | E. Combat, items, gear, crafting | G2 to G3c, class battles, bestiary, word lists, the tower, the rune board, the Battle screen built. Next: G4 (plan 63: monsters and recipes), ranks in every fight and on the map, Legendary, G5 | |
