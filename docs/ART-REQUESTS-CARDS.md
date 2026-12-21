@@ -2,7 +2,7 @@
 
 For the card table (`cards.js`, plan 51, switch `cards`). Thirty-One is played over a full-screen campfire scene, with the cards floating on dark glass. Josh, 2026-12-21: keep the fire, but Ashfall Camp's grey tents and dead trees read as a bit spooky. Until this lands, the table uses Ashfall Camp's fire ring cut out and set into other scenes (`art-src/cards/campfire.py` makes `art/cards/camp_*.png`); Josh picked **Stargazer's Rest at dusk** as the stand-in (`camp_stargazers.png`, first in `CAMPS`). Those cut-outs look pasted on bright ground, which is why a scene drawn around its own fire is wanted.
 
-**Open (2026-12-21).**
+**Delivered 2026-12-21 (fourteenth Pixel Lab pass)** and wired: `camp_meadow`, `camp_lake`, `camp_hill` are first in `CAMPS` in `cards.js` (meadow is the default), each with its fire's middle in `cards.css` (`.cp-meadow` etc: `--fx` 0.5, `--fy` about 0.77). Made by `art-src/requests/pass14.py` (create_image_pro 320×180 with the lo-fi palette locked, two takes each), picked in `pick14.py`. The older cut-out stand-ins stay in the list after them.
 
 ## Style and size
 

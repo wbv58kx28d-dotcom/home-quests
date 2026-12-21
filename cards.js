@@ -53,9 +53,10 @@ const rnd = (i, k) => {
   const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
   return v - Math.floor(v);
 };
-// the scene behind the fire: Ashfall Camp's own (night), or its campfire set into a friendlier scene at dusk
-// (art/cards/camp_*.png, built by art-src/cards/campfire.py until a campsite of our own is drawn)
-const CAMPS = ['stargazers', 'wayfarersr', 'mill', 'ashfall'];
+// the scene behind the fire: a campsite drawn round its own fire (meadow at dusk, lake in the evening, hill at night;
+// docs/ART-REQUESTS-CARDS.md), Ashfall Camp's own (night), or its campfire set into a friendlier scene
+// (the older stand-ins, built by art-src/cards/campfire.py)
+const CAMPS = ['meadow', 'lake', 'hill', 'stargazers', 'wayfarersr', 'mill', 'ashfall'];
 const campNow = () => {
   const c = localStorage.getItem('hq-c31camp');
   return CAMPS.includes(c) ? c : CAMPS[0];

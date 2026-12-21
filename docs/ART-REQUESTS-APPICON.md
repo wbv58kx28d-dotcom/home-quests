@@ -62,7 +62,9 @@ Scale with nearest neighbour, never smoothing: 512 is 4×; 192 is the master at 
 
 The home screen keeps the old icon until the icon is added again: on each device, delete the Home Quests icon and Add to Home Screen once more.
 
-## Sign-in sky (open, 2026-12-21)
+## Sign-in sky (delivered 2026-12-21)
+
+**Delivered (fourteenth Pixel Lab pass)**: painted over the stand-ins at the same paths and sizes (`pass14.py` sky, `pick14.py` scenes), so the sign-in screen and "Who's playing?" use them with no code change. The code-drawn versions can be remade with `art-src/appicon/splash.py`.
 
 Josh picked **B, "full sunset"** for the sign-in screen and "Who's playing?": the icon's sunset fills the whole screen behind the cards, and the icon's shield sits on top as the crest. The crest is cut from `art-src/appicon/final.png` (`art/app/crest.png`, done). The sky is a code-drawn stand-in for now (`art-src/appicon/splash.py`); please paint it properly.
 

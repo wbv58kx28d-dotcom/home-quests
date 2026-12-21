@@ -1,0 +1,11 @@
+status: completed
+id: 8e058ee6-8ac2-4c7d-b60e-15a1b60a6384
+job_id: 8e058ee6-8ac2-4c7d-b60e-15a1b60a6384
+frames: 1
+transparent: no — every pixel is opaque. If you asked for no_background, background removal did not find one; retry or describe the subject on a plain background.
+asset_id: 977a9cb7-9da4-5b45-91cf-a2804aadd870
+asset_type: image
+asset_status: saved
+gallery: saved to your PixelLab gallery (pixellab.ai/create)
+charged: 5 generations
+download: https://api.pixellab.ai/mcp/images/8e058ee6-8ac2-4c7d-b60e-15a1b60a6384/download

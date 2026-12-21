@@ -1,0 +1,11 @@
+status: completed
+id: 2c545e12-ac4f-40e1-9c95-1748770d2c6c
+job_id: 2c545e12-ac4f-40e1-9c95-1748770d2c6c
+frames: 25
+transparent: yes
+asset_id: 0700c4c9-1ac4-52d1-ad05-cdafe18e10e4
+asset_type: image
+asset_status: saved
+gallery: saved to your PixelLab gallery (pixellab.ai/create)
+charged: 10 generations
+download: https://api.pixellab.ai/mcp/images/2c545e12-ac4f-40e1-9c95-1748770d2c6c/download?index=0 ... ?index=24 (21 more frames not shown — fetch them from the download URLs above)
