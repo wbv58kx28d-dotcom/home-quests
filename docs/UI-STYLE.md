@@ -139,10 +139,13 @@ Picked: **A, "Character sheet with tabs"**, with the stat radar added as its own
 
 Picked: **A, "Paper doll"**, with the pet's gear tips from option C (2026-12-16).
 
-- Scene strip header, page title "Armoury".
+- It stands open at the top of the Gear pane on the Me tab (2026-12-21); there is no separate Armoury page.
 - **Paper doll card**: her hero standing big in the region scene in the middle (about 270px tall); the armour and
   weapon slots in two columns on each side (left: Head, Hands, Weapon; right: Chest, Feet, Trinket), 64px each with
   the slot name under it. The other slots (Shield, Pack, Tool) sit in a small row under the card.
+- **Stat sheet** under the paper doll: tiles for Damage per turn, Health, Armour and Item level; grown-ups can unfold
+  "All stats" (attack, defence, gear bonuses). The numbers come from the same functions a class battle uses
+  (`heroSheet` in combat.js), and the compare card shows what wearing a piece would change.
 - **Slot frames** show rarity: a 3px border in the rarity colour (Normal `#a7a3ad`, Uncommon `#4fc85a`, Rare
   `#4a9bf0`, Epic `#b77cf2`, Legendary `#ff8a2a`) around the item icon on a dark tile; empty slots are dashed
   `--line` borders. Wherever an item is named, its rarity word sits next to it in the same colour (outlined tag), so

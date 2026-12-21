@@ -273,11 +273,12 @@ export const emit = bus.emit;
 const statSources = [];
 export const statSource = fn => statSources.push(fn);
 export const statReal = k => statFromXP(state.statXP?.[k]);
-export function statInfo(k) {
+// s: a save to read the gear from, for "what if she wore this" (gear.js); her own by default
+export function statInfo(k, s = state) {
   let g = 0;
   for (const f of statSources) {
     try {
-      g += +(f(state) || {})[k] || 0;
+      g += +(f(s) || {})[k] || 0;
     } catch (e) {
       console.error('statSource failed', e);
     }
