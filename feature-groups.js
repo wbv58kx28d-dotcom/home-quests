@@ -33,7 +33,7 @@ export const FEATURE_GROUPS = [
   {
     key: 'treasure',
     label: 'Treasure and rewards',
-    flags: ['wishes', 'kidgoals', 'levelgifts', 'growntreasure', 'grownrewards'],
+    flags: ['wishes', 'kidgoals', 'levelgifts', 'repeatprice', 'growntreasure', 'grownrewards'],
   },
   {
     key: 'family',

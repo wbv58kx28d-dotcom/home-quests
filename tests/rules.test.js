@@ -177,7 +177,55 @@ test('Treasure Shop: canBuy checks price, sale and once-a-day/week limits', () =
     R.canBuy({ ...it, limit: 'week' }, { stars: 9, asks: [{ ...today[0], at: 900 }], cid: 'k', since }).ok,
     false,
   );
-  assert.equal(R.SHOP_STARTER.length, 8);
+  assert.equal(R.SHOP_STARTER.length, 11);
+});
+
+test('Treasure Shop: starters priced by how often, repeat bump cools off on schedule', () => {
+  const ice = R.SHOP_STARTER.find(i => i.key === 'icecream');
+  assert.equal(ice.cost, 45);
+  assert.equal(ice.every, 14);
+  for (const i of R.SHOP_STARTER) assert.ok(i.key && i.cost > 0 && i.every > 0, i.name);
+  const D = 864e5,
+    it = { ...ice, id: 'x' };
+  const buy = (d, extra) => ({ cid: 'k', ref: 'x', kind: 'buy', status: 'given', at: d * D, ...extra });
+  assert.deepEqual(R.priceNow(it, [], 'k', 0), { base: 45, heat: 0, cost: 45 });
+  assert.equal(R.priceNow(it, [buy(0)], 'k', 3 * D).cost, 56); // a week early: +25%
+  assert.equal(R.priceNow(it, [buy(0)], 'k', 14 * D).cost, 45); // on schedule: back to base
+  assert.equal(R.priceNow(it, [buy(0), buy(3)], 'k', 5 * D).cost, 70); // two quick ones: 45 x 1.25^2
+  assert.equal(R.priceNow(it, [buy(0), buy(3)], 'k', 17 * D).heat, 1); // one gap cools one step
+  assert.equal(R.priceNow(it, [buy(0, { status: 'declined' })], 'k', D).cost, 45); // a "not now" doesn't count
+  assert.equal(R.priceNow(it, [buy(0)], 'other', D).cost, 45); // per child
+  assert.equal(R.priceNow({ ...it, every: 0 }, [buy(0)], 'k', D).cost, 45); // no gap set: no bump
+  // a daily treat bought a bit earlier the next day is still on schedule
+  const story = { ...R.SHOP_STARTER[0], id: 'x' };
+  assert.equal(R.priceNow(story, [buy(0.8)], 'k', 1.7 * D).heat, 0);
+  // canBuy charges the bumped price when told the time
+  const since = { day: 0, week: 0 };
+  assert.equal(R.canBuy(it, { stars: 50, asks: [buy(0)], cid: 'k', since, at: 3 * D }).ok, false);
+  assert.equal(R.canBuy(it, { stars: 50, asks: [buy(0)], cid: 'k', since }).ok, true);
+});
+
+test('Treasure Shop: starterUpdate reprices old starters by name and adds missing ones', () => {
+  const shop = [
+    { id: 'a', name: 'Ice cream trip', cost: 15, limit: '', pic: 'icecream' },
+    { id: 'b', name: 'Lego set', cost: 60 },
+    { id: 'c', key: 'toy', name: 'A little toy', cost: 30, limit: '' },
+  ];
+  const { updates, adds } = R.starterUpdate(shop);
+  assert.deepEqual(updates.find(u => u.id === 'a').patch, { key: 'icecream', cost: 45, every: 14 });
+  assert.deepEqual(updates.find(u => u.id === 'c').patch, { cost: 100, every: 30 });
+  assert.ok(!updates.some(u => u.id === 'b'));
+  assert.equal(adds.length, 9);
+  const again = R.starterUpdate([
+    ...shop.map(i => ({ ...i, ...(updates.find(u => u.id === i.id)?.patch || {}) })),
+    ...adds.map((s, n) => ({ ...s, id: 'n' + n })),
+  ]);
+  assert.deepEqual(again, { updates: [], adds: [] });
+  // a grown-up's shelf: the old 'A night off cooking' (30, week) gets its gap; the rest come in
+  const g = R.starterUpdate([{ id: 'n', name: 'A night off cooking', cost: 30, limit: 'week' }], R.GROWN_STARTER);
+  assert.deepEqual(g.updates, [{ id: 'n', patch: { key: 'g-nocook', every: 7 } }]);
+  assert.equal(g.adds.length, R.GROWN_STARTER.length - 1);
+  for (const i of R.GROWN_STARTER) assert.ok(i.key && i.cost > 0 && i.every > 0, i.name);
 });
 
 test('Treasure Shop: settleAsks refunds "not now" once, and records "given" once', () => {

@@ -451,22 +451,99 @@ export const REWARD_PICS = [
 export const rewardPicOk = pic => REWARD_PICS.includes(pic);
 // The star jar beside a savings goal (art/reward/jar_<n>.png): empty, a third, two thirds, full
 export const jarFor = pct => (pct >= 100 ? 3 : pct >= 50 ? 2 : pct >= 17 ? 1 : 0);
+// The premade shelf (2026-12-20, Josh): each price is worked back from how often the treat should happen in real
+// life. every = the days between uses we aim for; price = the Stars a regular kid earns in half that gap
+// (~6.5 a day), rounded to a friendly number (docs/plans/42-treasure-pricing.md). key marks a starter so Admin
+// can reprice it later.
 export const SHOP_STARTER = [
-  { icon: '📺', name: '30 minutes of screen time', pic: 'screen', cost: 5, limit: 'day' },
-  { icon: '📖', name: 'An extra bedtime story', pic: 'book', cost: 3, limit: 'day' },
-  { icon: '🍽️', name: "Pick what's for dinner", pic: 'pizza', cost: 8, limit: 'week' },
-  { icon: '🌙', name: 'Stay up 30 minutes late', pic: 'uplate', cost: 10, limit: 'week' },
-  { icon: '🎬', name: 'Pick the family movie', pic: 'movie', cost: 12, limit: 'week' },
-  { icon: '🍦', name: 'Ice cream trip', pic: 'icecream', cost: 15, limit: '' },
-  { icon: '🧸', name: 'A small toy', pic: 'toy', cost: 30, limit: '' },
-  { icon: '🏞️', name: 'A special outing with a grown-up', pic: 'park', cost: 40, limit: '' },
+  { key: 'story', icon: '📖', name: 'An extra bedtime story', pic: 'book', cost: 3, every: 1, limit: 'day' },
+  { key: 'screen', icon: '📺', name: '30 minutes of screen time', pic: 'screen', cost: 6, every: 2, limit: 'day' },
+  { key: 'dinner', icon: '🍽️', name: "Pick what's for dinner", pic: 'pizza', cost: 20, every: 7, limit: 'week' },
+  { key: 'movie', icon: '🎬', name: 'Pick the family movie', pic: 'movie', cost: 20, every: 7, limit: 'week' },
+  { key: 'uplate', icon: '🌙', name: 'Stay up 30 minutes late', pic: 'uplate', cost: 20, every: 7, limit: 'week' },
+  { key: 'bake', icon: '🧁', name: 'Bake something together', pic: 'bake', cost: 30, every: 10, limit: '' },
+  { key: 'icecream', icon: '🍦', name: 'Ice cream trip', pic: 'icecream', cost: 45, every: 14, limit: '' },
+  { key: 'playdate', icon: '🧒', name: 'A playdate', pic: 'playdate', cost: 45, every: 14, limit: '' },
+  { key: 'toy', icon: '🧸', name: 'A small toy', pic: 'toy', cost: 100, every: 30, limit: '' },
+  { key: 'outing', icon: '🏞️', name: 'A special outing with a grown-up', pic: 'park', cost: 100, every: 30, limit: '' },
+  { key: 'sleepover', icon: '🏕️', name: 'A sleepover', pic: 'sleepover', cost: 300, every: 90, limit: '' },
 ];
+// Repeat bump (Josh, 2026-12-20): each buy of a reward with `every` adds REPEAT_BUMP percent to its price, and
+// each full `every` gap without buying takes one step off. Bought on schedule it stays at its base price.
+export const REPEAT_BUMP = 25;
+const DAY_MS = 864e5;
+// how many steps up the price is now. asks = every request we know of; at = now in ms
+export function repeatHeat(item, asks, cid, at) {
+  const every = Math.max(0, +(item && item.every) || 0);
+  if (!every || !item.id) return 0;
+  const buys = (asks || [])
+    .filter(a => a && a.cid === cid && a.ref === item.id && (a.kind || 'buy') === 'buy' && a.status !== 'declined')
+    .map(a => +a.at || 0)
+    .sort((x, y) => x - y);
+  let heat = 0,
+    last = null;
+  // whole days between, rounded, so a treat bought a little earlier in the day than last time still counts
+  const cool = t => (last == null ? 0 : Math.max(0, heat - Math.floor(Math.round((t - last) / DAY_MS) / every)));
+  for (const t of buys) {
+    heat = cool(t) + 1;
+    last = t;
+  }
+  return cool(+at || 0);
+}
+// the price right now: {cost, base, heat}
+export function priceNow(item, asks, cid, at) {
+  const base = Math.max(0, Math.round(+(item && item.cost) || 0));
+  const heat = repeatHeat(item, asks, cid, at);
+  return { base, heat, cost: heat ? Math.round(base * (1 + REPEAT_BUMP / 100) ** heat) : base };
+}
+// Admin "Update starter treasures": the shelf's old starters (matched by key, else by name) get the new price,
+// gap and limit; starters missing from the shelf come back as new items. Anything else is left alone.
+// items = the shop's docs ({id, ...}) for one shelf; starters = that shelf's list (GROWN_STARTER for a grown-up's).
+// Returns {updates: [{id, patch}], adds: [starter]}.
+export function starterUpdate(items, starters = SHOP_STARTER) {
+  const list = (items || []).filter(Boolean);
+  const used = new Set();
+  const updates = [],
+    adds = [];
+  for (const s of starters) {
+    const hit =
+      list.find(i => !used.has(i.id) && i.key === s.key) ||
+      list.find(i => !used.has(i.id) && !i.key && String(i.name || '').trim() === s.name);
+    if (!hit) {
+      adds.push(s);
+      continue;
+    }
+    used.add(hit.id);
+    const patch = {};
+    for (const f of ['key', 'cost', 'every', 'limit']) if (hit[f] !== s[f]) patch[f] = s[f];
+    if (Object.keys(patch).length) updates.push({ id: hit.id, patch });
+  }
+  return { updates, adds };
+}
 // Grown-up rewards (wave 3, docs/plans/08a-grown-up-rewards.md): a starter shelf for each grown-up hero, to edit.
+// Priced the same way as SHOP_STARTER, on a grown-up's ~9 Stars a day (2026-12-20, Josh: "the same for the
+// parents"): price = the Stars earned in half the gap, rounded to 5.
 export const GROWN_STARTER = [
-  { icon: '🤫', name: 'An hour of quiet time', cost: 20, limit: 'week' },
-  { icon: '🍕', name: 'A night off cooking', pic: 'pizza', cost: 30, limit: 'week' },
-  { icon: '💆', name: 'A massage', cost: 40, limit: '' },
-  { icon: '💵', name: 'Extra spending money', pic: 'coins', cost: 50, limit: '' },
+  { key: 'g-coffee', icon: '☕', name: 'A coffee or treat out', cost: 15, every: 3, limit: '' },
+  { key: 'g-quiet', icon: '🤫', name: 'An hour of quiet time', cost: 15, every: 3, limit: '' },
+  { key: 'g-massage', icon: '💆', name: 'A massage', cost: 15, every: 3, limit: '' },
+  { key: 'g-sleepin', icon: '😴', name: 'Sleep in', cost: 30, every: 7, limit: 'week' },
+  { key: 'g-nocook', icon: '🍕', name: 'A night off cooking', pic: 'pizza', cost: 30, every: 7, limit: 'week' },
+  {
+    key: 'g-tv',
+    icon: '📺',
+    name: 'An episode of my show, guilt-free',
+    pic: 'screen',
+    cost: 10,
+    every: 2,
+    limit: 'day',
+  },
+  { key: 'g-bfast', icon: '🥞', name: 'Breakfast in bed', cost: 30, every: 7, limit: 'week' },
+  { key: 'g-hobby', icon: '🎨', name: 'An afternoon for my hobby', pic: 'craft', cost: 65, every: 14, limit: '' },
+  { key: 'g-book', icon: '📚', name: 'A new book or game for me', pic: 'book', cost: 65, every: 14, limit: '' },
+  { key: 'g-money', icon: '💵', name: 'Extra spending money', pic: 'coins', cost: 135, every: 30, limit: '' },
+  { key: 'g-night', icon: '🌃', name: 'A date night or night out', cost: 135, every: 30, limit: '' },
+  { key: 'g-day', icon: '🏖️', name: 'A whole day off, just for me', cost: 400, every: 90, limit: '' },
 ];
 // Which grown-up heroes still need their starter shelf? chars = {cid: {kid}}; seeded = {cid: true}.
 export const grownToSeed = (chars, seeded) =>
@@ -677,9 +754,10 @@ export const LIMIT_TEXT = { '': '', day: 'Once a day', week: 'Once a week' };
 // Can this child buy this item now? asks = every request we know of; since = {day, week} start times in ms.
 // level: the hero's shown level, passed only with the `levelgifts` switch on (docs/plans/18-parent-tools.md):
 // a reward with `lvl` then unlocks at that level and is once per hero.
-export function canBuy(item, { stars, asks, cid, since, level }) {
+export function canBuy(item, { stars, asks, cid, since, level, at }) {
   if (!item || item.active === false) return { ok: false, why: 'Not on sale' };
-  const cost = Math.max(0, Math.round(+item.cost || 0));
+  // at (now, ms): with it, a reward with `every` costs its repeat price (priceNow)
+  const cost = at != null ? priceNow(item, asks, cid, at).cost : Math.max(0, Math.round(+item.cost || 0));
   const gift = level != null ? giftLevel(item) : 0;
   if (gift) {
     if ((+level || 1) < gift) return { ok: false, why: `Unlocks at level ${gift}`, locked: gift };
