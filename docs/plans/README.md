@@ -90,7 +90,7 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | The home, H5 (pet at home, visits) | [23-home.md](23-home.md) | Ready; H1 to H4 are built |
 | The plant shelf, N3 (plant book rewards, a bloomed plant in the home, planters, the Heartwood tree) | [39-plant-nursery.md](39-plant-nursery.md) | Ready; N1 and N2 are built |
 | Economy G4 requirements | `docs/ECONOMY.md`; build plan to write | Ready; first in the game lane |
-| Ranks in every fight and on the map (Normal, Tough, Elite), then Legendary gear | to write | Needs a planning pass and two calls from Josh. Epic is already live through the tower's Guardian trophies |
+| Ranks in every fight and on the map (Normal, Tough, Elite), then Legendary gear | to write | Needs a planning pass. Epic is live through the tower's Guardian trophies; Josh chose (2026-12-21) that one Elite per region on the map gives the trophy too. Legendary is still his call |
 | Economy G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready after G4; tool icons delivered |
 | Family boss raids (3.1) with the family pot (2.17) | [52-family-raids.md](52-family-raids.md) (was 34; that number is grown-up Treasure's) | Planned, calls made; re-fitted to the newer systems 2026-12-21; first in the family lane after H5 |
 | Armour drawn on the hero | trial art only | Waits for Josh's call on the hero art style (the trial predates the lo-fi direction) |
