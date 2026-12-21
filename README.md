@@ -25,6 +25,7 @@ A family RPG quest board: daily quests, quest chains with bosses, professions wi
   - `craft.js`, `recipes.js`, `house.js`: empty, ready for crafting, the recipe book and the shared household board
   - `gather.js`, `gear.js`, `pets.js`: empty, ready for gathering, gear and pets
   - `kid.js`: kid mode: the big-picture board for a kid's hero and the parent PIN on grown-up screens
+  - `chest.js`: the 3D reward chest over the whole screen; `chest3d.js` draws it (plain WebGL, no library)
 - `rules.js`: pure game rules (levels, XP quotes, save migration, `apAtLeast`) shared by the modules and the tests
 - `kid-rules.js`: kid mode's PIN check and the order of the kid board's tiles
 - `req-rules.js`: `meets(hero, req)`, the one requirement check for in-game content (never real-life quests)
