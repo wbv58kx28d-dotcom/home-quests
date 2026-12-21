@@ -71,6 +71,21 @@ test('kid tiles: a boss step is named as one; nothing in, nothing out', () => {
   assert.deepEqual(kidTiles({}), []);
 });
 
+test('kid tiles: a tick list carries its items so the board can fold it open (switch kidticks)', () => {
+  const routine = [
+    ['bed', 'Make your bed', '🛏️'],
+    ['teeth', 'Brush your teeth', '🪥'],
+  ];
+  const [t, plain] = kidTiles({
+    dailies: [
+      { id: 'd-morning', prof: 'hearth', n: 'Morning routine', routine },
+      { id: 'd-dish', prof: 'hearth', n: 'Dishes' },
+    ],
+  });
+  assert.deepEqual(t.routine, routine);
+  assert.equal(plain.routine, undefined);
+});
+
 test('secret pictures: 3 known pictures, order counts, salted per hero', async () => {
   const { PICS, picsValid, hashPics, picsMatch } = await import('../kid-rules.js');
   assert.equal(PICS.length, 9);

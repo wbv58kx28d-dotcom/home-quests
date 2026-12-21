@@ -36,6 +36,7 @@ export const FEATURE_GROUPS = [
       'nextquest',
       'dailyoff',
       'routines',
+      'boardticks',
       'goodday',
       'houseboard',
     ],

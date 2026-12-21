@@ -137,8 +137,8 @@ function dailyList() {
   ];
 }
 // A daily with parts (plan 35 step 2, built in plan 36): a tick list ticked a few at a time, Stars when all are
-// ticked. On with the good-day dailies or the quest types board.
-const partsOn = () => flag('goodday') || flag('questtypes');
+// ticked. On with the good-day dailies, the quest types board or ticking on the board (`boardticks`).
+const partsOn = () => flag('goodday') || flag('questtypes') || flag('boardticks');
 function withParts(d) {
   if (!partsOn() || !d.routine) return d;
   const parts = partsOf(d, state.daily.part);
@@ -175,42 +175,60 @@ function partsQuest(d) {
     min: d.min,
     party: d.q?.party,
     parts: d.routine.map(i => before.includes(i[0])),
-    onDone: r => {
-      const now = d.routine.filter((_, i) => r.ticks[i]).map(i => i[0]);
-      const fresh = now.filter(id => !before.includes(id));
-      if (!fresh.length) return;
-      const ticked = [...before, ...fresh];
-      state.daily.part = { ...(state.daily.part || {}), [d.id]: ticked };
-      const all = ticked.length >= d.routine.length;
-      if (all) state.daily.done.push(d.id);
-      // each tick pays its share to its own skill (and stat), so reading-like ticks still grow the right stat;
-      // ticks of the same skill go together in one award. The Stars ride on the last award.
-      const groups = new Map();
-      for (const id of fresh) {
-        const it = d.routine.find(i => i[0] === id);
-        const key = (it[3] || d.prof) + ':' + (it[4] || '');
-        groups.set(key, [...(groups.get(key) || []), id]);
-      }
-      let n0 = before.length;
-      [...groups].forEach(([key, ids], gi) => {
-        const [prof, st] = key.split(':');
-        const last = gi === groups.size - 1;
-        award({
-          xp: partXP(r.xp, ids.length, n0, d.routine.length),
-          prof,
-          st: st || undefined,
-          diff: d.diff,
-          txt: all && last ? d.n : `${d.n}: ${ticked.length} of ${d.routine.length}`,
-          party: r.p,
-          day: true,
-          capped: true,
-          stars: all && last ? stars(d.id) : 0,
-          quiet: !last,
-        });
-        n0 += ids.length;
-      });
-      if (all) goodDayCheck();
-    },
+    onDone: r => partsDone(d, before, r),
+  });
+}
+// the new ticks of a tick list (r.ticks: one flag per item, r.xp: the whole list's XP, r.p: who joined): each new
+// tick pays its share; the Stars land with the last tick, when the daily counts as done
+function partsDone(d, before, r) {
+  const now = d.routine.filter((_, i) => r.ticks[i]).map(i => i[0]);
+  const fresh = now.filter(id => !before.includes(id));
+  if (!fresh.length) return;
+  const ticked = [...before, ...fresh];
+  state.daily.part = { ...(state.daily.part || {}), [d.id]: ticked };
+  const all = ticked.length >= d.routine.length;
+  if (all) state.daily.done.push(d.id);
+  // each tick pays its share to its own skill (and stat), so reading-like ticks still grow the right stat;
+  // ticks of the same skill go together in one award. The Stars ride on the last award.
+  const groups = new Map();
+  for (const id of fresh) {
+    const it = d.routine.find(i => i[0] === id);
+    const key = (it[3] || d.prof) + ':' + (it[4] || '');
+    groups.set(key, [...(groups.get(key) || []), id]);
+  }
+  let n0 = before.length;
+  [...groups].forEach(([key, ids], gi) => {
+    const [prof, st] = key.split(':');
+    const last = gi === groups.size - 1;
+    award({
+      xp: partXP(r.xp, ids.length, n0, d.routine.length),
+      prof,
+      st: st || undefined,
+      diff: d.diff,
+      txt: all && last ? d.n : `${d.n}: ${ticked.length} of ${d.routine.length}`,
+      party: r.p,
+      day: true,
+      capped: true,
+      stars: all && last ? stars(d.id) : 0,
+      quiet: !last,
+    });
+    n0 += ids.length;
+  });
+  if (all) goodDayCheck();
+}
+// Tick one item of a routine right on the board (switch `boardticks`): no box to fill in, the tick saves at
+// once with the usual Undo. Pays like ticking that one box in the list's own box; p = who joined ('' = nobody).
+export function tickRoutine(id, item, p = '') {
+  const d = routineDailies().find(x => x.id === id);
+  if (!d || state.daily.done.includes(id) || !d.routine.some(i => i[0] === item)) return;
+  const before = partsOf(d, state.daily.part).ticked;
+  if (before.includes(item)) return;
+  const ticks = d.routine.map(i => before.includes(i[0]) || i[0] === item);
+  const xp = Math.round(quote(d.min, { allObj: true, party: p, type: 'daily' }));
+  const ap = ((d.min / AP.min()) * lean('daily').ap) / d.routine.length;
+  withUndo(() => {
+    partsDone(d, before, { ticks, xp, p });
+    if (ap) earnAP(ap, 'quest', true);
   });
 }
 // Every good-day list done today: a Good Day. 3 in a row pays a bonus Star, 7 in a row 3 Stars and the
@@ -247,7 +265,52 @@ function goodLine(kid) {
 const pips = p =>
   `<span class="steps partpips" aria-hidden="true">${Array.from({ length: p.of }, (_, i) => `<i class="${i < p.n ? 'f' : ''}"></i>`).join('')}</span>`;
 // one daily's row on the grown-up board
+// Tick lists that fold open on the board (switch `boardticks`), on the kid board and the grown-up one: which
+// are open on this device, and who joined (the grown-up fold's "With" picker), by daily id. Not saved.
+export const ticksOn = () => flag('boardticks');
+export const foldOpen = new Set();
+const foldWith = {};
+// the one-tap button's word: "Tick" reads as "do it", where "Done" could read as already done
+export const tapWord = () => (ticksOn() ? 'Tick' : 'Done');
+const itemImg = (id, emoji, px) => {
+  const src = routinePic(id);
+  return src
+    ? `<img class="pix" src="${esc(src)}" alt="" width="${px}" height="${px}">`
+    : `<span class="gtemo" aria-hidden="true">${esc(emoji || '')}</span>`;
+};
+// a routine's row on the grown-up board, folded (its items as tiny pictures) or open (a short list to tick)
+function foldRow(d) {
+  const { ticked } = partsOf(d, state.daily.part);
+  const open = foldOpen.has(d.id),
+    n = ticked.length,
+    of = d.routine.length;
+  const xp = Math.round(quote(d.min, { allObj: true, type: 'daily' }));
+  const pipsHtml = `<span class="gpips" aria-hidden="true">${d.routine.map(([id, , emoji]) => `<span class="${ticked.includes(id) ? 'y' : ''}">${itemImg(id, emoji, 14)}</span>`).join('')}</span>`;
+  const head = qRow({
+    icon: d.prof,
+    col: PROF[d.prof].c,
+    nm: esc(d.n),
+    pic: d.pic || routinePic(d.id),
+    meta: open
+      ? `${n} of ${of} · tick each one you did · ${difEarn(xp)} XP · ${PROF[d.prof].n}`
+      : `${n} of ${of} ${pipsHtml} · ${difEarn(xp)} XP${starTag(d.id, d.prof)}`,
+    btn: `<button type="button" class="qb gop" data-rtfold="${esc(d.id)}" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${esc(d.n)}">${open ? '▴' : '▾'}</button>`,
+  });
+  if (!open) return head;
+  const items = d.routine
+    .map(([id, words, emoji], i) => {
+      const y = ticked.includes(id);
+      return `<button type="button" class="gi${y ? ' y' : ''}" data-rttick="${esc(d.id)}|${esc(id)}" aria-pressed="${y}"${y ? ' disabled' : ''}>${itemImg(id, emoji, 28)}<span class="gnm">${esc(words)}</span><span class="gxp">+${difEarn(partXP(xp, 1, i, of))} XP</span><span class="gbx" aria-hidden="true">${y ? '✓' : ''}</span></button>`;
+    })
+    .join('');
+  const sr = stars(d.id);
+  const withSel = `<select data-rtwith="${esc(d.id)}" aria-label="Who joined you?"><option value="">With: just me</option>${others()
+    .map(([, m]) => `<option${foldWith[d.id] === m.name ? ' selected' : ''}>${esc(m.name)}</option>`)
+    .join('')}<option${foldWith[d.id] === 'Someone else' ? ' selected' : ''}>Someone else</option></select>`;
+  return `<div class="gfold">${head}<div class="glist">${items}</div><div class="gfoot"><span>${sr ? `★ ${sr} when all ${of} are ticked` : `Ticked as you go, all ${of} by the end of the day`}</span>${withSel}</div></div>`;
+}
 function dailyRow(d, done) {
+  if (ticksOn() && d.routine?.length && !done) return foldRow(d);
   const meta = d.meta
     ? esc(d.meta)
     : d.road
@@ -269,7 +332,7 @@ function dailyRow(d, done) {
     cls: done ? 'done' : '',
     btn: done
       ? '<span class="qb ok" role="img" aria-label="Done today">✓</span>'
-      : `<button class="qb" data-daily="${esc(d.id)}">${d.parts?.n ? `${d.parts.n}/${d.parts.of}` : d.parts ? 'Tick' : 'Done'}</button>`,
+      : `<button class="qb" data-daily="${esc(d.id)}">${d.parts?.n ? `${d.parts.n}/${d.parts.of}` : d.parts ? 'Tick' : tapWord()}</button>`,
   });
 }
 function renderBoard() {
@@ -552,7 +615,7 @@ function nextLine(chains, reps) {
     meta: `${PROF[c.prof].n}${c.q.n !== c.n ? ' · ' + esc(c.q.n) : ''} · ${+c.min || 0} min`,
     btn:
       kind === 'rep'
-        ? `<button class="qb" data-rep="${esc(id)}">Done</button>`
+        ? `<button class="qb" data-rep="${esc(id)}">${tapWord()}</button>`
         : `<button class="qb" data-step="${esc(id)}:${i}">${c.boss ? 'Fight' : 'Start'}</button>`,
   })}</div>`;
 }
@@ -561,7 +624,7 @@ function repRow(q) {
   const [c] = color(st.diff, state.skill[q.prof]);
   const b = guardOf(q)
     ? `<span class="qb ok">${esc(guardOf(q))}</span>`
-    : `<button class="qb" data-rep="${esc(q.id)}">Done</button>`;
+    : `<button class="qb" data-rep="${esc(q.id)}">${tapWord()}</button>`;
   return qRow({
     icon: q.prof,
     col: PROF[q.prof].c,
@@ -840,6 +903,25 @@ export function init() {
     if (state.daily.day !== gameDay()) state.daily = { day: gameDay(), done: [] };
   });
   onRender(renderBoard, { view: 'board' });
+  // tick lists on the board (switch `boardticks`): fold one open or shut, tick one item, pick who joined
+  document.addEventListener('click', e => {
+    if (!loaded) return;
+    const f = e.target.closest('[data-rtfold]'),
+      t = e.target.closest('[data-rttick]');
+    if (f) {
+      const id = f.dataset.rtfold;
+      if (foldOpen.has(id)) foldOpen.delete(id);
+      else foldOpen.add(id);
+      render();
+    } else if (t) {
+      const [id, item] = t.dataset.rttick.split('|');
+      tickRoutine(id, item, foldWith[id] || '');
+    }
+  });
+  document.addEventListener('change', e => {
+    const id = e.target.dataset?.rtwith;
+    if (id) foldWith[id] = e.target.value;
+  });
   document.addEventListener('focusout', e => {
     const s = e.target.closest?.('[data-stale]');
     if (s)
