@@ -406,10 +406,28 @@ export function anchor(spot, id) {
     out = spot.c ? (spot.ou + fo) / 2 : fo;
   return spot.m ? [spot.a + out, spot.b + along] : [spot.a + along, spot.b + out];
 }
+// Where the companion is at home (H5): on its basket in whichever room that stands (the first one, in room order),
+// or by the main room's door when it has none. {room, bed: spot id or '', at: [a, b] when it stands on the floor}
+export const PET_AT = [5.7, 1];
+export const PET_UP = 8; // how far above the basket's lowest corner its feet are
+export function petPlace(h) {
+  const bed = spotsOf(h).find(s => base(h.put[s.id]) === 'pet_bed');
+  return bed ? { room: bed.room, bed: bed.id, at: null } : { room: ROOM_ORDER[0], bed: '', at: PET_AT };
+}
+// Another hero's home, to look at (H5): a tidied copy of what their save holds, or null when they have none.
+// A copy, because homeOf() and tidy() write to what they are given and a visit never changes anyone's save.
+export function visitHome(theirs) {
+  if (!theirs || typeof theirs !== 'object') return null;
+  const h = homeOf({ home: JSON.parse(JSON.stringify(theirs)) });
+  if (!h.t) return null;
+  tidy(h);
+  return h;
+}
 // The pieces of one room as pictures to draw, in order: {spot, id, x, y, w, h, m, shadow?}. x, y: the picture's
 // top left in the 384×216 room. Floor pieces are drawn back to front by their lowest corner; the hero (hero: [a, b])
-// is drawn among them as {spot: 'hero', x, y} at the bottom middle of the sprite.
-export function layout(h, room, hero) {
+// is drawn among them as {spot: 'hero', x, y} at the bottom middle of the sprite, and so is the companion
+// (pet: petPlace()'s answer) as {spot: 'pet', x, y}: on its basket, or standing on the floor.
+export function layout(h, room, hero, pet) {
   const spots = spotsOf(h).filter(s => s.room === room),
     byId = Object.fromEntries(spots.map(s => [s.id, s])),
     flat = [],
@@ -466,6 +484,15 @@ export function layout(h, room, hero) {
   if (hero) {
     const [x, y] = pt(...hero);
     floor.push({ spot: 'hero', x, y, z: hero[0] + hero[1] });
+  }
+  if (pet?.room === room) {
+    const bed = floor.find(d => d.spot === pet.bed);
+    // a hair in front of its basket, so nothing is drawn between the two
+    if (bed) floor.push({ spot: 'pet', x: bed.x + bed.w / 2, y: bed.y + bed.h - PET_UP, z: bed.z + 0.01 });
+    else {
+      const [x, y] = pt(...pet.at);
+      floor.push({ spot: 'pet', x, y, z: pet.at[0] + pet.at[1] });
+    }
   }
   floor.sort((p, q) => p.z - q.z);
   const out = [...flat];
