@@ -66,8 +66,9 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 61 | Robot players: a kid and a grown-up play three weeks on the real screens, on high-risk pull requests (payouts, the save, a new day or week) | [61-robot-players.md](61-robot-players.md) | Built |
 | 62 | Reserved: one shared celebration for quests, Stars, levels and raid wins | to write | Family lane, before raids R2 |
 | 63 | What places, spots and monsters ask for: a real-life stat before a first visit, before gathering, or before a fight with a region's toughest monster; the card says what raises it (switch `needs`) | [63-requirements.md](63-requirements.md) | Built |
+| 64 | Reserved: monster ranks (Normal, Tough, Elite) in every fight and on the map, one Elite per region whose trophy counts for Epic, and Legendary gear behind a year-sized real-life feat | to write | Game lane, in progress |
 
-**Taking a number:** add a "Reserved" row here in your first commit and open the draft PR straight away. The next free number is 64.
+**Taking a number:** add a "Reserved" row here in your first commit and open the draft PR straight away. The next free number is 65.
 
 ## Battles
 
