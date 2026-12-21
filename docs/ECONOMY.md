@@ -146,8 +146,8 @@ A hero can only craft what they hold the recipe for.
 | Normal gear, basic meals | Known from the start, or bought at the general store |
 | A region's armour set at Uncommon | That region's main quest line |
 | The upgrade to Rare | A substantial quest in the region: a multi-step chain ending in a boss |
-| The upgrade to Epic | An elite monster of the region, plus a rank trial in the craft's profession |
-| The upgrade to Legendary | A long real-life achievement (for example finishing an Iron Path chapter or a book goal) together with the region's hardest story quest |
+| The upgrade to Epic | A Guardian trophy, from a region's Elite or a tower Guardian ([plan 64](plans/64-ranks-legendary.md)), and the step learned from a boss quest or bought |
+| The upgrade to Legendary | A year-sized real-life feat a grown-up picks for the hero in Admin (plan 64) |
 
 Recipes are kept in `state.recipes` and shown in the workshop greyed out until earned, with where each comes from.
 

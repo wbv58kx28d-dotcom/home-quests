@@ -106,3 +106,17 @@ Each boss is a bigger, grander cousin of a monster already in `art/mon/`, so it 
 | `art/icons/pot_full.png` | The pot when full | 48×48 | The same jar brimming over with glowing Stars, lid off beside it |
 | `art/icons/raid.png` | The raid's icon (board line, feed) | 48×48 | A crowned monster silhouette over two crossed wooden swords |
 
+
+## 8. The regions' Elites (plan 64, asked 2026-12-21)
+
+For `docs/plans/64-ranks-legendary.md` (switch `ranks`). Built; until these land each Elite is the monster it is based on with the Elite badge, so nothing waits on them. Same size, view and light as the monster it is based on in `art/mon/`, transparent background. Each should read as one old, famous individual of its kind at map size, and look nothing like the raid bosses in section 7.
+
+| File | Elite | Based on | Look |
+|---|---|---|---|
+| `art/mon/elite_vale.png` | Old Greymuzzle | `wolf.png` | A big shaggy old wolf, white muzzle, one torn ear, a scar over one eye |
+| `art/mon/elite_wood.png` | Nightsilk | `spider.png` | A black spider with a silver moon mark on its back and glowing pale thread |
+| `art/mon/elite_coast.png` | Saltbeard | `pirate.png` | A pirate with a huge salt-white beard, small shells tied in it, a brass spyglass |
+| `art/mon/elite_plains.png` | Baron Hackle | `gnoll.png` | A gnoll in a stolen red velvet coat and a dented crown |
+| `art/mon/elite_crag.png` | Grumbledeep | `troll.png` | A stone-grey troll with a miner's lamp strapped to its head and crystals growing on its shoulders |
+| `art/mon/elite_ash.png` | Sparkwick | `imp.png` | A fire imp with candle-flame hair, blue at the roots, juggling an ember |
+| `art/mon/elite_peaks.png` | The Pale Lantern | `wraith.png` | A tall wraith holding a cold white lantern, snow drifting through it |

@@ -499,3 +499,9 @@
     animation: none !important;
   }
 }
+/* on a tablet the monster stands under the Easy, Medium, Hard buttons, so its rank tag sits lower, clear of them */
+@media (min-width: 700px) {
+  .rntag {
+    top: 24px;
+  }
+}

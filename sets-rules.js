@@ -142,7 +142,8 @@ export function setFx(counts, regions) {
 
 // ---------- improving ----------
 // IMPROVE[r]: what raising a piece TO rarity r takes. Rare and Epic are live: Epic needs a Guardian trophy from
-// Cloudclimb Tower (floor 30 up, plan 40). Legendary waits for a long real-life achievement (IMPROVE_MAX).
+// Cloudclimb Tower (floor 30 up, plan 40) or a region's Elite (plan 64). Legendary is opened only by a year-sized
+// real-life feat (feats-rules.js, switch `legendary`): callers pass LEGENDARY as `max` while that switch is on.
 export const IMPROVE = [
   null,
   null,
@@ -151,19 +152,33 @@ export const IMPROVE = [
   { skill: 70, mat: 8, base: 4, gold: 500, extra: { star: 3 } },
 ];
 export const IMPROVE_MAX = 3;
+export const LEGENDARY = 4;
 export const upgradeId = (region, r) => `up-${region}-${r}`;
 
 // What the next step for this piece takes: null when it isn't a set piece or is as good as it gets.
 // p: a resolved piece (gear-rules piece()); item: its catalogue entry.
-export function improveCost(p, item) {
+export function improveCost(p, item, max = IMPROVE_MAX) {
+  if (item?.slot === 'weapon') return max >= LEGENDARY ? armsCost(p, item) : null;
   const s = item && SET[item.set],
     T = item && SET_TYPES[item.type],
     to = p ? p.r + 1 : 0,
     I = IMPROVE[to];
-  if (!s || !T || !I || to > IMPROVE_MAX) return null;
+  if (!s || !T || !I || to > max) return null;
   const mats = add(add({}, s.mat, I.mat), T.base, I.base);
   for (const k in I.extra || {}) add(mats, k, I.extra[k]);
   return { to, mats, gold: I.gold, skill: I.skill, ws: T.ws, up: upgradeId(s.id, to) };
+}
+// An Epic weapon (a Fine tier 3 one) made Legendary: [workshop, materials] by its type. One step for all three.
+const ARMS = {
+  STR: ['forge', { ingot: 6, obsidian: 4 }],
+  FLX: ['sawmill', { plank: 6, star: 4 }],
+  INT: ['sawmill', { plank: 6, star: 4 }],
+};
+function armsCost(p, item) {
+  const A = ARMS[item.st?.[0] || 'STR'];
+  if (!p || p.r !== LEGENDARY - 1 || item.tier !== 3 || !A) return null;
+  const I = IMPROVE[LEGENDARY];
+  return { to: LEGENDARY, mats: { ...A[1] }, gold: I.gold, skill: I.skill, ws: A[0], up: 'up-arms-4' };
 }
 const n0 = v => Math.max(0, Math.floor(+v || 0));
 // Everything in the way: [] when it can be done.
