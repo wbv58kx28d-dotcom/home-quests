@@ -260,7 +260,7 @@ body.c31open {
   margin: 0 auto;
   padding: 0 12px 24px;
   box-sizing: border-box;
-  background: radial-gradient(130% 70% at 50% 45%, #2f5a3a 0, #1f3b28 60%, #16291c 100%);
+  background: none;
   color: var(--ink);
 }
 .c31bar {
@@ -272,7 +272,7 @@ body.c31open {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: linear-gradient(#16291cee, #16291c00);
+  background: none;
 }
 .c31bar b {
   font-family: 'HQ Digits', sans-serif;
@@ -494,199 +494,7 @@ button.c31top {
   }
 }
 
-/* ---------- table looks (being tried; Josh picks one) ---------- */
-/* A · Town square: the town's own picture over the table, the table a dark app panel with a wooden rim */
-.c31wrap.lk-town,
-.c31wrap.lk-tavern,
-.c31wrap.lk-tray {
-  background: var(--bg);
-  padding-top: 0;
-}
-.lk-town .c31scene {
-  position: relative;
-  margin: 0 -12px;
-  height: 150px;
-  overflow: hidden;
-}
-.lk-town .c31scene img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.lk-town .c31scene:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(#0000 40%, var(--bg));
-}
-.lk-town .c31scene span {
-  position: absolute;
-  left: 14px;
-  bottom: 10px;
-  z-index: 1;
-  font-family: 'HQ Digits', sans-serif;
-  font-size: 26px;
-  color: var(--gold);
-  text-shadow: 0 2px 0 #000;
-}
-.lk-town .c31bar,
-.lk-tray .c31bar,
-.lk-tavern .c31bar {
-  background: none;
-}
-.lk-town .c31bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: 10px 12px;
-}
-.lk-town {
-  position: relative;
-}
-.lk-town .c31seat,
-.lk-tavern .c31seat {
-  background: var(--pan);
-  border: 2px solid var(--line);
-}
-.lk-town .c31seat.turn,
-.lk-tavern .c31seat.turn,
-.lk-tray .c31seat.turn {
-  border-color: var(--gold);
-}
-.lk-town .c31felt {
-  padding: 16px 10px 12px;
-  border-radius: var(--rad);
-  background: linear-gradient(#0000, #0003), var(--pan2);
-  border: 3px solid #6b4424;
-  box-shadow:
-    inset 0 0 0 2px #a8713c,
-    inset 0 0 0 5px #3a2414,
-    0 4px 0 #0006;
-  margin: 14px 0 6px;
-}
-.lk-town .c31status,
-.lk-tavern .c31status,
-.lk-tray .c31status,
-.lk-town .c31pile,
-.lk-tray .c31pile,
-.lk-town .c31rules,
-.lk-tray .c31rules,
-.lk-tavern .c31rules {
-  color: var(--ink);
-}
-.lk-town .c31status.mine,
-.lk-tavern .c31status.mine,
-.lk-tray .c31status.mine {
-  color: var(--gold);
-}
-
-/* B · Tavern: warm lamplight, a plank table, the home's lanterns and candle */
-.c31wrap.lk-tavern {
-  position: relative;
-  background: radial-gradient(90% 40% at 50% 38%, #ffb35a33, #0000 70%), linear-gradient(#2a1d16, #1c1411 60%, #15100d);
-}
-.lk-tavern .c31lamps {
-  position: absolute;
-  top: 54px;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: space-between;
-  padding: 0 6px;
-  pointer-events: none;
-}
-.lk-tavern .c31lamps img {
-  width: 48px;
-  height: 48px;
-  filter: drop-shadow(0 0 10px #ffb35a);
-}
-.lk-tavern .c31seat {
-  background: #2e221bcc;
-  border-color: #4a3426;
-}
-.lk-tavern .c31felt {
-  position: relative;
-  padding: 18px 10px 14px;
-  margin: 14px 0 6px;
-  border-radius: 10px;
-  background:
-    repeating-linear-gradient(#0000 0 26px, #3a2212 26px 28px),
-    linear-gradient(90deg, #8f5d2e, #a06a35 30%, #94602f 60%, #a36c37);
-  border: 3px solid #3a2212;
-  box-shadow:
-    inset 0 2px 0 #c58a4a,
-    inset 0 -4px 0 #6b4424,
-    0 6px 0 #0008;
-}
-.lk-tavern .c31pile span {
-  color: #fff4dc;
-  text-shadow: 0 1px 0 #3a2212;
-}
-.lk-tavern .c31lamp {
-  position: absolute;
-  left: 10px;
-  top: 8px;
-  width: 40px;
-  height: 40px;
-  filter: drop-shadow(0 0 10px #ffb35a);
-}
-.lk-tavern .c31candle {
-  position: absolute;
-  right: 10px;
-  bottom: 30px;
-  width: 32px;
-  height: 32px;
-  filter: drop-shadow(0 0 8px #ffcf7a);
-}
-
-/* C · Rune tray: the rune board's night tray, tinted by the hero's class, card slots glow like runes */
-.c31wrap.lk-tray {
-  --tr0: #35313a;
-  --tr1: #25232a;
-  --tr2: #1b1a1e;
-  --trl: #4a4550;
-  background: radial-gradient(120% 60% at 50% 45%, var(--tr1), var(--tr2) 70%, #111013);
-}
-.c31wrap.lk-tray.cls-mage {
-  --tr0: #453a52;
-  --tr1: #2b2434;
-  --tr2: #18141d;
-  --trl: #5c4a66;
-}
-.c31wrap.lk-tray.cls-ranger {
-  --tr0: #2c4a40;
-  --tr1: #1c2f2a;
-  --tr2: #111b18;
-  --trl: #3f6650;
-}
-.lk-tray .c31seat {
-  background: #0004;
-  border: 2px solid var(--trl);
-}
-.lk-tray .c31felt {
-  padding: 16px 10px 12px;
-  margin: 14px 0 6px;
-  border-radius: 12px;
-  background: radial-gradient(120% 90% at 50% 40%, var(--tr0), var(--tr1));
-  border: 2px solid var(--trl);
-  box-shadow:
-    inset 0 0 0 6px #0003,
-    inset 0 0 24px #0008;
-}
-.lk-tray .c31pile .c31 {
-  outline: 6px solid #0005;
-  outline-offset: 2px;
-}
-.lk-tray .c31hand {
-  padding: 12px 6px;
-  border-radius: 12px;
-  background: #0003;
-  border: 2px solid var(--trl);
-}
-
-/* ---------- full-screen landscapes (no table): camp, land, stars ---------- */
+/* ---------- the campfire behind the table (full screen, no table top) ---------- */
 .c31bg {
   position: fixed;
   inset: 0;
@@ -721,18 +529,6 @@ button.c31top {
   --fy: 0.735;
   --ph: 72vh;
   --sky: #10132b;
-}
-.bg-stars {
-  --fx: 0.7;
-  --fy: 0.5;
-  --ph: 55vh;
-  --sky: #2b2b5c;
-}
-.bg-land {
-  --fx: 0.5;
-  --fy: 0.6;
-  --ph: 55vh;
-  --sky: #6da3cd;
 }
 @media (max-aspect-ratio: 1/1) {
   .c31pic {
@@ -869,95 +665,40 @@ button.c31top {
     opacity: 0.2;
   }
 }
-/* the town you're in, in daylight, with slow clouds */
-.bg-land .c31tint {
-  background: linear-gradient(#0000 0, #0000 30%, #0b0d18aa 70%, #0b0d18e6);
-}
-.c31cloud {
-  top: 6%;
-  left: -40%;
-  width: 40%;
-  height: 8%;
-  border-radius: 999px;
-  background: #ffffff55;
-  filter: blur(6px);
-  animation: c31drift 70s linear infinite;
-}
-.c31cloud.c2 {
-  top: 14%;
-  width: 28%;
-  animation-duration: 95s;
-  animation-delay: -40s;
-}
-@keyframes c31drift {
-  to {
-    transform: translateX(380%);
-  }
-}
-/* the stargazers' ridge at night */
-.bg-stars .c31tint {
-  background: linear-gradient(#0000 0, #0000 40%, #0b0d18b0 75%, #0b0d18ee);
-}
 /* the table's pieces float on the scene as dark glass */
 .lk-camp .c31seat,
-.lk-land .c31seat,
-.lk-stars .c31seat,
 .lk-camp .c31hand,
-.lk-land .c31hand,
-.lk-stars .c31hand,
-.lk-camp .c31lobby .c31who,
-.lk-land .c31lobby .c31who,
-.lk-stars .c31lobby .c31who {
+.lk-camp .c31lobby .c31who {
   background: #120f1aa8;
   border: 2px solid #ffffff1f;
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
-.lk-camp .c31seat.turn,
-.lk-land .c31seat.turn,
-.lk-stars .c31seat.turn {
+.lk-camp .c31seat.turn {
   border-color: var(--gold);
 }
-.lk-camp .c31hand,
-.lk-land .c31hand,
-.lk-stars .c31hand {
+.lk-camp .c31hand {
   padding: 10px 6px;
   border-radius: 14px;
 }
-.lk-camp .c31felt,
-.lk-land .c31felt,
-.lk-stars .c31felt {
+.lk-camp .c31felt {
   margin: 18px 0 6px;
 }
-.lk-camp .c31bar,
-.lk-land .c31bar,
-.lk-stars .c31bar {
+.lk-camp .c31bar {
   background: none;
 }
 .lk-camp .c31status,
-.lk-land .c31status,
-.lk-stars .c31status,
 .lk-camp .c31pile span,
-.lk-land .c31pile span,
-.lk-stars .c31pile span,
 .lk-camp .c31rules,
-.lk-land .c31rules,
-.lk-stars .c31rules,
-.lk-camp .c31log,
-.lk-land .c31log,
-.lk-stars .c31log {
+.lk-camp .c31log {
   color: #fff4e0;
   text-shadow:
     0 1px 0 #000,
     0 0 6px #000;
 }
-.lk-camp .c31status.mine,
-.lk-land .c31status.mine,
-.lk-stars .c31status.mine {
+.lk-camp .c31status.mine {
   color: var(--gold);
 }
-.lk-camp .c31tot small,
-.lk-land .c31tot small,
-.lk-stars .c31tot small {
+.lk-camp .c31tot small {
   color: #fff4e0;
 }

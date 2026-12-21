@@ -28,7 +28,6 @@ import {
   toast,
 } from './core.js';
 import { townExtra } from './town.js';
-import { myClass } from './combat.js';
 import {
   LIVES,
   MAX_SEATS,
@@ -48,42 +47,25 @@ import {
   whoseTurn,
 } from './cards-rules.js';
 
-// table looks being tried (Josh 2026-12-21: keep the game's own look, not a green card table)
-const LOOKS = ['camp', 'land', 'stars', 'town', 'tavern', 'tray'];
-const myClassName = () => {
-  try {
-    return myClass() || '';
-  } catch {
-    return '';
-  }
-};
-// full-screen landscapes behind the table: the campfire at night (glow, embers, stars), the town you're in,
-// or the stargazers' ridge under a night sky. Effects are CSS only, so they cost nothing to draw.
+// the campfire at night behind the table (Josh 2026-12-21): Ashfall Camp's picture, darker and punchier, a faint
+// flicker around the fire, slow drifting sparks and a few stars. Effects are CSS only, so they cost little to draw.
 const rnd = (i, k) => {
   const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
   return v - Math.floor(v);
 };
-function sceneBg(look, townPic) {
-  const pic = look === 'camp' ? 'art/scene/ashfallcam.png' : look === 'stars' ? 'art/scene/stargazers.png' : townPic;
-  const stars =
-    look === 'land'
-      ? ''
-      : Array.from(
-          { length: 26 },
-          (_, i) =>
-            `<i class="c31star" style="left:${(rnd(i, 1) * 100).toFixed(1)}%;top:${(rnd(i, 2) * (look === 'camp' ? 30 : 45)).toFixed(1)}%;animation-delay:${(rnd(i, 3) * 4).toFixed(2)}s"></i>`,
-        ).join('');
+function sceneBg() {
+  const stars = Array.from(
+    { length: 26 },
+    (_, i) =>
+      `<i class="c31star" style="left:${(rnd(i, 1) * 100).toFixed(1)}%;top:${(rnd(i, 2) * 30).toFixed(1)}%;animation-delay:${(rnd(i, 3) * 4).toFixed(2)}s"></i>`,
+  ).join('');
   // sparks: each its own start, pace, drift and size, already mid-flight when the table opens
-  const fire =
-    look === 'camp'
-      ? `<i class="c31glow"></i>${Array.from({ length: 16 }, (_, i) => {
-          const r = k => rnd(i, k);
-          const t = 7 + r(5) * 6;
-          return `<i class="c31ember" style="--x:${((r(4) - 0.5) * 34).toFixed(0)}px;--t:${t.toFixed(2)}s;--d:${(-r(6) * t * 2).toFixed(2)}s;--h:${(22 + r(7) * 26).toFixed(0)}vh;--w:${(1.6 + r(8) * 2.2).toFixed(2)}s;--sw:${(6 + r(9) * 16).toFixed(0)}px;--s:${r(10) < 0.35 ? 3 : 2}px"><b></b></i>`;
-        }).join('')}`
-      : '';
-  const clouds = look === 'land' ? '<i class="c31cloud"></i><i class="c31cloud c2"></i>' : '';
-  return `<div class="c31bg bg-${look}"><i class="c31pic" style="background-image:url(${pic})"></i><i class="c31tint"></i>${stars}${clouds}${fire}</div>`;
+  const sparks = Array.from({ length: 16 }, (_, i) => {
+    const r = k => rnd(i, k);
+    const t = 7 + r(5) * 6;
+    return `<i class="c31ember" style="--x:${((r(4) - 0.5) * 34).toFixed(0)}px;--t:${t.toFixed(2)}s;--d:${(-r(6) * t * 2).toFixed(2)}s;--h:${(22 + r(7) * 26).toFixed(0)}vh;--w:${(1.6 + r(8) * 2.2).toFixed(2)}s;--sw:${(6 + r(9) * 16).toFixed(0)}px;--s:${r(10) < 0.35 ? 3 : 2}px"><b></b></i>`;
+  }).join('');
+  return `<div class="c31bg bg-camp"><i class="c31pic" style="background-image:url(art/scene/ashfallcam.png)"></i><i class="c31tint"></i>${stars}<i class="c31glow"></i>${sparks}</div>`;
 }
 const BOT_NAMES = ['Pip', 'Bramble'];
 const BOT_LOOKS = [
@@ -353,7 +335,6 @@ function draw() {
     if (open) close();
     return;
   }
-  const look = LOOKS.includes(localStorage.getItem('hq-c31look')) ? localStorage.getItem('hq-c31look') : LOOKS[0];
   const mine = t.hands?.[me()] || [],
     myTurn = t.status === 'play' && whoseTurn(t) === me() && alive(t, me()),
     others = t.seats.filter(s => s.cid !== me()),
@@ -366,7 +347,7 @@ function draw() {
     mid = `<div class="c31lobby">${t.seats.map(s => `<div class="c31who">${avatar(t, s, 56)}<b>${esc(s.name)}</b></div>`).join('')}${Array.from({ length: MAX_SEATS - t.seats.length }, () => '<div class="c31who empty"><span>Open seat</span></div>').join('')}</div>
     ${t.host === me() ? `<div class="c31btns"><button class="primary" data-c31start ${t.seats.length >= 2 ? '' : 'disabled'}>Deal the cards</button>${t.seats.length < MAX_SEATS ? '<button data-c31bot>Add a bot</button>' : ''}</div>` : ''}`;
   } else {
-    mid = `<div class="c31felt">${look === 'tavern' ? '<img class="pix c31candle" src="art/home/candle.png" alt=""><img class="pix c31lamp" src="art/home/lantern_iron.png" alt="">' : ''}<div class="c31pile">${backHtml({ pick: myTurn && !t.drawn, cls: 'c31deck', label: 'Draw from the deck' })}<span>Deck · ${t.deck.length}</span></div>
+    mid = `<div class="c31felt"><div class="c31pile">${backHtml({ pick: myTurn && !t.drawn, cls: 'c31deck', label: 'Draw from the deck' })}<span>Deck · ${t.deck.length}</span></div>
     <div class="c31pile">${top ? (myTurn && !t.drawn ? cardHtml(top, { pick: true, cls: 'c31top' }).replace('data-c31card', 'data-c31pile') : cardHtml(top)) : '<div class="c31 c31empty"></div>'}<span>Pile</span></div></div>`;
   }
   const handHtml =
@@ -392,13 +373,7 @@ function draw() {
       : t.status === 'over'
         ? `${open === 'practice' ? '<button class="primary" data-c31again>Play again</button>' : ''}<button data-c31leave>Leave the table</button>`
         : '';
-  const townPic = TOWNS[t.town] ? `art/town/${TOWNS[t.town].scene || t.town}.png` : 'art/town/hearth.png';
-  const deco =
-    look === 'town'
-      ? `<div class="c31scene"><img class="pix" src="${townPic}" alt=""><span>${esc(PLACE[t.town]?.n || 'Town square')}</span></div>`
-      : '';
-  const bg = look === 'camp' || look === 'land' || look === 'stars' ? sceneBg(look, townPic) : '';
-  box.innerHTML = `${bg}<div class="c31wrap lk-${look} ${look === 'tray' ? 'cls-' + (myClassName() || 'knight') : ''}">${deco}<div class="c31bar"><button class="tback" data-c31close>‹ Town</button><b>Thirty-One${t.round ? ` · Round ${t.round}` : ''}</b><button data-c31leave class="c31leave">${t.status === 'over' ? 'Done' : 'Leave'}</button></div>
+  box.innerHTML = `${sceneBg()}<div class="c31wrap lk-camp"><div class="c31bar"><button class="tback" data-c31close>‹ Town</button><b>Thirty-One${t.round ? ` · Round ${t.round}` : ''}</b><button data-c31leave class="c31leave">${t.status === 'over' ? 'Done' : 'Leave'}</button></div>
   ${t.status === 'open' ? '' : `<div class="c31seats">${others.map(s => seatHtml(t, s)).join('')}</div>`}
   ${mid}
   <p class="c31status ${myTurn ? 'mine' : ''}">${statusLine(t, mine, myTurn)}</p>
