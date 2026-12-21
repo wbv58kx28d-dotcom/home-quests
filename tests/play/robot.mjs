@@ -3,7 +3,9 @@
 import { DAD, MIA } from './family.mjs';
 
 const GO_ON = ['#hsDone', '[data-fwpick="ranger"]', '[data-tour="next"]', '[data-tour="done"]'];
+const CHEST = '#chest3d .go'; // the 3D chest: the same button opens it and then puts it away
 const CLOSERS = [
+  CHEST,
   '#rcOk',
   '[data-bclose]',
   '#petNameForm button[type="submit"], #petNameForm button:not([type])',
@@ -84,6 +86,10 @@ export class Robot {
       if (by && /id="toast"/.test(by[1]) && waits < 4) {
         this.count('taps under a message');
         await this.fam.wait(8000); // a person waits for the message to go
+        return this.tap(sel, ms, waits + 1);
+      }
+      if (by && /id="chest3d"/.test(by[1]) && waits < 4) {
+        await this.closeAll(); // a chest came up over the screen: a person opens it first
         return this.tap(sel, ms, waits + 1);
       }
       this.stuck.push(`${sel}: ${by ? 'covered by ' + by[1].slice(0, 120) : e.message.split('\n')[0]}`);
@@ -246,6 +252,7 @@ export class Robot {
       was = now;
       if (await this.has('[data-bclose]')) {
         this.count((await this.has('.bres.win')) ? 'wins' : 'losses');
+        if (await this.tap('[data-twchest]')) this.count('chests');
         await this.closeAll();
         return;
       }
@@ -310,7 +317,8 @@ export class Robot {
       await this.go('map');
     }
     await this.go('battlehub');
-    for (const b of ['[data-hunt]', '[data-fight]', '[data-tower]']) if (await this.tap(b, 900)) await this.fight();
+    for (const b of ['[data-elite]', '[data-hunt]', '[data-fight]', '[data-tower]'])
+      if (await this.tap(b, 900)) await this.fight();
   }
   // from the sound in the hedgerow to a grown pet: whatever the Pets screen offers next
   async pets() {
