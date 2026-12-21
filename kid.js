@@ -62,7 +62,7 @@ import {
   lookOf,
   lean,
 } from './core.js';
-import { chainAvail, dailyList, goodLine, questBlocked, tickRoutine } from './board.js';
+import { chainAvail, dailyList, foldOpen, goodLine, questBlocked, ticksOn } from './board.js';
 import { partsOf, routinePic } from './routines-rules.js';
 import { jar, kidGoalInfo, rewardPic } from './treasure.js';
 import { colourOf } from './family.js';
@@ -447,10 +447,9 @@ const BTN = { daily: 'data-daily', rep: 'data-rep', step: 'data-step' };
 // waiting = done but its Stars wait for a grown-up's check
 // a chore at its daily limit (t.full) counts as done for today: nobody can do it again
 const rowState = (t, waiting) => (t.full ? 'ok' : t.done ? (t.check ? 'wait' : 'ok') : waiting.has(t.n) ? 'wait' : '');
-// Routines on the board (switch `kidticks`): a not-done row shows an empty ring, not an orange ✓ (which read as
-// done already), and a tick list folds open right on the board with a big picture per item to tap.
-const ticksOn = () => flag('kidticks');
-const rtOpen = new Set(); // the routines folded open on this device's board
+// Routines on the board (switch `boardticks`): a not-done row shows an empty ring, not an orange ✓ (which read as
+// done already), and a tick list folds open right on the board with a big picture per item to tap. board.js keeps
+// which are open (foldOpen) and handles the taps (data-rtfold, data-rttick).
 function itemPic(id, emoji) {
   const src = routinePic(id);
   return src
@@ -459,7 +458,7 @@ function itemPic(id, emoji) {
 }
 function foldHtml(t, pic_) {
   const ticked = partsOf({ id: t.id, routine: t.routine }, state.daily.part).ticked;
-  const open = rtOpen.has(t.id),
+  const open = foldOpen.has(t.id),
     n = ticked.length,
     of = t.routine.length;
   const pips = `<span class="kpips" aria-hidden="true">${t.routine.map(([id, , emoji]) => `<span class="${ticked.includes(id) ? 'y' : ''}">${itemPic(id, emoji)}</span>`).join('')}</span>`;
@@ -892,8 +891,8 @@ export function init() {
   );
   feature('kid', 'Kid mode: a simple board for kids and a PIN on grown-up screens');
   feature(
-    'kidticks',
-    'Kid board ticks: routines and other tick lists fold open on the board to tick picture by picture, and not-done rows show an empty ring instead of an orange ✓',
+    'boardticks',
+    "Board ticks: routines and other tick lists fold open on the board (kid and grown-up) to tick item by item; one-tap buttons say Tick, and a kid's not-done rows show an empty ring instead of an orange ✓",
   );
   settingDefaults({ kidPin: '', kidUnlockMin: 30, kidPics: {} });
   const box = document.createElement('div');
@@ -948,15 +947,6 @@ export function init() {
     } else if (e.target.closest('[data-who]')) openWho(false);
     else if (e.target.closest('[data-kidunlock]')) askPin();
     else if (e.target.closest('[data-kidlock]')) lockNow();
-    else if (e.target.closest('[data-rtfold]')) {
-      const id = e.target.closest('[data-rtfold]').dataset.rtfold;
-      if (rtOpen.has(id)) rtOpen.delete(id);
-      else rtOpen.add(id);
-      render();
-    } else if (e.target.closest('[data-rttick]')) {
-      const [id, item] = e.target.closest('[data-rttick]').dataset.rttick.split('|');
-      tickRoutine(id, item);
-    }
   });
   labCard(
     'Kid mode',

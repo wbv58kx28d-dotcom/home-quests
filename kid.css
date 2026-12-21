@@ -715,7 +715,7 @@ body.whoon {
   font-size: 13px;
   opacity: 0.85;
 }
-/* Kid board ticks (switch `kidticks`): an empty ring on a row not done yet (the green ✓ is for done), and tick
+/* Kid board ticks (switch `boardticks`): an empty ring on a row not done yet (the green ✓ is for done), and tick
    lists that fold open on the board: .kfold wraps the row and .ktick, a grid of .ktk picture tiles (.y ticked,
    .kend the Stars note). .kpips are the items as tiny pictures on a folded row. */
 .krow .kbtn.todo {
@@ -873,4 +873,8 @@ button.ktk:not(:disabled):active {
   background: none;
   border-style: dashed;
   color: #ffd95a;
+}
+.ktk:disabled {
+  opacity: 1;
+  cursor: default;
 }
