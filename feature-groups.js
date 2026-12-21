@@ -17,6 +17,7 @@ export const FEATURE_GROUPS = [
       'questkit',
       'chorelib',
       'questtypes',
+      'questtabs',
       'templates',
       'nextquest',
       'dailyoff',

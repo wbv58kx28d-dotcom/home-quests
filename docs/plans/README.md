@@ -46,6 +46,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 41 | Slower leveling: a new year curve (level 10 in about two weeks, level 20 in about six, 70,000 XP to 60), grown-ups earn 50% XP (Admin number), and Admin can reset every hero at once | [41-slower-leveling.md](41-slower-leveling.md) | Built |
 | 43 | Difficulty settings: each hero plays on Easy (150%, kids), Normal (100%) or Hard (75%, grown-ups) for XP and gold, Admin numbers; one price list; the grown-up 50% XP is gone; the curve re-tuned around Easy (105,000 XP to 60) | [43-difficulty.md](43-difficulty.md) | Built |
 | 44 | Real-life stats: a Real life pane on the Me tab (steps, real-life quests by profession, Stars, days), kept in a lifetime tally `state.life` | [44-life-stats.md](44-life-stats.md) | Built (first pass) |
+| 45 | Quest tabs: the quest type cards as tabs (side rail or top chips, picked per device), an I need tab and a Cloudclimb Tower button | [45-quest-tabs.md](45-quest-tabs.md) | Built (first pass) |
 
 ## Battles
 
