@@ -67,8 +67,9 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 62 | Reserved: one shared celebration for quests, Stars, levels and raid wins | to write | Family lane, before raids R2 |
 | 63 | What places, spots and monsters ask for: a real-life stat before a first visit, before gathering, or before a fight with a region's toughest monster; the card says what raises it (switch `needs`) | [63-requirements.md](63-requirements.md) | Built |
 | 64 | Monster ranks (Normal, Tough, Elite) in every fight and on the map, one Elite per region whose trophy counts for Epic (switch `ranks`), and Legendary gear opened by a year-sized real-life feat a grown-up picks per hero (switch `legendary`) | [64-ranks-legendary.md](64-ranks-legendary.md) | Built |
+| 65 | Reward chests open in 3D: tower chests, rare drops from fights and the Good Week chest (switch `chest3d`) | [65-chest-3d.md](65-chest-3d.md) | Built |
 
-**Taking a number:** add a "Reserved" row here in your first commit and open the draft PR straight away. The next free number is 65.
+**Taking a number:** add a "Reserved" row here in your first commit and open the draft PR straight away. The next free number is 66.
 
 ## Battles
 

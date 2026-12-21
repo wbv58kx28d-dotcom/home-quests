@@ -1,4 +1,5 @@
 // Home Quests: The quest board and the other per-hero views, the quest modal, and quest actions.
+import { showChest } from './chest.js';
 import { joinNames } from './together-rules.js';
 import { chainDone, color, firstStep, liveSteps, nextPick, stepStarKey } from './rules.js';
 import { BOOK_KINDS, READ_MAX, readSession, timerMin } from './reading-rules.js';
@@ -245,7 +246,8 @@ function goodDayCheck() {
   const today = gameDay();
   if (state.good?.last === today) return;
   state.good = goodDay(state.good, today);
-  const b = goodBonus(state.good.run);
+  const b = goodBonus(state.good.run),
+    had = state.stars || 0;
   award({
     xp: b.xp,
     prof: null,
@@ -255,6 +257,21 @@ function goodDayCheck() {
     stars: b.stars,
     nofeed: !b.stars,
   });
+  const held = (state.stars || 0) === had; // a kid's Stars wait for a grown-up's check (treasure.js)
+  // the Good Week chest opens in 3D (switch `chest3d`), over the quest's own rewards table
+  if (b.chest)
+    setTimeout(
+      () =>
+        showChest({
+          gold: true,
+          head: 'Good Week chest!',
+          loot: [
+            { ic: 'rw_star', n: b.stars, t: held ? 'Stars after a grown-up checks' : b.stars === 1 ? 'Star' : 'Stars' },
+            { ic: 'rw_xp', n: difEarn(b.xp), t: 'XP' },
+          ],
+        }),
+      350,
+    );
 }
 // the streak, under the dailies
 function goodLine(kid) {

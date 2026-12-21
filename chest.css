@@ -1,0 +1,75 @@
+/* the 3D reward chest over the whole screen (chest.js, docs/plans/65-chest-3d.md) */
+#chest3d {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  user-select: none;
+  -webkit-user-select: none;
+}
+#chest3d .c3stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: pointer;
+}
+#chest3d canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+}
+#chest3d .c3stage i {
+  position: absolute;
+  inset: 0;
+  background: #140a20;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+#chest3d.open .c3stage i {
+  opacity: 0.42;
+}
+#chest3d .c3panel {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  border-top: 2px solid var(--line);
+  text-align: center;
+}
+#chest3d .c3say {
+  /* there from the start, so the picture doesn't change size when it shows */
+  visibility: hidden;
+}
+#chest3d.open .c3say {
+  visibility: visible;
+}
+#chest3d h2 {
+  margin: 0;
+  color: var(--gold);
+}
+#chest3d .c3panel .go {
+  min-width: 160px;
+  min-height: 44px;
+}
+@media (max-height: 480px) {
+  #chest3d {
+    flex-direction: row;
+  }
+  #chest3d .c3panel {
+    width: 280px;
+    align-content: center;
+    border-top: 0;
+    border-left: 2px solid var(--line);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #chest3d .c3stage i {
+    transition: none;
+  }
+}

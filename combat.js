@@ -84,7 +84,8 @@ import {
   weaponMul,
   armourMul,
 } from './class-rules.js';
-import { MONSTER_PARTS, monsterLoot } from './craft-rules.js';
+import { MONSTER_PARTS, REGION_MAT, monsterLoot } from './craft-rules.js';
+import { chestBox, chestOn, showChest } from './chest.js';
 import {
   TOWER_DEFAULTS,
   TOWER_NAME,
@@ -204,6 +205,35 @@ function encHit(n, kind) {
   if (e.hp <= 0) return victory(e.id, 'passive');
   return `${M.n} −${n} HP`;
 }
+// what a chest holds, best first: a found piece of gear, a recipe, materials that fitted in the pack, gold
+const chestLootOf = ({ got = {}, left = {}, gold = 0, drop = null, recipe = '' }) => [
+  ...(drop ? [{ ic: drop.ic, t: drop.n }] : []),
+  ...(recipe ? [{ ic: 'scroll', t: `${recipe} recipe` }] : []),
+  ...Object.entries(got)
+    .map(([k, v]) => ({ ic: matIc(k), n: v - (left[k] || 0), t: MATS[k] }))
+    .filter(l => l.n > 0),
+  ...(gold ? [{ ic: 'coin', n: gold, t: 'gold' }] : []),
+];
+const lostLine = left =>
+  Object.entries(left)
+    .filter(([, v]) => v > 0)
+    .map(([k, v]) => `${v} ${MATS[k]}`)
+    .join(', ');
+// A rare drop from a fight she played comes in a chest (switch `chest3d`): gear in a gilded one, the region's own
+// material in a wooden one. True when there is a chest, so the victory line leaves the loot for her to find.
+function rareChest(M, { drop = null, ...loot }) {
+  const rm = REGION_MAT[M.r],
+    rare = flag('craft') && (loot.got[rm] || 0) > (loot.left[rm] || 0);
+  if (!chestOn() || !bt || (!drop && !rare)) return false;
+  bt.chest = {
+    gold: !!drop,
+    head: 'A rare drop!',
+    bg: M.r,
+    loot: chestLootOf({ drop, ...loot }),
+    lost: lostLine(loot.left),
+  };
+  return true;
+}
 function victory(id, how) {
   const i = state.enc.findIndex(x => x.id === id);
   if (i < 0) return '';
@@ -263,6 +293,8 @@ function victory(id, how) {
     `${bonus} bonus gold`,
   ];
   emit('battleWin', { monster: M.id, region: M.r, at: e.at, how, gold: bonus });
+  if (how === 'battle' && rareChest(M, { got, left, gold: bonus, drop }))
+    return `Defeated ${M.n}! ${msg} · It dropped a chest!`;
   return `Defeated ${M.n}! ${msg} · Loot: ${loot.join(', ')}`;
 }
 function monRows() {
@@ -662,7 +694,7 @@ function battleEnd(win, t, more = '') {
     e = btEnc(),
     M = e && MONSTERS[e.m];
   $('mgBox').innerHTML = win
-    ? `<div class="bres win"><h3>Victory!</h3><p>${esc(t)}</p>${more}<button class="go" data-bclose>Back</button></div>`
+    ? `<div class="bres win"><h3>Victory!</h3><p>${esc(t)}</p>${bt.chest && !bt.tower ? chestBox(bt.chest) : ''}${more}<button class="go" data-bclose>Back</button></div>`
     : bt.tower
       ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">Floor ${bt.tower.n} holds this time. A strong element, better gear or a higher ${esc(CLASSES[bt.cls.c].n)} level can turn it. Trying again is free.</p><div class="row"><button class="go" data-tower="${bt.tower.n}">Try floor ${bt.tower.n} again</button><button data-bclose>Back</button></div></div>`
       : bt.elite
@@ -1371,7 +1403,9 @@ function huntWin(mul) {
     ),
     `${gold} gold`,
   ];
-  return `${bt.foes.length > 1 ? `The pack of ${bt.foes.length} is beaten` : `Defeated ${lead.n}`}! Loot: ${loot.join(', ')}`;
+  const beaten = bt.foes.length > 1 ? `The pack of ${bt.foes.length} is beaten` : `Defeated ${lead.n}`;
+  if (rareChest(lead, { got, left, gold })) return `${beaten}! It dropped a chest!`;
+  return `${beaten}! Loot: ${loot.join(', ')}`;
 }
 
 // ---------- the regions' Elites (switch `ranks`, docs/plans/64-ranks-legendary.md) ----------
@@ -1623,31 +1657,27 @@ function towerWin(mul, kind) {
     rest = paidLeft(state.tower, gameDay(), cap),
     next = nextFloor(state.tower),
     lock = next ? floorLock(next, state.tower, gameDay(), cap) : '';
+  const inside = { gold: isGuardian(n), bg: towerBackdrop(n), lost: lostLine(left) };
+  if (kind.first)
+    bt.chest = {
+      ...inside,
+      head: isGuardian(n) ? 'The Guardian’s chest opens!' : 'The chest opens!',
+      loot: chestLootOf({ got, left, gold, recipe }),
+    };
+  // on a cleared floor only a rare find comes in a chest
+  else if (chestOn() && (recipe || got[TROPHY] > (left[TROPHY] || 0)))
+    bt.chest = { ...inside, head: 'A rare drop!', loot: chestLootOf({ got, left, gold, recipe }) };
   const t = !kind.paid
     ? `Floor ${n} cleared again. Good practice!`
     : kind.first
       ? `Floor ${n} cleared! ${isGuardian(n) ? 'The Guardian left a chest.' : 'There is a chest here.'}`
-      : `Floor ${n} cleared again. You find ${loot.join(', ')}`;
+      : `Floor ${n} cleared again. ${bt.chest ? 'You find a chest!' : `You find ${loot.join(', ')}`}`;
   // A new floor's chest: everything in it is already saved above, so the tap only shows it. She taps the chest,
   // it springs open and lists what was inside, with the way to her pack.
-  const chips = [
-    ...Object.entries(got)
-      .filter(([k, v]) => v - (left[k] || 0) > 0)
-      .map(([k, v]) => `<span>${ico(matIc(k), 28)}<b>${v - (left[k] || 0)}</b>${esc(MATS[k])}</span>`),
-    gold ? `<span>${ico('coin', 28)}<b>${gold}</b>gold</span>` : '',
-  ].join('');
-  const lost = Object.entries(left)
-    .filter(([, v]) => v > 0)
-    .map(([k, v]) => `${v} ${MATS[k]}`);
-  const chest = kind.first
-    ? `<div class="twchest2${isGuardian(n) ? ' guard' : ''}" id="twChest">
- <button type="button" class="twchestbtn" data-twchest aria-expanded="false">${towerImg(chestPic(n), 72)}<b>Tap to open</b></button>
- <div class="twloot" hidden><p class="clsup"><b>${isGuardian(n) ? 'The Guardian’s chest opens!' : 'The chest opens!'}</b></p><div class="twlootrow">${chips}</div>${recipe ? `<p class="clsup"><b>New crafting recipe:</b> ${esc(recipe)}.</p>` : ''}${lost.length ? `<p class="sub">Left behind, your pack is full: ${esc(lost.join(', '))}.</p>` : ''}<p class="sub">It is all in your pack already. <a href="#character" data-twpack>See it in your pack</a></p></div>
-</div>`
-    : '';
+  const chest = bt.chest ? chestBox(bt.chest) : '';
   const more =
     chest +
-    (recipe && !kind.first ? `<p class="clsup"><b>New crafting recipe:</b> ${esc(recipe)}.</p>` : '') +
+    (recipe && !bt.chest ? `<p class="clsup"><b>New crafting recipe:</b> ${esc(recipe)}.</p>` : '') +
     `<p class="sub twleft">${
       !kind.paid
         ? 'Today’s tower rewards are all won, so this one was for fun. They come back tomorrow.'
@@ -1842,6 +1872,7 @@ export function init() {
     if ((b = e.target.closest('[data-elite]'))) return openElite(b.dataset.elite);
     if ((b = e.target.closest('[data-hunt]'))) return openHunt(b.dataset.hunt, +b.dataset.hn || 1);
     if ((b = e.target.closest('[data-twchest]'))) {
+      if (bt?.chest) showChest(bt.chest); // opens over this screen, which then has the list ready under it
       const box = b.closest('.twchest2');
       box.classList.add('open');
       b.setAttribute('aria-expanded', 'true');
