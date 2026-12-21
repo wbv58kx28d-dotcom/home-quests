@@ -17,7 +17,9 @@ Everything else is made. Delivered on 2026-12-20 (twelfth pass): the 24 hero sce
 
 ## 2. Open: later
 
-Nothing is open. The outside of Cloudclimb Tower (62) was made on 2026-12-20 (twelfth pass) and is in section 4. The plant shelf's 87 and Cloudclimb Tower's 10 were made on 2026-12-20 (ninth pass) and are in section 3.
+- **The rune board** (2026-12-21, open, not urgent): 7 square rune stones with a lit version each, the Spark, ash and dull stones, 5 marks, the tray, 2 rank badges and 3 class power icons (about 30). Night look: dark stones with a glowing rim in the element's colour. Full request: `docs/ART-REQUESTS-RUNES.md`. Until it lands the board draws its stones in CSS and uses `art/icons/el_*.png`.
+
+Nothing else is open. The outside of Cloudclimb Tower (62) was made on 2026-12-20 (twelfth pass) and is in section 4. The plant shelf's 87 and Cloudclimb Tower's 10 were made on 2026-12-20 (ninth pass) and are in section 3.
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 

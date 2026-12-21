@@ -51,6 +51,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 47 | Stars by size: a quest nobody set Stars for pays about a Star per 15 minutes, a tick list pays by its ticks, and a repeatable of 10 minutes or less pays its Stars once a day (switch `starsize`) | [47-stars-by-size.md](47-stars-by-size.md) | Built (first pass) |
 | 48 | Your own ticks and routines: add a tick of your own to any tick list, make new routines, rename and delete them, all in Quest boards (kept in `meta/settings`) | [48-own-routines.md](48-own-routines.md) | Built (first pass) |
 | 49 | Daily Star cap: dailies and repeatables pay up to 10 Stars a day for every hero, each Star past it becomes extra XP and gold; chains, reading, lessons and the rest are never capped (switch `starcap`) | [49-star-cap.md](49-star-cap.md) | Built (first pass) |
+| 50 | The rune board: a puzzle fight on one board of element runes, chains for hits and criticals, class powers, a turn par, Tough and Elite monsters that spoil the board; Admin picks each hero's games (switch `runes`, needs `classes`) | [50-rune-board.md](50-rune-board.md) | Built (first pass) |
 
 ## Battles
 

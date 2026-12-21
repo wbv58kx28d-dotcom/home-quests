@@ -1,0 +1,503 @@
+/* The rune board (docs/plans/50-rune-board.md, switch `runes`). Look: square dark stones with a glowing rim in
+   their element's colour on a night tray, with gaps so the chain's line runs under the runes and every symbol
+   stays clear. The stones and the tray are drawn here until their own art lands (docs/ART-REQUESTS-RUNES.md). */
+#battle {
+  --rn-fire: #ff7a4a;
+  --rn-leaf: #6fcf62;
+  --rn-stone: #c9bfd0;
+  --rn-storm: #ffd24a;
+  --rn-water: #5aa9ff;
+  --rn-light: #ffe9a8;
+  --rn-shadow: #b58cff;
+  --rn-wild: #fff3d6;
+  --rn-stone-bg: #211f38;
+}
+.rnbolt {
+  --c: #fff3d6;
+}
+/* the scene gives room to the board */
+#battle .bw.runes .bscene {
+  aspect-ratio: auto;
+  height: 26vh;
+  min-height: 168px;
+  max-height: 240px;
+}
+#battle .bw.runes .bbody {
+  padding-top: 8px;
+}
+#battle .bw.runes .mg {
+  background: radial-gradient(120% 70% at 50% 60%, #2d2952 0, #191730 60%, #100f1c 100%);
+  border-color: #3b3a66;
+  padding: 10px;
+}
+#battle .bw.runes .bhint {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.rn {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.rnwarn {
+  margin: 0 0 6px;
+  color: #ffb347;
+  font-weight: 800;
+  font-size: 14px;
+  text-align: center;
+}
+.rnwarn img {
+  vertical-align: -6px;
+  margin-right: 4px;
+}
+.rnsay {
+  height: 46px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  margin-bottom: 6px;
+  color: #a9b4d6;
+  font-size: 13px;
+}
+.rnsay b {
+  font:
+    700 20px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+}
+.rnsay .g0 {
+  color: #a9b4d6;
+}
+.rnsay .g1 {
+  color: #e4f1f7;
+}
+.rnsay .g2 {
+  color: #f7d58a;
+  text-shadow: 0 0 12px #e9a25a;
+}
+.rnwrap {
+  --lc: #fff3d6;
+  position: relative;
+  touch-action: none;
+  max-width: min(100%, 50vh);
+  margin: 0 auto;
+  background: #0c0b16;
+  border: 1px solid #3b3a66;
+  border-radius: 16px;
+  padding: 12px;
+}
+.rngrid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+.rnline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.rnline polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rnline .o {
+  stroke: var(--lc);
+  stroke-width: 18;
+  opacity: 0.5;
+  filter: blur(5px);
+}
+.rnline .i {
+  stroke: #fff3d6;
+  stroke-width: 8;
+}
+/* a rune stone */
+.rnc {
+  --e: #55526a;
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--rn-stone-bg);
+  border: 2.5px solid color-mix(in srgb, var(--e) 58%, var(--rn-stone-bg));
+  box-shadow:
+    inset 0 0 8px color-mix(in srgb, var(--e) 16%, transparent),
+    0 3px 0 #05040a;
+  transition:
+    transform 0.12s,
+    opacity 0.12s;
+}
+.rnc img {
+  width: 74%;
+  height: 74%;
+  pointer-events: none;
+}
+.rnc.e-fire {
+  --e: var(--rn-fire);
+}
+.rnc.e-leaf {
+  --e: var(--rn-leaf);
+}
+.rnc.e-stone {
+  --e: var(--rn-stone);
+}
+.rnc.e-storm {
+  --e: var(--rn-storm);
+}
+.rnc.e-water {
+  --e: var(--rn-water);
+}
+.rnc.e-light {
+  --e: var(--rn-light);
+}
+.rnc.e-shadow {
+  --e: var(--rn-shadow);
+}
+/* the dark symbols need a lift on a dark stone until the glyphs are redrawn */
+.rnc.e-leaf img,
+.rnc.e-stone img,
+.rnc.e-storm img,
+.rnc.e-shadow img {
+  filter: brightness(1.22);
+}
+/* a Spark links anything */
+.rnc.e-wild {
+  --e: var(--rn-wild);
+  border-color: #fff3d6;
+  box-shadow:
+    inset 0 0 10px #ffffff55,
+    0 0 8px 1px #ffffff55,
+    0 3px 0 #05040a;
+}
+.rnc.on {
+  transform: scale(1.07);
+  background: color-mix(in srgb, var(--e) 34%, var(--rn-stone-bg));
+  border-color: #fff3d6;
+  box-shadow:
+    inset 0 0 12px var(--e),
+    0 0 14px 3px var(--e);
+  animation: none;
+}
+.rnc.dim {
+  opacity: 0.5;
+}
+.rnc.drop {
+  animation: rndrop 0.28s ease-out;
+}
+@keyframes rndrop {
+  from {
+    transform: translateY(-60%);
+    opacity: 0.2;
+  }
+}
+/* a mild cue on runes that are strong against the monster she is aiming at */
+.rnc.weak {
+  border-color: var(--e);
+  animation: rnweak 1.8s ease-in-out infinite;
+}
+.rnc.weak::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 5px var(--gold);
+}
+@keyframes rnweak {
+  50% {
+    box-shadow:
+      inset 0 0 12px color-mix(in srgb, var(--e) 45%, transparent),
+      0 0 9px 1px color-mix(in srgb, var(--e) 55%, transparent),
+      0 3px 0 #05040a;
+  }
+}
+/* an element the class has not opened yet: a dull rune with a small lock */
+.rnc.dull {
+  --e: #6d6a80;
+}
+.rnc.dull img {
+  filter: grayscale(1) brightness(0.9);
+}
+.rnlock {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 9px;
+  height: 8px;
+  border-radius: 2px;
+  background: #8e8aa3;
+}
+.rnlock::before {
+  content: '';
+  position: absolute;
+  left: 1.5px;
+  top: -5px;
+  width: 6px;
+  height: 6px;
+  border: 1.5px solid #8e8aa3;
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+  box-sizing: border-box;
+}
+/* bad runes */
+.rnc.e-ash {
+  --e: #55526a;
+  background: #131220;
+  border-style: dashed;
+  box-shadow: none;
+}
+.rnc.e-ash::before {
+  content: '';
+  width: 38%;
+  height: 38%;
+  border-radius: 3px;
+  background: #3a3748;
+  rotate: 45deg;
+}
+.rnc.m-hex {
+  border-color: #b06cff;
+  box-shadow:
+    inset 0 0 12px #b06cff99,
+    0 0 10px 1px #b06cff88,
+    0 3px 0 #05040a;
+  animation: none;
+}
+.rnc.m-frost {
+  border-color: #cfefff;
+  background: #2c4a66;
+  box-shadow:
+    inset 0 0 14px #cfefffaa,
+    0 3px 0 #05040a;
+  animation: none;
+}
+.rnc.m-frost img {
+  opacity: 0.45;
+}
+.rnc.m-shock {
+  border-color: #fff36b;
+  border-style: dotted;
+  box-shadow:
+    inset 0 0 10px #fff36b88,
+    0 0 8px 1px #fff36b77,
+    0 3px 0 #05040a;
+  animation: none;
+}
+.rnc.e-glare {
+  --e: #fff3d6;
+  background: #fff3d633;
+  animation: none;
+}
+.rnq {
+  font:
+    700 22px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: #fff3d6;
+}
+.rnmk {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 17px;
+  text-align: center;
+  z-index: 2;
+}
+.rnmk.hex {
+  background: #3a1466;
+  border: 1.5px solid #d0a6ff;
+}
+.rnmk.hex.last {
+  background: #c0264a;
+  border-color: #ffd0d8;
+  animation: rntick 0.5s infinite alternate;
+}
+.rnmk.shock {
+  background: #6b5a00;
+  border: 1.5px solid #fff36b;
+}
+@keyframes rntick {
+  to {
+    transform: scale(1.25);
+  }
+}
+/* under the board: the class power and the turn count */
+.rnbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.rnpow {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  text-align: left;
+  padding: 7px 12px;
+  min-height: 48px;
+  border: 1.5px solid #4b4a7a;
+  border-radius: 10px;
+  background: transparent;
+  color: #a9b4d6;
+}
+.rnpow b {
+  font-size: 15px;
+}
+.rnpow span {
+  font-size: 12px;
+  font-weight: 400;
+}
+.rnpow:disabled {
+  opacity: 1;
+}
+.rnpow.ready {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #2a2010;
+  box-shadow: 0 0 12px #e9a25a88;
+}
+.rnpow.armed {
+  background: #fff3d6;
+  border-color: #fff;
+  color: #2a2010;
+}
+.rnpar {
+  color: #a9b4d6;
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* the pick at the start of a fight */
+.clstier.on {
+  border-color: var(--gold);
+}
+/* a Tough or Elite tag over its monster */
+.rntag {
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  translate: -50% 0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  border-radius: 4px;
+  padding: 0 5px;
+  white-space: nowrap;
+}
+.rntag.tough {
+  background: #d9822b;
+  color: #1a1208;
+}
+.rntag.elite {
+  background: #b06cff;
+  color: #14092a;
+}
+/* impact: bigger numbers in a rune fight, a shake, a flash, the spark that flies to the monster */
+#battle .bw.runes .bpop {
+  font-size: 32px;
+  -webkit-text-stroke: 1px #000;
+  white-space: nowrap;
+  z-index: 3;
+}
+#battle .bw.runes .bpop.crit {
+  font-size: 40px;
+}
+#battle .bw.runes .ftr.hero .bpop {
+  font-size: 34px;
+  color: #ff6b6b;
+}
+#battle .bw.rnsh1 {
+  animation: rnsh1 0.22s;
+}
+#battle .bw.rnsh2 {
+  animation: rnsh2 0.38s;
+}
+#battle .bw.rnsh3 {
+  animation: rnsh3 0.3s;
+}
+@keyframes rnsh1 {
+  25% {
+    transform: translate(2px, -2px);
+  }
+  75% {
+    transform: translate(-2px, 2px);
+  }
+}
+@keyframes rnsh2 {
+  15% {
+    transform: translate(7px, -5px) rotate(0.4deg);
+  }
+  35% {
+    transform: translate(-7px, 4px) rotate(-0.4deg);
+  }
+  55% {
+    transform: translate(5px, 3px);
+  }
+  75% {
+    transform: translate(-3px, -2px);
+  }
+}
+@keyframes rnsh3 {
+  25% {
+    transform: translateY(7px);
+  }
+  60% {
+    transform: translateY(-4px);
+  }
+}
+.rnflash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  opacity: 0;
+  animation: rnfl 0.45s;
+}
+.rnflash.red {
+  background: radial-gradient(ellipse at center, transparent 45%, #ff2b2bb0 100%);
+}
+.rnflash.gold {
+  background: radial-gradient(ellipse at center, #fff3d640 0, transparent 70%);
+}
+@keyframes rnfl {
+  20% {
+    opacity: 1;
+  }
+}
+.rnbolt {
+  position: fixed;
+  z-index: 30;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: #fff;
+  box-shadow: 0 0 14px 6px var(--c);
+  transition:
+    left 0.16s ease-in,
+    top 0.16s ease-in;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rnc,
+  .rnmk,
+  #battle .bw {
+    animation: none !important;
+  }
+}
