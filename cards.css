@@ -703,6 +703,34 @@ button.c31top {
   color: #fff4e0;
 }
 
+/* campsites drawn round their own fire, in the scene set's style (256x144) */
+.cp-meadow,
+.cp-lake,
+.cp-hill {
+  --fx: 0.5;
+  --ph: 62vh;
+}
+.cp-meadow {
+  --fy: 0.79;
+  --sky: #81607c;
+}
+.cp-lake {
+  --fx: 0.34;
+  --fy: 0.83;
+  --sky: #2d335c;
+}
+.cp-hill {
+  --fy: 0.81;
+  --sky: #2d335c;
+}
+.cp-meadow .c31pic,
+.cp-lake .c31pic {
+  filter: brightness(0.8) contrast(1.1);
+}
+.cp-hill .c31pic {
+  filter: brightness(0.9) contrast(1.1);
+}
+
 /* the campfire set into friendlier scenes, warmed to dusk (the fire's middle in each picture: --fx, --fy) */
 .cp-wayfarersr,
 .cp-mill,

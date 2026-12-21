@@ -1,0 +1,11 @@
+status: completed
+id: 709fd7c8-501b-42f9-9796-93a787114bc3
+job_id: 709fd7c8-501b-42f9-9796-93a787114bc3
+frames: 1
+transparent: no — every pixel is opaque. If this was create_image_pixflux with no_background, its cut-out came out near-empty or blank and the flat background was kept (rare above 40,000px of area); retry, or key the corner colour out with pixelart_workbench.
+asset_id: 1c92f18f-059b-518d-9aed-4685db69d493
+asset_type: image
+asset_status: saved
+gallery: saved to your PixelLab gallery (pixellab.ai/create)
+charged: 25 generations
+download: https://api.pixellab.ai/mcp/images/709fd7c8-501b-42f9-9796-93a787114bc3/download

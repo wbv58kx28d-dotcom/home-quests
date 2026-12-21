@@ -1,0 +1,11 @@
+status: completed
+id: fcc90d89-01c1-4610-92df-a33971c870a4
+job_id: fcc90d89-01c1-4610-92df-a33971c870a4
+frames: 1
+transparent: no — every pixel is opaque. If you asked for no_background, background removal did not find one; retry or describe the subject on a plain background.
+asset_id: 33c2c115-68b7-5e0b-b019-55985fb82b65
+asset_type: image
+asset_status: saved
+gallery: saved to your PixelLab gallery (pixellab.ai/create)
+charged: 10 generations
+download: https://api.pixellab.ai/mcp/images/fcc90d89-01c1-4610-92df-a33971c870a4/download

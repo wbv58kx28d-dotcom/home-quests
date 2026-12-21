@@ -2,7 +2,7 @@
 
 One list of every piece of art the game is waiting for, so a Pixel Lab session can find it all in one place. Each row points to the doc that holds the full request (sizes, file names, prompts, style). Pixel Lab makes the art; Claude threads only post-process it (masks, palettes, atlases) and wire it into the code.
 
-**2026-12-20: everything asked for has been made (thirteenth pass: the app icon, Josh's final pick is in `art/app/`).** Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** Nothing is left to make (section 2). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
+**2026-12-21: everything asked for has been made (fourteenth pass: the card table campsites, the sign-in skies and the rune board).** Checked against `main` on 2026-12-17, after the third Pixel Lab pass and the wiring build (`docs/plans/12-wire-delivered-art.md`). Rechecked file by file later the same day: every requested file was looked for at its path and size (337 files), and no open PR or branch holds Pixel Lab art that isn't on `main`.** Nothing is left to make (section 2). The home's 79 (`docs/ART-REQUESTS-HOME.md`, isometric) were delivered on 2026-12-18 (section 3), and so were the 36 real-life bridge pictures (`docs/ART-REQUESTS-REALLIFE.md` section 7) and the rest of the class battle art (`docs/ART-REQUESTS-COMBAT.md` sections 1-4 and 6). When you deliver something, tick it in its own doc and change its row here.
 
 ## Style for everything
 
@@ -11,16 +11,14 @@ Pixel Lab "Storybook detail", anchored on `art-src/style-anchor.png`, transparen
 ## 1. Open: needed now
 
 - **Home-screen app icon** (2026-12-20): one 128×128 opaque picture; Josh picked ideas A (scroll) and B (shield): four variations each, `a1`-`a4` and `b1`-`b4`. Full request: `docs/ART-REQUESTS-APPICON.md`. **Delivered 2026-12-20 (thirteenth pass)**: the variations are in `art-src/appicon/`; Josh's final (a B3 kite shield with a compass-star badge on a soft sunset) is in `art/app/` in all four sizes.
-- **Card table campfire** (2026-12-21, open): three cozy 320×180 campsite scenes with the fire centred low (dusk meadow, evening lake, starry hill) to replace Ashfall Camp behind the card game. Full request: `docs/ART-REQUESTS-CARDS.md`.
-- **Sign-in sky** (2026-12-21, open): two opaque sunset skies (200×400 tall, 440×300 wide) to replace the stand-ins behind the sign-in screen and "Who's playing?". Full request: `docs/ART-REQUESTS-APPICON.md` "Sign-in sky".
+- **Card table campfire** (2026-12-21): three cozy 320×180 campsite scenes with the fire centred low (dusk meadow, evening lake, starry hill). Full request: `docs/ART-REQUESTS-CARDS.md`. **Delivered 2026-12-21 (fourteenth pass)** and wired: `art/cards/camp_meadow.png`, `camp_lake.png`, `camp_hill.png`, first in `CAMPS`.
+- **Sign-in sky** (2026-12-21): two opaque sunset skies (200×400 tall, 440×300 wide) behind the sign-in screen and "Who's playing?". Full request: `docs/ART-REQUESTS-APPICON.md` "Sign-in sky". **Delivered 2026-12-21 (fourteenth pass)**: painted over the stand-ins at `art/app/splash-tall.png` and `splash-wide.png`, in use.
 
 Everything else is made. Delivered on 2026-12-20 (twelfth pass): the 24 hero scene backdrops (`docs/ART-REQUESTS-SCENES.md`, `art/scene/`, wired, section 4) and the outside of Cloudclimb Tower, 62 lo-fi pictures (`docs/ART-REQUESTS-TOWER.md` section 4, `art/tower/`, wired, section 4). Delivered earlier on 2026-12-20 (tenth and eleventh passes) and listed in section 3: the My plants screen backdrops (`docs/ART-REQUESTS-NURSERY.md` section 6, now `art/plants/screen/`) and the cozy lo-fi windowsill with all 23 plant kinds (`docs/ART-REQUESTS-LOFI-SILL.md`, `art/lofi/`). The storybook's 12, the quest types' 14 and the home's 9 new keepsakes were made on 2026-12-19 and are in section 3 too.
 
 ## 2. Open: later
 
-- **The rune board** (2026-12-21, open, not urgent): 7 square rune stones with a lit version each, the Spark, ash and dull stones, 5 marks, the tray, 2 rank badges and 3 class power icons (about 30). Night look: dark stones with a glowing rim in the element's colour. Full request: `docs/ART-REQUESTS-RUNES.md`. Until it lands the board draws its stones in CSS and uses `art/icons/el_*.png`.
-
-Nothing else is open. The outside of Cloudclimb Tower (62) was made on 2026-12-20 (twelfth pass) and is in section 4. The plant shelf's 87 and Cloudclimb Tower's 10 were made on 2026-12-20 (ninth pass) and are in section 3.
+Nothing is open. The rune board's 31 (stones, lit stones, Spark, ash, dull, marks, three trays, rank badges, class powers) were made on 2026-12-21 (fourteenth pass) and are in section 3. The outside of Cloudclimb Tower (62) was made on 2026-12-20 (twelfth pass) and is in section 4. The plant shelf's 87 and Cloudclimb Tower's 10 were made on 2026-12-20 (ninth pass) and are in section 3.
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
 
@@ -28,6 +26,7 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 
 | What | Where it is | What the code still does |
 |---|---|---|
+| **The rune board** (2026-12-21, fourteenth pass): 7 stones and their `_on` lit versions, Spark and `spark_on`, ash, dull, 5 marks (`m_*`), the tray in three class colours, `rank_tough`, `rank_elite`, `pow_whirl`, `pow_swap`, `pow_transmute` | `art/runes/`, `art/icons/` | The board still draws its stones in CSS with `art/icons/el_*.png` (plan 50). Notes in `docs/ART-REQUESTS-RUNES.md` |
 | **Cozy lo-fi windowsill** (2026-12-20, eleventh pass): `sill_room` 320×180, four skies, four sill pots (`pots.json` gives each pot's soil point), the sprout and all 23 kinds at three sizes, 48×64 | `art/lofi/`, palette `art-src/lofi/palette.png` | **In use**: the My plants page draws its shelves as windowsills (`docs/ART-REQUESTS-LOFI-SILL.md` section 4). The isometric home keeps `art/plants/` |
 | My plants screen backdrops (tenth pass): 3 layouts × 3 walls | `art/plants/screen/` | Not used: the lo-fi windowsill took their place on the My plants page |
 | The plant shelf (2026-12-20, ninth pass): shelf and garden planter, 4 pots, the sprout and 23 plants at three sizes, 5 icons, 6 small pieces (87) | `art/plants/`, `art/home/plant_shelf.png`, `art-src/plants/home/` (`g_planter`, `watering_can_deco`, `watering_can_gold`, `gardener_hat`: move them to `art/home/` when they join `PIECES`, since `tests/home.test.js` wants every picture there to be a piece), `art/icons/watering_can.png`, `seed_packet.png`, `plant_food.png`, `plant_tonic.png`, `plant_book.png` | Plan 39 N1 draws `shelf_plain` and the windowsill plants as stand-ins; the droop script (thirsty and sick copies) is not run yet. Notes at the top of `docs/ART-REQUESTS-NURSERY.md` |

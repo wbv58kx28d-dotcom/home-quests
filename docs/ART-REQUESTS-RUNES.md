@@ -2,6 +2,8 @@
 
 For plan 50 (`docs/plans/50-rune-board.md`, switch `runes`). Not urgent: the board works today with stones drawn in CSS and the element icons (`art/icons/el_*.png`). Style as in `docs/ART-REQUESTS-INDEX.md`, with one difference: this is a night scene. Josh picked the look from mockups on 2026-12-21: **square dark stones with a glowing rim in the element's colour, on a dark tray, clear symbols, strong contrast between the runes and the background.**
 
+**Delivered 2026-12-21 (fourteenth Pixel Lab pass), not wired yet**: every file below is at its path (`art/runes/`, `art/icons/rank_tough.png`, `rank_elite.png`, `pow_*.png`). How they were made: one blank stone (`art-src/runes/blank.png`) repainted per element with `edit_image_pro_flash`, so all share one outline; the lit versions are edits of the picked stones; marks are overlays (`m_hex` lifted from the Shadow stone's rim in code, `m_frost` Pixel Lab corners plus a thin ice sheet, `m_glare` the pixels a glare edit changed). The tray was drawn once (`tray.png`, transparent outside its edge) and recoloured in code for the Mage and Ranger. Scripts: `art-src/requests/pass14.py`, `pick14.py`. Wiring is code work: swap the CSS stones in `runes.js`/`runes.css` for these pictures (the stone's own art fills 48×48; the tray's cells are about 46 px apart starting about 30 px in).
+
 Everything here is our own design: carved stone tiles with our seven element symbols. Not a copy of any game's tiles.
 
 ## 1. Rune stones (the main ask)
