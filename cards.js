@@ -53,7 +53,16 @@ const rnd = (i, k) => {
   const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
   return v - Math.floor(v);
 };
+// the scene behind the fire: Ashfall Camp's own (night), or its campfire set into a friendlier scene at dusk
+// (art/cards/camp_*.png, built by art-src/cards/campfire.py until a campsite of our own is drawn)
+const CAMPS = ['wayfarersr', 'stargazers', 'mill', 'ashfall'];
+const campNow = () => {
+  const c = localStorage.getItem('hq-c31camp');
+  return CAMPS.includes(c) ? c : CAMPS[0];
+};
 function sceneBg() {
+  const camp = campNow();
+  const pic = camp === 'ashfall' ? 'art/scene/ashfallcam.png' : `art/cards/camp_${camp}.png`;
   const stars = Array.from(
     { length: 26 },
     (_, i) =>
@@ -65,7 +74,7 @@ function sceneBg() {
     const t = 7 + r(5) * 6;
     return `<i class="c31ember" style="--x:${((r(4) - 0.5) * 34).toFixed(0)}px;--t:${t.toFixed(2)}s;--d:${(-r(6) * t * 2).toFixed(2)}s;--h:${(22 + r(7) * 26).toFixed(0)}vh;--w:${(1.6 + r(8) * 2.2).toFixed(2)}s;--sw:${(6 + r(9) * 16).toFixed(0)}px;--s:${r(10) < 0.35 ? 3 : 2}px"><b></b></i>`;
   }).join('');
-  return `<div class="c31bg bg-camp"><i class="c31pic" style="background-image:url(art/scene/ashfallcam.png)"></i><i class="c31tint"></i>${stars}<i class="c31glow"></i>${sparks}</div>`;
+  return `<div class="c31bg bg-camp cp-${camp}"><i class="c31pic" style="background-image:url(${pic})"></i><i class="c31tint"></i>${stars}<i class="c31glow"></i>${sparks}</div>`;
 }
 const BOT_NAMES = ['Pip', 'Bramble'];
 const BOT_LOOKS = [

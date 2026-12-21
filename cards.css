@@ -702,3 +702,53 @@ button.c31top {
 .lk-camp .c31tot small {
   color: #fff4e0;
 }
+
+/* the campfire set into friendlier scenes, warmed to dusk (the fire's middle in each picture: --fx, --fy) */
+.cp-wayfarersr,
+.cp-mill,
+.cp-stargazers {
+  --ph: 60vh;
+}
+.cp-wayfarersr {
+  --fx: 0.42;
+  --fy: 0.877;
+  --sky: #2e2346;
+}
+.cp-mill {
+  --fx: 0.4;
+  --fy: 0.917;
+  --sky: #2e2346;
+}
+.cp-stargazers {
+  --fx: 0.55;
+  --fy: 0.897;
+  --sky: #1f2048;
+}
+.cp-wayfarersr .c31pic,
+.cp-mill .c31pic {
+  filter: sepia(0.4) saturate(1.3) brightness(0.62) contrast(1.25) hue-rotate(-14deg);
+}
+.cp-stargazers .c31pic {
+  filter: brightness(0.82) contrast(1.2) saturate(1.1);
+}
+.cp-wayfarersr .c31tint,
+.cp-mill .c31tint,
+.cp-stargazers .c31tint {
+  background:
+    radial-gradient(55vmax 40vmax at 50% calc(100% - (1 - var(--fy)) * var(--ph)), #0000 22%, #0b071ab0 100%),
+    linear-gradient(
+      var(--sky) 0,
+      #2e234699 calc(100% - var(--ph) + 4vh),
+      #b0606040 calc(100% - var(--ph) * 0.55),
+      #0000 80%
+    );
+}
+@media (min-aspect-ratio: 1/1) {
+  .cp-wayfarersr .c31tint,
+  .cp-mill .c31tint,
+  .cp-stargazers .c31tint {
+    background:
+      radial-gradient(60vmax 45vmax at calc(var(--fx) * 100%) calc(var(--fy) * 100%), #0000 30%, #0b071a90 100%),
+      linear-gradient(#2e2346cc, #b0606040 45%, #0000 70%);
+  }
+}
