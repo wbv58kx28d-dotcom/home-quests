@@ -89,7 +89,7 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | Economy G4 requirements, then G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready; tool icons delivered |
 | Family boss raids (3.1) with the family pot (2.17) | [34-family-raids.md](34-family-raids.md) | Planned, calls made; build after the home |
 | Elites, then Epic and Legendary gear | to write | Needs a planning pass |
-| Armour drawn on the hero | trial art only | Waits for Josh's look at the trial |
+| Armour drawn on the hero | `docs/ART-REQUESTS-GEAR.md` section 4 | Style settled (today's heroes stay); waits for the first 12 pictures |
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
 | Chore monsters (3.9), Quest together, art pipeline (3.7), canvas map styles (3.8) | to write | Kept by Josh (2026-12-19); each needs a plan |
 | Slim the character document (1.13) | none | Parked by Josh |
@@ -99,7 +99,8 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | 56 | Town shops in groups, a sign for every workshop (switch `shopsigns`) | [56-shop-signs.md](56-shop-signs.md) | Built |
 | 57 | A lasting record of requests: approvals pay once, gifts and repeat prices remember | [57-request-record.md](57-request-record.md) | Built |
 | 58 | What each material makes, from the Me tab | [58-material-uses.md](58-material-uses.md) | Built |
-| 59 | A shorter Gear page, and a Profile tab | [59-gear-page.md](59-gear-page.md) | Built |
+| 59 | "Do this next": her next quest as one big card on top of the kid board, with Read to me (switch `dofirst`) | [59-do-this-next.md](59-do-this-next.md) | Built |
+| 60 | A shorter Gear page, and a Profile tab | [60-gear-page.md](60-gear-page.md) | Built |
 | 42 | Treasure prices from real-life frequency, the repeat bump, a wider grown-up shelf | [42-treasure-pricing.md](42-treasure-pricing.md) | Built |
 
 ## Leveling pace (Josh, 2026-12-17)

@@ -1,4 +1,4 @@
-# 59. A shorter Gear page, and a Profile tab
+# 60. A shorter Gear page, and a Profile tab
 
 No switch: only what the Me tab shows and where. No new save keys, no new art.
 

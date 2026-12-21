@@ -41,6 +41,7 @@ import { init as lessons } from './lessons.js';
 import { init as thanks } from './thanks.js';
 import { init as print } from './print.js';
 import { init as kid } from './kid.js';
+import { init as kidnext } from './kidnext.js';
 import { init as questkit } from './questkit.js';
 import { init as paths } from './paths.js';
 import { init as chorelib } from './chorelib.js';
@@ -121,5 +122,6 @@ recap();
 firstweapon();
 cards();
 kid();
+kidnext();
 // last: it hides the cards and links other modules draw (the Quest Creator's, Admin's, the kid lock's)
 questboards();

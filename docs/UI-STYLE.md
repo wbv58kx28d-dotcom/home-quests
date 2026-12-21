@@ -27,6 +27,9 @@ Picked: **B, "Adventure night"**. It keeps today's dark theme and makes the game
   I'll grow!"). Name + level pill top left, Star count pill top right, both on a dark translucent pill.
 - **Savings goal card** under the banner: goal picture, "Saving for <reward>", a fat gold bar, `3/10` in big digits.
 - **"Today" with a segmented bar**: one segment per quest, green = done, gold = waiting for a check, grey = to do.
+- **Do this next** (switch `dofirst`, 2026-12-21): one big card under the banner with an orange 3px border, a 112px
+  picture, the name at 27px, a blue-edged **Read to me** button and one orange button. The savings goal and the streak
+  shrink to slim lines under it (beside it on a tablet). The rest of the board stays as it is.
 - **Quests as full-width rows**, not tiles: 64px picture, name (19px), Star line under it, and a **52px round
   button on the right**. States:
   - to do: orange round button with a check mark (raised, 4px darker shadow under it);

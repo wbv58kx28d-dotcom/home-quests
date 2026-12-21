@@ -878,3 +878,189 @@ button.ktk:not(:disabled):active {
   opacity: 1;
   cursor: default;
 }
+/* "Do this next" (switch `dofirst`, plan 59): .kntop holds the big card (.kncard) and the slim lines (.knside:
+   .knline savings, the streak); one column on a phone, side by side from 760px. */
+.kntop {
+  display: grid;
+  gap: 12px;
+}
+.knside {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.knside .kpace {
+  margin: 0;
+}
+.kncard {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  background: linear-gradient(#33281f, var(--pan) 60%);
+  border: 3px solid var(--acc);
+  border-radius: 18px;
+}
+.knhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.knhead .kidh {
+  margin: 0;
+}
+.knstar {
+  flex: none;
+  font:
+    400 26px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: #ffd95a;
+}
+.knmain {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.knmain > .kidpic {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  font-size: 80px;
+  line-height: 1;
+}
+.knt {
+  min-width: 0;
+}
+.knn {
+  font-size: 27px;
+  font-weight: 900;
+  line-height: 1.12;
+  overflow-wrap: break-word;
+}
+.kns {
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffd95a;
+}
+.knmain .kpips {
+  gap: 6px;
+  margin-top: 10px;
+}
+.kncard .ktick {
+  padding: 0;
+}
+.knbtns {
+  display: flex;
+  gap: 10px;
+}
+.knbtns button {
+  flex: 1 1 0;
+  min-height: 60px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 900;
+}
+.knread {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #1f2c3b;
+  color: #cfe6ff;
+  border: 2px solid #8fc8ff;
+}
+.kngo {
+  background: var(--acc);
+  color: #1b1a1e;
+  border: 0;
+  box-shadow: 0 4px 0 #b55a12;
+}
+.kngo:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #b55a12;
+}
+.knelse {
+  justify-self: center;
+  min-height: 44px;
+  padding: 4px 16px;
+  background: none;
+  border: 0;
+  color: var(--dim);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  text-decoration: underline;
+}
+.knline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  background: var(--pan);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.knlt {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.knlt small {
+  color: var(--dim);
+  font-size: 14px;
+}
+.knlt .bar {
+  display: block;
+  height: 12px;
+  margin: 0;
+}
+.knlt .bar i {
+  background: var(--gold);
+}
+.knline > b {
+  font:
+    400 24px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  color: #ffd95a;
+}
+.knline .knlpic {
+  flex: none;
+  font-size: 32px;
+  line-height: 1;
+}
+.knline .knlpic img {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+@media (min-width: 760px) {
+  .kntop:has(.kncard) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .knmain > .kidpic {
+    width: 128px;
+    height: 128px;
+  }
+  .knn {
+    font-size: 32px;
+  }
+}
+@media (max-width: 400px) {
+  .knbtns button {
+    font-size: 17px;
+    white-space: nowrap;
+  }
+}
