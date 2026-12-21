@@ -61,3 +61,14 @@ Scale with nearest neighbour, never smoothing: 512 is 4×; 192 is the master at 
 ## After it lands
 
 The home screen keeps the old icon until the icon is added again: on each device, delete the Home Quests icon and Add to Home Screen once more.
+
+## Sign-in sky (open, 2026-12-21)
+
+Josh picked **B, "full sunset"** for the sign-in screen and "Who's playing?": the icon's sunset fills the whole screen behind the cards, and the icon's shield sits on top as the crest. The crest is cut from `art-src/appicon/final.png` (`art/app/crest.png`, done). The sky is a code-drawn stand-in for now (`art-src/appicon/splash.py`); please paint it properly.
+
+| Path | Size | What |
+|---|---|---|
+| `art/app/splash-tall.png` | 200×400, opaque | Portrait phones and iPads. The icon's own sky, made tall: mauve at the top, through rose and orange, to warm gold at the bottom; the big soft sun low in the frame, its centre about 80% down; a few pink pixel clouds and tiny sparkles in the top two-thirds. No shield, no ground, no text: cards and the crest go on top. |
+| `art/app/splash-wide.png` | 440×300, opaque | Landscape iPads: the same sky and sun, wider. |
+
+Match `final.png`'s palette and pixel size (each art pixel shown at 2-4 screen pixels). Keep the middle band quiet (soft colour, no clouds behind where the cards sit, about 25-75% down). Reference: `art-src/appicon/final.png` and the stand-ins above. Claude swaps them in by file name; no code change.

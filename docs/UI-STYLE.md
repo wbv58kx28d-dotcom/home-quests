@@ -253,6 +253,7 @@ Picked: **B, "Who's playing + secret pictures"** (2026-12-16). This is a proposa
 step 6). Today the gate is email or Google only, and the hero is chosen in a menu after sign-in.
 
 - No header strip or tab bar. Logo "Home Quests" in Pixelify gold with a dark drop shadow, and the tagline under it.
+- **Sunset splash** (Josh picked B, 2026-12-21): the sign-in gate and "Who's playing?" share the app icon's look: its sunset sky fills the screen (`art/app/splash-tall.png`, `splash-wide.png` in landscape), its shield is the crest above the name (`art/app/crest.png`), and cards sit on dark glass (`rgba(27,26,30,.9)`). Classes `.splash`, `.splashtop`, `.splashcrest`, `.splashname`, `.splashtag` in `style.css`.
 - **Who's playing?**: a tile per family member (hero sprite, name, level in Jersey 10 gold). The chosen tile gets a
   border and name in their member colour.
 - **Kid**: a card "Hi Mia! Tap your 3 secret pictures", three progress dots, and a 3×3 grid of pixel-art pictures
