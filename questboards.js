@@ -4,7 +4,7 @@
 // chore library, a quest someone made). "+ Add" opens one catalogue that says when a chore is already on the
 // board under another name. With the switch on this takes the place of the Quick chore and Chore library cards
 // and the quest list on the Quest Creator, and of Admin's Quests, Built-in dailies and Routines cards.
-import { STAR_MAX } from './rules.js';
+import { SHORT_MIN, STAR_MAX, capCfg } from './rules.js';
 import {
   addDoc,
   collection,
@@ -42,9 +42,10 @@ import {
 import { STAR_BUILTIN } from './admin.js';
 import { startNew } from './creator.js';
 import { FREQ, TYPES } from './questtypes-rules.js';
-import { ROUTINES, ROUTINE_ITEMS, GOOD_ITEMS, ROUTINE_MAX } from './routines-rules.js';
+import { ROUTINES, ROUTINE_MAX, allItems, customId, customPut, isCustom, setCustom } from './routines-rules.js';
 import { DAY_LETTER, DAY_NAME, cleanDays, libDraft, libEntry, libView, weekdayOf } from './chorelib-rules.js';
 import { whoOf, whoOptions, whoSave } from './questkit-rules.js';
+import { routineSave } from './routines-rules.js';
 import {
   HOUSE,
   SRC,
@@ -64,8 +65,10 @@ import {
 
 const on_ = () => flag('questboards');
 const grownUp = () => !isKid();
-const ITEM_WORDS = Object.fromEntries([...ROUTINE_ITEMS, ...GOOD_ITEMS].map(i => [i[0], i[1]]));
-const ITEM_EMOJI = Object.fromEntries([...ROUTINE_ITEMS, ...GOOD_ITEMS].map(i => [i[0], i[2]]));
+// read fresh each time: a family can add its own ticks (plan 48)
+const itemOf = id => allItems().find(i => i[0] === id);
+const ITEM_WORDS = new Proxy({}, { get: (_, id) => itemOf(id)?.[1] });
+const ITEM_EMOJI = new Proxy({}, { get: (_, id) => itemOf(id)?.[2] });
 
 // what the screen is showing: the hero, the day chip ('' all, 'today' or a weekday 0..6), the row being edited,
 // the catalogue (a phone shows it in the board's place), its search and type, and the small "make my own" form
@@ -97,6 +100,7 @@ const rowsNow = () =>
     meUid: me?.uid,
     ownCid,
   });
+const capOf = () => (flag('starcap') ? capCfg(settings).cap : 0);
 const wdNow = () => (ui.day === '' ? null : ui.day === 'today' ? weekdayOf(gameDay()) : +ui.day);
 // who may flip a row: the admin anything; another grown-up a quest they made
 const canSwitch = r => (isOwner && grownUp()) || (r.kind === 'own' && quests[r.id]?.uid === me?.uid);
@@ -104,10 +108,12 @@ const canSwitch = r => (isOwner && grownUp()) || (r.kind === 'own' && quests[r.i
 // ---------- pieces ----------
 const sw = (r, label) =>
   `<button type="button" class="qbsw${r.on ? ' on' : ''}" role="switch" aria-checked="${r.on}" data-qbsw="${esc(r.key)}" aria-label="${esc(label)}"${canSwitch(r) ? '' : ' disabled'}><i></i></button>`;
+// a tick list's Stars may follow its ticks (switch `starsize`), so they are read for the hero on screen
+const starsOf = k => stars(k, ui.hero === HOUSE ? undefined : ui.hero);
 const starBox = (k, label) =>
   isOwner && grownUp()
-    ? `<span class="starin qbst">★<input type="number" min="0" max="${STAR_MAX}" step="1" data-astars="${esc(k)}" value="${stars(k)}" aria-label="Stars for ${esc(label)}"></span>`
-    : `<span class="qbst qbstro">★ ${stars(k)}</span>`;
+    ? `<span class="starin qbst">★<input type="number" min="0" max="${STAR_MAX}" step="1" data-astars="${esc(k)}" value="${starsOf(k)}" aria-label="Stars for ${esc(label)}"></span>`
+    : `<span class="qbst qbstro">★ ${starsOf(k)}</span>`;
 const dayChips = (sel, attr) =>
   DAY_LETTER.map(
     (l, i) =>
@@ -120,12 +126,30 @@ function editHtml(r) {
   if (r.kind === 'tick') {
     const R = ROUTINES.find(x => x.k === r.k);
     const full = r.items.length >= ROUTINE_MAX;
+    const delBtn = item =>
+      owner && isCustom(item)
+        ? ui.del === 'tick:' + item
+          ? `<button type="button" class="mini danger" data-qbtickdel="${item}">Tap again: gone from every list</button>`
+          : `<button type="button" class="linkish qbtickx" data-qbtickdel="${item}" aria-label="Delete the tick ${esc(ITEM_WORDS[item] || '')}">Delete</button>`
+        : '';
+    const listForm =
+      owner && r.custom
+        ? `<form class="qbown" data-qblistform="${esc(r.k)}"><input name="e" class="qbemo" maxlength="4" value="${esc(R.icon)}" aria-label="Picture (an emoji)"><input name="n" maxlength="40" value="${esc(R.n)}" aria-label="Routine name"><button class="ghost mini">Rename</button>${
+            ui.del === 'list:' + r.k
+              ? `<button type="button" class="mini danger" data-qblistdel="${esc(r.k)}">Tap again to delete this routine</button>`
+              : `<button type="button" class="ghost mini" data-qblistdel="${esc(r.k)}">Delete routine</button>`
+          }</form>`
+        : '';
     return `<div class="qbedit"><p class="sub">Tick what belongs in ${esc(r.n)} for ${esc(heroName(ui.hero))}, up to ${ROUTINE_MAX}. It pays its Stars when every box is ticked that day.</p><div class="rtpick">${R.items
       .map(
         item =>
-          `<label><input type="checkbox" data-rtset="${esc(ui.hero)}:${r.k}:${item}" ${r.items.includes(item) ? 'checked' : full ? 'disabled' : ''}${owner ? '' : ' disabled'}> <span aria-hidden="true">${ITEM_EMOJI[item] || ''}</span> ${esc(ITEM_WORDS[item] || item)}</label>`,
+          `<span class="qbtick"><label><input type="checkbox" data-rtset="${esc(ui.hero)}:${r.k}:${item}" ${r.items.includes(item) ? 'checked' : full ? 'disabled' : ''}${owner ? '' : ' disabled'}> <span aria-hidden="true">${ITEM_EMOJI[item] || ''}</span> ${esc(ITEM_WORDS[item] || item)}</label>${delBtn(item)}</span>`,
       )
-      .join('')}</div></div>`;
+      .join('')}</div>${
+      owner
+        ? `<form class="qbown" data-qbtickform="${esc(r.k)}"><input name="e" class="qbemo" maxlength="4" placeholder="🙂" aria-label="Picture (an emoji)"><input name="n" maxlength="60" placeholder="Your own tick, like Practise piano" aria-label="Your own tick"><button class="go mini">Add tick</button></form><p class="sub">A tick you add can be picked in every routine, for every hero.</p>`
+        : ''
+    }${listForm}</div>`;
   }
   if (r.kind === 'bdaily')
     return `<div class="qbedit"><p class="sub">A built-in daily. The switch takes it off ${esc(heroName(ui.hero))}'s board only; its Stars are the same for everyone.</p></div>`;
@@ -169,10 +193,17 @@ function rowHtml(r, dbl) {
   const open = ui.edit === r.key;
   const warn = dbl[r.key] ? `<div class="qbwarn">Same thing as ${esc(dbl[r.key])}</div>` : '';
   return `<div class="qbrow${r.on ? '' : ' off'}${open ? ' open' : ''}" data-qbrow="${esc(r.key)}">${sw(r, `${r.n}: on ${heroName(ui.hero)}'s board`)}
-  <div class="qbtx"><div class="nm">${esc(r.n)}</div><div class="mt"><span class="qbsrc ${r.src}">${SRC[r.src]}</span> ${esc(rowMeta(r, ITEM_WORDS))}${P && r.type === 'chain' ? ' · ' + esc(P.n) : ''}</div>${warn}</div>
+  <div class="qbtx"><div class="nm">${esc(r.n)}</div><div class="mt"><span class="qbsrc ${r.src}">${SRC[r.src]}</span> ${esc(rowMeta(r, ITEM_WORDS))}${P && r.type === 'chain' ? ' · ' + esc(P.n) : ''}${flag('starsize') && r.type === 'rep' && r.min <= SHORT_MIN ? ' · Stars once a day' : ''}</div>${warn}</div>
   ${starBox(r.starKey, r.n)}<button type="button" class="ghost mini qbed" data-qbedit="${esc(r.key)}" aria-expanded="${open}">${open ? 'Close' : 'Edit'}</button></div>${open ? editHtml(r) : ''}`;
 }
 const TYPE_ID = { daily: 'daily', rep: 'rep', chain: 'chain' };
+// a routine of your own: a new tick list the family names (owner, with the `routines` switch on)
+const newListHtml = () =>
+  !(isOwner && grownUp() && flag('routines'))
+    ? ''
+    : ui.newList
+      ? `<form class="qbown" data-qbnewlistform><input name="e" class="qbemo" maxlength="4" placeholder="📋" aria-label="Picture (an emoji)"><input name="n" maxlength="40" placeholder="New routine, like After school" aria-label="New routine name"><button class="go mini">Create</button><button type="button" class="ghost mini" data-qbnewlist="0">Cancel</button></form>`
+      : `<button type="button" class="ghost mini" data-qbnewlist="1">+ New routine</button>`;
 function typeCard(g, dbl, wd) {
   const T = TYPES[TYPE_ID[g.type]];
   const body =
@@ -187,7 +218,7 @@ function typeCard(g, dbl, wd) {
   const shut = ui.open.has('shut:' + g.type);
   return `<details class="card cfold qtcard qbcard" id="qbT-${g.type}" data-qbtype="${g.type}"${shut ? '' : ' open'}><summary><img class="pix" src="${T[2]}" alt="" width="32" height="32"><div class="qthead"><h2>${esc(T[0])}</h2><div class="qtpays"><span class="qtfreq">${FREQ[TYPE_ID[g.type]]}</span></div></div><span class="badge${g.on ? ' qtdue' : ''}">${g.on} on</span></summary><div class="body">${
     body || `<p class="empty">${wd === null ? 'Nothing here yet.' : 'Nothing on this day.'}</p>`
-  }<button type="button" class="ghost mini qbaddt" data-qbadd="${g.type === 'chain' ? '' : g.type}">+ Add to ${esc(T[0])}</button></div></details>`;
+  }<div class="qbbtns qbfoot"><button type="button" class="ghost mini qbaddt" data-qbadd="${g.type === 'chain' ? '' : g.type}">+ Add to ${esc(T[0])}</button>${g.type === 'daily' ? newListHtml() : ''}</div></div></details>`;
 }
 // the quest types that come from a feature of their own: their Stars in one place
 const OTHER = STAR_BUILTIN.filter(([k]) => !/^d-/.test(k));
@@ -223,7 +254,7 @@ function mainHtml() {
   const rows = forDay(all, wd);
   const dbl = doubles(all);
   const groups = byType(rows);
-  const sum = boardSum(wd === null ? all : rows, stars);
+  const sum = boardSum(wd === null ? all : rows, starsOf);
   const dayName = ui.day === 'today' ? 'Today' : wd === null ? '' : DAY_NAME[wd];
   const order = [1, 2, 3, 4, 5, 6, 0];
   const chips =
@@ -236,7 +267,7 @@ function mainHtml() {
       .join('') +
     `</div>`;
   const nDbl = Object.keys(dbl).length;
-  const line = `<div class="qbsum"><b>${dayName ? esc(dayName) + ':' : 'In all:'}</b> ${sum.n} quest${sum.n === 1 ? '' : 's'} on ${esc(heroName(ui.hero))}'s board · up to <b class="g">${sum.stars} ★</b> if each daily and repeatable is done once${nDbl ? ` · <b class="w">${nDbl} doubled</b>` : ''}</div>`;
+  const line = `<div class="qbsum"><b>${dayName ? esc(dayName) + ':' : 'In all:'}</b> ${sum.n} quest${sum.n === 1 ? '' : 's'} on ${esc(heroName(ui.hero))}'s board · up to <b class="g">${sum.stars} ★</b> if each daily and repeatable is done once${capOf() && sum.stars > capOf() ? ` (the daily cap pays ${capOf()}, the rest becomes XP and gold)` : ''}${nDbl ? ` · <b class="w">${nDbl} doubled</b>` : ''}</div>`;
   const nav = `<div class="qbnav">${groups.map(g => `<a href="#boards" data-qbgo="${g.type}"><img class="pix" src="${TYPES[TYPE_ID[g.type]][2]}" alt="" width="22" height="22">${esc(TYPES[TYPE_ID[g.type]][0])}<b>${g.on} on</b></a>`).join('')}</div>`;
   return {
     main: chips + line + `<div class="qbcards">${groups.map(g => typeCard(g, dbl, wd)).join('')}${otherCard()}</div>`,
@@ -397,6 +428,12 @@ function flip(key) {
   const want = !r.on;
   const said = () => toast(`${r.n}: ${want ? 'on' : 'off'}${r.kind === 'builtin' ? ' for ' + r.everyone : ''}`);
   if (lab) return toast('Test mode: this would change the real boards, so it is paused. Exit test mode first.');
+  if (r.kind === 'tick' && want && r.custom) {
+    // a routine the family made has no starter list: open it to tick what belongs in it
+    ui.edit = r.key;
+    toast(`Tick what belongs in ${r.n} for ${heroName(ui.hero)}`);
+    return draw();
+  }
   if (r.kind === 'tick') {
     const c = chars[ui.hero];
     const next = tickSwitch(c, r.k, want);
@@ -424,6 +461,47 @@ function flip(key) {
       .catch(fail);
   }
   render();
+}
+// a family's own ticks and routines live in meta/settings (rtItems, rtLists), so every hero and device has them
+function saveCustom(more, done) {
+  if (!isOwner) return;
+  if (lab) return toast('Test mode: this would change the real boards, so it is paused. Exit test mode first.');
+  setSettings({ ...settings, ...more });
+  setCustom(settings.rtItems, settings.rtLists);
+  setDoc(doc(fs, 'meta', 'settings'), settings)
+    .then(() => done && toast(done))
+    .catch(fail);
+  render();
+}
+const emojiOf = (f, fallback) => f.e.value.trim() || fallback;
+function addTick(f) {
+  const n = f.n.value.trim();
+  if (!n) return toast('Type the tick first.');
+  const k = f.dataset.qbtickform;
+  const id = customId();
+  const e = emojiOf(f, '✅');
+  f.n.value = f.e.value = '';
+  document.activeElement?.blur?.();
+  saveCustom({ rtItems: customPut(settings.rtItems, 'id', { id, n, e }) }, `Added the tick: ${n}`);
+  // and tick it in this routine for the hero on screen, when there is room
+  const c = chars[ui.hero];
+  const ids = c ? ROUTINES.find(r => r.k === k)?.items.includes(id) && routineSave(c, k, id, true) : null;
+  if (ids && ids[k].includes(id)) {
+    c.routines = ids;
+    updateDoc(doc(fs, 'chars', ui.hero), { routines: ids }).catch(fail);
+    render();
+  }
+}
+function addList(f) {
+  const n = f.n.value.trim();
+  if (!n) return toast('Give the routine a name first.');
+  const k = customId();
+  ui.newList = false;
+  ui.edit = 'tick:' + k;
+  saveCustom(
+    { rtLists: customPut(settings.rtLists, 'k', { k, n, e: emojiOf(f, '📋') }) },
+    `Made the routine: ${n}. Tick what belongs in it.`,
+  );
 }
 // the fields that say who a new quest is for, from the hero tile
 const whoFields = () => (ui.hero === HOUSE ? { scope: 'house' } : { scope: 'me', cid: ui.hero });
@@ -539,6 +617,19 @@ export function init() {
       const en = libEntry(D.qblib);
       if (en) addQuest(libDraft(en, skillOf(en.prof)), t.closest('button'));
       return;
+    } else if (D.qbnewlist !== undefined) ui.newList = D.qbnewlist === '1';
+    else if (D.qbtickdel !== undefined) {
+      if (ui.del !== 'tick:' + D.qbtickdel) ui.del = 'tick:' + D.qbtickdel;
+      else {
+        ui.del = '';
+        return saveCustom({ rtItems: customPut(settings.rtItems, 'id', { id: D.qbtickdel, n: '' }) }, 'Tick deleted');
+      }
+    } else if (D.qblistdel !== undefined) {
+      if (ui.del !== 'list:' + D.qblistdel) ui.del = 'list:' + D.qblistdel;
+      else {
+        ui.del = ui.edit = '';
+        return saveCustom({ rtLists: customPut(settings.rtLists, 'k', { k: D.qblistdel, n: '' }) }, 'Routine deleted');
+      }
     } else if (D.qbdel !== undefined) {
       if (ui.del !== D.qbdel) ui.del = D.qbdel;
       else {
@@ -563,6 +654,17 @@ export function init() {
     e.preventDefault();
     const f = e.target;
     if (f.dataset.qbform) return saveForm(f);
+    if (f.dataset.qbtickform) return addTick(f);
+    if (f.dataset.qbnewlistform !== undefined) return addList(f);
+    if (f.dataset.qblistform) {
+      const n = f.n.value.trim();
+      if (!n) return toast('Give the routine a name first.');
+      document.activeElement?.blur?.();
+      return saveCustom(
+        { rtLists: customPut(settings.rtLists, 'k', { k: f.dataset.qblistform, n, e: emojiOf(f, '📋') }) },
+        'Renamed',
+      );
+    }
     if (f.dataset.qbmakeform !== undefined) {
       keepMake({});
       const d = ownDraft(ui.make, skillOf(ui.make.prof));

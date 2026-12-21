@@ -94,13 +94,15 @@ export function boardRows(hero, ctx) {
       if (!flag(r.flag)) continue;
       const ids = routineIds(c, r.k);
       // a list with no starter for this kind of hero stays out of the way until it is switched on from Add
-      if (!ids.length && !(kid ? r.kid : r.grown)) continue;
+      // (a list the family made is always shown, so it can be filled for this hero)
+      if (!ids.length && !(kid ? r.kid : r.grown) && !r.custom) continue;
       rows.push({
         key: 'tick:' + r.k,
         kind: 'tick',
         type: 'daily',
         id: r.id,
         k: r.k,
+        custom: !!r.custom,
         n: r.n,
         prof: r.prof || 'hearth',
         min: r.min,

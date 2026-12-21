@@ -55,6 +55,7 @@ import {
   settingDefaults,
   settings,
   stars,
+  starsNow,
   state,
   toast,
   views,
@@ -543,7 +544,8 @@ function renderKid() {
     repeats: all.filter(q => q.type === 'repeat'),
     chains,
     done: state.daily.done,
-    stars,
+    // a short repeatable that already paid its Star today shows none (switch `starsize`)
+    stars: k => (findQuest(k) ? starsNow(findQuest(k)) : stars(k)),
     check: checkFor,
     full: questBlocked,
     note: q => (q.read && readOn() ? readLine() : ''),
@@ -837,6 +839,14 @@ function saveSet(o, msg) {
 
 // side effects (event listeners, first draw), run by app.js in order
 export function init() {
+  feature(
+    'starcap',
+    'Star cap: dailies and repeatables pay up to 10 Stars a day for every hero (Admin sets the number); past it each Star becomes extra XP and gold. Quest chains, reading, lessons and the rest are never capped',
+  );
+  feature(
+    'starsize',
+    'Stars by size: a quest nobody set Stars for pays about a Star per 15 minutes (1 to 4), a tick list of four or more pays 2, and a repeatable of 10 minutes or less pays its Stars once a day (XP every time)',
+  );
   feature(
     'pace',
     "Daily pace: a kid's daily quests pay full XP and Stars up to a daily amount (Admin > Game settings)",

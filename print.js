@@ -22,6 +22,11 @@ import { feedItems } from './family.js';
 import { rewardPic, shopFor } from './treasure.js';
 import { PRINT_DAYS, certPicks, certificate, coupons, questCard, routineChart } from './print-rules.js';
 import { routinePic } from './routines-rules.js';
+// a routine's or a tick's picture on the chart; a family's own has none, so its emoji stands in
+const pchic = (id, emoji) =>
+  routinePic(id)
+    ? `<img class="pix pchic" src="${routinePic(id)}" alt="" width="28" height="28">`
+    : `<span class="pchic" aria-hidden="true">${esc(emoji || '')}</span> `;
 // the sheets' own pictures (art/print/<name>.png, docs/ART-REQUESTS-REALLIFE.md section 7), drawn for white paper
 const art = (name, cls, w, h = w) =>
   `<img class="pix ${cls}" src="art/print/${name}.png" alt="" width="${w}" height="${h}">`;
@@ -73,10 +78,10 @@ function chartSheet() {
   ${rows
     .map(
       r =>
-        `<table class="pchart"><thead><tr><th><img class="pix pchic" src="${routinePic(r.id)}" alt="" width="28" height="28">${esc(r.n)}</th>${PRINT_DAYS.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>${r.items
+        `<table class="pchart"><thead><tr><th>${pchic(r.id, r.icon)}${esc(r.n)}</th>${PRINT_DAYS.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>${r.items
           .map(
-            ([id, words]) =>
-              `<tr><td><img class="pix pchic" src="${routinePic(id)}" alt="" width="28" height="28">${esc(words)}</td>${PRINT_DAYS.map(() => `<td>${box}</td>`).join('')}</tr>`,
+            ([id, words, emoji]) =>
+              `<tr><td>${pchic(id, emoji)}${esc(words)}</td>${PRINT_DAYS.map(() => `<td>${box}</td>`).join('')}</tr>`,
           )
           .join('')}</tbody></table>`,
     )

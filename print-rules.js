@@ -1,6 +1,6 @@
 // Home Quests: printables (docs/plans/24-real-life-bridges.md, roadmap 2.18). Pure rules: what goes on each sheet.
 import { liveSteps } from './rules.js';
-import { ROUTINES, routineIds, ROUTINE_ITEMS } from './routines-rules.js';
+import { ROUTINES, routineIds, allItems } from './routines-rules.js';
 
 const text = (v, n) =>
   String(v ?? '')
@@ -29,10 +29,17 @@ export function questCard(q, { stars = 0 } = {}) {
 // The routine chart for the fridge: each routine's items as rows, a box for every day of the week. A hero with no
 // routine set gets the kid starter lists, so the sheet is never empty.
 export function routineChart(char) {
-  const item = Object.fromEntries(ROUTINE_ITEMS.map(i => [i[0], i]));
+  const item = Object.fromEntries(allItems().map(i => [i[0], i]));
   const rows = c =>
     ROUTINES.filter(r => r.flag === 'routines')
-      .map(r => ({ id: r.id, n: r.n, icon: r.icon, items: routineIds(c, r.k).map(id => item[id]) }))
+      .map(r => ({
+        id: r.id,
+        n: r.n,
+        icon: r.icon,
+        items: routineIds(c, r.k)
+          .map(id => item[id])
+          .filter(Boolean),
+      }))
       .filter(r => r.items.length);
   const own = rows(char);
   return own.length ? own : rows({ kid: true });

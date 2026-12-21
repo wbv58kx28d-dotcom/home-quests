@@ -14,6 +14,12 @@ import {
   fresh,
   mergeState,
   starsFor,
+  starsSized,
+  capAward,
+  capCfg,
+  capUsed,
+  starOnce,
+  questMin,
   stepStarKey,
   needsCheck,
   paceAward,
@@ -57,6 +63,7 @@ import {
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, dkey, esc, makeBus } from './util.js';
+import { ROUTINES, routineIds, setCustom } from './routines-rules.js';
 import { offlineError, outboxEntry, outboxKey, outboxPick, sameState } from './offline-rules.js';
 import { labResume, labStart, labStore } from './lab.js';
 
@@ -333,7 +340,34 @@ const liveQuests = () => Object.values(quests).filter(q => !q.gone && !q.bad);
 // a quest document from Firestore must have a known profession and well-formed steps, or it is skipped
 // (shown to the admin as broken) so one bad document can't stop the board from drawing for everyone
 const questOk = q => questShape(q, PROF);
-const stars = k => starsFor(k, settings.stars); // Stars a real-life quest pays (Admin sets them)
+// Stars a real-life quest pays (Admin sets them). With `starsize` on, one nobody set a number for pays by its
+// size: a quest by its minutes, a tick list by the ticks of the hero it is for (the one playing unless `cid`).
+const sizeOf = (k, cid) => {
+  const r = ROUTINES.find(x => x.id === k);
+  if (r) return { ticks: routineIds(chars[cid || active], r.k).length };
+  const q = quests[k] || STARTER.find(x => x.id === k) || KID_STARTER.find(x => x.id === k);
+  return q ? { min: questMin(q) } : null;
+};
+const stars = (k, cid) =>
+  flag('starsize') ? starsSized(k, settings.stars, sizeOf(k, cid)) : starsFor(k, settings.stars);
+// what a quest pays if it is done now: a short repeatable pays its Stars once a day (state.daily.star, which
+// goes with the rest of state.daily at the reset hour)
+// the daily Star cap as the screens show it: null when off, else {cap, used, left}
+const capNow = () => {
+  if (!flag('starcap')) return null;
+  const cfg = capCfg(settings);
+  if (!cfg.cap) return null;
+  const used = capUsed(state.log, dayStart());
+  return { ...cfg, used, left: Math.max(0, cfg.cap - used) };
+};
+const starredToday = id => state.daily?.day === gameDay() && (state.daily.star || []).includes(id);
+const oncePerDay = q => flag('starsize') && starOnce(q);
+const starsNow = q => (oncePerDay(q) && starredToday(q.id) ? 0 : stars(q.id));
+const starTaken = q => {
+  if (!oncePerDay(q) || starredToday(q.id) || !stars(q.id)) return;
+  if (state.daily.day !== gameDay()) state.daily = { day: gameDay(), done: [] };
+  state.daily.star = [...(state.daily.star || []), q.id];
+};
 const stepStars = (id, boss) => stars(stepStarKey(id, boss, settings.stars)); // a chain step; a boss may pay its own
 const isKid = () => !!chars[active]?.kid;
 // the XP and gold share for the hero playing now (rules.js difOf / difPct, docs/plans/43-difficulty.md)
@@ -523,6 +557,7 @@ function render() {
   }
 }
 function renderAll() {
+  setCustom(settings.rtItems, settings.rtLists); // a family's own ticks and tick lists (plan 48)
   setLevelCurve(flag('levels'));
   tick();
   preRenderers.forEach(f => f());
@@ -1078,7 +1113,7 @@ const quote = (min, o = {}) =>
 const quoteShow = (min, o = {}) => difAmt(quote(min, o), difNow());
 // nocheck: these Stars never wait for a grown-up's check (a lesson's test is its own check)
 // day: a daily quest (daily, routine, repeatable chore, lesson, reading): it counts toward a kid's daily pace
-function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofeed, nocheck, day, stars: sr }) {
+function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofeed, nocheck, day, capped, stars: sr }) {
   const reg = REGION[PLACE[state.map.at]?.r];
   let rb = '';
   if (reg && prof && reg.bonus === prof && xp > 0) {
@@ -1101,12 +1136,25 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
   const pace = day && !boss ? paceNow() : null,
     dayXP = xp,
     dayStars = sr; // what the quest was worth, before the pace cut and a grown-up's check
+  // the daily Star cap (plan 49): a daily or repeatable (capped) pays Stars up to the day's number, for every
+  // hero; a Star over it becomes extra XP and gold. While it is on, the kid pace's own Star count stands aside.
+  const capOn = flag('starcap');
+  const cut = capOn && capped && !boss ? capAward(sr, capUsed(state.log, dayStart()), capCfg(settings)) : null;
   if (pace) {
-    const p = paceAward(xp, sr, pace.used, pace.cfg);
+    const p = paceAward(xp, capOn ? 0 : sr, pace.used, pace.cfg);
     if (p.slowed) rb += ' · bonus-time XP';
     if (p.starsCut) rb += p.stars ? ' · bonus-time Stars' : ' · part of a Star saved up';
     xp = p.xp;
-    sr = p.stars;
+    if (!capOn) sr = p.stars;
+  }
+  let capGold = 0;
+  if (cut) {
+    sr = cut.stars;
+    if (cut.over) {
+      xp += cut.xp; // after the pace cut, so the bonus is paid in full
+      capGold = cut.gold;
+      rb += ` · Star cap reached: +${difAmt(cut.xp, difNow())} XP and +${difAmt(cut.gold, difNow())} gold instead`;
+    }
   }
   const ctx = {
     xp,
@@ -1129,7 +1177,7 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
   // difficulty scales the XP (after the kid pace cut, so the cap stays in base XP) and the gold that comes with it
   const baseXp = xp;
   xp = difAmt(xp, difNow());
-  const gold = xp > 0 ? Math.floor(xp / GOLD_XP) : 0;
+  const gold = (xp > 0 ? Math.floor(xp / GOLD_XP) : 0) + difAmt(capGold, difNow());
   state.gold += gold;
   if (gold) rb += ` · +${gold} gold`;
   ctx.notes.forEach(n => (rb += ` · ${n}`));
@@ -1162,6 +1210,7 @@ function award({ xp, prof, st, diff, txt, party, nohit, quiet, real, boss, nofee
     gold,
     ...(sr ? { stars: sr } : {}),
     ...(day && !boss ? { d: 1, dx: Math.max(0, dayXP), ...(dayStars ? { ds: dayStars } : {}) } : {}),
+    ...(cut && dayStars ? { cs: dayStars } : {}), // counted toward the daily Star cap, at the quest's worth
   });
   state.log = state.log.slice(0, 300);
   state.days[gameDay()] = (state.days[gameDay()] || 0) + 1;
@@ -1338,6 +1387,11 @@ export {
   shown,
   starTag,
   stars,
+  starsNow,
+  capNow,
+  starTaken,
+  oncePerDay,
+  starredToday,
   stepStars,
   state,
   titleFor,

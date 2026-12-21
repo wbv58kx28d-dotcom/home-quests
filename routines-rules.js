@@ -45,8 +45,10 @@ const GOOD = GOOD_ITEMS.map(i => i[0]);
 // an item's picture, and a routine's own (art/kid/rt-<id>.png, d-morning.png, d-evening.png; ART-REQUESTS-REALLIFE 7).
 // '' for what has no picture yet (good-day items and groups): the caller shows the emoji or the drawn sprite.
 export const routinePic = id =>
-  GOOD.includes(id) || GOOD_IDS.includes(id) ? '' : `art/kid/${ITEM[id] ? 'rt-' + id : id}.png`;
+  GOOD.includes(id) || GOOD_IDS.includes(id) || isCustom(id) ? '' : `art/kid/${ITEM[id] ? 'rt-' + id : id}.png`;
 const ITEM = Object.fromEntries([...ROUTINE_ITEMS, ...GOOD_ITEMS].map(i => [i[0], i]));
+// a family's own ticks and lists (plan 48) carry ids that start with c- (a list's daily id: d-c-...)
+export const isCustom = id => /^(d-)?c-/.test(String(id));
 export const ROUTINE_MAX = 6;
 // the tick lists, in the order they show. `flag` is the switch each needs; `items` its catalogue (item ids).
 // `kid` / `grown`: the starter list a kid's / a grown-up's hero gets until a grown-up sets one.
@@ -129,6 +131,80 @@ export const ROUTINES = [
   },
 ];
 export const GOOD_IDS = ROUTINES.filter(r => r.flag === 'goodday').map(r => r.id);
+
+// ---------- a family's own ticks and tick lists (docs/plans/48-own-routines.md) ----------
+// Kept in meta/settings: rtItems = [{id: 'c-…', n, e}] are ticks a grown-up wrote, offered in every list;
+// rtLists = [{k: 'c-…', n, e}] are lists a grown-up made ("After school"), empty for a hero until ticked.
+// setCustom() folds them into ROUTINES and the item table, so everything that reads those sees them too.
+const BASE = ROUTINES.map(r => ({ r, items: [...r.items] }));
+const BASE_ITEMS = new Set(Object.keys(ITEM));
+const cleanText = (t, max) =>
+  String(t ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
+const cleanEmoji = (e, fallback) => [...cleanText(e, 8)].slice(0, 2).join('') || fallback;
+export const CUSTOM_MAX = 40; // ticks, and lists, a family can add
+export function customClean(items, lists) {
+  const seen = new Set();
+  const ok = (id, n) => /^c-[a-z0-9]{1,12}$/.test(String(id)) && n && !seen.has(id) && seen.add(id);
+  return {
+    items: []
+      .concat(items || [])
+      .map(i => ({ id: i?.id, n: cleanText(i?.n, 60), e: cleanEmoji(i?.e, '✅') }))
+      .filter(i => ok(i.id, i.n))
+      .slice(0, CUSTOM_MAX),
+    lists: []
+      .concat(lists || [])
+      .map(l => ({ k: l?.k, n: cleanText(l?.n, 40), e: cleanEmoji(l?.e, '📋') }))
+      .filter(l => ok(l.k, l.n))
+      .slice(0, CUSTOM_MAX),
+  };
+}
+let customKey = '[]';
+export function setCustom(items, lists) {
+  const c = customClean(items, lists);
+  const key = JSON.stringify(c);
+  if (key === customKey) return false;
+  customKey = key;
+  for (const id of Object.keys(ITEM)) if (!BASE_ITEMS.has(id)) delete ITEM[id];
+  for (const i of c.items) ITEM[i.id] = [i.id, i.n, i.e];
+  const own = c.items.map(i => i.id);
+  ROUTINES.length = 0;
+  for (const b of BASE) {
+    b.r.items = [...b.items, ...own];
+    ROUTINES.push(b.r);
+  }
+  for (const l of c.lists)
+    ROUTINES.push({
+      k: l.k,
+      id: 'd-' + l.k,
+      n: l.n,
+      icon: l.e,
+      min: 10,
+      flag: 'routines',
+      custom: true,
+      items: [...RT, ...own],
+    });
+  return true;
+}
+// every tick there is, built-in and the family's own: [id, words, emoji, skill, stat]
+export const allItems = () => Object.values(ITEM);
+// a fresh id for a tick or a list
+export const customId = (rnd = Math.random) =>
+  'c-' +
+  Math.floor(rnd() * 36 ** 6)
+    .toString(36)
+    .padStart(6, '0');
+// the settings lists with one tick or list added, renamed (same id) or removed (n: '')
+export function customPut(list, key, entry) {
+  const rest = [].concat(list || []).filter(x => x && x[key] !== entry[key]);
+  const had = [].concat(list || []).findIndex(x => x && x[key] === entry[key]);
+  if (!cleanText(entry.n, 60)) return rest;
+  if (had < 0) return [...rest, entry];
+  rest.splice(had, 0, entry);
+  return rest;
+}
 const R = k => ROUTINES.find(r => r.k === k);
 // a saved list, cleaned: items of that routine's catalogue only (any known item without k), each once, six at most
 export const routineClean = (list, k) =>

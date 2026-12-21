@@ -7,7 +7,19 @@ export const FEATURE_GROUPS = [
   {
     key: 'setup',
     label: 'Setup and speed',
-    flags: ['fastdraw', 'offline', 'installable', 'levels', 'herostart', 'tour', 'kid', 'kidsplit', 'pace'],
+    flags: [
+      'fastdraw',
+      'offline',
+      'installable',
+      'levels',
+      'herostart',
+      'tour',
+      'kid',
+      'kidsplit',
+      'pace',
+      'starsize',
+      'starcap',
+    ],
   },
   {
     key: 'quests',

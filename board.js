@@ -56,6 +56,11 @@ import {
   starTag,
   shown,
   stars,
+  starsNow,
+  capNow,
+  starTaken,
+  oncePerDay,
+  starredToday,
   stepStars,
   state,
   toast,
@@ -196,6 +201,7 @@ function partsQuest(d) {
           txt: all && last ? d.n : `${d.n}: ${ticked.length} of ${d.routine.length}`,
           party: r.p,
           day: true,
+          capped: true,
           stars: all && last ? stars(d.id) : 0,
           quiet: !last,
         });
@@ -267,7 +273,11 @@ function dailyRow(d, done) {
 function renderBoard() {
   const dl = dailyList();
   const doneN = dl.filter(d => state.daily.done.includes(d.id)).length;
-  $('resetBadge').textContent = `${doneN} of ${dl.length} done · resets ${hourName(+settings.resetHour || 0)}`;
+  // with the daily Star cap on: how many of today's Stars from dailies and repeatables are earned
+  const cap = capNow();
+  $('resetBadge').textContent =
+    `${doneN} of ${dl.length} done · resets ${hourName(+settings.resetHour || 0)}` +
+    (cap ? ` · ★ ${Math.min(cap.used, cap.cap)} of ${cap.cap} today` : '');
   const ws = weekStart();
   const wk = Object.keys(state.days).filter(d => d >= ws).length;
   const dRows = dl.map(d => {
@@ -551,7 +561,7 @@ function repRow(q) {
     icon: q.prof,
     col: PROF[q.prof].c,
     nm: `<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,
-    meta: `${PROF[q.prof].n} · ${st.min} min · ${quoteShow(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${starTag(q.id, q.prof)} · you've done it ${state.reps[q.id] || 0}×${(x => (x ? '<br>' + x : ''))(extraOf(q))}`,
+    meta: `${PROF[q.prof].n} · ${st.min} min · ${quoteShow(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${oncePerDay(q) && stars(q.id) ? (starredToday(q.id) ? ' · ★ again tomorrow' : starTag(q.id, q.prof) + ' once a day') : starTag(q.id, q.prof)} · you've done it ${state.reps[q.id] || 0}×${(x => (x ? '<br>' + x : ''))(extraOf(q))}`,
     // a tool beside the button (the limit box) makes two controls: keep them in one cell, so on a phone they
     // drop under the words together (style.css) and the words keep their width
     btn: (t => (t ? `<div class="row qtools">${t}${b}</div>` : b))(tools.map(f => f(q) || '').join('')),
@@ -918,6 +928,7 @@ export function init() {
             txt: 'Road quest: marched toward ' + dest.n,
             party: r.p,
             day: true,
+            capped: true,
             stars: stars('d-road'),
           });
           earnAP(AP.road(), 'road', true);
@@ -949,7 +960,17 @@ export function init() {
         onDone: r => {
           state.daily.done.push(d.id);
           const txt = d.walk ? `Daily walk: ${+($('moMiles')?.value || 0)} mi` : d.n;
-          award({ xp: r.xp, prof: d.prof, st: d.st, diff: d.diff, txt, party: r.p, day: true, stars: stars(d.id) });
+          award({
+            xp: r.xp,
+            prof: d.prof,
+            st: d.st,
+            diff: d.diff,
+            txt,
+            party: r.p,
+            day: true,
+            capped: true,
+            stars: stars(d.id),
+          });
           d.onDone?.();
         },
       });
@@ -970,7 +991,19 @@ export function init() {
         party: q.party,
         onDone: r => {
           state.reps[q.id] = (state.reps[q.id] || 0) + 1;
-          award({ xp: r.xp, prof: q.prof, diff: st.diff, txt: q.n, party: r.p, day: true, stars: stars(q.id) });
+          // a short chore pays its Stars once a day (switch `starsize`); the XP is paid every time
+          const pay = starsNow(q);
+          starTaken(q);
+          award({
+            xp: r.xp,
+            prof: q.prof,
+            diff: st.diff,
+            txt: q.n,
+            party: r.p,
+            day: true,
+            capped: true,
+            stars: pay,
+          });
           emit('questDone', { id: q.id, kind: 'rep' });
         },
       });
