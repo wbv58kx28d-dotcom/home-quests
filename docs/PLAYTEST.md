@@ -149,6 +149,6 @@ Check on each device the family will use (her tablet, each grown-up's phone):
 
 ## The smoke test with every switch on
 
-`npm run play` does this on every pull request: two robot players use the screens for three weeks with every switch on ([plan 61](plans/61-robot-players.md)). A new switch is on for them without doing anything; a new screen needs a line in `tests/play/robot.mjs`.
+`npm run play` does this on high-risk pull requests and those labelled `simulate`: two robot players use the screens for three weeks with every switch on ([plan 61](plans/61-robot-players.md)). A new switch is on for them without doing anything; a new screen needs a line in `tests/play/robot.mjs`.
 
 The older one-off: `smoke-harness/s27-allflags.mjs` (in the project files) turns on every switch, opens every screen as a grown-up and as a kid, finishes a quest, and checks that the "Something broke" banner never shows and the console stays clean. Run it after any build that adds a switch: `node run.mjs <repo> s27-allflags.mjs` from a copy of the harness folder.

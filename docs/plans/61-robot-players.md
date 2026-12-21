@@ -1,10 +1,24 @@
-# 61. Robot players on every pull request
+# 61. Robot players on high-risk pull requests
 
 No switch and nothing in the game changes. The files are in `tests/play/`.
 
 ## Why
 
 The unit tests check the rules one at a time. None of them plays the game for weeks, and that is where the runaway Star bug was: it needed about 200 approved checks before it showed (plan 57). The earlier playthrough robots lived outside the repo and stopped working whenever a screen changed.
+
+## When it runs
+
+Only on high-risk changes, not on every pull request (Josh, 2026-12-21). High risk is what can quietly go wrong over weeks:
+
+- **Payouts**: anything that pays or takes Stars, XP or gold, and the approve, buy and refund path.
+- **The save**: a new `STATE_V`, new keys in the save, how an old save is read.
+- **A new day or week**: what resets, counts or closes when one starts.
+
+Looks, words, art, docs and new screens that pay nothing are low risk. `tests/play/risk.mjs` decides from the changed lines and the `play` job's log says why. It holds the list of files and patterns: when a new file takes over paying or saving, add it there. A change to the robots themselves runs them too.
+
+To run it on anything else, put the label `simulate` on the pull request, use Actions > Checks > Run workflow on the branch, or `npm run play` on your own computer.
+
+Because low-risk pull requests skip it, a changed screen can leave the robots behind without anyone noticing until the next high-risk one. That pull request then updates the robot. For a big change to a screen the robots use, use the label.
 
 ## What it does
 

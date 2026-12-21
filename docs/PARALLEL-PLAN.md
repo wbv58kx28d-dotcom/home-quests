@@ -49,7 +49,7 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 | # | What | Plan | Notes |
 |---|---|---|---|
 | S1 | ~~Requests pay their Stars once~~ | plan 57 | **Done (PR 197).** Old approvals could pay again on every load once a hero had more than 200 answered requests |
-| S2 | **Robots that play the real screens on every PR** | **Done** ([plan 61](plans/61-robot-players.md)) | A simulated kid and a simulated grown-up play three weeks in the running game, with every switch on, as the `play` job of `checks.yml` (`npm run play`, `tests/play/`). A PR that changes a screen fixes the robot too. They check what unit tests can't: Stars counted a second way, errors, dead buttons, save size, and that every kind of play still happens |
+| S2 | **Robots that play the real screens on high-risk PRs** | **Done** ([plan 61](plans/61-robot-players.md)) | A simulated kid and a simulated grown-up play three weeks in the running game, with every switch on, as the `play` job of `checks.yml` (`npm run play`, `tests/play/`). Josh, 2026-12-21: only on high-risk changes, not on every PR. They check what unit tests can't: Stars counted a second way, errors, dead buttons, save size, and that every kind of play still happens |
 | S3 | ~~Her first screen: one "do this next" card~~ | plan 59 | **Done (PR 200)**, behind `dofirst`. One big card with her next quest and Read to me, with slim lines for savings and the streak. The raid adds its own slim line there |
 
 ### Family lane: things the family does together
@@ -420,7 +420,7 @@ Build plan: `docs/plans/23-home.md` (H0 done 2026-12-17: one home per hero with 
 **What remains** is the list in "What's left". Josh chose two lanes side by side (2026-12-21), and that evening the order below with the full version of each new step.
 
 1. **The Star fix** (S1). **Done (PR 197).**
-2. **Robots that play the real screens on every PR** (S2). **Done** (plan 61).
+2. **Robots that play the real screens** (S2). **Done** (plan 61), on high-risk PRs only.
 3. **Her first screen: the "do this next" card** (S3). **Done (PR 200).**
 4. **Both lanes start.**
    - **Family lane:** H5 and the Star follow-ups; raids R1; the shared celebration; raids R2 to R4 with the family pot; chore monsters; the small "Quest together" prompt.
@@ -435,7 +435,7 @@ Why this order: the robots come first because every later step leans on them. He
 - **Save versions follow merge order.** `main` is at 25 and raids expect 26. Write the expected number in the draft PR, then check `rules.js` on `main` again just before merging: if another PR took it, move up by one.
 - **`combat.js` has one holder at a time.** R1 has no battle, so the game lane does G4's monster part first; then R2 goes in.
 - **`core.js`, `board.js`, `kid.js`, `rules.js` and `feature-groups.js` are shared.** Keep changes there to a few lines, name them in the PR, and merge `main` in before asking for the merge. If both lanes need a real change to one of them, the PR opened first goes first.
-- **Every lane PR keeps the robots green** with every switch on.
+- **High-risk PRs keep the robots green** with every switch on. High risk is payouts (Stars, XP, gold), the save, and what happens on a new day or week; the `play` job works it out by itself ([plan 61](plans/61-robot-players.md)). For anything else you are unsure about, or a big change to a screen, add the label `simulate`.
 
 **Playtest** comes when Josh chooses; nothing above blocks it, and every item stays behind a switch so it can land before or after. Each area then does one tuning PR from what was seen.
 

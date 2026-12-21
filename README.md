@@ -69,7 +69,7 @@ npm run test:rules   # firestore.rules against the Firestore emulator (needs Jav
 npm run play         # two robot players on the real screens for weeks, every switch on (docs/plans/61-robot-players.md)
 ```
 
-They run on every pull request (`.github/workflows/checks.yml`).
+They run on every pull request (`.github/workflows/checks.yml`), except `npm run play`: that runs only on high-risk changes (payouts, the save, a new day or week) or with the label `simulate`.
 
 ## Deploying
 

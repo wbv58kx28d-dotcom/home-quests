@@ -2,6 +2,9 @@ name: Checks
 # Lint and tests on every pull request (and on main), so game-rule changes can't quietly break saves or rewards.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  # Actions > Checks > Run workflow plays the robots on any branch
+  workflow_dispatch:
   push:
     branches: [main]
 permissions:
@@ -35,18 +38,33 @@ jobs:
       - run: npm ci
       - run: npm run test:rules
   play:
-    # two robot players on the real screens for three weeks, with every switch on (docs/plans/61-robot-players.md)
+    # Two robot players on the real screens for three weeks, with every switch on. Only for high-risk changes (what is
+    # paid, the save, a new day or week: tests/play/risk.mjs), a PR labelled `simulate`, or a run started by hand
+    # (docs/plans/61-robot-players.md).
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run play -- --days 21 --shots play-out
+      - id: risk
+        env:
+          BY_HAND: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'simulate') }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$BY_HAND" = true ]; then echo "Asked for by hand"; echo "run=true" >> "$GITHUB_OUTPUT"
+          else node tests/play/risk.mjs "$BASE"; fi
+      - if: steps.risk.outputs.run == 'true'
+        run: npm ci
+      - if: steps.risk.outputs.run == 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+      - if: steps.risk.outputs.run == 'true'
+        run: npm run play -- --days 21 --shots play-out
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

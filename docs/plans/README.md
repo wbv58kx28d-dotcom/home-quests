@@ -63,7 +63,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 58 | What each material makes, from the Me tab | [58-material-uses.md](58-material-uses.md) | Built |
 | 59 | "Do this next": her next quest as one big card on top of the kid board, with Read to me (switch `dofirst`) | [59-do-this-next.md](59-do-this-next.md) | Built |
 | 60 | A shorter Gear page, and a Profile tab | [60-gear-page.md](60-gear-page.md) | Built |
-| 61 | Robot players: a kid and a grown-up play three weeks on the real screens on every pull request | [61-robot-players.md](61-robot-players.md) | Built |
+| 61 | Robot players: a kid and a grown-up play three weeks on the real screens, on high-risk pull requests (payouts, the save, a new day or week) | [61-robot-players.md](61-robot-players.md) | Built |
 | 62 | Reserved: one shared celebration for quests, Stars, levels and raid wins | to write | Family lane, before raids R2 |
 | 63 | Reserved: economy G4, requirements | to write | First in the game lane |
 
