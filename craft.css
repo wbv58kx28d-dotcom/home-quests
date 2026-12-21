@@ -81,3 +81,67 @@
   color: var(--acc);
   font-weight: 700;
 }
+/* what a material makes (matuse.js, plan 58): the Materials as buttons, and the box one opens */
+.mats .mtap {
+  padding: 0;
+}
+.mtap > [data-matuse] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 3px 12px 3px 6px;
+  background: none;
+  border: 0;
+  font-size: 14px;
+  color: var(--dim);
+}
+.mats .mtap [data-eat] {
+  margin: 0 6px 0 0;
+}
+.muhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.muhead p {
+  margin: 2px 0 0;
+}
+.mustep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 4px;
+}
+.mustep:first-child {
+  margin-top: 0;
+}
+.crow .si .muwhere {
+  color: var(--ink);
+}
+.mufold {
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.mufold > summary {
+  margin: 0;
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.mufold > summary::-webkit-details-marker {
+  display: none;
+}
+.mufold > summary::before {
+  content: '▸';
+  color: var(--acc);
+}
+.mufold[open] > summary::before {
+  content: '▾';
+}

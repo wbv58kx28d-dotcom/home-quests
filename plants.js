@@ -41,6 +41,7 @@ import { coin, shopExtra, shopReady } from './town.js';
 import { SPOTS } from './gather-rules.js';
 import { packRoom } from './gather.js';
 import { workshopsIn } from './craft-rules.js';
+import { matUses } from './matuse.js';
 import { dailySource } from './board.js';
 import { homeHook, homePick, homeSpot } from './home.js';
 import { PIECES, ROOMS, addPiece, buyStep, fits, homeOf, ownCount, place, placedCount, spotsOf } from './home-rules.js';
@@ -705,6 +706,33 @@ function workshopRows({ town }, ws = '') {
         .join('');
   return out;
 }
+// the same things as lines of "what does this material make?" (matuse.js, plan 58)
+function plantUses() {
+  if (!on_() || !ownCount(H(), SHELF)) return [];
+  return MAKES.map(m => {
+    const why = makeWhy(PL(), m, state.mats, state.gold, settings.plantPricePct ?? 100),
+      k = why.startsWith('mat:') ? why.slice(4) : '';
+    return {
+      n: m.n,
+      pic: m.kind === 'pot' ? potPic(m.id) : ico(m.id === 'food' ? 'plant_food' : 'plant_tonic'),
+      mats: m.mats,
+      makes: '',
+      ws: m.ws,
+      where: Object.keys(WORKSHOP_AT)
+        .filter(t => WORKSHOP_AT[t].includes(m.ws) && PLACE[t])
+        .map(t => PLACE[t].n)
+        .join(' or '),
+      shelf: !why ? 'ready' : why === 'max' ? 'have' : 'need',
+      line: k
+        ? `Needs ${m.mats[k] - (+state.mats?.[k] || 0)} more ${MATS[k] || k}`
+        : why === 'gold'
+          ? 'Not enough gold'
+          : why
+            ? 'You have plenty'
+            : '',
+    };
+  });
+}
 // how many of a workshop's things for the plants could be made now, for its sign
 const plantsReady = ws =>
   on_() && ownCount(H(), SHELF)
@@ -971,6 +999,7 @@ export function init() {
     planting = '';
   });
   dailySource(dailies);
+  matUses(plantUses);
   shopExtra('workshop', ctx => workshopRows(ctx));
   shopExtra('market', ctx => workshopRows(ctx, 'market'));
   for (const ws of new Set(MAKES.map(m => m.ws))) {
