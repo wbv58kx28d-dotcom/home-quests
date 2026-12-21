@@ -76,7 +76,8 @@ def tint(im, target, base=(0x13, 0x12, 0x15)):
     return out
 ICONS = {'rank_tough': ('rank_tough_s1', 36), 'rank_elite': ('rank_elite_s1', 7), 'pow_whirl': ('pow_whirl_s1', 11),
          'pow_swap': ('pow_swap_s1', 15), 'pow_transmute': ('pow_transmute_s1', 18)}
-SCENES = {'../../art/cards/camp_meadow.png': 'camp_meadow_s1', '../../art/cards/camp_lake.png': 'camp_lake_s1', '../../art/cards/camp_hill.png': 'camp_hill_s2',
+SCENES = {# campsites: the second try (camp2, RPG scene style, 256x144); the first lo-fi takes stay in cand/p14/camp_*
+          '../../art/cards/camp_meadow.png': 'camp2_meadow_s1', '../../art/cards/camp_lake.png': 'camp2_lake_s1', '../../art/cards/camp_hill.png': 'camp2_hill_s1',
           '../../art/app/splash-tall.png': 'sky_tall_s1', '../../art/app/splash-wide.png': 'sky_wide_s1'}
 if __name__ == '__main__':
     if g == 'lit':

@@ -141,3 +141,29 @@ SPARK_LIT = ('Keep this whole square stone tile, its outline, rim and many-colou
              'brighter in the middle, the rim bright cream, the star at full brightness with a thin dark outline so it still reads. The square tile must stay, edge to edge. No text.')
 if __name__ == '__main__' and sys.argv[1] == 'sparklit':
     for sd in (3, 4): go(f'lit_spark_s{sd}', 'edit_image_pro_flash', dict(image_base64=b64('../runes/spark.png'), description=SPARK_LIT, seed=sd, no_background=False))
+
+# --- Campsites, second try (Josh 2026-12-21: the first set didn't match the RPG art). What drifted: the locked lo-fi palette gave
+# flat banded skies and few colours, and the fire ring was seen from above. Redrawn like art/scene/*: 256x144 (the scenes' own pixel
+# scale), side-on, layered depth (ground strip, props, far hills, painted clouds), full palette, with the scene set as references.
+CP2 = ('Side-on 2D game scene backdrop, detailed storybook RPG pixel art with soft shading and rich colour, the same style as the reference scenes: '
+       'painted clouds, layered distance (far hills, middle trees, near ground), textured grass and dirt. No people, no animals, no text. '
+       'The bottom quarter is flat open ground seen straight from the side, running the full width. '
+       'A small campfire sits ON that ground EXACTLY in the middle left to right: a low ring of stones with a lively orange fire, seen from the side, not from above. '
+       'A trampled darker dirt patch round it, a log bench either side. No smoke, no sparks, no big glow. Friendly, cozy and safe, never spooky: no dead trees, no ash. '
+       'Keep the upper third open sky (clouds are fine, no trees or hills reaching up into it). ')
+CAMPS2 = {
+ 'meadow': ('vale', 'mill', 'Dusk in a meadow clearing at the edge of a green wood: the sky a warm sunset of gold and peach low down, rose and soft purple higher up, with painted sunset clouds; '
+            'green trees low on both sides, a lantern hanging on a short wooden post near the fire, a folded red blanket on one log, a small basket of red apples.'),
+ 'lake':   ('vale', 'cinderford', 'Evening by a calm lake: the near ground a grassy, pebbly shore; behind it still water reflecting a pink and gold sunset sky with painted clouds, '
+            'a small wooden jetty off to one side, a red canoe pulled up on the bank, low wooded hills across the water, a kettle on a little tripod over the fire.'),
+ 'hill':   ('plains', 'stargazers', 'Late evening on a grassy hilltop: a deep blue sky with the first small stars and a soft last glow low on the horizon, gentle painted night clouds; '
+            'a lone big leafy oak off to one side with a rope swing, rolling hills below with a few cottages with warm lit windows far away, a lantern by the fire.'),
+}
+def camp2_refs(region, scene):
+    return [{'base64': b64(f'../../art/scene/{scene}.png'), 'usage': 'a finished scene in this set: match its art style, detail, palette richness, side-on view, pixel scale and where the ground sits'},
+            {'base64': b64('../../art/scene/stargazers.png'), 'usage': 'how this set paints evening light and a dusk sky'},
+            {'base64': b64(f'../../art/battle/{region}.png'), 'usage': 'the region\'s backdrop: grass, trees and ground style'}]
+if __name__ == '__main__' and sys.argv[1] == 'camp2':
+    for sd in [int(x) for x in sys.argv[2:]] or [1]:
+        for k, (rg, sc, d) in CAMPS2.items():
+            go(f'camp2_{k}_s{sd}', 'create_image_pro', dict(description=CP2 + d, width=256, height=144, no_background=False, seed=sd, reference_images=camp2_refs(rg, sc)))
