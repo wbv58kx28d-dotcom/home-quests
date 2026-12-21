@@ -171,6 +171,9 @@ Picked: **E, "A + pet in the fight"** (2026-12-16). Full screen, no header strip
   ("Times tables! You've got this!"), same style as the Pets and Armoury bubbles.
 - **VS bar** under the scene on `#141317`: hero name and green HP bar on the left, orange "VS", monster name and
   `#ff6b7a` HP bar on the right (fills from the right), HP numbers in Jersey 10 gold.
+- **Weak and Resists chips** (class battles, 2026-12-21): in place of a sentence, a green chip (up arrow, element
+  picture, "Weak") and a red one (down arrow, element picture, "Resists"). `weakChips` in combat.js; the hunting
+  ground and the tower use the same chips. Up/green always means hits harder, down/red means resisted.
 - **Chips row**: "Weak to steps" in AP blue on the left; **round dots** on the right ("Rounds" + one dot per round:
   green won, red lost, orange now, dark to come).
 - **Mini-game card** (standard card): game name in Pixelify gold, a short instruction on the right, a timer bar
