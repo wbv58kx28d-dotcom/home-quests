@@ -46,12 +46,6 @@ a.abtn.mini {
 a.abtn:hover {
   border-color: var(--acc);
 }
-/* Character tab summary */
-.gsum {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 /* worn slots: the paper doll (docs/UI-STYLE.md "Armoury") */
 .adoll {
   display: grid;
@@ -283,4 +277,76 @@ a.abtn:hover {
   padding-left: 8px;
   border-left: 3px solid var(--rc, #888);
   font-size: 0.9rem;
+}
+/* the stat sheet under the paper doll */
+.gstats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+.gstat {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 8px 4px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #141317;
+  text-align: center;
+}
+.gstat b {
+  font-size: 24px;
+  line-height: 1.1;
+}
+.gstat span {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--dim);
+}
+.gsheet {
+  margin: 0 0 8px;
+}
+.gsheet summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.gsheet summary::before {
+  content: '▸';
+  margin-right: 8px;
+  color: var(--dim);
+}
+.gsheet[open] summary::before {
+  content: '▾';
+}
+.gscols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0 20px;
+}
+.gsheet h3 {
+  margin: 8px 0 2px;
+  font-size: 15px;
+}
+.gsrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.gsrow .sub {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+/* what wearing the compared piece would change */
+.gdelta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 8px;
 }

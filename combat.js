@@ -29,6 +29,7 @@ import {
   settingDefaults,
   settings,
   state,
+  statInfo,
   statTotal,
   toast,
   difEarn,
@@ -60,6 +61,8 @@ import {
   freshClasses,
   grade,
   bountyPick,
+  baseHealth,
+  fightSheet,
   heroMax,
   huntGold,
   landed,
@@ -298,10 +301,7 @@ function startFight({ id, paid, foes, hunt = null, tower = null }) {
   closeTown();
   // with the classes switch on, the weapon in hand is the class and the fight is turn by turn (class battles below)
   const cls = flag('classes') ? myClass() : '';
-  // in a class battle armour adds health by its rarity (class-rules.js armourMul)
-  const hmax = Math.round(
-    heroMax(60 + 3 * myLevel() + 2 * statPts('END'), cls) * (cls ? armourMul(wornPieces(state, ITEMS), myLevel()) : 1),
-  );
+  const hmax = heroHealth(cls);
   // the companion's battle abilities (pets P5): help = what it brings, used = what's spent this fight
   bt = {
     id,
@@ -655,19 +655,32 @@ function battleEnd(win, t, more = '') {
 // a quick game. bt.cls holds the turn state and bt.foes the monsters (the first is the map encounter itself,
 // so its wounds are kept; pack mates are plain {m, hp, max} objects). The maths is in class-rules.js.
 const CLS_GAMES = () => ({ mgDuel, mgWord, mgPairs, mgPath, mgRhythm, mgRiddle, mgRune, mgCalm });
-const heroWeapon = () => ITEMS[wornPieces(state, ITEMS).weapon?.id] || null;
-const myClass = () => classOf(weaponType(heroWeapon()?.id));
+// (s: a save to read the gear from; her own unless the Armoury asks what another piece would do)
+const heroWeapon = (s = state) => ITEMS[wornPieces(s, ITEMS).weapon?.id] || null;
+const myClass = (s = state) => classOf(weaponType(heroWeapon(s)?.id));
 // a class's level as shown: with Paths on it holds under 10, 20 and 30 until that path chapter is done (plan 28)
 const clsPath = c =>
   classPath(c, state.cls?.[c], { paths: state.paths, iron: profile.iron ? state.iron : null, kid: isKid() });
 const clsLvOf = c => (flag('paths') ? clsPath(c).lv : classLv(state.cls?.[c]));
 const myClassLv = (c = myClass()) => clsLvOf(c).l;
 // the weapon's rarity scales every hit (class-rules.js weaponMul)
-const classPower = c =>
+const classPower = (c, s = state) =>
   Math.round(
-    power(myClassLv(c), heroWeapon()?.tier || 1, statPts(CLASSES[c].stat)) *
-      weaponMul(wornPieces(state, ITEMS).weapon?.r),
+    power(myClassLv(c), heroWeapon(s)?.tier || 1, statInfo(CLASSES[c].stat, s).total) *
+      weaponMul(wornPieces(s, ITEMS).weapon?.r),
   );
+// Health at the start of a fight. In a class battle armour adds some by its rarity (class-rules.js armourMul).
+const plainHealth = (cls, s) => heroMax(baseHealth(myLevel(), statInfo('END', s).total), cls);
+const heroHealth = (cls, s = state) =>
+  Math.round(plainHealth(cls, s) * (cls ? armourMul(wornPieces(s, ITEMS), myLevel()) : 1));
+// The stat sheet on the Gear pane: her numbers in the gear `equip`. With class battles off only health (and no cls).
+function heroSheet(equip = state.equip) {
+  const s = { ...state, equip };
+  if (!flag('classes')) return { cls: '', hp: heroHealth('', s) };
+  const cls = myClass(s),
+    pow = classPower(cls, s);
+  return { cls, lv: myClassLv(cls), ...fightSheet({ cls, pow, hp: heroHealth(cls, s), plainHp: plainHealth(cls, s) }) };
+}
 const clsLive = () => bt.foes.filter(f => f.hp > 0);
 const foeId = i => (i ? 'bFoe' + i : 'bFoe');
 const foeEl = f => MONSTER_ELEMENT[f.m] || '';
@@ -1751,4 +1764,5 @@ export {
   openBattle,
   spawnEncounters,
   statPts,
+  heroSheet,
 };

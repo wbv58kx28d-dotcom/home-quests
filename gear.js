@@ -1,10 +1,9 @@
 // Home Quests: Gear: rarity, item level, the Armoury screen (ECONOMY.md G3a, stream E).
-// The rules (pieces, compare, sorting, the old save's slots) are in gear-rules.js; this file draws the Armoury
-// and the gear part of the Character tab. Behind flag('gearstats').
+// The rules (pieces, compare, sorting, the old save's slots) are in gear-rules.js; this file draws the Armoury,
+// which stands open at the top of the Gear pane on the Me tab, with her fight numbers under it. Behind flag('gearstats').
 import { lvlFrom, showLv } from './rules.js';
 import { $, esc } from './util.js';
 import {
-  addView,
   feature,
   flag,
   fxSource,
@@ -26,7 +25,8 @@ import {
 } from './core.js';
 import { ico } from './town.js';
 import { sceneLightHtml, sceneStyle } from './scene.js';
-import { wearLock } from './combat.js';
+import { heroSheet, wearLock } from './combat.js';
+import { CLASSES, weaponMul } from './class-rules.js';
 import { setLines } from './sets.js';
 import {
   GEAR_SLOTS,
@@ -47,7 +47,8 @@ import {
 
 let sel = '', // the stored piece being compared (its key)
   slotPick = '', // a worn slot tapped: the stored list shows only that slot
-  sortBy = 'slot';
+  sortBy = 'slot',
+  sheetOpen = false; // "All stats" unfolded
 
 const EMPTY_HINT = {
   head: 'Nothing here yet',
@@ -61,7 +62,6 @@ const DIR = {
   side: ['◆', 'Different', 'side'],
   same: ['=', 'The same', 'same'],
 };
-const level = () => lvlFrom(state.xp).c; // content level: what an item level is compared with
 const rar = p => RARITY[p.r];
 // an item icon inside its rarity's Pixel Lab frame (art/icons/frame_<rarity>.png, laid over the icon)
 const frame = (p, sz = 40) =>
@@ -106,22 +106,46 @@ const facts = p => `${rarTag(p)} · item level ${showLv(p.ilvl)}`; // shown on t
 const arrow = (d, kid) =>
   `<span class="garrow g-${DIR[d][2]}">${DIR[d][0]}${kid || d !== 'same' ? ' ' + DIR[d][1] : ''}</span>`;
 
-// The gear card on the Character tab when the Armoury is on (hero.js calls this)
-export function gearSummary() {
-  const w = wornPieces(state, ITEMS),
-    kid = isKid();
-  const worn = GEAR_SLOTS.filter(([sl]) => w[sl]);
-  const avg = avgIlvl(state, ITEMS);
-  return `<div class="gsum">${
-    worn.length
-      ? worn
-          .map(
-            ([sl, name]) =>
-              `<span class="gsumi" title="${esc(name)}: ${esc(w[sl].n)} (${rar(w[sl]).n})">${frame(w[sl], kid ? 48 : 36)}</span>`,
-          )
-          .join('')
-      : '<span class="sub">Nothing worn yet. Shops in town sell gear.</span>'
-  }</div><p class="row" style="margin-top:8px"><a class="abtn" href="#armoury">Open the Armoury</a>${kid ? '' : `<span class="sub">${worn.length} of ${GEAR_SLOTS.length} slots filled${avg ? ` · average item level ${showLv(avg)}` : ''}</span>`}</p>`;
+// ---------- the stat sheet: what her gear and stats come to in a fight ----------
+const pic = (id, sz = 28) => `<img class="pix" src="art/icons/${id}.png" alt="" width="${sz}" height="${sz}">`;
+const tile = (ic, n, label) => `<div class="gstat">${pic(ic)}<b class="num">${n}</b><span>${label}</span></div>`;
+function statSheet(w, avg, kid) {
+  const S = heroSheet(),
+    C = CLASSES[S.cls];
+  const tiles = `<div class="gstats">${C ? tile('class_' + S.cls, S.perTurn, 'Damage per turn') : ''}${tile('heart', S.hp, 'Health')}${C ? tile('shield', S.armour ? `+${S.armour}` : 0, 'Armour') : ''}${avg ? tile('gear', showLv(avg), 'Item level') : ''}</div>`;
+  if (kid) return tiles;
+  const row = (k, v, note = '') =>
+    `<div class="gsrow"><span>${k}</span><b class="num">${v}</b>${note ? `<span class="sub">${note}</span>` : ''}</div>`;
+  const stat = k => {
+    const x = statInfo(k);
+    return row(statIco(k) + esc(STAT_N()[k]), x.total, x.used ? `${x.real} + ${x.used} from gear` : '');
+  };
+  const pct = m => Math.round((m - 1) * 100);
+  const attack = C
+    ? `<h3>Attack</h3>${row('Solid hit', S.solid)}${row('Critical hit', S.crit)}${row('Glancing hit', S.glance)}${row('Weapon rarity', `+${pct(weaponMul(w.weapon?.r))}%`, 'to every hit')}${stat(C.stat)}`
+    : '';
+  const defence = `<h3>Defence</h3>${row('Health', S.hp)}${C ? row('Armour', `+${S.armour}`, 'health, from Uncommon or better armour') : ''}${S.cls === 'knight' ? row('Normal hits', '−15%', 'a Knight shrugs some off') : ''}${stat('END')}`;
+  const fx = {};
+  for (const p of Object.values(w)) for (const k in p?.fx) fx[k] = (fx[k] || 0) + p.fx[k];
+  const bonus = Object.keys(fx).length
+    ? `<h3>Gear bonuses</h3><p class="sub">${Object.entries(fx)
+        .map(([k, v]) => esc(fxText({ [k]: v })))
+        .join('<br>')}</p>`
+    : '';
+  return `${tiles}<details class="gsheet"${sheetOpen ? ' open' : ''}><summary>All stats${C ? ` · ${esc(C.n)}, level ${S.lv}` : ''}</summary><div class="gscols"><div>${attack}</div><div>${defence}</div></div>${bonus}
+  ${C ? '<p class="sub">Damage per turn is an estimate: a mix of solid, critical and glancing hits on a monster of your class’s level, with no strong or weak element. Fast right answers beat it.</p>' : '<p class="sub">Damage shows here once class battles are switched on.</p>'}</details>`;
+}
+// "+4 damage per turn, −6 health" if she wore this piece, or a plain word when nothing changes
+function wearChange(p) {
+  const a = heroSheet(),
+    b = heroSheet({ ...state.equip, [p.slot]: p.key });
+  const d = [
+    ['damage per turn', (b.perTurn || 0) - (a.perTurn || 0)],
+    ['health', b.hp - a.hp],
+  ].filter(x => x[1]);
+  const swap = b.cls !== a.cls ? `<span>You’d fight as a <b>${esc(CLASSES[b.cls].n)}</b>, level ${b.lv}.</span>` : '';
+  if (!d.length && !swap) return '';
+  return `<p class="gdelta">${d.map(([n, v]) => `<b class="g-${v > 0 ? 'up' : 'down'}">${v > 0 ? '▲ +' : '▼ −'}${Math.abs(v)} ${n}</b>`).join('')}${swap}</p>`;
 }
 
 // the paper doll (docs/UI-STYLE.md "Armoury"): the hero in the region scene, armour and weapon slots on each
@@ -140,8 +164,8 @@ function wornGrid(w, better) {
   <div class="alow">${DOLL_LOW.map(sl => slotBtn(sl, w, better)).join('')}</div>`;
 }
 // the pet's tip: one wearable upgrade in plain words (opens its compare card)
-function petTip(stored, w, L) {
-  const up = stored.find(x => x.need <= L && compare(x, w[x.slot]).dir === 'up');
+function petTip(stored, w) {
+  const up = stored.find(x => !wearLock(x.id, x.need) && compare(x, w[x.slot]).dir === 'up');
   if (!up) return '';
   const cur = w[up.slot];
   const pet = sceneActors(56);
@@ -162,7 +186,6 @@ function statRows(p, cur, row, num) {
 function compareCard(p, w, kid) {
   const cur = w[p.slot],
     c = compare(p, cur),
-    L = level(),
     tooHigh = !!wearLock(p.id, p.need);
   const col = (x, label) =>
     `<div class="acol"><span class="sub">${label}</span>${frame(x, kid ? 64 : 48)}${x ? `<b>${esc(x.n)}</b>${rarTag(x)}` : '<b>Nothing</b>'}</div>`;
@@ -190,7 +213,7 @@ function compareCard(p, w, kid) {
   }
   return `<div class="card acard" id="aCompare" style="--rc:${rar(p).c}"><header><h2>New for your ${esc(SLOT_NAME[p.slot]).toLowerCase()}</h2><button class="ghost mini" data-aclose aria-label="Close compare">✕</button></header><div class="body">
   <div class="acols">${col(p, 'This')}<div class="avs">${arrow(c.dir, true)}</div>${col(cur, 'Worn now')}</div>${rows}
-  ${statLine(p) ? `<p class="astat">${statLineHtml(p)}</p>` : ''}${!kid && p.fx && Object.keys(p.fx).length ? `<p class="sub">${esc(fxText(p.fx))}</p>` : ''}
+  ${wearChange(p)}${statLine(p) ? `<p class="astat">${statLineHtml(p)}</p>` : ''}${!kid && p.fx && Object.keys(p.fx).length ? `<p class="sub">${esc(fxText(p.fx))}</p>` : ''}
   <div class="row">${
     tooHigh
       ? `<button disabled>Needs level ${showLv(p.need)}</button><span class="sub">You are level ${lvlFrom(state.xp).l}.</span>`
@@ -199,17 +222,12 @@ function compareCard(p, w, kid) {
 }
 
 function renderArmoury() {
-  const sec = $('v-armoury');
+  const sec = $('gearArm');
   if (!sec || !loaded) return;
-  if (!flag('gearstats')) {
-    sec.innerHTML =
-      '<div class="card"><header><h2>Armoury</h2></header><div class="body"><p class="empty">The Armoury isn’t open yet. A grown-up can switch it on in Admin.</p></div></div>';
-    return;
-  }
+  if (!flag('gearstats')) return void (sec.innerHTML = '');
   const kid = isKid(),
     w = wornPieces(state, ITEMS),
-    all = ownedPieces(state, ITEMS),
-    L = level();
+    all = ownedPieces(state, ITEMS);
   let stored = sortPieces(
     all.filter(p => !isWorn(state, p.key)),
     sortBy,
@@ -219,12 +237,13 @@ function renderArmoury() {
   if (sel && !p) sel = '';
   const avg = avgIlvl(state, ITEMS);
   const better = new Set(
-    all.filter(x => !isWorn(state, x.key) && x.need <= L && compare(x, w[x.slot]).dir === 'up').map(x => x.slot),
+    all
+      .filter(x => !isWorn(state, x.key) && !wearLock(x.id, x.need) && compare(x, w[x.slot]).dir === 'up')
+      .map(x => x.slot),
   );
   const tip = petTip(
     all.filter(x => !isWorn(state, x.key)),
     w,
-    L,
   );
   const rows = stored
     .map(x => {
@@ -241,12 +260,13 @@ function renderArmoury() {
       ]
         .map(([k, n]) => `<option value="${k}" ${sortBy === k ? 'selected' : ''}>${n}</option>`)
         .join('')}</select></label>`;
-  const keepFocus = document.activeElement?.closest?.('#v-armoury') ? document.activeElement : null;
+  const keepFocus = document.activeElement?.closest?.('#gearArm') ? document.activeElement : null;
   const focusKey = keepFocus && [...Object.entries(keepFocus.dataset)].map(([k, v]) => `[data-${k}="${v}"]`)[0];
   sec.innerHTML = `<div class="armoury${kid ? ' kid' : ''}">
-  <div class="card"><header><h2>What you wear</h2><a class="abtn mini" href="#character">‹ Me</a></header><div class="body">
-   <p class="sub">${kid ? 'Tap a slot to see what fits there.' : `What you wear. Tap a slot to see only the gear that fits it.${avg ? ` Average item level worn: <b>${showLv(avg)}</b>.` : ''}`}</p>
+  <div class="card"><header><h2>Armoury</h2></header><div class="body">
+   <p class="sub">${kid ? 'Tap a slot to see what fits there.' : `What you wear. Tap a slot to see only the gear that fits it.`}</p>
    ${wornGrid(w, better)}
+   ${statSheet(w, avg, kid)}
    ${setLines()}
    ${unusedNote(kid)}
    ${!kid ? `<p class="sub arar">${RARITY.map(r => `<b class="rtag" style="--rc:${r.c}">${r.n}</b>`).join(' · ')}</p>` : ''}
@@ -270,23 +290,22 @@ function wear(key) {
   toast(`Wearing ${p.n}`);
   save();
   render();
-  $('v-armoury')?.querySelector(`[data-aslot="${p.slot}"]`)?.focus();
+  $('gearArm')?.querySelector(`[data-aslot="${p.slot}"]`)?.focus();
 }
 
 // side effects (event listeners, first draw), run by app.js in order
 export function init() {
   feature('gearstats', 'Gear: rarity, item level and the Armoury');
-  addView('armoury', 'Armoury');
-  // reached from the Character tab, not the nav bar
-  document.querySelector('#nav a[href="#armoury"]')?.setAttribute('hidden', '');
-  onRender(renderArmoury, { view: 'armoury' });
+  onRender(renderArmoury, { view: 'character' });
+  // toggle doesn't bubble, so it is caught on the way down
+  $('gearArm').addEventListener('toggle', e => e.target.matches('.gsheet') && (sheetOpen = e.target.open), true);
   // pieces of their own (crafted, improved) aren't in ITEMS, so fxSum() can't see them: add their bonuses here
   fxSource(s => ownPieceFx(s, ITEMS));
   // stat points from worn gear (G3b); core.js caps them at half the real-life stat
   statSource(s => gearPoints(s, ITEMS, statDiv()));
   document.addEventListener('click', e => {
     const t = e.target;
-    if (!t.closest('#v-armoury')) return;
+    if (!t.closest('#gearArm')) return;
     let b;
     if ((b = t.closest('[data-aslot]'))) {
       const sl = b.dataset.aslot;
@@ -314,7 +333,7 @@ export function init() {
       const k = sel;
       sel = '';
       render();
-      $('v-armoury')?.querySelector(`[data-apiece="${k}"]`)?.focus();
+      $('gearArm')?.querySelector(`[data-apiece="${k}"]`)?.focus();
     }
   });
   document.addEventListener('change', e => {
@@ -324,7 +343,7 @@ export function init() {
     }
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && sel && location.hash === '#armoury') {
+    if (e.key === 'Escape' && sel && location.hash === '#character') {
       sel = '';
       render();
     }
