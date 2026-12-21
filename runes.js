@@ -44,10 +44,27 @@ const RUNE_NAME = { [WILD]: 'Spark', [ASH]: 'Ash' };
 const POW_PIC = { knight: 'whirl', ranger: 'swap', mage: 'transmute' };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// The pictures the board only shows later (lit stones, the Spark, ash, marks), fetched as the fight starts. Left
+// to the stylesheet, each was first asked for when a rune was linked, and the linked runes went blank until it
+// came. Kept here so the browser holds on to them.
+const held = new Map();
+function preload(kinds) {
+  if (typeof Image === 'undefined') return;
+  const names = [...kinds, ...kinds.map(k => k + '_on'), 'spark', 'spark_on', 'ash'];
+  for (const n of [...names, 'm_weak', 'm_hex', 'm_frost', 'm_shock', 'm_glare']) {
+    if (held.has(n)) continue;
+    const im = new Image();
+    im.onerror = () => held.delete(n); // no signal: the next fight asks again
+    im.src = `art/runes/${n}.png`;
+    held.set(n, im);
+  }
+}
+
 // Start a rune fight on bt (the fight combat.js just made). api: what this file may use of the battle screen.
 export function runeStart(bt, api) {
   const c = bt.cls;
   const kinds = boardKinds(bt.foes.map(api.foeEl), KINDS[api.challenge()] || KINDS.medium, c.lv);
+  preload(kinds);
   bt.rune = {
     B: newBoard(kinds),
     rank: bt.foes.map(api.rankOf),
