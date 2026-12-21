@@ -47,6 +47,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 43 | Difficulty settings: each hero plays on Easy (150%, kids), Normal (100%) or Hard (75%, grown-ups) for XP and gold, Admin numbers; one price list; the grown-up 50% XP is gone; the curve re-tuned around Easy (105,000 XP to 60) | [43-difficulty.md](43-difficulty.md) | Built |
 | 44 | Real-life stats: a Real life pane on the Me tab (steps, real-life quests by profession, Stars, days), kept in a lifetime tally `state.life` | [44-life-stats.md](44-life-stats.md) | Built (first pass) |
 | 45 | Quest tabs: the quest type cards as tabs (side rail or top chips, picked per device), an I need tab and a Cloudclimb Tower button | [45-quest-tabs.md](45-quest-tabs.md) | Built (first pass) |
+| 46 | Quest boards: one screen for everything on a hero's board (tick lists, built-ins, library chores, your own) with the same switch, Stars and Edit on every row, a day view, double warnings and one Add list; takes the place of Quick chore, the Chore library card and Admin's quest cards (switch `questboards`) | [46-quest-boards.md](46-quest-boards.md) | Built (first pass) |
 
 ## Battles
 

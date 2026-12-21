@@ -16,6 +16,7 @@ export const FEATURE_GROUPS = [
       'questedit',
       'questkit',
       'chorelib',
+      'questboards',
       'questtypes',
       'questtabs',
       'templates',

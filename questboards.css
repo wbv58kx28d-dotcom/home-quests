@@ -1,0 +1,364 @@
+/* Quest boards (docs/plans/46-quest-boards.md, switch `questboards`) */
+.qbtitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.qbtitle .pghead {
+  margin: 0;
+}
+.qbgrid {
+  display: grid;
+  gap: 12px;
+}
+.qbcol {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+/* the hero tiles */
+.qbheroes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 8px;
+}
+.qbhero {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--pan);
+  color: var(--ink);
+  min-height: 44px;
+}
+.qbhero b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  text-align: center;
+}
+.qbhero span {
+  font-size: 12px;
+  color: var(--dim);
+}
+.qbhero.on {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 16%, var(--pan));
+}
+.qbhero svg,
+.qbhero img {
+  width: 40px;
+  height: 40px;
+}
+.qbnav {
+  display: none;
+}
+/* day chips and the line under them */
+.qbdays {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.qbdays .chip {
+  padding: 4px 10px;
+}
+.qbsum {
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.qbsum .g {
+  color: var(--gold);
+}
+.qbsum .w,
+.qbwarn {
+  color: var(--d-ye);
+}
+.qbwarn {
+  font-size: 13px;
+  font-weight: 600;
+}
+.qbcards {
+  display: grid;
+  gap: 10px;
+}
+.qbcard > .body {
+  padding: 2px 14px 12px;
+}
+.qbcard .qthead .sub {
+  font-size: 13px;
+}
+/* a row: switch, words, Stars, Edit */
+.qbrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.qbcard .body > .qbrow:first-child,
+.qtsub + .qbrow {
+  border-top: 0;
+}
+.qbrow.off .qbtx {
+  opacity: 0.55;
+}
+.qbtx {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+.qbtx .nm {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.qbtx .mt {
+  font-size: 13px;
+  color: var(--dim);
+}
+.qbsw {
+  flex: none;
+  width: 46px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+}
+.qbsw i {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--dim);
+  transition: left 0.12s;
+}
+.qbsw.on {
+  background: color-mix(in srgb, var(--d-gr) 55%, var(--pan2));
+}
+.qbsw.on i {
+  left: 22px;
+  background: #fff;
+}
+.qbsw:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.qbsrc {
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  color: var(--dim);
+  white-space: nowrap;
+}
+.qbsrc.own {
+  color: var(--acc);
+  border-color: var(--acc);
+}
+.qbsrc.tick {
+  color: #8db8ff;
+  border-color: #3d557d;
+}
+.qbst {
+  flex: none;
+  color: var(--gold);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.qbst input {
+  width: 46px;
+  padding-left: 6px;
+  padding-right: 2px;
+}
+.qbed {
+  flex: none;
+}
+.qbaddt {
+  margin-top: 10px;
+}
+/* the small editor under a row, and the make-my-own form */
+.qbedit {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px 12px;
+  margin: 0 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--pan2);
+}
+.qbedit p {
+  margin: 0;
+}
+.qbf {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--dim);
+}
+.qbf.qbmin input {
+  max-width: 110px;
+}
+.qbbtns,
+.qbrowf,
+.qbchips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.qbrowf .qklbl {
+  width: 78px;
+  font-size: 14px;
+  color: var(--dim);
+}
+.qbmake {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+  border: 1px solid var(--acc);
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+}
+.qbmake .go {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--acc);
+  color: #1b1a1e;
+  font-weight: 700;
+}
+form.qbmake {
+  display: grid;
+}
+.qbcat .clitem .qbsw {
+  align-self: center;
+}
+.qbkid {
+  margin-left: auto;
+}
+.qbback {
+  display: inline-block;
+  margin-bottom: 10px;
+}
+/* a phone or a narrow tablet: the catalogue takes the board's place while adding */
+.qbcat,
+.qbadding .qbleft,
+.qbadding #qbMain,
+.qbadding .qbtitle .go {
+  display: none;
+}
+.qbadding .qbcat {
+  display: block;
+}
+/* the old doors, closed while Quest boards is on */
+body.qbon #aQuestCard,
+body.qbon #aRoutines,
+body.qbon #aDailyOff,
+body.qbon #v-creator .card:has(> .body > #mine) {
+  display: none;
+}
+body:not(.qbon) .qbback {
+  display: none;
+}
+/* an iPad on its side or a desktop: heroes and types on the left, the board, and the catalogue always open */
+@media (min-width: 1000px) {
+  .qbgrid {
+    grid-template-columns: 190px minmax(0, 1fr) minmax(320px, 380px);
+    align-items: start;
+  }
+  .qbheroes {
+    grid-template-columns: 1fr;
+  }
+  .qbhero {
+    grid-template-columns: 40px 1fr;
+    justify-items: start;
+    column-gap: 10px;
+    padding: 8px 10px;
+  }
+  .qbhero svg,
+  .qbhero img {
+    grid-row: 1 / 3;
+  }
+  .qbhero b {
+    text-align: left;
+  }
+  .qbnav {
+    display: grid;
+    gap: 2px;
+  }
+  .qbnav a {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px;
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 14px;
+    text-decoration: none;
+  }
+  .qbnav a b {
+    margin-left: auto;
+    color: var(--dim);
+    font-weight: 400;
+  }
+  .qbcat,
+  .qbadding .qbcat {
+    display: block;
+    position: sticky;
+    top: 8px;
+    max-height: calc(100vh - 16px);
+    overflow: auto;
+  }
+  .qbadding .qbleft,
+  .qbadding #qbMain {
+    display: grid;
+  }
+  .qbdone,
+  .qbtitle .go,
+  .qbaddt {
+    display: none;
+  }
+}
+/* an iPad upright: the board and the catalogue side by side, heroes across the top */
+@media (min-width: 700px) and (max-width: 999px) {
+  .qbgrid {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+    align-items: start;
+  }
+  .qbleft {
+    grid-column: 1 / -1;
+  }
+  .qbcat,
+  .qbadding .qbcat {
+    display: block;
+  }
+  .qbadding .qbleft,
+  .qbadding #qbMain {
+    display: grid;
+  }
+  .qbdone,
+  .qbtitle .go,
+  .qbaddt {
+    display: none;
+  }
+}
