@@ -55,7 +55,7 @@ const rnd = (i, k) => {
 };
 // the scene behind the fire: Ashfall Camp's own (night), or its campfire set into a friendlier scene at dusk
 // (art/cards/camp_*.png, built by art-src/cards/campfire.py until a campsite of our own is drawn)
-const CAMPS = ['wayfarersr', 'stargazers', 'mill', 'ashfall'];
+const CAMPS = ['stargazers', 'wayfarersr', 'mill', 'ashfall'];
 const campNow = () => {
   const c = localStorage.getItem('hq-c31camp');
   return CAMPS.includes(c) ? c : CAMPS[0];

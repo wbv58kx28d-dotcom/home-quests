@@ -1,6 +1,6 @@
 # Art requests: the card table's campfire
 
-For the card table (`cards.js`, plan 51, switch `cards`). Thirty-One is played over a full-screen campfire scene, with the cards floating on dark glass. Josh, 2026-12-21: keep the fire, but Ashfall Camp's grey tents and dead trees read as a bit spooky. Until this lands, the table uses Ashfall Camp's fire ring cut out and set into other scenes (`art-src/cards/campfire.py` makes `art/cards/camp_*.png`).
+For the card table (`cards.js`, plan 51, switch `cards`). Thirty-One is played over a full-screen campfire scene, with the cards floating on dark glass. Josh, 2026-12-21: keep the fire, but Ashfall Camp's grey tents and dead trees read as a bit spooky. Until this lands, the table uses Ashfall Camp's fire ring cut out and set into other scenes (`art-src/cards/campfire.py` makes `art/cards/camp_*.png`); Josh picked **Stargazer's Rest at dusk** as the stand-in (`camp_stargazers.png`, first in `CAMPS`). Those cut-outs look pasted on bright ground, which is why a scene drawn around its own fire is wanted.
 
 **Open (2026-12-21).**
 
@@ -19,5 +19,7 @@ For the card table (`cards.js`, plan 51, switch `cards`). Thirty-One is played o
 | `art/cards/camp_meadow.png` | **Dusk** (Josh's first pick to try): a meadow clearing at the edge of a friendly wood, warm sunset sky turning purple at the top, log benches round the fire, a lantern on a post, fireflies' bushes |
 | `art/cards/camp_lake.png` | **Evening by a lake**: a pebbly shore, still water reflecting a pink and gold sky, a small wooden jetty, a canoe pulled up on the bank |
 | `art/cards/camp_hill.png` | **Night on a grassy hill**: deep blue starry sky (stars painted small and sparse), a lone tree with a rope swing, distant cottage windows lit in the valley |
+
+**Generating tips**: draw the fire as part of the scene, not a sticker: the stones sit in the ground, warm light on the nearest grass and logs only (the game adds the bigger glow). Make the ground right round the fire darker (packed earth or trampled grass) so the game's firelight reads. Two takes each is plenty; the meadow is the one to get right first.
 
 When delivered: tick here, change the row in `ART-REQUESTS-INDEX.md`, and list the files in `CAMPS` in `cards.js` (each needs its fire's middle as `--fx`, `--fy` in `cards.css`).

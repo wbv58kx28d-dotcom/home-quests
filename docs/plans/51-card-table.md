@@ -19,7 +19,7 @@ A normal 52-card deck, dressed in the game's own icons (no new art needed):
 
 ## The look
 
-No green card table (Josh: keep the game's own look). The table sits over a full-screen campfire at night: Ashfall Camp's picture made darker and punchier, a faint flicker around the fire, slow sparks that drift side to side, a few stars. The seats and your hand float on dark glass. On a phone held upright the picture runs along the bottom with the fire in the middle; wider screens fill with it. All effects are CSS.
+No green card table (Josh: keep the game's own look). The table sits over a full-screen campfire: for now Ashfall Camp's fire ring set into Stargazer's Rest at dusk (Josh found the camp itself a bit spooky; cozy campsite scenes are requested in `docs/ART-REQUESTS-CARDS.md`), made darker and punchier, a faint flicker around the fire, slow sparks that drift side to side, a few stars. The seats and your hand float on dark glass. On a phone held upright the picture runs along the bottom with the fire in the middle; wider screens fill with it. All effects are CSS.
 
 ## Rules (classic Thirty-One)
 
