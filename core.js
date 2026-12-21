@@ -1215,6 +1215,7 @@ const quoteShow = (min, o = {}) => difAmt(quote(min, o), difNow());
 // day: a daily quest (daily, routine, repeatable chore, lesson, reading): it counts toward a kid's daily pace
 // solo: a party quest that pays only this hero (a tick list, which each hero has their own of); src {kind, id, step}:
 // the quest it came from. Both are for quests done together (together.js)
+// joined: the pay for a quest this hero helped someone else finish, as the game day it was finished ('2026-12-21')
 function award({
   xp,
   prof,
@@ -1231,6 +1232,7 @@ function award({
   day,
   capped,
   solo,
+  joined,
   src,
   why: said,
   worth,
@@ -1300,6 +1302,7 @@ function award({
     day: !!day,
     capped: !!capped,
     solo: !!solo,
+    joined: joined || '',
     src,
     plain,
     rawStars,

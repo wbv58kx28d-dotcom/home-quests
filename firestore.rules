@@ -106,6 +106,16 @@ service cloud.firestore {
     match /tables/{id} {
       allow read, create, update, delete: if allowed();
     }
+    // family raids (plan 52): one record a week, the boss and what each hero's quests did to it. Anyone in the family
+    // brings the week's boss to town and adds their hero's part; nobody changes the boss or its size afterwards
+    match /raids/{wk} {
+      allow read: if allowed();
+      allow create: if allowed() && request.resource.data.wk == wk
+        && request.resource.data.max is int && request.resource.data.max > 0;
+      allow update: if allowed()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dmg', 'at', 'fin']);
+      allow delete: if isOwner();
+    }
     // family feed: add your own lines only
     match /feed/{id} {
       allow read: if allowed();

@@ -10,6 +10,7 @@ import {
   query,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { stateDefaults } from './rules.js';
+import { dkey } from './util.js';
 import {
   active,
   award,
@@ -27,6 +28,7 @@ import {
   onReady,
   others,
   profile,
+  shift,
   stars,
   state,
   toast,
@@ -84,6 +86,7 @@ function pay() {
       txt: `Kitchen helper: ${String(h.n || 'a family recipe').slice(0, 80)}`,
       stars: helpStars(stars('recipe-help'), { cookKid: !!cook?.kid, helperKid: isKid() }),
       quiet: true, // the toast below says it in its own words
+      joined: dkey(new Date(h.ts - shift())), // the cook's quest already hit the family's raid boss
       real: true, // helping in the kitchen is real life: the pet's heart and a story's steps count it
     });
     toast(
