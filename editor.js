@@ -9,7 +9,8 @@ import {
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { MAT_TIER, SPOTS } from './gather-rules.js';
-import { DEF_ART, parseImport, worldText } from './editor-rules.js';
+import { STAT_N, WORKOUT_STATS, withStat } from './req-rules.js';
+import { DEF_ART, parseImport, setReq, worldText } from './editor-rules.js';
 import { QM_CAP } from './travel-rules.js';
 
 const S = 4; // world.webp px per map unit (build.py S)
@@ -676,6 +677,18 @@ const MAT_N = {
   obsidian: 'Obsidian',
   star: 'Star crystal',
 };
+// What something asks for (economy G4): one stat, or every stat, and how much. where: 'req' (a place's first visit,
+// a monster spot's fight) or 'greq' (the place's gathering spot).
+function reqFields(where, label, req) {
+  const k = Object.keys(req?.st || {})[0] || '';
+  return `<div class="row"><label>${label}<select data-f="${where}k">${opt('', 'Nothing', k)}${opt('all', 'Every stat', k)}${Object.entries(
+    STAT_N,
+  )
+    .map(([s, n]) => opt(s, WORKOUT_STATS.includes(s) ? `${n} (workouts only)` : n, k))
+    .join(
+      '',
+    )}</select></label>${k ? fld(where + 'n', 'How much', req.st[k], 'number', 'min="1" max="999" step="1"') : ''}</div>`;
+}
 function placeExtra(p) {
   const R = REGIONS.find(r => r.id === p.r),
     def = SPOTS[p.id],
@@ -686,7 +699,8 @@ function placeExtra(p) {
     .join('');
   return `<div class="row">${fld('lv', 'Level needed', p.lv || '', 'number', `min="1" max="99" step="1" placeholder="${R ? R.lv : 1} (region)"`)}
    <label>Gathering<select data-f="gmat">${opt('', def ? `Game default (${MAT_N[def.mat]})` : 'Game default (none)', cur)}${opt('none', 'None here', cur)}${mats}</select></label>
-   ${fld('gap', 'AP a unit', g && g.ap ? g.ap : '', 'number', 'min="0.1" max="20" step="0.1" placeholder="by tier"')}</div>`;
+   ${fld('gap', 'AP a unit', g && g.ap ? g.ap : '', 'number', 'min="0.1" max="20" step="0.1" placeholder="by tier"')}</div>
+   ${reqFields('req', 'A first visit asks for', p.req)}${(g || def)?.mat ? reqFields('greq', 'Gathering here asks for', g?.req) : ''}`;
 }
 function panel() {
   if (!ready) return;
@@ -783,6 +797,7 @@ function panel() {
     ).join('')}</select></label>
    <label>Near<select data-f="at">${W.places.map(p => opt(p.id, p.n, sp.at)).join('')}</select></label>
    <p class="sub">Linked to ${esc(at?.n || '?')}${at ? ` (${Math.round(Math.hypot(at.x - sp.x, at.y - sp.y))} units away)` : ''}.</p>
+   ${reqFields('req', 'A fight asks for', sp.req)}<p class="sub">Nothing: the monster's own rule, if it has one.</p>
    <div class="row"><button type="button" data-edact="del">Remove spot</button></div></div>`;
   } else if (sel.t === 'qmark') {
     const q = it,
@@ -975,6 +990,8 @@ function onField(e) {
     gatherField(it, k, v);
     return;
   }
+  const rq = /^(g?req)([kn])$/.exec(k);
+  if (rq) return reqField(it, rq[1], rq[2], v);
   if (k === 'lv') v = v === '' ? '' : Math.max(1, Math.min(99, Math.round(+v || 1)));
   if (['x', 'y', 'xp', 'gold', 'v'].includes(k)) v = Math.round(+v || 0);
   if (sel.t === 'qmark' && (k === 'xp' || k === 'gold')) v = Math.max(0, Math.min(qmCap()[k], v));
@@ -996,7 +1013,22 @@ function onField(e) {
     else x[k] = v;
   }, !structural);
 }
-// gather: {mat, ap} on the place. No field = the game's default spot; {mat: ''} = no spot here.
+// a requirement's stat or number changed (reqFields). A stat picked for the first time starts at 10.
+function reqField(it, where, part, v) {
+  const g = where === 'greq',
+    host = g ? (it.gather && typeof it.gather === 'object' ? it.gather : SPOTS[it.id]) : it,
+    old = host?.req,
+    cur = Object.entries(old?.st || {})[0] || ['', 10];
+  if (!host || (part === 'n' && v === '')) return;
+  const req = withStat(old, part === 'k' ? v : cur[0], part === 'k' ? (v ? cur[1] : 0) : Math.max(1, +v || 1));
+  if (JSON.stringify(req || null) === JSON.stringify(old || null)) return;
+  edit(() => {
+    const x = getSel();
+    if (g) x.gather = setReq(host, req);
+    else setReq(x, req, true);
+  }, part === 'n');
+}
+// gather: {mat, ap, req} on the place. No field = the game's default spot; {mat: ''} = no spot here.
 function gatherField(p, k, v) {
   const g = p.gather && typeof p.gather === 'object' ? { ...p.gather } : null;
   let next;

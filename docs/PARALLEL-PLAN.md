@@ -27,7 +27,7 @@ Checked against `main` at `09ba09b` on 2026-12-21 (PR 200). `STATE_V` is 25. The
 | 1.13 slim the character document | **Parked by Josh** (2026-12-17). See finding 5 below |
 | Phase 2 | Built, each behind its switch, except **2.17 family pot** (never started). 2.1 was replaced by `ECONOMY.md` |
 | Phase 3 | Built: 3.2 story, 3.3 seasons (plan 31), 3.10 (as the kid Knight path in plan 28), 3.11 thank-yous, 3.12 the home through H4. Not built: 3.1 raids (planned, plan 52), 3.7 art pipeline, 3.8 canvas map styles, 3.9 chore monsters. Parked: 3.4, 3.5 (Cloud Functions). 3.6 closed by the balance pass |
-| Economy (`ECONOMY.md`) | G0 to G3c built (`gather`, `craft`, `gearstats`, `sets`). **G4 requirements and G5 tools, ferry, gems not built** |
+| Economy (`ECONOMY.md`) | G0 to G3c built (`gather`, `craft`, `gearstats`, `sets`). G4 requirements built (`needs`, plan 63). **G5 tools, ferry, gems not built** |
 | Pets (`PETS.md`) | P0 to P6 all built (`pets`) |
 | Battles | Class battles (plan C1, `classes`) with their art wired. Cloudclimb Tower (plan 40, `tower`): 100 floors, a Guardian every fifth, Guardian trophies open Epic armour. The rune board (plan 50, `runes`): a puzzle fight with Tough and Elite ranks. A Battle screen (`battlehub`). Admin picks each hero's games |
 | Map | 28 places live. Art V1 to V7 and V11, bridges, seed 2, gathering spots on the new places, fog per place (`placefog`), find-my-hero arrow, full-screen toggle, sharp zoom. Open: V8 to V10 |
@@ -67,7 +67,7 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 
 | # | What | Plan | Notes |
 |---|---|---|---|
-| G-1 | **G4 requirements** | `ECONOMY.md`; build plan to write, number 63 | `req` on places, spots, monsters and recipes through the existing `meets()`. Today only a place's level is checked (`travel-rules.js`). Place and spot numbers go in through the Map editor (trap 2), so the build hands Josh a list |
+| G-1 | **G4 requirements** | [plan 63](plans/63-requirements.md) | **Done** (switch `needs`). The numbers for places and spots go live with the place list: Actions > Build map > Run workflow, list ticked |
 | G-2 | **Ranks everywhere, then Legendary** | to write | Was "Elites, then Epic and Legendary". See finding 2 below: Epic is already live, and Tough and Elite exist only on the rune board. What is left is one rank rule for every kind of fight and for the map, one Elite per region on the map whose trophy also opens Epic (Josh, 2026-12-21), and Legendary, which asks for a year-sized real-life feat a grown-up picks in Admin (Josh, 2026-12-21). Needs G4 (an elite asks for an average item level) |
 | G-3 | **G5 tools, the ferry, stat gems** | `ECONOMY.md`; build plan to write | Icons delivered. After G4 |
 | G-4 | **The plant shelf, N3** | `docs/plans/39-plant-nursery.md` | Plant book rewards, a bloomed plant in the home, planters, the Heartwood tree. Any time; touches only the nursery and home files |
@@ -133,6 +133,8 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `gather` (on a place), `lv` (on a place) | `world.js` fields | D | A gathering spot `{mat, ap}` (`{mat: ''}` turns a default spot off) and the level a place needs. Set in the Map editor; defaults in `gather-rules.js` |
 | `GATHER_SLOTS`, `SHOPS.*.gather` | Data in `shop.js` | D | The pack slot, shown in shops only while `flag('gather')` is on |
 | `state.inv`, `state.equip` | State keys (exist) | E | Gear (G3a, `gear-rules.js`): `inv` holds catalogue ids and pieces of their own `{uid, id, r, ilvl}`; `equip` has nine slots (`armor` became `chest`, moved by `mergeState()`, `STATE_V` 2) and holds an id or a uid |
+| `needs` | Switch, `needs.js` | D, E (plan 63) | What places, spots and monsters ask for. `needCheck(req)`, `needHtml`, `needTxt`, `needShort`; `needPct` in `meta/settings` |
+| `req` (on a place, in its `gather`, on a monster spot) | `world.js` field | D (plan 63) | A requirement for `meets()`. Set in the Map editor or by `needs` and `gather` lines in `docs/MAP-PLACES.md`. Monsters' own are `MONSTER_REQ` in `req-rules.js` |
 | `armoury` | View | E | Reached from the Character tab, no nav link |
 | `state.pets` | State key | I | See `PETS.md` "Data" |
 | `state.asked`, `state.bought` | State keys (`STATE_V` 24) | A (plan 57) | Requests this hero has settled and Treasure it has bought (`asks-rules.js`). `state.asksDone` is the old list, only read now |
@@ -529,8 +531,8 @@ Ask new ones one at a time, each with a best easy pick and a best long-term pick
 | A. Kid rewards | Queue done: kid mode, sign-in, Treasure tab, grown-up rewards, wishes, goals, level gifts, grown-up checks per skill, daily pace, kid board in parts. Next: nothing queued | |
 | B. Platform | 1.7, 1.10, 2.11 built behind switches. 1.13 parked by Josh. The robots are in the checks (S2, plan 61) | |
 | C. Quests and board | Queue done: quest editing, templates, tour (rebuilt, PR 128), next quest, easy quest making (plan 27), chore library (plan 29), quest types with the lean, quest tabs, Quest boards, board ticks, the rewards table, the "do this next" card. Next: nothing queued | |
-| D. World, travel, gathering | G0 to G2, routes, landmarks, story, quest markers, spots on the new places, fog per place built; 28 places live. Next: G4 (places and spots), in the game lane | |
-| E. Combat, items, gear, crafting | G2 to G3c, class battles, bestiary, word lists, the tower, the rune board, the Battle screen built. Next: G4 (plan 63: monsters and recipes), ranks in every fight and on the map, Legendary, G5 | |
+| D. World, travel, gathering | G0 to G2, routes, landmarks, story, quest markers, spots on the new places, fog per place built; what places and spots ask for (plan 63) built; 28 places live. Next: nothing queued | |
+| E. Combat, items, gear, crafting | G2 to G3c, class battles, bestiary, word lists, the tower, the rune board, the Battle screen built. G4 requirements (plan 63) built. Next: ranks in every fight and on the map, Legendary, G5 | |
 | F. Family and social | Active days, reactions, weekly summary, shared board, thank-yous, the card table (prototype), quests together, the reward record built. Next: raids R1 (plan 52), the shared celebration (plan 62), raids R2 to R4 with the pot, chore monsters, the "Quest together" prompt | |
 | G. Art and Map editor | Map art, bridges, seed 2 done; fourteen art passes delivered and wired. Next: the art pipeline in one command with the canvas map styles retired; V8 to V10 | |
 | H. Real-life content | Library card, reading minutes, recipe book with cook mode, shopping list and helper reward, lessons, songbook, routines, printables built. Next: nothing queued | |

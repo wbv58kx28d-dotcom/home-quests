@@ -1,6 +1,7 @@
 // Home Quests: the hero's own views: Professions, Character and My quests.
 import { renderQkMine } from './questkit.js';
 import { levelColour, levelTop, lvlFrom, lvlLine, showLv, color, liveSteps, stepsLeft } from './rules.js';
+import { STAT_FROM } from './req-rules.js';
 import { $, esc } from './util.js';
 import {
   CNAME,
@@ -93,16 +94,8 @@ function renderProfs() {
   </div></div>`;
   $('profs').innerHTML = `<div class="pgrid">${grid}</div>${detail}`;
 }
-// stat colours (docs/UI-STYLE.md "Hero"), in STATS order, and what grows each stat
+// stat colours (docs/UI-STYLE.md "Hero"), in STATS order; what grows each stat is STAT_FROM in req-rules.js
 const STAT_C = { STR: '#ff8a6b', END: '#62c96d', FLX: '#8fc8ff', INT: '#c49bff', CRE: '#f4c34f', CHA: '#ff6b7a' };
-const STAT_FROM = {
-  STR: 'strength quests',
-  END: 'walks and chores',
-  FLX: 'yoga and stretching',
-  INT: 'reading and tinkering',
-  CRE: 'music, tinkering and cooking',
-  CHA: 'family quests',
-};
 let meTab = 'bars';
 function setMeTab(t) {
   meTab = t;
