@@ -4,6 +4,7 @@
 import { lvlFrom, showLv } from './rules.js';
 import { $, esc } from './util.js';
 import {
+  castToday,
   feature,
   flag,
   fxSource,
@@ -101,6 +102,16 @@ function unusedNote(kid) {
   return kid
     ? `<p class="sub aunused">Do ${esc(u[0].n)} quests to use all of your gear!</p>`
     : `<p class="sub aunused"><b>${esc(list)}</b> point${u.reduce((a, x) => a + x.unused, 0) > 1 ? 's' : ''} from gear ${u.reduce((a, x) => a + x.unused, 0) > 1 ? "aren't" : "isn't"} counting yet. Real-life quests raise your own stats, and gear can add up to half of each.</p>`;
+}
+// what else is helping her today: the spell cast at a Mage Tower and the perks she has learned. '' when neither
+export function boostLine() {
+  const ct = castToday(),
+    pk = (state.perks || []).map(id => PERKS[id]).filter(Boolean);
+  const bits = [
+    ct ? `Spell today: <b>${esc(ct.n)}</b> (${esc(fxText(ct.fx))})` : '',
+    pk.length ? `Perks: ${pk.map(p => `<b>${esc(p.n)}</b>`).join(', ')}` : '',
+  ].filter(Boolean);
+  return bits.length ? `<p class="sub">${bits.join(' · ')}</p>` : '';
 }
 const facts = p => `${rarTag(p)} · item level ${showLv(p.ilvl)}`; // shown on the hero-level scale, so it reads as the level needed
 const arrow = (d, kid) =>
@@ -264,19 +275,18 @@ function renderArmoury() {
   const focusKey = keepFocus && [...Object.entries(keepFocus.dataset)].map(([k, v]) => `[data-${k}="${v}"]`)[0];
   sec.innerHTML = `<div class="armoury${kid ? ' kid' : ''}">
   <div class="card"><header><h2>Armoury</h2></header><div class="body">
-   <p class="sub">${kid ? 'Tap a slot to see what fits there.' : `What you wear. Tap a slot to see only the gear that fits it.`}</p>
+   <p class="sub">${'Tap a slot to see what fits there.'}</p>
    ${wornGrid(w, better)}
    ${statSheet(w, avg, kid)}
    ${setLines()}
    ${unusedNote(kid)}
-   ${!kid ? `<p class="sub arar">${RARITY.map(r => `<b class="rtag" style="--rc:${r.c}">${r.n}</b>`).join(' · ')}</p>` : ''}
+   ${boostLine()}
   </div></div>
   ${p ? '' : tip}
   ${p ? compareCard(p, w, kid) : ''}
   <div class="card"><header><h2>${slotPick ? `Stored: ${esc(SLOT_NAME[slotPick])}` : 'Stored'}</h2>${slotPick ? '<button class="ghost mini" data-aall>Show all</button>' : ''}${sorter}</header><div class="body">
    ${slotPick && w[slotPick] ? `<div class="row aoffrow"><span class="sub">Wearing <b>${esc(w[slotPick].n)}</b>.</span><button class="ghost mini" data-aoff="${slotPick}">Take it off</button></div>` : ''}
    ${rows ? `<div class="alist">${rows}</div>` : `<p class="empty">${slotPick ? 'Nothing else for this slot yet.' : 'Everything you own is worn. Gear you find or buy and don’t wear waits here.'}</p>`}
-   ${kid ? '' : '<p class="sub">Gear lives here, never in your pack. Item level: higher is stronger, and you need to be at least that level to wear it.</p>'}
   </div></div></div>`;
   if (focusKey) sec.querySelector(focusKey)?.focus();
 }

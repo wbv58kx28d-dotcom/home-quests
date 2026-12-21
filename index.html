@@ -280,7 +280,7 @@
  <section class="view" id="v-professions"><div class="profs" id="profs"></div></section>
  <section class="view" id="v-character">
   <div class="metop" id="meTop"></div>
-  <div class="segtabs" role="tablist" aria-label="Your hero" id="meTabs"><button type="button" role="tab" data-metab="bars">Bars</button><button type="button" role="tab" data-metab="radar">Radar</button><button type="button" role="tab" data-metab="look">Look</button><button type="button" role="tab" data-metab="gear">Gear</button><button type="button" role="tab" data-metab="titles">Titles</button></div>
+  <div class="segtabs" role="tablist" aria-label="Your hero" id="meTabs"><button type="button" role="tab" data-metab="bars">Bars</button><button type="button" role="tab" data-metab="radar">Radar</button><button type="button" role="tab" data-metab="look">Look</button><button type="button" role="tab" data-metab="gear">Gear</button><button type="button" role="tab" data-metab="titles">Titles</button><button type="button" role="tab" data-metab="profile">Profile</button></div>
   <div class="grid megrid">
    <div style="display:grid;gap:20px;align-content:start">
     <div class="card" data-mepane="bars"><header><h2>Stats</h2></header><div class="body"><div id="statBars"></div></div></div>
@@ -291,10 +291,8 @@
      <div class="row lkbar" style="margin-top:10px"><button class="go" id="lkSave">Save look</button><button class="ghost" id="lkUndo">Undo</button><button class="ghost" id="lkRandom">Surprise me</button></div>
     </div></div>
     <div id="gearArm" data-mepane="gear" hidden></div>
-    <div class="card" data-mepane="gear" hidden><header><h2 id="gearBoxH">Gear and gold</h2></header><div class="body" id="gearBox"></div></div>
     <div class="card" data-mepane="titles" hidden><header><h2>Titles</h2></header><div class="body"><div class="titles" id="titles"></div><div id="bestiaryBox"></div></div></div>
-   </div>
-   <div style="display:grid;gap:20px;align-content:start">
+    <div class="mestack" data-mepane="profile" hidden>
     <div class="card"><header><h2>Level rewards</h2></header><div class="body">
      <div id="rewards"></div>
      <form id="rwForm" class="row" style="margin-top:12px"><label>At level<input id="rwLvl" type="number" min="2" max="99" value="5"></label><label style="flex:3 1 200px">Reward<input id="rwTxt" placeholder="New running shoes"></label><button class="go">Add</button></form>
@@ -312,6 +310,10 @@
      <textarea id="impTxt" rows="4" placeholder='{"v":1,...}'></textarea>
      <div class="row" style="margin-top:8px"><button class="go" id="impGo">Import save</button><span class="sub" id="impMsg"></span></div>
     </div></div>
+    </div>
+   </div>
+   <div class="meside" id="meSide">
+    <div class="card" data-mepane="gear" hidden><header><h2 id="gearBoxH">Gear and gold</h2><span id="gearGold"></span></header><div class="body" id="gearBox"></div></div>
    </div>
   </div>
  </section>

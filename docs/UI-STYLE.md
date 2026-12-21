@@ -135,7 +135,7 @@ Picked: **A, "Character sheet with tabs"**, with the stat radar added as its own
     Armoury screen, reviewed next).
 - Stat colours: Strength `#ff8a6b`, Endurance `#62c96d`, Flexibility `#8fc8ff`, Mind `#c49bff`, Craft `#f4c34f`,
   Bond `#ff6b7a`.
-- **Level rewards** under the tabs: a numbered circle per level (orange ring = still to come, solid green = got it),
+- **Level rewards** on the Profile tab: a numbered circle per level (orange ring = still to come, solid green = got it),
   the reward, and "Level 5" or "Got it" on the right.
 
 ## Armoury

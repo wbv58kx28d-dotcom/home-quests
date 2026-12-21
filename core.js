@@ -937,6 +937,7 @@ async function start(u) {
   render();
   if (firstRun) {
     location.hash = 'character';
+    document.querySelector('[data-metab="profile"]')?.click(); // her name is on the Profile pane
     toast('Welcome! Make your character.');
   }
   readyHooks.forEach(f => f());
