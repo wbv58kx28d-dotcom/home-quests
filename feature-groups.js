@@ -67,7 +67,7 @@ export const FEATURE_GROUPS = [
   {
     key: 'battles',
     label: 'Battles and pets',
-    flags: ['classes', 'battlehub', 'tower', 'firstweapon', 'bestiary', 'pets'],
+    flags: ['classes', 'battlehub', 'tower', 'runes', 'firstweapon', 'bestiary', 'pets'],
   },
   {
     key: 'gear',

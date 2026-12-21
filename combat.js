@@ -2,12 +2,14 @@
 import { $, esc } from './util.js';
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import {
+  active,
   adminCard,
   afterAward,
   onTick,
   award,
   beforeAward,
   castToday,
+  chars,
   emit,
   feature,
   flag,
@@ -126,6 +128,8 @@ import { petBattleHelp } from './pets.js';
 import { todaySky } from './livemap.js';
 import { WEATHER_NAME, weatherElement, weatherMul } from './sky-rules.js';
 import { DISTRACT_MS, QUICK_MUL, canAssist, freeHit } from './pets-rules.js';
+import { GAMES_NAME, RUNE_DEFAULTS, fightStyle, rollRank, runeSet } from './rune-rules.js';
+import { runeDraw, runePower, runeResult, runeStart, runeTurn } from './runes.js';
 
 // ---------- monsters and battles ----------
 // Monsters wander in near you each day. Finished quests and steps wear down your target;
@@ -316,6 +320,10 @@ function startFight({ id, paid, foes, hunt = null, tower = null }) {
     const lv = myClassLv(cls);
     bt.cls = { c: cls, lv, pow: classPower(cls), pips: 0, turn: 0, tgt: 0, el: '', tier: 1, phase: '' };
     bt.foes = foes;
+    // the rune board (plan 50): Admin picks each hero's games; a hero with both picks at the start of the fight
+    const style = fightStyle(chars[active], flag('runes'));
+    if (style === 'runes') runeStart(bt, runeApi());
+    else if (style === 'ask') bt.ask = true;
   }
   mgBoost.mul = bt.help?.quick ? QUICK_MUL : 1;
   mgBoost.add = 0;
@@ -351,7 +359,7 @@ function renderBattle() {
   const pet = sceneActors(matchMedia('(min-width: 700px)').matches ? 120 : 88); // 80 px art: the hero's is twice that
   const diff = state.prefs.math || 'medium';
   $('battle').innerHTML =
-    `<div class="bw"><div class="bscene" style="background-image:url(art/battle/${bt.tower ? towerBackdrop(bt.tower.n) : M.r}.png)">
+    `<div class="bw${bt.rune ? ` runes rc-${bt.cls.c}` : ''}"><div class="bscene" style="background-image:url(art/battle/${bt.tower ? towerBackdrop(bt.tower.n) : M.r}.png)">
   <div class="tbar"><button class="tback" data-bflee>‹ Run away</button><div class="bdiff segtabs" role="radiogroup" aria-label="Challenge">${['easy', 'medium', 'hard'].map(k => `<button type="button" role="radio" data-bdiff="${k}" class="${diff === k ? 'on' : ''}" aria-checked="${diff === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
   ${pet ? `<div class="ftr bpet">${pet}</div>` : ''}<p class="bubble bcheer" id="bCheer">${pet ? "Let's do this!" : ''}</p><span class="pill num bstreak" id="bStreak" hidden></span>
   <div class="ftr hero"><div class="fsp" id="bHero">${battleHero()}</div></div>
@@ -672,7 +680,9 @@ function clsHintTxt() {
     top = Math.max(...bt.foes.map(foeLv));
   return top > c.lv
     ? `These monsters are level ${top} and your ${CLASSES[c.c].n} is level ${c.lv}, so your hits land softer. Hunting in an earlier region levels a class up fast.`
-    : 'Pick an element. A right answer lands the hit, and a fast one is a critical.';
+    : bt.rune
+      ? 'Three runes or more land a solid hit, six or more a critical. Runes with a gold dot are strong against the monster you are aiming at.'
+      : 'Pick an element. A right answer lands the hit, and a fast one is a critical.';
 }
 function clsFoesHtml() {
   const sz = [112, 112, 88, 72][bt.foes.length] || 72;
@@ -713,14 +723,65 @@ function clsBars() {
 function clsTurn() {
   if (!bt || bt.over || !bt.cls) return;
   const c = bt.cls;
+  if (bt.ask) return styleAsk();
   c.phase = 'pick';
   c.el = '';
   if (!(bt.foes[c.tgt]?.hp > 0)) c.tgt = bt.foes.findIndex(f => f.hp > 0);
   mgBoost.hint = null;
-  clsDraw();
+  if (bt.rune) runeTurn(bt, runeApi());
+  else clsDraw();
   bars();
   assistBar();
 }
+// ---------- the rune board (switch `runes`, docs/plans/50-rune-board.md) ----------
+// A hero with both kinds of game picks how this fight is played. The last pick is first and remembered.
+function styleAsk() {
+  const last = state.prefs.fight === 'mini' ? 'mini' : 'runes';
+  const btn = k =>
+    `<button type="button" class="clstier${k === last ? ' on' : ''}" data-bstyle="${k}"><b>${k === 'runes' ? 'Rune board' : 'Mini-games'}</b><span>${k === 'runes' ? 'Chain runes of one element. Longer chains hit harder.' : 'Pick an element and play its game.'}</span></button>`;
+  $('mgBox').innerHTML =
+    `<div class="mghead"><b>${clsIc(bt.cls.c)}How will you fight?</b><span>Pick one</span></div><div class="clstiers">${btn(last)}${btn(last === 'runes' ? 'mini' : 'runes')}</div>`;
+}
+function pickStyle(k) {
+  if (!bt || bt.over || !bt.ask || !(k in GAMES_NAME)) return;
+  bt.ask = false;
+  state.prefs.fight = k;
+  if (k === 'runes') {
+    runeStart(bt, runeApi());
+    document.querySelector('#battle .bw')?.classList.add('runes', `rc-${bt.cls.c}`);
+    const h = document.querySelector('#battle .bhint');
+    if (h) h.textContent = `${REGION[MONSTERS[btEnc().m].r].n}. ${clsHintTxt()}`;
+  }
+  clsTurn();
+}
+// A monster's rank in a rune fight: a tower Guardian is an Elite, and any other monster rolls for Tough. The
+// roll sticks to the monster (the map encounter, the day's hunt, the tower floor), so running away changes nothing.
+function runeRank(f, i) {
+  if (bt.tower && isGuardian(bt.tower.n) && i === 0) return 'elite';
+  const seed = bt.tower ? `t${bt.tower.n}:${i}` : bt.hunt ? `${gameDay()}:${f.m}:${i}` : f.id;
+  return rollRank(seed, runeSet(settings, 'runeToughPct'));
+}
+// what runes.js may use of the battle screen
+const runeApi = () => ({
+  challenge: () => state.prefs.math || 'medium',
+  rankOf: runeRank,
+  live: () => bt,
+  foeEl,
+  foeLv,
+  foeAtk,
+  foeId,
+  monName: f => MONSTERS[f.m].n,
+  wxMul,
+  pop,
+  fx: clsFx,
+  bars,
+  take: clsTake,
+  win: clsWin,
+  lose: () => battleEnd(false, ''),
+  save,
+  assist: assistBar,
+  tone: (f, dur, vol, type) => mgTone(f, dur, vol, type),
+});
 // class battle pictures (docs/ART-REQUESTS-COMBAT.md): an element's icon (el_<id>.png, el_mend.png), a class badge
 const elIc = (k, px = 36) => `<img class="pix elic" src="art/icons/el_${k}.png" alt="" width="${px}" height="${px}">`;
 const clsIc = (k, px = 24) =>
@@ -791,7 +852,8 @@ function clsTarget(i) {
   const c = bt?.cls;
   if (!c || bt.over || !(bt.foes[i]?.hp > 0)) return;
   c.tgt = i;
-  if (c.phase === 'pick') clsDraw();
+  if (bt.rune) runeDraw(bt, runeApi());
+  else if (c.phase === 'pick') clsDraw();
   bars();
 }
 // play one mini-game in the battle box under a title; a game that throws while starting counts as a plain pass
@@ -978,6 +1040,22 @@ function clsFreeHit() {
   if (!(bt.foes[c.tgt]?.hp > 0)) clsTarget(bt.foes.findIndex(x => x.hp > 0));
   save();
 }
+// a rune fight's extras on the class XP: half as much again for each Tough or Elite monster, and a quarter more
+// for a win in par turns or fewer (Admin numbers)
+function runeBonus(xp) {
+  const r = runeResult(bt);
+  if (!r || !xp) return { xp, more: '' };
+  const tough = r.ranked ? Math.round((xp * runeSet(settings, 'runeToughXp') * r.ranked) / 100 / bt.foes.length) : 0,
+    quick = r.quick ? Math.round((xp * runeSet(settings, 'runeParXp')) / 100) : 0;
+  return {
+    xp: xp + tough + quick,
+    more:
+      (r.quick
+        ? `<p class="clsup"><b>Quick win!</b> ${r.turns} turn${r.turns === 1 ? '' : 's'} against a par of ${r.par}${quick ? `: +${quick} ${esc(CLASSES[bt.cls.c].n)} XP` : ''}.</p>`
+        : `<p class="sub">${r.turns} turns. Win in ${r.par} or fewer for a quick win bonus.</p>`) +
+      (tough ? `<p class="clsup"><b>Tougher than most.</b> +${tough} ${esc(CLASSES[bt.cls.c].n)} XP.</p>` : ''),
+  };
+}
 // the fight is won: class XP for every monster beaten, then the usual rewards for the map encounter
 function clsWin() {
   const c = bt.cls,
@@ -988,6 +1066,8 @@ function clsWin() {
   // a tower win pays class XP only while the day's tower rewards last, and the bounty is not claimed there
   const tw = bt.tower ? winKind(bt.tower.n, state.tower, gameDay(), towerSet(settings, 'towerDaily')) : null;
   if (tw) xp = towerXp(xp, tw.paid, tw.first ? 100 : towerSet(settings, 'towerXpPct'));
+  const rb = runeBonus(xp);
+  xp = rb.xp;
   const b = tw ? null : bounty(),
     claimed = !!b && !b.done && bt.foes.some(f => f.m === b.m);
   if (claimed) {
@@ -1003,6 +1083,7 @@ function clsWin() {
   const opened = [];
   for (let l = was + 1; l <= now; l++) opened.push(...opensAt(c.c, l));
   const more =
+    rb.more +
     (claimed
       ? `<p class="clsup"><b>Bounty claimed!</b> Double ${esc(C.n)} XP and a sure ${esc(MATS[MONSTER_PART[b.m]])}.</p>`
       : '') +
@@ -1379,11 +1460,15 @@ function towerWin(mul, kind) {
 
 export function init() {
   onLeave(() => bt && closeBattle());
-  settingDefaults({ ...BATTLE_DEFAULTS, ...CLASS_DEFAULTS, ...TOWER_DEFAULTS });
+  settingDefaults({ ...BATTLE_DEFAULTS, ...CLASS_DEFAULTS, ...TOWER_DEFAULTS, ...RUNE_DEFAULTS });
   feature('classes', 'Battles: classes, elements and abilities (docs/plans/C1-battle-classes.md)');
   feature(
     'tower',
     `${TOWER_NAME}: 100 floors of free practice fights that get harder each floor (needs classes; plan 40)`,
+  );
+  feature(
+    'runes',
+    'Rune board: fights on a board of element runes, chains for hits, tougher monsters spoil it (needs classes; plan 50)',
   );
   // the tower: the highest floor cleared and the day's paid wins (STATE_V 21)
   stateDefaults({ tower: freshTower() });
@@ -1528,6 +1613,8 @@ export function init() {
     if ((b = e.target.closest('[data-btier]'))) return clsCast(bt?.cls?.el, +b.dataset.btier);
     if ((b = e.target.closest('[data-btgt]'))) return clsTarget(+b.dataset.btgt);
     if (e.target.closest('[data-bmend]')) return clsMend();
+    if ((b = e.target.closest('[data-bstyle]'))) return pickStyle(b.dataset.bstyle);
+    if (e.target.closest('[data-rnpow]')) return bt?.rune && runePower(bt, runeApi());
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-pequip]');
@@ -1591,10 +1678,20 @@ const ADMIN_FIELDS = [
   ['towerXpPct', 'Tower: class XP from a cleared floor (% of a hunt’s)', 0, 200, 5],
   ['towerGoldPct', 'Tower: gold from chests and wins (%)', 0, 300, 5],
   ['towerRecipePct', 'Tower: chance a cleared floor teaches a crafting recipe (%)', 0, 100, 1],
+  // the rune board (switch `runes`)
+  ['runeToughPct', 'Rune board: chance a monster is Tough (%)', 0, 100, 5],
+  ['runeToughXp', 'Rune board: extra class XP for a Tough or Elite monster (%)', 0, 200, 5],
+  ['runeParXp', 'Rune board: extra class XP for a quick win, in par turns or fewer (%)', 0, 200, 5],
 ];
 function renderAdmin(body) {
   const val = k =>
-    k in TOWER_DEFAULTS ? towerSet(settings, k) : k in CLASS_DEFAULTS ? classSet(settings, k) : setting(settings, k);
+    k in RUNE_DEFAULTS
+      ? runeSet(settings, k)
+      : k in TOWER_DEFAULTS
+        ? towerSet(settings, k)
+        : k in CLASS_DEFAULTS
+          ? classSet(settings, k)
+          : setting(settings, k);
   if (body.dataset.drawn) {
     ADMIN_FIELDS.forEach(([k]) => {
       const i = body.querySelector(`[data-batset="${k}"]`);
