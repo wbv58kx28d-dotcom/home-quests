@@ -479,17 +479,17 @@ export const jarFor = pct => (pct >= 100 ? 3 : pct >= 50 ? 2 : pct >= 17 ? 1 : 0
 // (~6.5 a day), rounded to a friendly number (docs/plans/42-treasure-pricing.md). key marks a starter so Admin
 // can reprice it later.
 export const SHOP_STARTER = [
-  { key: 'story', icon: '📖', name: 'An extra bedtime story', pic: 'book', cost: 3, every: 1, limit: 'day' },
-  { key: 'screen', icon: '📺', name: '30 minutes of screen time', pic: 'screen', cost: 6, every: 2, limit: 'day' },
-  { key: 'dinner', icon: '🍽️', name: "Pick what's for dinner", pic: 'pizza', cost: 20, every: 7, limit: 'week' },
-  { key: 'movie', icon: '🎬', name: 'Pick the family movie', pic: 'movie', cost: 20, every: 7, limit: 'week' },
-  { key: 'uplate', icon: '🌙', name: 'Stay up 30 minutes late', pic: 'uplate', cost: 20, every: 7, limit: 'week' },
-  { key: 'bake', icon: '🧁', name: 'Bake something together', pic: 'bake', cost: 30, every: 10, limit: '' },
-  { key: 'icecream', icon: '🍦', name: 'Ice cream trip', pic: 'icecream', cost: 45, every: 14, limit: '' },
-  { key: 'playdate', icon: '🧒', name: 'A playdate', pic: 'playdate', cost: 45, every: 14, limit: '' },
-  { key: 'toy', icon: '🧸', name: 'A small toy', pic: 'toy', cost: 100, every: 30, limit: '' },
-  { key: 'outing', icon: '🏞️', name: 'A special outing with a grown-up', pic: 'park', cost: 100, every: 30, limit: '' },
-  { key: 'sleepover', icon: '🏕️', name: 'A sleepover', pic: 'sleepover', cost: 300, every: 90, limit: '' },
+  { key: 'story', icon: '📖', name: 'An extra bedtime story', pic: 'book', cost: 5, every: 1, limit: 'day' },
+  { key: 'screen', icon: '📺', name: '30 minutes of screen time', pic: 'screen', cost: 10, every: 2, limit: 'day' },
+  { key: 'dinner', icon: '🍽️', name: "Pick what's for dinner", pic: 'pizza', cost: 35, every: 7, limit: 'week' },
+  { key: 'movie', icon: '🎬', name: 'Pick the family movie', pic: 'movie', cost: 35, every: 7, limit: 'week' },
+  { key: 'uplate', icon: '🌙', name: 'Stay up 30 minutes late', pic: 'uplate', cost: 35, every: 7, limit: 'week' },
+  { key: 'bake', icon: '🧁', name: 'Bake something together', pic: 'bake', cost: 50, every: 10, limit: '' },
+  { key: 'icecream', icon: '🍦', name: 'Ice cream trip', pic: 'icecream', cost: 70, every: 14, limit: '' },
+  { key: 'playdate', icon: '🧒', name: 'A playdate', pic: 'playdate', cost: 70, every: 14, limit: '' },
+  { key: 'toy', icon: '🧸', name: 'A small toy', pic: 'toy', cost: 150, every: 30, limit: '' },
+  { key: 'outing', icon: '🏞️', name: 'A special outing with a grown-up', pic: 'park', cost: 150, every: 30, limit: '' },
+  { key: 'sleepover', icon: '🏕️', name: 'A sleepover', pic: 'sleepover', cost: 450, every: 90, limit: '' },
 ];
 // Repeat bump (Josh, 2026-12-20): each buy of a reward with `every` adds REPEAT_BUMP percent to its price, and
 // each full `every` gap without buying takes one step off. Bought on schedule it stays at its base price.
@@ -550,8 +550,8 @@ export const GROWN_STARTER = [
   { key: 'g-coffee', icon: '☕', name: 'A coffee or treat out', cost: 15, every: 3, limit: '' },
   { key: 'g-quiet', icon: '🤫', name: 'An hour of quiet time', cost: 15, every: 3, limit: '' },
   { key: 'g-massage', icon: '💆', name: 'A massage', cost: 15, every: 3, limit: '' },
-  { key: 'g-sleepin', icon: '😴', name: 'Sleep in', cost: 30, every: 7, limit: 'week' },
-  { key: 'g-nocook', icon: '🍕', name: 'A night off cooking', pic: 'pizza', cost: 30, every: 7, limit: 'week' },
+  { key: 'g-sleepin', icon: '😴', name: 'Sleep in', cost: 35, every: 7, limit: 'week' },
+  { key: 'g-nocook', icon: '🍕', name: 'A night off cooking', pic: 'pizza', cost: 35, every: 7, limit: 'week' },
   {
     key: 'g-tv',
     icon: '📺',
@@ -561,12 +561,12 @@ export const GROWN_STARTER = [
     every: 2,
     limit: 'day',
   },
-  { key: 'g-bfast', icon: '🥞', name: 'Breakfast in bed', cost: 30, every: 7, limit: 'week' },
-  { key: 'g-hobby', icon: '🎨', name: 'An afternoon for my hobby', pic: 'craft', cost: 65, every: 14, limit: '' },
-  { key: 'g-book', icon: '📚', name: 'A new book or game for me', pic: 'book', cost: 65, every: 14, limit: '' },
-  { key: 'g-money', icon: '💵', name: 'Extra spending money', pic: 'coins', cost: 135, every: 30, limit: '' },
-  { key: 'g-night', icon: '🌃', name: 'A date night or night out', cost: 135, every: 30, limit: '' },
-  { key: 'g-day', icon: '🏖️', name: 'A whole day off, just for me', cost: 400, every: 90, limit: '' },
+  { key: 'g-bfast', icon: '🥞', name: 'Breakfast in bed', cost: 35, every: 7, limit: 'week' },
+  { key: 'g-hobby', icon: '🎨', name: 'An afternoon for my hobby', pic: 'craft', cost: 70, every: 14, limit: '' },
+  { key: 'g-book', icon: '📚', name: 'A new book or game for me', pic: 'book', cost: 70, every: 14, limit: '' },
+  { key: 'g-money', icon: '💵', name: 'Extra spending money', pic: 'coins', cost: 150, every: 30, limit: '' },
+  { key: 'g-night', icon: '🌃', name: 'A date night or night out', cost: 150, every: 30, limit: '' },
+  { key: 'g-day', icon: '🏖️', name: 'A whole day off, just for me', cost: 450, every: 90, limit: '' },
 ];
 // Which grown-up heroes still need their starter shelf? chars = {cid: {kid}}; seeded = {cid: true}.
 export const grownToSeed = (chars, seeded) =>
@@ -892,6 +892,28 @@ export const difDefault = (kid, s) =>
   kid ? difOk(s?.difKid) || DIF_DEFAULT.kid : difOk(s?.difGrown) || DIF_DEFAULT.grown;
 export const difOf = (c, s) => difOk(c?.dif) || difDefault(!!c?.kid, s);
 export const difAmt = (n, pct) => (n > 0 && pct !== 100 ? Math.max(pct > 0 ? 1 : 0, Math.round((n * pct) / 100)) : n);
+// The daily Star cap (docs/plans/49-star-cap.md, switch `starcap`; Josh, 2026-12-21): dailies and repeatables
+// pay Stars up to a number a day, for every hero. Past it, each Star they would have paid becomes extra XP and
+// gold instead, so doing more still pays. Chain steps, one-offs, bosses, reading, lessons, songs, recipes, paths,
+// thank-yous, the Good Day streak and festivals are never counted and never capped.
+export const STAR_CAP = { cap: 10, xp: 20, gold: 10 };
+export const capCfg = s => ({
+  cap: Math.max(0, Math.min(STAR_MAX, Math.round(+(s?.starCap ?? STAR_CAP.cap)) || 0)),
+  xp: Math.max(0, Math.round(+(s?.starCapXP ?? STAR_CAP.xp)) || 0),
+  gold: Math.max(0, Math.round(+(s?.starCapGold ?? STAR_CAP.gold)) || 0),
+});
+// the Stars today's capped quests were worth so far: log entries marked cs, on or after `since` (ms). Worth, not
+// paid, so Stars waiting on a grown-up's check count too.
+export const capUsed = (log, since) => (log || []).reduce((u, e) => (e.cs && e.ts >= since ? u + (+e.cs || 0) : u), 0);
+// one capped award of `stars` against `used`: the Stars it pays, how many went over, and what those became.
+// cap 0 = no cap.
+export function capAward(stars, used, cfg) {
+  const n = Math.max(0, Math.round(+stars || 0));
+  if (!(cfg.cap > 0) || !n) return { stars: n, over: 0, xp: 0, gold: 0 };
+  const pay = Math.min(n, Math.max(0, cfg.cap - Math.max(0, +used || 0)));
+  const over = n - pay;
+  return { stars: pay, over, xp: over * cfg.xp, gold: over * cfg.gold };
+}
 // what today's counted quests were worth so far, before any cut: log entries marked d, on or after `since` (ms).
 // dx / ds = the XP and Stars the quest was worth (the entry's own xp and stars are what was paid, and Stars
 // that wait for a grown-up's check are not in it at all)

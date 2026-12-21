@@ -362,3 +362,35 @@ body:not(.qbon) .qbback {
     display: none;
   }
 }
+/* your own ticks and routines (plan 48) */
+.qbown {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.qbown input[name='n'] {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.qbown .qbemo {
+  flex: none;
+  width: 56px;
+  text-align: center;
+}
+.qbtick {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.qbtickx {
+  font-size: 13px;
+  min-height: 28px;
+}
+.qbfoot {
+  margin-top: 10px;
+}
+.qbfoot .qbaddt {
+  margin-top: 0;
+}

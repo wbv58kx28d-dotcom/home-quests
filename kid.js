@@ -840,6 +840,10 @@ function saveSet(o, msg) {
 // side effects (event listeners, first draw), run by app.js in order
 export function init() {
   feature(
+    'starcap',
+    'Star cap: dailies and repeatables pay up to 10 Stars a day for every hero (Admin sets the number); past it each Star becomes extra XP and gold. Quest chains, reading, lessons and the rest are never capped',
+  );
+  feature(
     'starsize',
     'Stars by size: a quest nobody set Stars for pays about a Star per 15 minutes (1 to 4), a tick list of four or more pays 2, and a repeatable of 10 minutes or less pays its Stars once a day (XP every time)',
   );

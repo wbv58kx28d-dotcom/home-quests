@@ -6,17 +6,8 @@
 import { doc, updateDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { esc } from './util.js';
 import { stateDefaults } from './rules.js';
-import { active, adminCard, chars, feature, flag, fs, isOwner, render, toast } from './core.js';
-import {
-  ROUTINES,
-  ROUTINE_ITEMS,
-  GOOD_ITEMS,
-  ROUTINE_MAX,
-  routineIds,
-  routinePic,
-  routineSave,
-  routinesFor,
-} from './routines-rules.js';
+import { active, adminCard, chars, feature, flag, fs, isOwner, render, settingDefaults, toast } from './core.js';
+import { ROUTINES, allItems, ROUTINE_MAX, routineIds, routinePic, routineSave, routinesFor } from './routines-rules.js';
 
 // today's routines for the hero being played, as dailies; none while the switch is off
 export const routineDailies = () => routinesFor(chars[active], f => flag(f));
@@ -24,8 +15,9 @@ export const routineDailies = () => routinesFor(chars[active], f => flag(f));
 // an item with no picture yet shows its emoji in front of its words
 export const routineObjectives = d =>
   d.routine.map(([id, words, emoji]) => [routinePic(id) ? words : `${emoji} ${words}`, '', '', routinePic(id)]);
-const ITEM_OF = Object.fromEntries([...ROUTINE_ITEMS, ...GOOD_ITEMS].map(i => [i[0], i]));
-const ITEMS = Object.fromEntries(ROUTINES.flatMap(r => [[r.id, r.icon]]));
+// read fresh each time: a family can add its own ticks and lists (plan 48)
+const ITEM_OF = new Proxy({}, { get: (_, id) => allItems().find(i => i[0] === id) });
+const ITEMS = new Proxy({}, { get: (_, id) => ROUTINES.find(r => r.id === id)?.icon });
 const pic = (id, px = 20, emoji = ITEMS[id] || '') =>
   routinePic(id)
     ? `<img class="pix songsm" src="${routinePic(id)}" alt="" width="${px}" height="${px}">`
@@ -84,6 +76,7 @@ export function init() {
     'goodday',
     'Good-day dailies: tick lists for a baseline good day (Healthy body, Family time...), ticked a few at a time, Stars when all are done',
   );
+  settingDefaults({ rtItems: [], rtLists: [] }); // a family's own ticks and tick lists (plan 48)
   stateDefaults({ good: { last: '', run: 0 } }); // the Good Day streak (plan 36, STATE_V 18)
   adminCard('aRoutines', 'Routines and good-day dailies', routineAdmin);
   document.addEventListener('change', e => {

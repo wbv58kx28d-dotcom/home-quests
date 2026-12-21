@@ -2,6 +2,7 @@
 import { readCfg } from './reading-rules.js';
 import {
   CHECK_PROFS,
+  capCfg,
   DIF_NAME,
   DIFS,
   difDefault,
@@ -120,6 +121,9 @@ function renderAdmin() {
       `<label class="check"><input type="checkbox" data-acheck="${k}" ${chk.includes(k) ? 'checked' : ''}> ${esc(PROF[k]?.n || k)}</label>`,
   ).join('');
   $('aParty').value = settings.partyPct;
+  $('aStarCap').value = capCfg(settings).cap;
+  $('aStarCapXP').value = capCfg(settings).xp;
+  $('aStarCapGold').value = capCfg(settings).gold;
   $('aPaceXP').value = paceCfg(settings).xp;
   $('aPaceStars').value = paceCfg(settings).stars;
   $('aPacePct').value = paceCfg(settings).pct;
@@ -470,6 +474,9 @@ export function init() {
       rested: $('aRested').checked,
       checkProfs: CHECK_PROFS.filter(k => document.querySelector(`[data-acheck="${k}"]`)?.checked),
       partyPct: Math.max(0, Math.min(100, +$('aParty').value || 0)),
+      starCap: Math.max(0, Math.min(50, Math.round(+$('aStarCap').value || 0))),
+      starCapXP: Math.max(0, Math.min(500, Math.round(+$('aStarCapXP').value || 0))),
+      starCapGold: Math.max(0, Math.min(500, Math.round(+$('aStarCapGold').value || 0))),
       paceXP: Math.max(0, Math.min(2000, Math.round(+$('aPaceXP').value || 0))),
       paceStars: Math.max(0, Math.min(50, Math.round(+$('aPaceStars').value || 0))),
       pacePct: Math.max(0, Math.min(100, Math.round(+$('aPacePct').value || 0))),

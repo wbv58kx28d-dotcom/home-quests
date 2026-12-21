@@ -49,6 +49,8 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 45 | Quest tabs: the quest type cards as tabs (side rail or top chips, picked per device), an I need tab and a Cloudclimb Tower button | [45-quest-tabs.md](45-quest-tabs.md) | Built (first pass) |
 | 46 | Quest boards: one screen for everything on a hero's board (tick lists, built-ins, library chores, your own) with the same switch, Stars and Edit on every row, a day view, double warnings and one Add list; takes the place of Quick chore, the Chore library card and Admin's quest cards (switch `questboards`) | [46-quest-boards.md](46-quest-boards.md) | Built (first pass) |
 | 47 | Stars by size: a quest nobody set Stars for pays about a Star per 15 minutes, a tick list pays by its ticks, and a repeatable of 10 minutes or less pays its Stars once a day (switch `starsize`) | [47-stars-by-size.md](47-stars-by-size.md) | Built (first pass) |
+| 48 | Your own ticks and routines: add a tick of your own to any tick list, make new routines, rename and delete them, all in Quest boards (kept in `meta/settings`) | [48-own-routines.md](48-own-routines.md) | Built (first pass) |
+| 49 | Daily Star cap: dailies and repeatables pay up to 10 Stars a day for every hero, each Star past it becomes extra XP and gold; chains, reading, lessons and the rest are never capped (switch `starcap`) | [49-star-cap.md](49-star-cap.md) | Built (first pass) |
 
 ## Battles
 
