@@ -715,3 +715,166 @@ body.whoon {
   font-size: 13px;
   opacity: 0.85;
 }
+/* Kid board ticks (switch `boardticks`): an empty ring on a row not done yet (the green ✓ is for done), and tick
+   lists that fold open on the board: .kfold wraps the row and .ktick, a grid of .ktk picture tiles (.y ticked,
+   .kend the Stars note). .kpips are the items as tiny pictures on a folded row. */
+.krow .kbtn.todo {
+  background: none;
+  box-shadow: none;
+  border: 4px solid var(--acc);
+}
+button.krow:active .kbtn.todo {
+  background: #3a2a1c;
+  box-shadow: none;
+}
+.kfold {
+  background: var(--pan);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.kfold.open {
+  border-color: var(--acc);
+}
+.kfold > .krow {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.krow .kbtn.kop {
+  border-radius: 14px;
+  background: var(--pan2);
+  box-shadow: none;
+  border: 2px solid var(--line);
+  color: var(--acc);
+  font-size: 24px;
+}
+.kpips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.kpips > span {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--bg);
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  line-height: 1;
+}
+.kpips img {
+  width: 20px;
+  height: 20px;
+  opacity: 0.45;
+}
+.kpips .ktkemo {
+  font-size: 14px;
+  opacity: 0.45;
+}
+.kpips .y {
+  border-color: var(--d-gr);
+  background: #1f2a20;
+}
+.kpips .y img,
+.kpips .y .ktkemo {
+  opacity: 1;
+}
+.kpips .y::after {
+  content: '✓';
+  position: absolute;
+  right: -6px;
+  bottom: -7px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--d-gr);
+  color: #1b1a1e;
+  font: 900 11px sans-serif;
+}
+.ktick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+.ktk {
+  position: relative;
+  min-height: 104px;
+  padding: 10px 6px 8px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  background: var(--bg);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+button.ktk:not(:disabled):hover {
+  border-color: var(--acc);
+}
+button.ktk:not(:disabled):active {
+  transform: translateY(2px);
+}
+.ktk img {
+  width: 48px;
+  height: 48px;
+}
+.ktk .ktkemo {
+  font-size: 36px;
+  line-height: 48px;
+}
+.ktk .kbx {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 3px solid var(--acc);
+}
+.ktk.y {
+  background: #1f2a20;
+  border-color: var(--d-gr);
+  color: var(--ink);
+  opacity: 1;
+}
+.ktk.y img,
+.ktk.y .ktkemo {
+  opacity: 0.55;
+}
+.ktk.y::after {
+  content: '✓';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--d-gr);
+  color: #1b1a1e;
+  font: 900 16px sans-serif;
+}
+.ktk.kend {
+  background: none;
+  border-style: dashed;
+  color: #ffd95a;
+}
+.ktk:disabled {
+  opacity: 1;
+  cursor: default;
+}
