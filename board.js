@@ -137,8 +137,8 @@ function dailyList() {
   ];
 }
 // A daily with parts (plan 35 step 2, built in plan 36): a tick list ticked a few at a time, Stars when all are
-// ticked. On with the good-day dailies or the quest types board.
-const partsOn = () => flag('goodday') || flag('questtypes');
+// ticked. On with the good-day dailies, the quest types board or ticking on the kid board (`kidticks`).
+const partsOn = () => flag('goodday') || flag('questtypes') || flag('kidticks');
 function withParts(d) {
   if (!partsOn() || !d.routine) return d;
   const parts = partsOf(d, state.daily.part);
@@ -175,42 +175,60 @@ function partsQuest(d) {
     min: d.min,
     party: d.q?.party,
     parts: d.routine.map(i => before.includes(i[0])),
-    onDone: r => {
-      const now = d.routine.filter((_, i) => r.ticks[i]).map(i => i[0]);
-      const fresh = now.filter(id => !before.includes(id));
-      if (!fresh.length) return;
-      const ticked = [...before, ...fresh];
-      state.daily.part = { ...(state.daily.part || {}), [d.id]: ticked };
-      const all = ticked.length >= d.routine.length;
-      if (all) state.daily.done.push(d.id);
-      // each tick pays its share to its own skill (and stat), so reading-like ticks still grow the right stat;
-      // ticks of the same skill go together in one award. The Stars ride on the last award.
-      const groups = new Map();
-      for (const id of fresh) {
-        const it = d.routine.find(i => i[0] === id);
-        const key = (it[3] || d.prof) + ':' + (it[4] || '');
-        groups.set(key, [...(groups.get(key) || []), id]);
-      }
-      let n0 = before.length;
-      [...groups].forEach(([key, ids], gi) => {
-        const [prof, st] = key.split(':');
-        const last = gi === groups.size - 1;
-        award({
-          xp: partXP(r.xp, ids.length, n0, d.routine.length),
-          prof,
-          st: st || undefined,
-          diff: d.diff,
-          txt: all && last ? d.n : `${d.n}: ${ticked.length} of ${d.routine.length}`,
-          party: r.p,
-          day: true,
-          capped: true,
-          stars: all && last ? stars(d.id) : 0,
-          quiet: !last,
-        });
-        n0 += ids.length;
-      });
-      if (all) goodDayCheck();
-    },
+    onDone: r => partsDone(d, before, r),
+  });
+}
+// the new ticks of a tick list (r.ticks: one flag per item, r.xp: the whole list's XP, r.p: who joined): each new
+// tick pays its share; the Stars land with the last tick, when the daily counts as done
+function partsDone(d, before, r) {
+  const now = d.routine.filter((_, i) => r.ticks[i]).map(i => i[0]);
+  const fresh = now.filter(id => !before.includes(id));
+  if (!fresh.length) return;
+  const ticked = [...before, ...fresh];
+  state.daily.part = { ...(state.daily.part || {}), [d.id]: ticked };
+  const all = ticked.length >= d.routine.length;
+  if (all) state.daily.done.push(d.id);
+  // each tick pays its share to its own skill (and stat), so reading-like ticks still grow the right stat;
+  // ticks of the same skill go together in one award. The Stars ride on the last award.
+  const groups = new Map();
+  for (const id of fresh) {
+    const it = d.routine.find(i => i[0] === id);
+    const key = (it[3] || d.prof) + ':' + (it[4] || '');
+    groups.set(key, [...(groups.get(key) || []), id]);
+  }
+  let n0 = before.length;
+  [...groups].forEach(([key, ids], gi) => {
+    const [prof, st] = key.split(':');
+    const last = gi === groups.size - 1;
+    award({
+      xp: partXP(r.xp, ids.length, n0, d.routine.length),
+      prof,
+      st: st || undefined,
+      diff: d.diff,
+      txt: all && last ? d.n : `${d.n}: ${ticked.length} of ${d.routine.length}`,
+      party: r.p,
+      day: true,
+      capped: true,
+      stars: all && last ? stars(d.id) : 0,
+      quiet: !last,
+    });
+    n0 += ids.length;
+  });
+  if (all) goodDayCheck();
+}
+// Tick one item of a routine right on the kid board (switch `kidticks`): no box to fill in, the tick saves at
+// once with the usual Undo. Pays like ticking that one box in the list's own box, with nobody joining.
+export function tickRoutine(id, item) {
+  const d = routineDailies().find(x => x.id === id);
+  if (!d || state.daily.done.includes(id) || !d.routine.some(i => i[0] === item)) return;
+  const before = partsOf(d, state.daily.part).ticked;
+  if (before.includes(item)) return;
+  const ticks = d.routine.map(i => before.includes(i[0]) || i[0] === item);
+  const xp = Math.round(quote(d.min, { allObj: true, party: '', type: 'daily' }));
+  const ap = ((d.min / AP.min()) * lean('daily').ap) / d.routine.length;
+  withUndo(() => {
+    partsDone(d, before, { ticks, xp, p: '' });
+    if (ap) earnAP(ap, 'quest', true);
   });
 }
 // Every good-day list done today: a Good Day. 3 in a row pays a bonus Star, 7 in a row 3 Stars and the
