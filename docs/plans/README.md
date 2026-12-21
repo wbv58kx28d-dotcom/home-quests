@@ -111,7 +111,6 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | Chore monsters (3.9) | to write | Family lane, after raids: reuse the raid's rules and pay Stars outside the daily cap, one live monster per hero (Josh, 2026-12-21). A weekly limit is open |
 | "Quest together" prompt: same town, one tap, one joint feed line | none needed | Small add-on, last in the family lane; the main part shipped as plan 53 |
 | Art pipeline in one command (3.7) with the canvas map styles retired (3.8) | to write | Tidy lane, one small build |
-| Star follow-ups: a finished book pays twice, doubles pay twice, a hint when the cap turns Stars into XP and gold | [49-star-cap.md](49-star-cap.md) | Small, at the start of the family lane |
 | Slim the character document (1.13) | none | Parked by Josh |
 
 ## Leveling pace (Josh, 2026-12-17)

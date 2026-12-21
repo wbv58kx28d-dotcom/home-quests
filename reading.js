@@ -1,6 +1,6 @@
 // Home Quests: reading: books on the Quest board, reading sessions and the bookshelf.
 import { BOOK_LEVELS, bookDiff, bookReview, bookSpine, color, libraryCard, stateDefaults } from './rules.js';
-import { BOOK_KINDS, bankLine, bankRead, bookKind, readCfg } from './reading-rules.js';
+import { BOOK_KINDS, bankLine, bankRead, bookKind, bookStars, readCfg } from './reading-rules.js';
 import { $, esc } from './util.js';
 import {
   CNAME,
@@ -49,12 +49,14 @@ function readQuest(pick, quest) {
       const mins = `${r.read.min} minute${r.read.min === 1 ? '' : 's'}`;
       let xp = r.xp,
         txt = b ? `Read ${b.t} for ${mins}` : `Read for ${mins}`,
-        done = false;
+        done = false,
+        fin = 0; // the Stars for finishing it, less what telling its story already paid
       if (b && r.read.pages) {
         b.read = Math.min(b.pages, b.read + r.read.pages);
         if (b.read >= b.pages) {
           done = b.done = true;
           b.fin = now();
+          fin = bookStars(state.read, b, stars('book-done'), now());
           xp += quote(0, { boss: 1 }); // the boss minimum (bossXP), doubled when rested
           txt = `Boss defeated: finished ${b.t}`;
         }
@@ -68,7 +70,7 @@ function readQuest(pick, quest) {
         party: r.p,
         boss: done,
         day: true,
-        stars: got.stars + (done ? stars('book-done') : 0),
+        stars: got.stars + fin,
       });
       if (quest) emit('questDone', { id: quest.id, kind: 'rep' });
       if (!got.stars) toast(readLine());
@@ -168,10 +170,13 @@ export function init() {
           const pg = r.pages;
           b.read = Math.min(b.pages, b.read + pg);
           let xp = r.xp,
+            fin = 0,
             txt = `Read ${pg} pages of ${b.t}`;
           if (b.read >= b.pages) {
             b.done = true;
             b.fin = now();
+            state.read ??= { bank: 0 };
+            fin = bookStars(state.read, b, stars('book-done'), now());
             xp += quote(0, { boss: 1 }); // the boss minimum (bossXP), doubled when rested
             txt = `Boss defeated: finished ${b.t}`;
           }
@@ -183,7 +188,7 @@ export function init() {
             party: r.p,
             boss: b.done,
             day: true,
-            stars: stars('book') + (b.done ? stars('book-done') : 0),
+            stars: stars('book') + fin,
           });
         },
       });

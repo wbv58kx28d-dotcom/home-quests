@@ -908,6 +908,20 @@ export function capAward(stars, used, cfg) {
   const over = n - pay;
   return { stars: pay, over, xp: over * cfg.xp, gold: over * cfg.gold };
 }
+// What a daily or repeatable pays right now, in words, when it isn't simply its Stars; '' when it is.
+// p: core.js payNow(): {stars, same: why its Stars are paid elsewhere, over: Stars past the cap, xp, gold}
+export function payWords(p) {
+  if (p?.same) return `★ ${p.same}`;
+  if (!p?.over) return '';
+  const got = `+${p.xp} XP, +${p.gold} gold`;
+  return p.stars ? `★ ${p.stars}, ${got}` : `★ full: ${got}`;
+}
+// the same for "Read to me", as a sentence
+export function paySay(p) {
+  if (p?.same) return `Its Stars are ${p.same}`;
+  if (!p?.over) return '';
+  return `You get ${p.stars ? `${p.stars} Star${p.stars > 1 ? 's' : ''}, ` : ''}${p.xp} XP and ${p.gold} gold`;
+}
 // what today's counted quests were worth so far, before any cut: log entries marked d, on or after `since` (ms).
 // dx / ds = the XP and Stars the quest was worth (the entry's own xp and stars are what was paid, and Stars
 // that wait for a grown-up's check are not in it at all)

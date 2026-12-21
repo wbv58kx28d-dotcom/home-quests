@@ -76,7 +76,7 @@ export function nextCard({ rows, dailiesLeft, h, aside }) {
     : `<button type="button" class="kngo" ${BTN[t.kind]}="${esc(t.id)}">${of || t.kind === 'step' || t.note ? 'Start' : 'I did it!'}</button>`;
   return `<div class="kntop"><section class="kncard" aria-label="Do this next">
  <div class="knhead"><h2 class="kidh">${dailiesLeft ? 'Do this next' : 'Dailies done! One more?'}</h2>${star}</div>
- <div class="knmain">${h.pic(t)}<div class="knt"><div class="knn">${esc(t.n)}</div>${sub ? `<div class="kns">${sub}</div>` : ''}${of ? h.pips(t) : ''}</div></div>
+ <div class="knmain">${h.pic(t)}<div class="knt"><div class="knn">${esc(t.n)}</div>${sub ? `<div class="kns">${sub}</div>` : ''}${t.pay ? `<div class="kns">${esc(t.pay)}</div>` : ''}${of ? h.pips(t) : ''}</div></div>
  ${isOpen ? h.tiles(t) : ''}
  <div class="knbtns">${canSpeak() ? '<button type="button" class="knread" data-knread><img class="pix" src="art/kid/readaloud.png" alt="" width="32" height="32">Read to me</button>' : ''}${go}</div>
  ${order.length > 1 ? '<button type="button" class="knelse" data-knelse>Something else</button>' : ''}

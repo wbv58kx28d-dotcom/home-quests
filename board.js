@@ -1,7 +1,7 @@
 // Home Quests: The quest board and the other per-hero views, the quest modal, and quest actions.
 import { joinNames } from './together-rules.js';
-import { chainDone, color, firstStep, liveSteps, nextPick, stepStarKey } from './rules.js';
-import { BOOK_KINDS, READ_MAX, readSession, timerMin } from './reading-rules.js';
+import { chainDone, color, firstStep, liveSteps, nextPick, payWords, stepStarKey } from './rules.js';
+import { BOOK_KINDS, READ_MAX, TELL, readSession, tellDone, tellStars, timerMin } from './reading-rules.js';
 import { signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   doc,
@@ -61,6 +61,9 @@ import {
   starsNow,
   capNow,
   starTaken,
+  payNow,
+  now,
+  sameAs,
   oncePerDay,
   starredToday,
   stepStars,
@@ -299,7 +302,7 @@ function foldRow(d) {
     pic: d.pic || routinePic(d.id),
     meta: open
       ? `${n} of ${of} · tick each one you did · ${difEarn(xp)} XP · ${PROF[d.prof].n}`
-      : `${n} of ${of} ${pipsHtml} · ${difEarn(xp)} XP${starTag(d.id, d.prof)}`,
+      : `${n} of ${of} ${pipsHtml} · ${difEarn(xp)} XP${starNow(asQuest(d), d.prof)}`,
     btn: `<button type="button" class="qb gop" data-rtfold="${esc(d.id)}" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${esc(d.n)}">${open ? '▴' : '▾'}</button>`,
   });
   if (!open) return head;
@@ -315,6 +318,10 @@ function foldRow(d) {
     .join('')}<option${foldWith[d.id] === 'Someone else' ? ' selected' : ''}>Someone else</option></select>`;
   return `<div class="gfold">${head}<div class="glist">${items}</div><div class="gfoot"><span>${sr ? `★ ${sr} when all ${of} are ticked` : `Ticked as you go, all ${of} by the end of the day`}</span>${withSel}</div></div>`;
 }
+// a daily as a quest: the custom one's own document, or just its id
+const asQuest = d => d.q || findQuest(d.id) || { id: d.id };
+// the Stars on a row: what it pays now, or where they went (a double, or the daily cap is full)
+const starNow = (q, prof) => (w => (w ? ` · ${w}` : starTag(q.id, prof)))(payWords(payNow(q)));
 function dailyRow(d, done) {
   if (ticksOn() && d.routine?.length && !done) return foldRow(d);
   const meta = d.meta
@@ -328,7 +335,7 @@ function dailyRow(d, done) {
           : d.routine
             ? `${d.routine.length} to tick${d.parts ? ', any time today' : ''} · ${quoteShow(d.min, { allObj: 1, type: 'daily' })} XP · ${PROF[d.prof].n}`
             : `${d.min} min · ${quoteShow(d.min, { allObj: 1, type: 'daily' })} XP · ${PROF[d.prof].n}`;
-  const sm = starTag(d.id, d.prof);
+  const sm = done ? starTag(d.id, d.prof) : starNow(asQuest(d), d.prof);
   return qRow({
     icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
     col: PROF[d.prof].c,
@@ -635,7 +642,7 @@ function repRow(q) {
     icon: q.prof,
     col: PROF[q.prof].c,
     nm: `<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,
-    meta: `${PROF[q.prof].n} · ${st.min} min · ${quoteShow(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${oncePerDay(q) && stars(q.id) ? (starredToday(q.id) ? ' · ★ again tomorrow' : starTag(q.id, q.prof) + ' once a day') : starTag(q.id, q.prof)} · you've done it ${state.reps[q.id] || 0}×${(x => (x ? '<br>' + x : ''))(extraOf(q))}`,
+    meta: `${PROF[q.prof].n} · ${st.min} min · ${quoteShow(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${oncePerDay(q) && stars(q.id) ? (starredToday(q.id) ? ' · ★ again tomorrow' : starTag(q.id, q.prof) + ' once a day') : starNow(q, q.prof)} · you've done it ${state.reps[q.id] || 0}×${(x => (x ? '<br>' + x : ''))(extraOf(q))}`,
     // a tool beside the button (the limit box) makes two controls: keep them in one cell, so on a phone they
     // drop under the words together (style.css) and the words keep their width
     btn: (t => (t ? `<div class="row qtools">${t}${b}</div>` : b))(tools.map(f => f(q) || '').join('')),
@@ -1085,6 +1092,10 @@ export function init() {
         party: d.q?.party,
         onDone: r => {
           state.daily.done.push(d.id);
+          const dq = asQuest(d),
+            same = stars(d.id) ? sameAs(dq) : '',
+            pay = starsNow(dq);
+          starTaken(dq);
           const txt = d.walk ? `Daily walk: ${+($('moMiles')?.value || 0)} mi` : d.n;
           award({
             xp: r.xp,
@@ -1095,7 +1106,9 @@ export function init() {
             party: r.p,
             day: true,
             capped: true,
-            stars: stars(d.id),
+            stars: pay,
+            why: same && `Stars ${same}`,
+            worth: same ? stars(d.id) : pay,
             solo: !!d.routine,
             src: { kind: 'daily', id: d.id },
           });
@@ -1120,7 +1133,8 @@ export function init() {
         onDone: r => {
           state.reps[q.id] = (state.reps[q.id] || 0) + 1;
           // a short chore pays its Stars once a day (switch `starsize`); the XP is paid every time
-          const pay = starsNow(q);
+          const pay = starsNow(q),
+            same = stars(q.id) ? sameAs(q) : '';
           starTaken(q);
           award({
             xp: r.xp,
@@ -1131,6 +1145,8 @@ export function init() {
             day: true,
             capped: true,
             stars: pay,
+            why: same && `Stars ${same}`,
+            worth: same ? stars(q.id) : pay,
             src: { kind: 'rep', id: q.id },
           });
           emit('questDone', { id: q.id, kind: 'rep' });
@@ -1154,6 +1170,10 @@ export function init() {
           if (!pr.includes(+ix)) pr.push(+ix);
           const fin = chainDone(q, pr);
           if (fin && !state.fin.includes(id)) state.fin.push(id);
+          // telling the story of a book she also logged: that book's own Stars are part of this boss's
+          const worth = stepStars(q.id, st.boss),
+            tell = st.boss && id === TELL ? tellStars(state.books, worth, stars('book-done'), now()) : null;
+          if (tell) tellDone((state.read ??= { bank: 0 }), state.books, worth, now());
           award({
             xp: r.xp,
             prof: q.prof,
@@ -1161,7 +1181,9 @@ export function init() {
             txt: (st.boss ? 'Boss defeated: ' : '') + st.n + (fin ? ` (${q.n} complete)` : ''),
             party: r.p,
             boss: !!st.boss,
-            stars: stepStars(q.id, st.boss),
+            stars: tell ? tell.stars : worth,
+            worth,
+            why: tell?.paid ? `${tell.paid} Stars already came with ${tell.book.t}` : '',
             src: { kind: 'step', id, step: +ix },
           });
           emit('questDone', { id, step: +ix, kind: 'step' });

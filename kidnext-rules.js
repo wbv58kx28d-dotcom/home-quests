@@ -50,6 +50,7 @@ export function readWords(t, ticked = []) {
   }
   if (t.kind === 'step' && t.of && t.of !== t.n) out.push(`This is part of ${plain(t.of)}`);
   if (t.note && !t.routine) out.push(plain(String(t.note).replace(/★/g, 'Star')));
+  else if (t.say) out.push(plain(t.say));
   else if (t.stars)
     out.push(
       `${t.routine?.length ? 'When it is all done, you' : 'You'} get ${t.stars} Star${t.stars === 1 ? '' : 's'}${t.check ? ' after a grown-up checks' : ''}`,
