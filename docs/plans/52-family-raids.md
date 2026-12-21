@@ -28,7 +28,7 @@ It is the shared version of something the game already does for one hero: a fini
 - **How big the boss is** (_proposed_): `raidPer` (500 to start) for each hero who played last week, so a family of three faces 1,500. A regular day now reaches the `raidDay` cap of 120 (a regular kid was measured at about 230 XP a day before the lean), so a hero doing their usual week gives about 120 a day and the bar empties around Friday. Both numbers are checked with the playthrough harness after the `lean` lands, before R1 merges.
 - **The finishing battle** costs no AP, can be retried, and is won on Easy as well as Hard. It is the in-game half of the raid. It is fought in the hero's own game (mini-games or the rune board, as Admin set for that hero); on the rune board the boss is an **Elite** (`rank` in `rune-rules.js`, two board abilities). While it waits it shows at the top of the Battle screen (`battlehub`).
 - **Loot** (_proposed_, all in-game): gold, a few of the boss's region materials, a bestiary page, and a trophy for the home's plaque (plan 23, H4). A title after 5 and 20 bosses.
-- **Stars to the family pot** (Josh, 2026-12-19): a win also drops Stars into the family pot (`raidPot`, 3 to start, once a boss; the size is an open call since Treasure was repriced, see below). No hero's own Stars change. See "The family pot".
+- **Stars to the family pot** (Josh, 2026-12-19): each hero who wins their finishing battle drops Stars into the family pot (`raidPot`, 5 a hero, once a boss for each hero; Josh, 2026-12-21, after Treasure was repriced). No hero's own Stars change. See "The family pot".
 - **Never:** a requirement on a real-life quest; a penalty for a missed week; a streak that can break; a way to buy damage with gold.
 
 ## Bosses
@@ -66,7 +66,7 @@ Seven to start, one per region, in turn: the region's top monster, drawn bigger 
 | Difficulty (plan 43) | Hits count XP before difficulty. Loot gold goes through the hero's difficulty like any other gold |
 | The lean (plan 35 step 5) and the slower curve | The boss is re-sized after the lean lands (`raidPer` 500 is a guess until then) |
 | Stars by size and the Star cap (plans 47, 49) | The raid's Stars go to the pot only and are a special event, so they are outside the 10 a day (Josh's rule, 2026-12-21). A hero's gift to the pot is spending, not earning, so the cap doesn't touch it. The cap's extra XP does not hit the boss |
-| Treasure prices (plan 42) | A pot reward is priced like a shelf item at 10 Stars a day; `raidPot` 3 is small against that. Open call |
+| Treasure prices (plan 42) | A pot reward is priced like a shelf item at 10 Stars a day; Josh chose 5 Stars for each hero who wins their finishing battle (2026-12-21), so a family of three adds 15 a week and a 150 Star pot fills in about two months with a few gifts |
 | The rune board (plan 50) and Admin's game pick | The finishing battle uses the hero's game; the boss is the rune board's Elite rank |
 | The Battle screen, Quest tabs (plans 35, 45) | The waiting finishing battle is the first row on the Battle screen; the raid line on her board sits with Today |
 | The tower (plan 40) | Nothing shared. A raid boss is not a tower Guardian and drops no Guardian trophy |
@@ -80,7 +80,7 @@ Seven to start, one per region, in turn: the region's top monster, drawn bigger 
 One shared reward the whole family saves for, such as a movie night or a park day (`ROADMAP.md` 5.2).
 
 - A grown-up picks the pot's reward, picture and price in Stars from the Treasure Shop editor. One pot at a time.
-- **Two ways in:** a raid win drops `raidPot` Stars in; any hero may give Stars of their own (a feed line says who gave).
+- **Two ways in:** each hero's raid win drops `raidPot` Stars in (5); any hero may give Stars of their own (a feed line says who gave).
 - A shared bar on the Family tab and on the raid card. When it is full the grown-ups get it on the "To hand over" card, and a new pot can be set.
 - Stars given are spent: there is no taking them back out after the Undo window. A kid's gift is capped a day (`potDay`, 3 to start) so she can't empty her own savings goal in one tap.
 - The raid's Stars are **new Stars** that no quest paid. This is a new source of Stars and has Josh's OK (2026-12-19). They can only reach the pot, never a hero's own count.
@@ -91,6 +91,7 @@ One shared reward the whole family saves for, such as a movie night or a park da
 
 - **How often** (2026-12-19): a new boss every week, Monday to Sunday. A season boss at the end of a festival (plan 31) is a later idea, not part of this build.
 - **What a win pays** (2026-12-19): in-game loot, plus Stars to a family pot. No Star goes to a hero for the raid.
+- **How many Stars** (2026-12-21): 5 to the pot for each hero who wins their finishing battle.
 
 - **What wears the boss down** (2026-12-19): real life, then a finishing battle, as written above. Battles never drain the bar.
 
