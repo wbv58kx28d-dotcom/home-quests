@@ -184,6 +184,8 @@ export function damage({ pow, tier = 1, g = SOLID, cls, att, monEl, lv, monLv })
 // a glancing hit never lands the last blow of a fight: it leaves the last monster on 1 health
 export const landed = (dmg, hp, g, last) => Math.min(dmg, g === GLANCE && last ? Math.max(0, hp - 1) : hp);
 
+// health before gear: level and Endurance, and a Knight's fifth more
+export const baseHealth = (lv, end) => 60 + 3 * lv + 2 * end;
 export const heroMax = (base, cls) => Math.round(base * (cls === 'knight' ? 1.2 : 1));
 
 // ---------- what gear is worth in a class battle ----------
@@ -208,6 +210,23 @@ export function armourMul(worn, lv) {
     if (p) m += GEAR_HP[rar(p.r)] * gearFit(p.ilvl, lv);
   }
   return Math.round(m * 1000) / 1000;
+}
+// ---------- the stat sheet on the Gear pane ----------
+// How often a decent player lands each grade (glancing, solid, critical). Only the "damage per turn" estimate uses
+// it; a real fight goes by her answers.
+export const PLAY_MIX = [0.15, 0.55, 0.3];
+// The numbers a fight would start with, for the stat sheet. pow and hp come from the same functions the fight uses.
+// The estimate is the free tier 1 ability on a monster of her class's level, with no strong or weak element.
+export function fightSheet({ cls, pow, hp, plainHp }) {
+  const hit = g => damage({ pow, g, cls, lv: 1, monLv: 1 });
+  return {
+    glance: hit(GLANCE),
+    solid: hit(SOLID),
+    crit: hit(CRIT),
+    perTurn: Math.round(PLAY_MIX.reduce((n, share, g) => n + share * hit(g), 0)),
+    hp,
+    armour: Math.max(0, hp - plainHp), // the health her armour's rarity adds
+  };
 }
 // the lead monster winds up a big hit on every third monsters' turn
 export const windsUp = turn => turn > 0 && turn % 3 === 0;

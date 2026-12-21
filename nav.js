@@ -33,7 +33,6 @@ const TITLES = {
   treasure: 'Treasure',
   creator: 'Quest Creator',
   log: 'Log',
-  armoury: 'Armoury',
   admin: 'Admin',
   lab: 'Test lab',
   mapedit: 'Map editor',
@@ -88,6 +87,15 @@ function route() {
     h = 'map';
     history.replaceState(null, '', location.pathname + '#map');
     if (loaded) takePending();
+  }
+  // the Armoury is the Gear pane on the Me tab
+  if (h === 'armoury') {
+    h = 'character';
+    // before sign-in the tabs aren't listening yet; onReady runs route() again
+    if (loaded) {
+      history.replaceState(null, '', location.pathname + '#character');
+      document.querySelector('[data-metab="gear"]')?.click();
+    }
   }
   const all = [...VIEWS, ...views.map(x => x.id)];
   const ownerOnly = ['admin', 'lab', 'mapedit', ...views.filter(x => x.owner).map(x => x.id)];

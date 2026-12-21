@@ -21,7 +21,6 @@ import {
   statInfo,
 } from './core.js';
 import { coin, ico } from './town.js';
-import { gearSummary } from './gear.js';
 import { craftBook, eatBtn } from './craft.js';
 import { canEditQuest } from './board.js';
 import { pathProfCard } from './paths.js';
@@ -132,10 +131,10 @@ function renderChar() {
   {
     const ct = castToday();
     let g = `<p>${coin(state.gold)} <span class="sub">Every quest pays 1 gold per ${GOLD_XP} XP. Spend it in town shops.</span></p><p class="starline"><b>★ ${(state.stars || 0).toLocaleString()} Stars</b> <span class="sub">Only real-life quests pay Stars, never battles or games. Save them for real rewards.</span></p>`;
-    // the Armoury (gear.js, flag 'gearstats') shows all nine slots, rarity and item level; this is the old view
+    // with flag 'gearstats' the Armoury (gear.js) stands above this card, in #gearArm; this is the old view
     const armoury = flag('gearstats');
-    if (armoury) g += gearSummary();
-    else {
+    $('gearBoxH').textContent = armoury ? 'Gold and materials' : 'Gear and gold';
+    if (!armoury) {
       g += '<div class="gear">';
       for (const sl in SLOTS) {
         const it = ITEMS[state.equip[sl]];
