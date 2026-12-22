@@ -516,12 +516,28 @@ function signs(v3, V, lv) {
 }
 // each shop building's sign: the shop's icon, once the map is close enough to tell the buildings apart. Signs
 // are only to look at: a tap on them is a tap on the town.
+// The shop button on the map turns them off and on; this device remembers.
+const signsOn = () => {
+  try {
+    return localStorage.getItem('hq-mapsigns') !== 'off';
+  } catch (e) {
+    return true;
+  }
+};
+// the button is there only while the map has shop buildings to put signs on
+function signsBtn(v3) {
+  const b = document.querySelector('[data-mapsigns]'),
+    on = signsOn();
+  b.hidden = !v3?.shops.length;
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', on);
+}
 function shopSigns(v3, hero) {
   const s = cam.s,
     w = Math.max(20, Math.min(34, s * 5.5)),
     put = [...hero], // what is taken: middle, half width, half height
     free = (x, y) => !put.some(p => Math.abs(p[0] - x) < p[2] + w / 2 + 1 && Math.abs(p[1] - y) < p[3] + w / 2 + 1);
-  if (s < SIGNS_FROM) return '';
+  if (s < SIGNS_FROM || !signsOn()) return '';
   return v3.shops
     .map(b => ({ S: shopSign(b.town, b.k), foot: v3.plane(b.x, b.y), tip: v3.plane(b.x, b.y, b.top) }))
     .filter(o => o.S)
@@ -575,6 +591,7 @@ function mapLayer(art, cstyle) {
     inv = V.k / cam.s,
     hk = Math.max(2 / WORLD_S, 0.8 / cam.s) * V.k;
   v3?.drawn(cam);
+  signsBtn(v3);
   // a trail as the overlay's points, only the part that is on this map
   const line = pts =>
     pts
@@ -1280,6 +1297,12 @@ export function init() {
     if (!cam.ready) camInit();
     else camApply(false);
   }).observe($('mapView'));
+  document.querySelector('[data-mapsigns]').addEventListener('click', () => {
+    try {
+      localStorage.setItem('hq-mapsigns', signsOn() ? 'off' : 'on');
+    } catch (_) {}
+    mapLayer();
+  });
   document.addEventListener('click', e => {
     const z = e.target.closest('[data-mapzoom]');
     if (!z) return;
