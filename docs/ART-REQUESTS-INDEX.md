@@ -25,6 +25,8 @@ Everything else is made. Delivered on 2026-12-20 (twelfth pass): the 24 hero sce
 - **The regions' Elites** (2026-12-21): 7 monster pictures, the size of `art/mon/*.png`. Full request: `docs/ART-REQUESTS-COMBAT.md` section 8. For plan 64, built; the region's monster with the Elite badge stands in.
 - **Chore monsters** (2026-12-22): 6 funny monster pictures at 96×96, `art/mon/chore_*.png`. Full request: `docs/ART-REQUESTS-COMBAT.md` section 9. For plan 67, built; ordinary monsters stand in.
 
+- **Towns and villages** (2026-12-22): 3 map pictures and 3 scenes for Timber Hollow, Glimmer Cove and Frostgate. Full request: `docs/ART-REQUESTS.md` "Towns and villages". For plan 69, on the map; stand-ins cover them.
+
 Nothing else is open. The rune board's 31 (stones, lit stones, Spark, ash, dull, marks, three trays, rank badges, class powers) were made on 2026-12-21 (fourteenth pass) and are in section 3. The outside of Cloudclimb Tower (62) was made on 2026-12-20 (twelfth pass) and is in section 4. The plant shelf's 87 and Cloudclimb Tower's 10 were made on 2026-12-20 (ninth pass) and are in section 3.
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)

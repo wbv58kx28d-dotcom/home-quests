@@ -38,7 +38,7 @@ import {
 } from './core.js';
 import { apf } from './travel.js';
 import { coin, shopExtra, shopReady } from './town.js';
-import { SPOTS } from './gather-rules.js';
+import { spotAt } from './gather-rules.js';
 import { packRoom } from './gather.js';
 import { benches, villagesOn } from './villages.js';
 import { matUses } from './matuse.js';
@@ -606,8 +606,10 @@ const MAT_WORD = {
 };
 const spotNames = () => {
   const out = { ...MAT_WORD };
-  for (const [id, s] of Object.entries(SPOTS))
-    if (PLACE[id] && out[s.mat] === MAT_WORD[s.mat]) out[s.mat] += ` at ${PLACE[id].n}`;
+  for (const p of PLACES) {
+    const mat = spotAt(p)?.mat;
+    if (mat && out[mat] === MAT_WORD[mat]) out[mat] += ` at ${p.n}`;
+  }
   return out;
 };
 // at the Land office: pots and seeds, once she has a shelf

@@ -56,6 +56,16 @@ The Sleeping Caldera > The Ember Rift, 15
 Giant's Stair > Frostgate, 20
 Frostgate > Stargazer's Rest, 22
 Stargazer's Rest > Sky Citadel, 25
+
+# Plan 69: two camps in Whisperwood, and a short way from Cinderford to the glass
+Glimmer Cove, camp, wood, 122, 262 | Blue crystals wink between the roots, and a little furnace glows all night.
+Timber Hollow, camp, wood, 284, 306 | Stacked logs, fresh sawdust and a saw that sings from morning to supper.
+Mossgate > Glimmer Cove, 3
+Glimmer Cove > Moonwell Ruins, 3
+Bramble Crossing > Timber Hollow, 4
+Timber Hollow > Mossgate, 3
+Timber Hollow > The Standing Stones, 5
+Cinderford > Glasswalk, 13
 ```
 
 ## By hand afterwards
@@ -86,6 +96,14 @@ needs Sky Citadel, Bond 22
 gather Deepvein Mine, Endurance 22
 gather Glasswalk, Craft 32
 gather Stargazer's Rest, Mind 48
+# Plan 69 (docs/plans/69-towns-villages.md): the new camps sit on these three trails, wood moves to the loggers' camp,
+# and Starfall Peaks gets its main town
+remove Mossgate > Moonwell Ruins
+remove Mossgate > The Standing Stones
+remove Bramble Crossing > Mossgate
+spot Timber Hollow, wood
+spot Mossgate, none
+town Frostgate
 ```
 
 - Art needs no picking: each of the 14 comes in with its own sprite (`NAME_ART` in `editor-rules.js`). Change one in the place's art picker if you like another better.

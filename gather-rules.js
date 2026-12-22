@@ -8,7 +8,7 @@ export const MAT_TIER = { herb: 1, wood: 1, fish: 1, grain: 1, ore: 2, crystal: 
 // The gathering spots (ECONOMY.md "Gathering"), on the 28 places: each material where it belongs. Grain is at
 // the Old Mill and at Windmill Row, so the starter vale keeps a tier 1 grain spot. A place's own `gather` field,
 // set in the Map editor, wins over this list; `gather: {mat: ''}` there turns a spot off. An id that is no longer
-// on the map is simply never asked for. art-src/build.py reads this list to draw each spot's sprite.
+// on the map is simply never asked for. Wood moves to Timber Hollow with the place list (docs/MAP-PLACES.md, plan 69). art-src/build.py reads this list to draw each spot's sprite.
 export const SPOTS = {
   mill: { mat: 'grain' },
   windmillro: { mat: 'grain' },
