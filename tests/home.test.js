@@ -15,6 +15,8 @@ import {
   ROOMS,
   ROOM_ORDER,
   STEPS,
+  TEASE_LV,
+  levelKey,
   addPiece,
   anchor,
   buyPieceWhy,
@@ -223,24 +225,30 @@ test('buying a step checks level, gold and order; the prices add up', () => {
   );
   assert.deepEqual(
     STEPS.map(s => s.lv),
-    [20, 28, 36, 42, 48, 54],
+    [10, 18, 28, 36, 44, 54],
+  );
+  assert.ok(TEASE_LV < STEPS[0].lv, 'the for-sale card comes before the cottage');
+  // a family's saved settings still hold the old levels under homeLv1-6: they must not be read
+  assert.deepEqual(
+    STEPS.map((_, i) => levelKey(i)),
+    ['roomLv1', 'roomLv2', 'roomLv3', 'roomLv4', 'roomLv5', 'roomLv6'],
   );
   const h = HOME_DEFAULTS();
-  assert.equal(canBuyStep(h, 19, 999).why, 'level');
-  assert.equal(canBuyStep(h, 20, 149).why, 'gold');
-  assert.ok(canBuyStep(h, 20, 150).ok);
+  assert.equal(canBuyStep(h, 9, 999).why, 'level');
+  assert.equal(canBuyStep(h, 10, 149).why, 'gold');
+  assert.ok(canBuyStep(h, 10, 150).ok);
   buyStep(h);
-  assert.equal(canBuyStep(h, 27, 999).why, 'level');
-  assert.equal(canBuyStep(h, 28, 200).step.room, 'k');
+  assert.equal(canBuyStep(h, 17, 999).why, 'level');
+  assert.equal(canBuyStep(h, 18, 200).step.room, 'k');
   for (let i = 1; i < 6; i++) buyStep(h);
   assert.equal(canBuyStep(h, 60, 1e6).why, 'done');
   assert.equal(buyStep(h), null);
   // settings move the levels and prices
-  const cfg = { lv: [10, '', 30], gold: [99] };
-  assert.equal(stepsWith(cfg)[0].lv, 10);
-  assert.equal(stepsWith(cfg)[1].lv, 28);
+  const cfg = { lv: [12, '', 30], gold: [99] };
+  assert.equal(stepsWith(cfg)[0].lv, 12);
+  assert.equal(stepsWith(cfg)[1].lv, 18);
   assert.equal(stepsWith(cfg)[0].gold, 99);
-  assert.ok(canBuyStep(HOME_DEFAULTS(), 10, 99, cfg).ok);
+  assert.ok(canBuyStep(HOME_DEFAULTS(), 12, 99, cfg).ok);
 });
 
 test('buying a piece: the cottage first, the garden for garden things, at most four', () => {

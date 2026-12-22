@@ -8,7 +8,7 @@ Asked for by Josh on 2026-12-19: a plant shelf or nursery, because his wife like
 
 | Question | Answer |
 |---|---|
-| Where it lives, when it opens | **In the home, after the cottage.** The plant shelf is a home piece from the Land office (the cottage is level 20). More shelves come with later rooms, and planters with the garden. |
+| Where it lives, when it opens | **In the home, after the cottage.** The plant shelf is a home piece from the Land office (the cottage is level 10; it was 20 until 2026-12-22). More shelves come with later rooms, and planters with the garden. |
 | A plant nobody waters | **It droops and stops growing, and never dies.** After several dry days it is sick and wants a herbal remedy. **Ignored for too long, it shrinks back a size.** The seed is never lost. |
 | What waters them | **A watering quest of its own**: a daily "Water your plants" tick, which can go with watering the real plants at home. A missed day can be made up with AP or gold. |
 | What a grown plant gives | **Looks, a plant book and a small harvest.** No Stars, no XP. |
@@ -63,7 +63,7 @@ Days are watered days to reach its best size; the three size changes come at abo
 
 | Thing | Where | Price | Notes |
 |---|---|---|---|
-| Plant shelf (`plant_shelf`) | Land office | 40 gold | A `side` floor piece holding 3 pots. **One for each indoor room she owns**, so 1 at level 20 and 5 by level 54. |
+| Plant shelf (`plant_shelf`) | Land office | 40 gold | A `side` floor piece holding 3 pots. **One for each indoor room she owns**, so 1 at level 10 and 5 by level 54. |
 | Garden planter (`g_planter`) | Land office, with the garden | 50 gold | A garden piece holding 2 plants. Up to 2. The only place the Heartwood tree grows. |
 | Clay pot | Land office | 10 gold | One free with the first shelf. |
 | Painted pot | Land office | 20 gold | Looks only. |
@@ -159,9 +159,9 @@ A plant in bloom gives one unit every 7 watered days. With all 19 places full an
 
 **How long the book takes**
 
-The 23 kinds need about 630 pot-days in all (7 × 7, 9 × 21, 5 × 42, 2 × 90). With 3 pots from week 4, 6 from week 9, 9 from week 15 and more after, she has about 2,500 pot-days in the first year, so pots are never the limit: seeds and regions are. The seven common kinds can be done by about week 8, the nine uncommon by about week 20, the market plants whenever she saves for them, the two far rare ones (their spots open with their regions) across the middle of the year, and the two showpieces in its second half. The plant book is finished at about the year, with the rest of the game.
+The 23 kinds need about 630 pot-days in all (7 × 7, 9 × 21, 5 × 42, 2 × 90). With 3 pots from week 2, 6 from week 5, 9 from week 11 and more after, she has about 2,500 pot-days in the first year, so pots are never the limit: seeds and regions are. The seven common kinds can be done by about week 8, the nine uncommon by about week 20, the market plants whenever she saves for them, the two far rare ones (their spots open with their regions) across the middle of the year, and the two showpieces in its second half. The plant book is finished at about the year, with the rest of the game.
 
-Grown-ups reach level 20 in about a week, so Josh's wife is planting in week 2.
+The cottage opens at level 10, about two weeks in, so planting starts in week 2 or 3.
 
 None of this has been played. The playtest will move the numbers.
 
@@ -213,7 +213,7 @@ Later, not planned here: rain at home (plan 31 knows the real weather) watering 
 
 ## Art
 
-Asked for in `docs/ART-REQUESTS-NURSERY.md` (87 pictures, none urgent: the shelf can't be bought before level 20). Until it lands the build uses `plant_pot`, `sill_plant_1` to `_4` and `herb.png` as stand-ins.
+Asked for in `docs/ART-REQUESTS-NURSERY.md` (87 pictures, none urgent: the shelf can't be bought before level 10). Until it lands the build uses `plant_pot`, `sill_plant_1` to `_4` and `herb.png` as stand-ins.
 
 ## Checks
 

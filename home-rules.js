@@ -142,15 +142,21 @@ export const pieceWhere = id => {
 
 // ---------- the steps ----------
 // Six over the year, bought in order at the Land office. lv: the hero level as she sees it. Every number is a
-// starting value: home.js passes the live ones from settings (homeLv1-6, homeGold1-6).
+// starting value: home.js passes the live ones from settings (levelKey(i), homeGold1-6).
 export const STEPS = [
-  { room: 'm', lv: 20, gold: 150, pic: 'home_1' },
-  { room: 'k', lv: 28, gold: 200, pic: 'home_2' },
-  { room: 'b', lv: 36, gold: 300, pic: 'home_3' },
-  { room: 'g', lv: 42, gold: 200, pic: 'home_3' },
-  { room: 's', lv: 48, gold: 400, pic: 'home_3' },
+  { room: 'm', lv: 10, gold: 150, pic: 'home_1' },
+  { room: 'k', lv: 18, gold: 200, pic: 'home_2' },
+  { room: 'b', lv: 28, gold: 300, pic: 'home_3' },
+  { room: 'g', lv: 36, gold: 200, pic: 'home_3' },
+  { room: 's', lv: 44, gold: 400, pic: 'home_3' },
   { room: 't', lv: 54, gold: 600, pic: 'home_4' },
 ];
+// The level at which the "for sale" card and the Land office's sign appear, two before the cottage
+export const TEASE_LV = 8;
+// The settings key for a step's level. Admin saves every setting at once, so a family that has saved anything
+// holds the old levels (20 to 54) under homeLv1-6, and the old card level under homeTeaseLv. When the cottage
+// moved to level 10 they all got new names (roomLv1-6, cottageTeaseLv), so the new levels reach everyone.
+export const levelKey = i => 'roomLv' + (i + 1);
 export const stepsWith = (cfg = {}) =>
   STEPS.map((s, i) => ({
     ...s,
