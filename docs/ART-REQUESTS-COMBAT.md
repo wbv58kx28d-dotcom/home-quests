@@ -120,3 +120,16 @@ For `docs/plans/64-ranks-legendary.md` (switch `ranks`). Built; until these land
 | `art/mon/elite_crag.png` | Grumbledeep | `troll.png` | A stone-grey troll with a miner's lamp strapped to its head and crystals growing on its shoulders |
 | `art/mon/elite_ash.png` | Sparkwick | `imp.png` | A fire imp with candle-flame hair, blue at the roots, juggling an ember |
 | `art/mon/elite_peaks.png` | The Pale Lantern | `wraith.png` | A tall wraith holding a cold white lantern, snow drifting through it |
+
+## 9. Chore monsters (plan 67, asked 2026-12-22)
+
+For `docs/plans/67-chore-monsters.md` (switch `chmon`). Built; until these land each one is an ordinary monster's picture, so nothing waits on them. 96×96, transparent background, same view and light as the rest of `art/mon/`. Funny more than scary: they stand on a 7-year-old's board beside "Tidy your room". Save the file, then set `pic` (the name without `.png`) on its row of `KINDS` in `chmon-rules.js`.
+
+| File | Monster | Stand-in | Look |
+|---|---|---|---|
+| `art/mon/chore_room.png` | The Messy Room Monster | `goblin.png` | A round, grinning heap of blankets, socks and picture books with two big eyes peeking out |
+| `art/mon/chore_laundry.png` | The Laundry Golem | `golem.png` | A golem of folded and crumpled clothes, a laundry basket for a hat, clothes pegs for teeth |
+| `art/mon/chore_dish.png` | The Dirty Dish Imp | `imp.png` | A small imp balancing a wobbling stack of plates, a soup bowl on its head, soap bubbles |
+| `art/mon/chore_toys.png` | The Toy Troll | `troll.png` | A chubby troll built of wooden blocks and a toy train, a teddy bear under one arm |
+| `art/mon/chore_study.png` | The Homework Wraith | `wraith.png` | A friendly wraith of loose paper sheets, an ink-blot face, a pencil behind its ear |
+| `art/mon/chore_garden.png` | The Weed Giant | `treant.png` | A shaggy giant of dandelions and long grass, a watering can stuck on one hand |

@@ -23,6 +23,7 @@ Everything else is made. Delivered on 2026-12-20 (twelfth pass): the 24 hero sce
 - **Family raid bosses and the family pot** (2026-12-21): 7 boss pictures at 96×96, a 320×96 card banner, 3 icons. Full request: `docs/ART-REQUESTS-COMBAT.md` section 7. For plan 52, built; stand-ins cover them.
 - **The boss trophy** (2026-12-22): one 48×48 home piece, `art/home/boss_plaque.png`. Full request: `docs/ART-REQUESTS-HOME.md` section 3. For plan 52 step R4, built; the plain trophy plaque stands in.
 - **The regions' Elites** (2026-12-21): 7 monster pictures, the size of `art/mon/*.png`. Full request: `docs/ART-REQUESTS-COMBAT.md` section 8. For plan 64, built; the region's monster with the Elite badge stands in.
+- **Chore monsters** (2026-12-22): 6 funny monster pictures at 96×96, `art/mon/chore_*.png`. Full request: `docs/ART-REQUESTS-COMBAT.md` section 9. For plan 67, built; ordinary monsters stand in.
 
 Nothing else is open. The rune board's 31 (stones, lit stones, Spark, ash, dull, marks, three trays, rank badges, class powers) were made on 2026-12-21 (fourteenth pass) and are in section 3. The outside of Cloudclimb Tower (62) was made on 2026-12-20 (twelfth pass) and is in section 4. The plant shelf's 87 and Cloudclimb Tower's 10 were made on 2026-12-20 (ninth pass) and are in section 3.
 

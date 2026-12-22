@@ -14,6 +14,7 @@ export const FILES = {
   'rewards-rules.js': 'the reward record',
   'together-rules.js': 'pay for quests done together',
   'week-rules.js': 'the week turning over',
+  'chmon-rules.js': 'the Stars a chore monster pays, and its week',
 };
 // in the site's other files, only a changed line that does one of these
 export const LINES = [

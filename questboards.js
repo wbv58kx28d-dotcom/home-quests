@@ -41,6 +41,7 @@ import {
 } from './core.js';
 import { STAR_BUILTIN } from './admin.js';
 import { startNew } from './creator.js';
+import { chmonCard } from './chmon.js';
 import { FREQ, TYPES } from './questtypes-rules.js';
 import { ROUTINES, ROUTINE_MAX, allItems, customId, customPut, isCustom, setCustom } from './routines-rules.js';
 import { DAY_LETTER, DAY_NAME, cleanDays, libDraft, libEntry, libView, weekdayOf } from './chorelib-rules.js';
@@ -270,7 +271,10 @@ function mainHtml() {
   const line = `<div class="qbsum"><b>${dayName ? esc(dayName) + ':' : 'In all:'}</b> ${sum.n} quest${sum.n === 1 ? '' : 's'} on ${esc(heroName(ui.hero))}'s board · up to <b class="g">${sum.stars} ★</b> if each daily and repeatable is done once${capOf() && sum.stars > capOf() ? ` (the daily cap pays ${capOf()}, the rest becomes XP and gold)` : ''}${nDbl ? ` · <b class="w">${nDbl} doubled</b>` : ''}</div>`;
   const nav = `<div class="qbnav">${groups.map(g => `<a href="#boards" data-qbgo="${g.type}"><img class="pix" src="${TYPES[TYPE_ID[g.type]][2]}" alt="" width="22" height="22">${esc(TYPES[TYPE_ID[g.type]][0])}<b>${g.on} on</b></a>`).join('')}</div>`;
   return {
-    main: chips + line + `<div class="qbcards">${groups.map(g => typeCard(g, dbl, wd)).join('')}${otherCard()}</div>`,
+    main:
+      chips +
+      line +
+      `<div class="qbcards">${chmonCard(ui.hero, all)}${groups.map(g => typeCard(g, dbl, wd)).join('')}${otherCard()}</div>`,
     nav,
   };
 }
