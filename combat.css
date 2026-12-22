@@ -963,6 +963,28 @@
   }
 }
 
+/* the scene drawn in depth (scene-depth.js, switch `scenedepth`): the canvas covers the flat picture */
+.bdepth {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bscene.deep {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bscene.deep .ftr {
+  transform-origin: 50% 100%;
+}
+.bfps {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  z-index: 5;
+}
+
 /* battle hero: 80x80 frames in a strip, stepped through for the idle loop */
 .bhero {
   --z: 2;
