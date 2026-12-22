@@ -164,7 +164,8 @@
       <label>Map style<select id="aMapStyle"><option value="pixel">Storybook (Pixel Lab art)</option><option value="classic">Classic pixel (drawn)</option><option value="atlas">Parchment atlas</option><option value="night">Night realm</option></select></label>
       <div class="sect">Action Points (travel)</div>
       <div class="row"><label>Steps per AP<input id="aApSteps" type="number" min="100" max="10000" step="100"></label><label>Quest minutes per AP<input id="aApMin" type="number" min="1" max="120"></label></div>
-      <div class="row"><label>Most quest AP a day<input id="aApDay" type="number" min="0" max="100"></label><label>Road quest gives (AP)<input id="aRoad" type="number" min="0" max="50" step="0.5"></label></div>
+      <div class="row"><label>AP into a full pool count (%)<input id="aApOver" type="number" min="0" max="100" step="5"></label></div>
+      <div class="row"><label>AP pool per Strength point<input id="aApStr" type="number" min="0" max="5" step="0.5"></label><label>Road quest gives (AP)<input id="aRoad" type="number" min="0" max="50" step="0.5"></label></div>
       <div class="sect">Grown-up checks (kids only)</div>
       <p class="sub">When a kid finishes one of these, the Stars wait in your Treasure list until you tap Approve. "Not done" pays no Stars. XP still lands right away.</p>
       <div id="aChecks" class="row" style="flex-wrap:wrap;gap:6px 14px"></div>
@@ -352,6 +353,7 @@
        <label>Profession<select id="cfProf"></select></label>
        <label>Type<select id="cfType"><option value="chain">Chain or epic (many steps)</option><option value="once">One-off</option><option value="repeat">Repeatable</option><option value="daily">Daily</option></select></label>
       </div>
+      <label id="cfBuildLbl" hidden>What it builds<select id="cfBuild"></select></label>
       <div class="cldays" id="cfDays" hidden></div>
      </div></details>
      <details class="card cfold"><summary><h2>Steps</h2><span class="cfsum" id="cfSumSteps"></span></summary><div class="body cfbody">

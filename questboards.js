@@ -44,6 +44,7 @@ import { startNew } from './creator.js';
 import { chmonCard } from './chmon.js';
 import { FREQ, TYPES } from './questtypes-rules.js';
 import { ROUTINES, ROUTINE_MAX, allItems, customId, customPut, isCustom, setCustom } from './routines-rules.js';
+import { MOVES, buildsTxt } from './builds-rules.js';
 import { DAY_LETTER, DAY_NAME, cleanDays, libDraft, libEntry, libView, weekdayOf } from './chorelib-rules.js';
 import { whoOf, whoOptions, whoSave } from './questkit-rules.js';
 import { routineSave } from './routines-rules.js';
@@ -306,6 +307,7 @@ function catItem(e) {
     e.type === 'daily' ? 'Daily' : 'Any time',
     e.days?.length ? DAY_NAME[e.days[0]] + 's' : '',
     `${e.min} min`,
+    flag('builds') && e.st ? `builds ${buildsTxt(e.st)}` : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -323,9 +325,18 @@ function catItem(e) {
 function catListHtml() {
   const rows = rowsNow();
   const kid = ui.hero !== HOUSE && !!chars[ui.hero]?.kid;
-  const v = catalogue(libView({ query: ui.q, favs: state.favs || [], kidOnly: kid && ui.kidOnly !== false }), rows, {
-    type: ui.ct,
-  });
+  const v = catalogue(
+    libView({
+      query: ui.q,
+      favs: state.favs || [],
+      kidOnly: kid && ui.kidOnly !== false,
+      skip: flag('builds') ? [] : [MOVES],
+    }),
+    rows,
+    {
+      type: ui.ct,
+    },
+  );
   const off = offRows(rows, ui.q).filter(r => !ui.ct || r.type === ui.ct);
   const offBlock = off.length
     ? `<details class="clcat"${ui.q || ui.open.has('cat:off') ? ' open' : ''} data-qbcat="off"><summary><span class="clemo" aria-hidden="true">💤</span><b>Switched off for ${esc(heroName(ui.hero))}</b> <span class="sub">${off.length}</span></summary>${off

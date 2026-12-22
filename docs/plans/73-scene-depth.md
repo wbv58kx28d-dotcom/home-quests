@@ -1,4 +1,4 @@
-# 72. Fight scenes with depth
+# 73. Fight scenes with depth
 
 Switch `scenedepth` (off), group Battles and pets. No save key, no Firestore rule change, no library, no new Pixel Lab art.
 
@@ -26,4 +26,4 @@ The Test lab can show the frames a second in the corner of the scene.
 
 To add a scene: outlines in `cut.py`, run it, add its line to `SCENES`, and call `mountDepth(box, name)`.
 
-Tests: `tests/plan72.test.js`.
+Tests: `tests/plan73.test.js`.

@@ -684,7 +684,7 @@ function reqFields(where, label, req) {
   return `<div class="row"><label>${label}<select data-f="${where}k">${opt('', 'Nothing', k)}${opt('all', 'Every stat', k)}${Object.entries(
     STAT_N,
   )
-    .map(([s, n]) => opt(s, WORKOUT_STATS.includes(s) ? `${n} (workouts only)` : n, k))
+    .map(([s, n]) => opt(s, WORKOUT_STATS.includes(s) ? `${n} (workouts and gentle quests only)` : n, k))
     .join(
       '',
     )}</select></label>${k ? fld(where + 'n', 'How much', req.st[k], 'number', 'min="1" max="999" step="1"') : ''}</div>`;

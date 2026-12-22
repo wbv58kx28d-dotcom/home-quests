@@ -8,7 +8,7 @@ AP and Stars sat in the picture at the top of the page, so they scrolled away, a
 
 ## What it does
 
-- **One thin bar along the top**, always in the same place: gold, AP as `12 / 20` (the second number is how much the pool holds, so a full pool explains why no more goes in), and Stars.
+- **One thin bar along the top**, always in the same place: gold, AP as `12 / 20` (the second number is how much the pool holds, and the pair turns orange when it is full: new AP then count half and can go past it, as `24.5 / 20`), and Stars.
 - It stays over everything a player does: every tab, towns and shops, fights, the card table, the full-screen map, dialogs and cook mode. Those screens start under it.
 - It is hidden at sign-in and at Who's playing?. A chest opening and the level-up moment still take the whole screen.
 - With it on, the same numbers are left out of the picture at the top and the town's banner. Earned Stars fly to the bar, and the tour's Star step lights it up.

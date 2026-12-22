@@ -18,6 +18,7 @@ import {
   setDoc,
   updateDoc,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { buildOptions, buildsOf, buildsTxt } from './builds-rules.js';
 import { DAY_LETTER, DAY_NAME, cleanDays } from './chorelib-rules.js';
 import { $, esc } from './util.js';
 import {
@@ -201,6 +202,24 @@ function drawDays() {
       `<button type="button" class="clday${formDays.includes(i) ? ' on' : ''}" data-cfday="${i}" aria-pressed="${formDays.includes(i)}" aria-label="${DAY_NAME[i]}">${l}</button>`,
   ).join('')}<span class="sub">${formDays.length ? 'Shows on these days only' : 'Every day'}</span>`;
 }
+// ---------- what it builds (docs/plans/72-gentle-strength.md, switch `builds`): the profession's own stat, or others
+const buildsOn = () => flag('builds') && !isKid();
+function drawBuild() {
+  $('cfBuildLbl').hidden = !buildsOn();
+  const own = buildsTxt(Object.keys(PROF[$('cfProf').value]?.st || {}).join()),
+    v = $('cfBuild').value;
+  if ($('cfBuild').dataset.own === own) return;
+  $('cfBuild').innerHTML = buildOptions(own)
+    .map(([k, l]) => `<option value="${k}">${esc(l)}</option>`)
+    .join('');
+  $('cfBuild').dataset.own = own;
+  $('cfBuild').value = v;
+}
+const setBuild = st => {
+  drawBuild();
+  $('cfBuild').value = st || '';
+  if ($('cfBuild').selectedIndex < 0) $('cfBuild').value = '';
+};
 const setFormDays = d => {
   formDays = cleanDays(d);
   drawDays();
@@ -208,6 +227,7 @@ const setFormDays = d => {
 function formMode() {
   whoMenu();
   drawDays();
+  drawBuild();
   // the switch changed since the steps were drawn: draw them again in the other layout, keeping what's typed
   if (($('cfSteps').dataset.qk || '') !== (flag('questkit') ? '1' : '')) setSteps(formSteps());
   const q = editId && liveQuests().find(x => x.id === editId);
@@ -240,6 +260,7 @@ function startEdit(id) {
   $('cfParty').value = q.party ? '1' : '';
   $('cfStars').value = stars(id);
   formDays = cleanDays(q.days);
+  setBuild(buildsOf(q));
   formMode();
   setSteps(liveSteps(q).map(({ s, i }) => ({ ...s, i })));
   document.querySelectorAll('#cf .cfold').forEach((d, n) => (d.open = n === 1));
@@ -257,6 +278,7 @@ function startFromTemplate(id) {
   $('cfType').value = t.type;
   $('cfScope').value = t.scope || 'me';
   $('cfParty').value = t.party ? '1' : '';
+  setBuild(buildsOf(q));
   setSteps(t.steps);
   formMode();
   preview();
@@ -285,6 +307,7 @@ function startDraft(d, note, builtin = '') {
   $('cfParty').value = d.party ? '1' : '';
   if (d.stars !== undefined) $('cfStars').value = d.stars;
   formDays = cleanDays(d.days);
+  setBuild(d.st);
   setSteps(d.steps.length ? d.steps : BLANK);
   formMode();
   document.querySelectorAll('#cf .cfold').forEach(x => (x.open = true));
@@ -361,6 +384,7 @@ async function saveEdit(n) {
       party: $('cfParty').value ? 1 : 0,
       steps: r.steps,
       ...(daysOn() ? { days: formDays } : {}),
+      ...(buildsOn() ? { st: $('cfBuild').value } : {}),
       edited: Date.now(),
     });
   } catch (err) {
@@ -471,6 +495,10 @@ export function init() {
     'stylist',
     "Stylist: from level 10, try looks on anywhere and keep one at a town's Outfitter for a little gold",
   );
+  feature(
+    'builds',
+    'Gentle Strength: yoga, calm, dance and heavy chores build Strength, and a grown-up picks what any quest builds',
+  );
   feature('questedit', 'Quest Creator: edit a quest you made, and set its Stars');
   onRender(renderCreator);
   $('cfCancel').onclick = stopEdit;
@@ -498,6 +526,7 @@ export function init() {
   };
   $('cf').addEventListener('input', preview);
   $('cf').addEventListener('change', preview);
+  $('cfProf').addEventListener('change', drawBuild);
   $('cf').addEventListener('change', drawDays);
   $('cf').addEventListener('click', e => {
     const b = e.target.closest('[data-cfday]');
@@ -568,6 +597,7 @@ export function init() {
       steps: type === 'chain' ? steps : [steps[0]],
       party: $('cfParty').value ? 1 : 0,
       ...(daysOn() && formDays.length ? { days: formDays } : {}),
+      ...(buildsOn() && $('cfBuild').value ? { st: $('cfBuild').value } : {}),
       gone: false,
       at: Date.now(),
     };

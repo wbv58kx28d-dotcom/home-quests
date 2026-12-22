@@ -1,4 +1,4 @@
-// The fight scenes drawn in depth (plan 72): their layers and how far each slides. Pure data, no DOM.
+// The fight scenes drawn in depth (plan 73): their layers and how far each slides. Pure data, no DOM.
 // The pictures are art/battle/depth/<scene>.png, made by art-src/scene-depth/cut.py; scene-depth.js draws them.
 const SKY = 0,
   CLOUD = 1,

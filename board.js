@@ -86,7 +86,12 @@ import { countLine, leftLine } from './questtypes-rules.js';
 import { festBoard } from './festival.js';
 import { petBoardHtml } from './pets.js';
 import { AP, apf, earnAP } from './travel.js';
+import { buildsOf, buildsTxt } from './builds-rules.js';
 import { buyReward } from './treasure.js';
+
+// what a quest builds when it isn't its profession's own stat (switch `builds`): for award(), and in words
+const buildSt = q => (flag('builds') && buildsOf(q)) || undefined;
+const buildTag = q => (buildSt(q) ? ` · builds ${buildsTxt(buildSt(q))}` : '');
 
 // ---------- render ----------
 
@@ -137,6 +142,7 @@ function dailyList() {
         min: firstStep(q)?.min || 15,
         diff: firstStep(q)?.diff || 1,
         party: q.party,
+        st: buildSt(q),
         q,
       })),
   ];
@@ -353,7 +359,7 @@ function dailyRow(d, done) {
           ? `${d.parts.n} of ${d.parts.of} ticked · Stars when all are done${pips(d.parts)}`
           : d.routine
             ? `${d.routine.length} to tick${d.parts ? ', any time today' : ''} · ${quoteShow(d.min, { allObj: 1, type: 'daily' })} XP · ${PROF[d.prof].n}`
-            : `${d.min} min · ${quoteShow(d.min, { allObj: 1, type: 'daily' })} XP · ${PROF[d.prof].n}`;
+            : `${d.min} min · ${quoteShow(d.min, { allObj: 1, type: 'daily' })} XP · ${PROF[d.prof].n}${d.q ? buildTag(d.q) : ''}`;
   const sm = done ? starTag(d.id, d.prof) : starNow(asQuest(d), d.prof);
   return qRow({
     icon: d.road ? 'boot' : d.walk ? 'walk' : d.id === 'd-dish' ? 'dish' : d.prof,
@@ -661,7 +667,7 @@ function repRow(q) {
     icon: q.prof,
     col: PROF[q.prof].c,
     nm: `<span class="dot c-${c}" title="${CNAME[c]} skill-up" role="img" aria-label="${CNAME[c]} skill-up"></span>${esc(q.n)}`,
-    meta: `${PROF[q.prof].n} · ${st.min} min · ${quoteShow(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${oncePerDay(q) && stars(q.id) ? (starredToday(q.id) ? ' · ★ again tomorrow' : starTag(q.id, q.prof) + ' once a day') : starNow(q, q.prof)} · you've done it ${state.reps[q.id] || 0}×${(x => (x ? '<br>' + x : ''))(extraOf(q))}`,
+    meta: `${PROF[q.prof].n} · ${st.min} min${buildTag(q)} · ${quoteShow(st.min, { allObj: 1, party: q.party })} XP${q.party ? ' · party' : ''}${oncePerDay(q) && stars(q.id) ? (starredToday(q.id) ? ' · ★ again tomorrow' : starTag(q.id, q.prof) + ' once a day') : starNow(q, q.prof)} · you've done it ${state.reps[q.id] || 0}×${(x => (x ? '<br>' + x : ''))(extraOf(q))}`,
     // a tool beside the button (the limit box) makes two controls: keep them in one cell, so on a phone they
     // drop under the words together (style.css) and the words keep their width
     btn: (t => (t ? `<div class="row qtools">${t}${b}</div>` : b))(tools.map(f => f(q) || '').join('')),
@@ -901,12 +907,11 @@ function openQuest({
       $('moDone').disabled = !fresh;
       $('moDone').textContent = all ? 'Complete quest' : 'Save ticks';
       $('moGain').textContent = fresh
-        ? `+${partXP(xp, fresh, before, parts.length)} XP${rested() ? ' (rested 2×)' : ''}${ap ? ` · +${apf(Math.min(ap, AP.questLeft()))} AP` : ''}${all ? '' : ' · Stars when all are ticked'}`
+        ? `+${partXP(xp, fresh, before, parts.length)} XP${rested() ? ' (rested 2×)' : ''}${ap ? ` · +${apf(AP.worth(ap))} AP` : ''}${all ? '' : ' · Stars when all are ticked'}`
         : 'Tick a box you have done';
       return { xp, all, p, ap, ticks, pages: 0, min, read: null };
     }
-    $('moGain').textContent =
-      `+${xp} XP${rested() ? ' (rested 2×)' : ''}${ap ? ` · +${apf(Math.min(ap, AP.questLeft()))} AP` : ''}`;
+    $('moGain').textContent = `+${xp} XP${rested() ? ' (rested 2×)' : ''}${ap ? ` · +${apf(AP.worth(ap))} AP` : ''}`;
     return { xp, all, p, ap, ticks, pages: askPages ? pagesIn() : rd ? rd.pages : 0, min, read: rd };
   };
   mo.oninput = upd;
@@ -1102,7 +1107,14 @@ export function init() {
           .find(x => x.id === D.daily);
       const q = base ? null : findQuest(D.daily);
       if (!base && !q) return;
-      const d = base || { id: q.id, prof: q.prof, n: q.n, min: firstStep(q).min, diff: firstStep(q).diff };
+      const d = base || {
+        id: q.id,
+        prof: q.prof,
+        n: q.n,
+        min: firstStep(q).min,
+        diff: firstStep(q).diff,
+        st: buildSt(q),
+      };
       if (d.parts) return partsQuest(d);
       openQuest({
         type: 'daily',
@@ -1165,6 +1177,7 @@ export function init() {
           award({
             xp: r.xp,
             prof: q.prof,
+            st: buildSt(q),
             diff: st.diff,
             txt: q.n,
             party: r.p,
@@ -1203,6 +1216,7 @@ export function init() {
           award({
             xp: r.xp,
             prof: q.prof,
+            st: buildSt(q),
             diff: st.diff,
             txt: (st.boss ? 'Boss defeated: ' : '') + st.n + (fin ? ` (${q.n} complete)` : ''),
             party: r.p,

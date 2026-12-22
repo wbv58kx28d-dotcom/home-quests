@@ -24,7 +24,7 @@ The next time the helper's hero is played, on any device, her game finds the not
 - **XP for her part of the minutes.** Her part is the steps that are hers: the chef's-hat steps for a kid's hero; the oven-glove steps for a grown-up helping a kid who is leading; the hat steps when one grown-up helps another. Her minutes are the recipe's minutes times her share of the steps (at least 5, and at least one step's worth, since she did join).
 - **Cooking skill** at a third of the recipe's difficulty, as the roadmap sets it.
 - **Stars:** a new built-in key, `recipe-help` (default 1, set in Admin with the other Star prices). Stars are paid when a grown-up's hero was in the kitchen (as the cook or the helper); two kids cooking together earn XP and skill only, because nobody vouched for it.
-- **AP** for her minutes, counted against the day's quest AP like any quest.
+- **AP** for her minutes, like any quest.
 - Her log and the family feed read "Kitchen helper: Pancakes", and a toast tells her who she helped.
 
 The cook's reward is unchanged.

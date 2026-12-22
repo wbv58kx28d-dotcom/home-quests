@@ -139,7 +139,8 @@ function renderAdmin() {
   $('aRoad').value = settings.roadAP ?? 5;
   $('aApSteps').value = settings.apSteps || 1000;
   $('aApMin').value = settings.apMin || 10;
-  $('aApDay').value = settings.apDay ?? 10;
+  $('aApOver').value = settings.apOver ?? 50;
+  $('aApStr').value = settings.apStr ?? 1;
   $('aMapStyle').value = settings.mapStyle || 'pixel';
   const rc = readCfg(settings);
   $('aReadMin').value = rc.starMin;
@@ -525,7 +526,8 @@ export function init() {
       roadAP: Math.max(0, Math.min(50, +$('aRoad').value || 0)),
       apSteps: Math.max(100, Math.min(10000, +$('aApSteps').value || 1000)),
       apMin: Math.max(1, Math.min(120, +$('aApMin').value || 10)),
-      apDay: Math.max(0, Math.min(100, +$('aApDay').value || 0)),
+      apOver: Math.max(0, Math.min(100, Math.round(+$('aApOver').value || 0))),
+      apStr: Math.max(0, Math.min(5, +$('aApStr').value || 0)),
       mapStyle: $('aMapStyle').value,
       readStarMin: +$('aReadMin').value || 0,
       readPages: { chapter: +$('aReadCh').value || 0, graphic: +$('aReadGr').value || 0 },

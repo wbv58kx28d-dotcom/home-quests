@@ -1,4 +1,4 @@
-// Home Quests: fight scenes with depth (docs/plans/72-scene-depth.md). Behind flag('scenedepth').
+// Home Quests: fight scenes with depth (docs/plans/73-scene-depth.md). Behind flag('scenedepth').
 // The flat backdrop is cut into layers (art-src/scene-depth/cut.py) that slide past each other as the view moves:
 // a slow drift, a pan as the fight opens, a push in on every hit, and a drag to look around. Plain WebGL 2, one
 // rectangle, no library. The flat picture stays under the canvas, so a browser that can't draw this, or is too
@@ -299,7 +299,7 @@ function meterOn(set) {
 export function init() {
   feature(
     'scenedepth',
-    'Fight scenes with depth: the backdrop moves in layers, leans in on hits, and can be dragged (plan 72)',
+    'Fight scenes with depth: the backdrop moves in layers, leans in on hits, and can be dragged (plan 73)',
   );
   labCard(
     'Fight scenes with depth',
