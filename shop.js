@@ -210,6 +210,17 @@ const TOWNS = {
       stable: 'Stonehoof Stables',
     },
   },
+  frostgate: {
+    tier: 3,
+    scene: '../scene/frostgate',
+    keep: {
+      smith: 'The Frozen Anvil',
+      outfit: 'Snowdrift Outfitters',
+      mage: 'The Aurora Tower',
+      trainer: 'Captain Sigrun',
+      stable: 'The Icicle Mews',
+    },
+  },
   cinder: {
     tier: 3,
     keep: {
@@ -294,6 +305,8 @@ const WORKSHOP_AT = {
 const VILLAGES = {
   mill: ['kitchen'], // grain
   bramble: ['herbalist'], // herbs
+  glimmercov: ['glassworks'], // crystal, from Moonwell Ruins one trail away
+  timberholl: ['sawmill'], // wood
   gullwingsa: ['kitchen'], // fish
   windmillro: ['kitchen'], // grain
   wayfarersr: ['tannery'], // hide, from the beasts on the road

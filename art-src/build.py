@@ -24,7 +24,7 @@ ART_UP = dict(sky_1='sky_3', sky_2='sky_4')      # a place still on a small earl
 if TIDY:
     for p in WORLD['places']:
         if p.get('art') in ART_UP and os.path.exists(f"sprites/{ART_UP[p['art']]}.png"): p['art'] = ART_UP[p['art']]
-PL = {p['id']: dict(id=p['id'], r=p['r'], k=p['k'], x=round(p['x']), y=round(p['y']), art=p.get('art') or 'hamlet_11') for p in WORLD['places']}
+PL = {p['id']: dict(id=p['id'], r=p['r'], k=p['k'], x=round(p['x']), y=round(p['y']), art=p.get('art') or 'hamlet_11', gather=p.get('gather')) for p in WORLD['places']}
 ROADS = [(a, b) for a, b, _ in WORLD['roads'] if a in PL and b in PL]
 assert len(REG) == 7 and PL, (len(REG), len(PL))     # places come and go in the Map editor
 art = open('../mapart.js').read()

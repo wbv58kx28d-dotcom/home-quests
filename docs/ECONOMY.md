@@ -74,7 +74,7 @@ A gathering spot is a property of a place: `gather: {mat, ap, req}` on the place
 | The Old Mill | Grain | Field |
 | Windmill Row | Grain | Field |
 | Bramble Crossing | Herbs | none (the crossing itself) |
-| Mossgate (the groves outside) | Wood | Grove |
+| Timber Hollow (Mossgate until plan 69's places are on the map) | Wood | Grove |
 | Gullwing Sands | Fish | Fishing pier, on the shore |
 | Moonwell Ruins | Crystal | Crystal outcrop |
 | Deepvein Mine | Iron ore | none (the mine itself) |

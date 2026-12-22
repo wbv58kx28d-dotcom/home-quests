@@ -38,7 +38,7 @@ export const ELITES = {
   plains: { n: 'Baron Hackle', m: 'gnoll', at: 'windmillro', ilvl: 7 },
   crag: { n: 'Grumbledeep', m: 'troll', at: 'deepveinmi', ilvl: 10 },
   ash: { n: 'Sparkwick', m: 'imp', at: 'rift', ilvl: 15 },
-  peaks: { n: 'The Pale Lantern', m: 'wraith', at: 'frostgate', ilvl: 21 },
+  peaks: { n: 'The Pale Lantern', m: 'wraith', at: 'stargazers', ilvl: 21 },
 };
 export const ELITE_HP = 1.5; // times the monster's own health
 export const eliteReq = r => (ELITES[r]?.ilvl ? { ilvl: ELITES[r].ilvl } : null);

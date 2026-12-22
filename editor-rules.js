@@ -1,6 +1,6 @@
 // Map editor rules with no page in them, so they can be tested: the world.js text that Publish sends,
 // and the reader for a pasted list of places and trails.
-import { SPOTS } from './gather-rules.js';
+import { MAT_TIER, SPOTS } from './gather-rules.js';
 import { STAT_N, withStat } from './req-rules.js';
 
 // the sprite a new place starts with, by kind
@@ -22,6 +22,9 @@ export const NAME_ART = {
   stormwatchtower: 'tower_11',
   windmillrow: 'windmill_11',
   sleepingcaldera: 'volcano_1',
+  // stand-ins until their own pictures land (docs/ART-REQUESTS.md)
+  timberhollow: 'hamlet_11',
+  glimmercove: 'bramble_2',
 };
 
 // world.js as the game and art-src/build.py read it: one line per thing, then the painted terrain if there is any
@@ -143,6 +146,8 @@ export function parseImport(text, world, regions) {
 //   needs Name, Endurance 25     what a place asks for before a first visit (economy G4); "All 60" is every stat,
 //                                "none" takes it away
 //   gather Name, Endurance 20    the same for its gathering spot
+//   spot Name, wood              what is gathered there; "none" for nothing
+//   town Name                    turns a camp or landmark into a town (it keeps its picture)
 // Safe to run twice: places and trails already on the map are skipped, and a trail already gone stays gone.
 // Returns the new world, what changed, and what could not be read (nothing should be published if there is any).
 export function applyList(md, world, regions) {
@@ -208,7 +213,27 @@ export function applyList(md, world, regions) {
       else setReq(p, req, true);
       return out.changes.push(`${p.n}${gather ? ' (gathering)' : ''} asks for ${m[3] ? 'nothing' : `${m[4]} ${m[5]}`}`);
     }
-    out.errors.push(`${at}: “${ln}” is not a remove, level, needs or gather line.`);
+    m = ln.match(/^spot\s+(.*?),\s*([a-z]+)\s*$/i);
+    if (m) {
+      const p = find(m[1]),
+        mat = m[2].toLowerCase() === 'none' ? '' : m[2].toLowerCase();
+      if (!p) return out.errors.push(`${at}: can’t find ${m[1]}.`);
+      if (mat && !MAT_TIER[mat]) return out.errors.push(`${at}: “${m[2]}” is not a material.`);
+      const own = p.gather && typeof p.gather === 'object' ? p.gather : null;
+      if ((own || SPOTS[p.id] || { mat: '' }).mat === mat)
+        return out.skipped.push(`${at}: ${p.n} already has ${mat || 'nothing'} to gather.`);
+      p.gather = { mat };
+      return out.changes.push(`${p.n} has ${mat || 'nothing'} to gather`);
+    }
+    m = ln.match(/^town\s+(.*?)\s*$/i);
+    if (m) {
+      const p = find(m[1]);
+      if (!p) return out.errors.push(`${at}: can’t find ${m[1]}.`);
+      if (p.k === 'town') return out.skipped.push(`${at}: ${p.n} is already a town.`);
+      p.k = 'town';
+      return out.changes.push(`${p.n} is a town`);
+    }
+    out.errors.push(`${at}: “${ln}” is not a remove, level, needs, gather, spot or town line.`);
   });
   return out;
 }
