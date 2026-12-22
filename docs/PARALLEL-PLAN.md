@@ -206,7 +206,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `state.book`, `state.fest`, `state.home`; switches `storybook`, `livemap`, `seasons`, `home` | State keys (v15, v16, v17), switches | plans B1, 31, 23 | The storybook's chapters; festivals `{ [festival id + year]: { done, kept } }`; the home (steps bought, furniture owned and where it stands) |
 | `raid` (switch), `raids` (collection), `state.raid` (v26), `raid-rules.js`, `raid.js`, `raid.css`, `raidLine()`, `.rd*`; `joined` on `award()` | Built | F (plan 52) | Family boss raids, step R1. `joined` marks the pay for a quest someone else finished |
 | `pot` (switch), `pot` (collection), `pot-rules.js` | Reserved | F (plan 52) | The family pot, step R3. Not built. Its picture is `art/icons/starpot.png`; `pot.png` is the kitchen's cooking pot |
-| `map3d`, `map3d*.js`, `art/map3d/`, `art-src/build3d.py` | Switch, modules, files | D | The map in 3D (plan 66). Not built yet |
+| `map3d` (switch), `map3d.js`, `map3d-*.js`, `art/map3d/`, `art-src/build3d.py`, `hq-map3dfps` (device key) | Built | D | The map in 3D (plan 66), step M1: Emberhollow Vale |
 
 ## Ground rules
 

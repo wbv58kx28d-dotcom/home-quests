@@ -415,3 +415,49 @@ body.mapfull .mapctl {
 #mapStage > #mapDeco {
   image-rendering: pixelated;
 }
+/* the 3D map (plan 66): its canvas lies under the same overlay, and the painted layers are put away */
+#map3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.mapview.in3d #mapStage > :not(svg),
+.mapview.in3d #mapFx,
+.mapview.wait3d #mapStage,
+.mapview:not(.in3d) .turn3d {
+  display: none;
+}
+.mapview.wait3d::after {
+  content: 'Opening the valley…';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #f4ead2;
+  font-weight: 700;
+}
+.mapctl.turn3d {
+  inset: 48px auto auto 10px;
+  grid-auto-flow: column;
+}
+body.mapfull .mapctl.turn3d {
+  inset: calc(48px + env(safe-area-inset-top)) auto auto calc(10px + env(safe-area-inset-left));
+}
+#map3dNote,
+#map3dFps {
+  position: absolute;
+  left: 50%;
+  top: 100px;
+  translate: -50% 0;
+  z-index: 2;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #1d1c21e6;
+  color: #f4ead2;
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: none;
+}

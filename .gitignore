@@ -5,3 +5,4 @@ node_modules/
 firestore-debug.log
 play-out/
 play-stopped.png
+art-src/land3d.npz

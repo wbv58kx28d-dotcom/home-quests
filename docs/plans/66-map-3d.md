@@ -9,6 +9,8 @@ Josh, 2026-12-21, after trying a 3D piece of the home valley: "an incredible ste
 - **The Map editor is on hold** while this is built.
 - **No clean-up of the painted map first.** Mistakes are fixed as each region is built (see "What carries over").
 
+**Built so far:** M1, Emberhollow Vale. `map3d-view.js` opens and closes it in the Map tab, `map3d.js` draws, `map3d-models.js` has the buildings, `map3d-land.js` reads a region's picture. A region opens in 3D once it is in `REGIONS3D` (`art-src/build3d.py`) and `REGIONS_3D` (`map3d-view.js`).
+
 ## What she sees
 
 1. **Overworld.** The Map tab's far view: one still picture of the whole land, seven regions she can tap, fog over the ones she can't enter yet with the level they open at, and a marker where she is. Tapping an open region goes in.
@@ -29,10 +31,11 @@ The demo's renderer (`map3d.js`), which works like the chest (plan 65): plain We
 
 A new script, `art-src/build3d.py`, runs after `build.py` in the same `build-map.yml` job and uses what `build.py` already works out: land, water, trails, trees and props. It writes per region:
 
-- `art/map3d/<region>.png`: distance to water, sand, forest and trail, plus height, one value a map unit
-- `art/map3d/<region>.json`: trees, props, buildings and trails
+- `art/map3d/<region>.png`: distance to water, sand, forest and trail, plus height and mist, one value a map unit
+- `art/map3d/<region>.json`: trees, props, buildings, trails and places
+- `art/map3d/<region>-art.png`: pictures of the places with no model yet
 
-The demo's piece (310 x 210 units, a tenth of the board) is 135 KB and 27 KB. Only the region on screen is downloaded.
+The whole Vale (507 x 396 units with its strip of neighbours) is 319 KB, 59 KB and 3 KB. Only the region on screen is downloaded.
 
 **Height is made by rule.** The painted map has no heights, only high and low ground. The rule: land rises away from water, hills stand under forests, high ground steps up in banks, and the ground is level under places and gentle along trails. Ironcrag and Starfall need real mountains, which is new work (step 4).
 
@@ -67,10 +70,10 @@ M4's hard ones, to try early as pictures before building them in:
 
 ## Speed
 
-Measured so far: only emulated phones on a computer with no graphics chip, which says nothing about a real one. The demo shows its frames a second, so M1 starts with Josh reading that number on both devices. If it is under 30:
+Measured so far: only emulated phones on a computer with no graphics chip, which says nothing about a real one. Josh read 60 on the demo on a phone, after a few seconds at 30. The iPad draws more pixels and can only be checked in the game: Test lab, "Map in 3D", shows frames a second in the map's corner. If it is under 30:
 
 1. leave out the water's reflection (the demo already does this by itself when it is slow)
-2. draw the land in tiles and skip the ones off screen
+2. draw the land in tiles and skip the ones off screen (built in M1, trees too)
 3. draw still parts once and redraw only when the view moves
 
 The map stops drawing when its tab isn't showing. It gives its WebGL context back when she leaves the tab, as the chest does, since iPhones allow only a few at once.
