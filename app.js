@@ -73,6 +73,7 @@ import { init as life } from './life.js';
 import { init as questboards } from './questboards.js';
 import { init as cards } from './cards.js';
 import { init as chest } from './chest.js';
+import { init as sceneDepth } from './scene-depth.js';
 import { init as cheer } from './cheer.js';
 import { init as purse } from './purse.js';
 
@@ -145,6 +146,7 @@ recap();
 firstweapon();
 cards();
 chest();
+sceneDepth();
 cheer();
 purse();
 kid();

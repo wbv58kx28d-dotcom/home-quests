@@ -86,6 +86,7 @@ import {
 } from './class-rules.js';
 import { MONSTER_PARTS, REGION_MAT, monsterLoot } from './craft-rules.js';
 import { chestBox, chestOn, showChest } from './chest.js';
+import { kickDepth, mountDepth } from './scene-depth.js';
 import {
   TOWER_DEFAULTS,
   TOWER_NAME,
@@ -415,9 +416,10 @@ function renderBattle() {
     M = MONSTERS[e.m],
     R = REGION[M.r];
   const pet = sceneActors(matchMedia('(min-width: 700px)').matches ? 120 : 88); // 80 px art: the hero's is twice that
-  const diff = state.prefs.math || 'medium';
+  const diff = state.prefs.math || 'medium',
+    scene = bt.tower ? towerBackdrop(bt.tower.n) : M.r;
   $('battle').innerHTML =
-    `<div class="bw${bt.rune ? ` runes rc-${bt.cls.c}` : ''}"><div class="bscene" style="background-image:url(art/battle/${bt.tower ? towerBackdrop(bt.tower.n) : M.r}.png)">
+    `<div class="bw${bt.rune ? ` runes rc-${bt.cls.c}` : ''}"><div class="bscene" style="background-image:url(art/battle/${scene}.png)">
   <div class="tbar"><button class="tback" data-bflee>‹ Run away</button><div class="bdiff segtabs" role="radiogroup" aria-label="Challenge">${['easy', 'medium', 'hard'].map(k => `<button type="button" role="radio" data-bdiff="${k}" class="${diff === k ? 'on' : ''}" aria-checked="${diff === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
   ${pet ? `<div class="ftr bpet">${pet}</div>` : ''}<p class="bubble bcheer" id="bCheer">${pet ? "Let's do this!" : ''}</p><span class="pill num bstreak" id="bStreak" hidden></span>
   <div class="ftr hero"><div class="fsp" id="bHero">${battleHero()}</div></div>
@@ -426,6 +428,7 @@ function renderBattle() {
   <div class="bchips">${bt.cls ? `<span id="bElem"></span>` : `<span class="bweak">Weak to ${WEAK_TXT[M.weak]}</span>`}${stewBtn()}${bt.cls ? `<span class="brounds">Focus <span class="bpips" id="bPips"></span></span>` : `<span class="brounds">Rounds <span id="bDots"></span></span>`}</div>
   <div class="bassist" id="bAssist" ${bt.help ? '' : 'hidden'}></div>
   <div class="bbody"><div class="mg" id="mgBox"></div><p class="sub bhint">${esc(R.n)}. ${bt.cls ? clsHintTxt() : 'Win a round to strike. Lose one and it strikes you.'}</p></div></div>`;
+  mountDepth(document.querySelector('#battle .bscene'), scene);
   bars();
 }
 // the hero turned toward the monster with an idle loop; falls back to the standing sprite while the art loads
@@ -600,6 +603,7 @@ function pop(who, t, cls) {
   el.classList.remove('hit');
   void el.offsetWidth;
   el.classList.add('hit');
+  if (t.startsWith('−')) kickDepth(who);
   setTimeout(() => p.remove(), 1100);
 }
 // Rounds draw from a shuffled bag of every mini-game, so each one comes up before any repeats.
