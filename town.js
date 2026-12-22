@@ -24,6 +24,7 @@ import { needHtml } from './needs.js';
 import { canEnter, myLevel, placeNeed, routeBtn, setOutBtn } from './travel.js';
 import { CLASSES, CLASS_ORDER, weaponType } from './class-rules.js';
 import { wearLock } from './combat.js';
+import { benches, villageAt } from './villages.js';
 
 // ---------- towns and shops ----------
 const WEAPON_HEAD = { sword: 'Swords', bow: 'Bows', staff: 'Staffs' };
@@ -35,8 +36,11 @@ let townId = '',
 const signs_ = () => flag('shopsigns');
 const ico = (ic, sz = 44) => `<img class="pix" src="art/icons/${ic}.png" alt="" width="${sz}" height="${sz}">`;
 const coin = n => `<span class="gold">${ico('coin', 18)}${Number(n).toLocaleString()}</span>`;
+// a town's shop tier, picture and keepers. A village (plan 69) has a page too: its workshop's picture, no main shops
+const townData = id =>
+  TOWNS[id] || (villageAt(id) ? { tier: 1, keep: {}, scene: WORKSHOP_SCENE[villageAt(id)[0]], village: true } : null);
 function openTown(id) {
-  if (!TOWNS[id]) return;
+  if (!townData(id)) return;
   townId = id;
   shopKey = '';
   renderTown();
@@ -58,7 +62,7 @@ function stock(kind, tier) {
 function renderTown() {
   if (!townId || !loaded) return;
   const P = PLACE[townId],
-    T = TOWNS[townId],
+    T = townData(townId),
     R = REGION[P.r],
     m = state.map,
     here = m.at === townId && !m.to;
@@ -68,12 +72,12 @@ function renderTown() {
   const len = roadLen(m.at, townId);
   let h = `<div class="tw"><div class="tscene"><img class="pix" src="art/town/${T.scene || townId}.png" alt="${esc(P.n)}">
   <div class="tbar"><button class="tback" data-town-close>‹ Map</button>${coin(state.gold)}</div>
-  <div class="tname"><h2>${esc(P.n)}</h2><div>Town · ${esc(R.n)} · level ${showLv(R.lv)}+</div></div></div>
+  <div class="tname"><h2>${esc(P.n)}</h2><div>${T.village ? 'Village' : 'Town'} · ${esc(R.n)} · level ${showLv(R.lv)}+</div></div></div>
   <div class="tbody"><div class="chips"><span>${esc(PROF[R.bonus].n)} +10% XP here</span>${here ? '<span>You are here</span>' : ''}${fam.length ? `<span>${esc(fam.join(', '))} ${fam.length > 1 ? 'are' : 'is'} here</span>` : ''}</div>
   <p class="sub">${esc(P.d)}</p>`;
   if (!here)
     h += `<p class="tnote">${m.to === townId ? 'You are on the road here.' : 'You are not in ' + esc(P.n) + '.'} Shops open when you arrive.${!m.to && len && canEnter(townId) ? ' ' + setOutBtn(townId, len) : !m.to && !len && canEnter(townId) ? ' ' + routeBtn(townId) : ''}</p>${needHtml(placeNeed(townId))}`;
-  h += `${signs_() ? signGroups(here) : signGrid(here)}${TOWN_EXTRA.map(fn => fn({ town: townId, here }) || '').join('')}</div></div>`;
+  h += `${signs_() ? signGroups(here) : signGrid(here)}${(T.village ? [] : TOWN_EXTRA).map(fn => fn({ town: townId, here }) || '').join('')}</div></div>`;
   if (shopKey && here) h += shopSheet();
   const sl = $('town').querySelector('.slist'),
     st = sl ? sl.scrollTop : 0;
@@ -83,7 +87,9 @@ function renderTown() {
 }
 const shopOpen = k => {
   const S = SHOPS[k];
-  return (!S.flag || flag(S.flag)) && (!S.at || S.at.includes(townId)) && shopShown(k);
+  if (villageAt(townId) && S.kind !== 'craft') return false; // a village has its workshop and nothing else
+  const here = S.ws ? S.ws in benches(townId) : !S.at || S.at.includes(townId);
+  return (!S.flag || flag(S.flag)) && here && shopShown(k);
 };
 const signGrid = here =>
   `<h3>Shops</h3><div class="signs">${Object.entries(SHOPS)
@@ -111,7 +117,7 @@ const signGroups = here =>
 const SHOP_READY = {};
 export const shopReady = (key, fn) => (SHOP_READY[key] ??= []).push(fn);
 const readyCount = k =>
-  (SHOP_READY[k] || []).reduce((t, fn) => t + (fn({ town: townId, tier: TOWNS[townId].tier }) || 0), 0);
+  (SHOP_READY[k] || []).reduce((t, fn) => t + (fn({ town: townId, tier: townData(townId).tier }) || 0), 0);
 // A folded part of a shop's sheet; which ones are open survives a redraw
 const foldOpen = new Set();
 export const shopFold = (key, title, n, body) =>
@@ -138,7 +144,7 @@ const SHOP_EXTRA = {};
 export const shopExtra = (key, fn) => (SHOP_EXTRA[key] ??= []).push(fn);
 function shopSheet() {
   const S = SHOPS[shopKey],
-    T = TOWNS[townId],
+    T = townData(townId),
     lv = myLevel(),
     g = state.gold;
   // a weapon needs its class's level once class battles are on; everything else the hero's level
@@ -256,7 +262,7 @@ function shopSheet() {
         .join('');
   }
   body += inTabs ? (shopTab === 'style' ? style : '') : extra();
-  return `<div class="sheetdim" data-shop-close></div><div class="sheet" role="dialog" aria-label="${esc(S.n)}"><div class="grab"></div><div class="sbanner"><img class="pix" src="art/town/${typeof S.scene === 'function' ? S.scene(townId) : S.scene}.png" alt="" onerror="this.onerror=null;this.src='art/town/trainer.png'"><div class="stitle">${esc(T.keep[shopKey] || `${PLACE[townId].n} ${S.n}`)}<span>${esc(S.ws ? `${S.n} · ${PROF[WORKSHOPS[S.ws].prof]?.n || ''}` : S.n)}</span></div><button class="sclose" data-shop-close aria-label="Close shop">✕</button></div>
+  return `<div class="sheetdim" data-shop-close></div><div class="sheet" role="dialog" aria-label="${esc(S.n)}"><div class="grab"></div><div class="sbanner"><img class="pix" src="art/town/${typeof S.scene === 'function' ? S.scene(townId, villageAt(townId)) : S.scene}.png" alt="" onerror="this.onerror=null;this.src='art/town/trainer.png'"><div class="stitle">${esc(T.keep[shopKey] || `${PLACE[townId].n} ${S.n}`)}<span>${esc(S.ws ? `${S.n} · ${PROF[WORKSHOPS[S.ws].prof]?.n || ''}` : S.n)}</span></div><button class="sclose" data-shop-close aria-label="Close shop">✕</button></div>
   <div class="sgold">Your gold: ${coin(g)}</div>${tabs}<div class="slist${signs_() ? ' wide' : ''}">${body}</div></div>`;
 }
 function buy(spec) {

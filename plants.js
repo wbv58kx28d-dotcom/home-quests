@@ -40,7 +40,7 @@ import { apf } from './travel.js';
 import { coin, shopExtra, shopReady } from './town.js';
 import { SPOTS } from './gather-rules.js';
 import { packRoom } from './gather.js';
-import { workshopsIn } from './craft-rules.js';
+import { benches, villagesOn } from './villages.js';
 import { matUses } from './matuse.js';
 import { dailySource } from './board.js';
 import { homeHook, homePick, homeSpot } from './home.js';
@@ -670,7 +670,7 @@ function workshopRows({ town }, ws = '') {
   const h = H();
   if (!on_() || !ownCount(h, SHELF)) return '';
   const pl = PL(),
-    here = workshopsIn(town, WORKSHOP_AT),
+    here = benches(town),
     pct = settings.plantPricePct ?? 100;
   const makes = MAKES.filter(m => here[m.ws] && (!ws || m.ws === ws));
   let out = '';
@@ -718,10 +718,12 @@ function plantUses() {
       mats: m.mats,
       makes: '',
       ws: m.ws,
-      where: Object.keys(WORKSHOP_AT)
-        .filter(t => WORKSHOP_AT[t].includes(m.ws) && PLACE[t])
-        .map(t => PLACE[t].n)
-        .join(' or '),
+      where: villagesOn()
+        ? 'any town'
+        : Object.keys(WORKSHOP_AT)
+            .filter(t => WORKSHOP_AT[t].includes(m.ws) && PLACE[t])
+            .map(t => PLACE[t].n)
+            .join(' or '),
       shelf: !why ? 'ready' : why === 'max' ? 'have' : 'need',
       line: k
         ? `Needs ${m.mats[k] - (+state.mats?.[k] || 0)} more ${MATS[k] || k}`
@@ -743,7 +745,7 @@ function makeIt(what) {
   const m = MAKES.find(x => x.kind === kind && x.id === id);
   const town = state.map?.at,
     pct = settings.plantPricePct ?? 100;
-  if (!on_() || !m || state.map?.to || !workshopsIn(town, WORKSHOP_AT)[m.ws]) return;
+  if (!on_() || !m || state.map?.to || !benches(town)[m.ws]) return;
   const why = makeWhy(PL(), m, state.mats, state.gold, pct);
   if (why)
     return toast(

@@ -55,6 +55,7 @@ import { setDraft } from './creator.js';
 import { siteUrl } from './admin.js';
 import { pendingSteps, setPendingSteps } from './nav.js';
 import { ico, openTown, shopSign } from './town.js';
+import { villageAt } from './villages.js';
 import {
   eliteCard,
   eliteLine,
@@ -418,6 +419,7 @@ function solidMap(v) {
     reach = {};
   for (const b of v.shops) {
     const P = PLACE[b.town];
+    if (P.k !== 'town') continue;
     reach[P.id] = Math.max(reach[P.id] || 0, Math.hypot(b.x - P.x, b.y - P.y) + 5);
   }
   return {
@@ -741,6 +743,12 @@ function mapLayer(art, cstyle) {
   }
   $('worldMap').innerHTML = s;
 }
+const villageLine = id =>
+  villageAt(id)
+    ? `<p class="sub">A village with a <b>${villageAt(id)
+        .map(w => esc(WORKSHOPS[w].n))
+        .join(' and ')}</b>, for the basics.</p>`
+    : '';
 const setOutBtn = (id, len) =>
   `<button class="big" data-setout="${id}">${apAtLeast(state.map.ap, len) ? 'Travel now' : 'Set out now'} · ${apf(len)} AP</button>`;
 // the trip card's AP meter: one light-blue block per AP the trip costs (docs/UI-STYLE.md "Map")
@@ -821,7 +829,7 @@ function renderMap() {
     const len = roadLen(m.at, m.to);
     h += `<div class="card tripcard"><div class="body"><div class="triplabel">On the road</div><h2 class="tripname">${esc(here.n)} to ${esc(to.n)}</h2>${apMeter(m.prog, len)}<p class="sub">${apf(m.prog)} of ${apf(len)} AP · ${apf(len - m.prog)} more to go. Every Action Point you earn moves you along.</p>${routeLine()}${turnBtn()}</div></div>`;
   } else
-    h += `<div class="card herecard"><div class="body"><div class="hererow">${spr(here.k, 28, '#ff8a2a')}<div><div class="triplabel">You're in</div><b class="hname">${esc(here.n)}</b></div>${here.k === 'town' ? `<button class="qb" data-town="${here.id}">Enter town</button>` : ''}</div><p class="sub">${esc(here.d)} ${esc(reg.n)}: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP here.</p>${routeLine()}</div></div>`;
+    h += `<div class="card herecard"><div class="body"><div class="hererow">${spr(here.k, 28, '#ff8a2a')}<div><div class="triplabel">You're in</div><b class="hname">${esc(here.n)}</b></div>${here.k === 'town' || villageAt(here.id) ? `<button class="qb" data-town="${here.id}">Enter ${here.k === 'town' ? 'town' : 'village'}</button>` : ''}</div><p class="sub">${esc(here.d)} ${esc(reg.n)}: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP here.</p>${routeLine()}</div></div>`;
   h += storyCard();
   // with the Battle screen on (plan 35), fights have their own place: the Map keeps one big button to it
   h += hubOn()
@@ -861,14 +869,14 @@ function renderMap() {
         `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">Route</div><h2 class="tripname">${esc(here.n)} to ${esc(sel.n)}</h2>
   ${apMeter(m.ap, far.ap)}<p class="sub">${apf(Math.min(m.ap, far.ap))} of ${apf(far.ap)} AP${apAtLeast(m.ap, far.ap) ? ' · ready to go' : ` · ${apf(far.ap - m.ap)} more to go`}</p>
   <p class="sub routeline">By ${routeNames(stops)} · ${stops.length} stop${stops.length > 1 ? 's' : ''}${len ? ` · saves ${apf(len - far.ap)} AP on the road` : ''}.${fresh ? ` You'll discover ${fresh} new place${fresh > 1 ? 's' : ''}.` : ''}${stops.some(id => !m.visited.includes(id)) ? ' Your route waits at each new stop so you can look around.' : ''}</p>
-  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}
+  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${villageLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}
   <div class="tripbtns">${routeBtn(sel.id)}${go ? `<button class="qb ghost" data-setout="${sel.id}">Road · ${apf(len)} AP</button>` : ''}<button class="qb ghost" data-selclear>Change</button></div></div></div>` +
         hh;
     } else
       h =
         `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">${go ? 'Next trip' : { town: 'Settlement', mark: 'Landmark', camp: 'Waypoint' }[sel.k]}</div><h2 class="tripname">${go ? `${esc(here.n)} to ${esc(sel.n)}` : esc(sel.n)}</h2>
   ${go ? `${apMeter(m.ap, len)}<p class="sub">${apf(Math.min(m.ap, len))} of ${apf(len)} AP${apAtLeast(m.ap, len) ? ' · ready to go' : ` · ${apf(len - m.ap)} more to go`}</p>` : ''}
-  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}
+  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${villageLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}
   ${!len ? `<p class="sub">${flag('routes') && canEnter(sel.id) && !m.to ? esc(wayTxt(sel.id).replace(/\.$/, '')) + '.' : m.to && flag('routes') ? 'Finish your current journey first.' : 'No road from where you are. Travel through a neighbouring place.'}</p>` : !canEnter(sel.id) ? (levelOk(sel.id) ? '' : `<p class="sub">Opens at level ${showLv(lvOf(sel.id))}.</p>`) : m.to ? '<p class="sub">Finish your current journey first.</p>' : ''}
   ${needHtml(placeNeed(sel.id))}<div class="tripbtns">${go ? setOutBtn(sel.id, len) : ''}<button class="qb ghost" data-selclear>${go ? 'Change' : 'Close'}</button></div></div></div>` +
         hh;
