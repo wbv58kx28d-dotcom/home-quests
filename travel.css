@@ -473,9 +473,11 @@ body.mapfull .maptop {
 }
 /* the whole map's regions, and the signposts out of a 3D region (plan 66, step M2) */
 #worldMap .region,
-#worldMap .exit,
-#worldMap .shopmk {
+#worldMap .exit {
   cursor: pointer;
+}
+#worldMap .shopmk {
+  pointer-events: none;
 }
 #mapView #worldMap .region .rlabel {
   font-size: calc(14px * var(--inv, 1));

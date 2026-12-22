@@ -489,8 +489,8 @@ function signs(v3, V, lv) {
     .reverse() // taller posts stand behind the boards in front
     .join('');
 }
-// each shop building's sign: the shop's icon, once the map is close enough to tell the buildings apart. The building
-// is the button.
+// each shop building's sign: the shop's icon, once the map is close enough to tell the buildings apart. Signs
+// are only to look at: a tap on them is a tap on the town.
 function shopSigns(v3, hero) {
   const s = cam.s,
     w = Math.max(20, Math.min(34, s * 5.5)),
@@ -498,10 +498,10 @@ function shopSigns(v3, hero) {
     free = (x, y) => !put.some(p => Math.abs(p[0] - x) < p[2] + w / 2 + 1 && Math.abs(p[1] - y) < p[3] + w / 2 + 1);
   if (s < SIGNS_FROM) return '';
   return v3.shops
-    .map(b => ({ b, S: shopSign(b.town, b.k), foot: v3.plane(b.x, b.y), tip: v3.plane(b.x, b.y, b.top) }))
+    .map(b => ({ S: shopSign(b.town, b.k), foot: v3.plane(b.x, b.y), tip: v3.plane(b.x, b.y, b.top) }))
     .filter(o => o.S)
     .sort((a, b) => b.foot[1] - a.foot[1])
-    .map(({ b, S, foot, tip }) => {
+    .map(({ S, tip }) => {
       const mx = tip[0] * s,
         my = tip[1] * s - w * 0.4;
       // a sign that would cover another, or the hero, moves to the nearest free spot
@@ -520,9 +520,7 @@ function shopSigns(v3, hero) {
           if (free(x, y)) break;
         }
       put.push([x, y, w / 2, w / 2]);
-      const half = Math.max(w / 2, 5.5 * s),
-        low = (foot[1] + 4) * s;
-      return `<g class="shopmk" data-shopat="${b.town}:${S.k}"><title>${esc(S.n)}</title><rect x="${mx - half}" y="${tip[1] * s}" width="${2 * half}" height="${low - tip[1] * s}" fill="transparent"/><path d="M${x - w * 0.2},${y + w * 0.4} h${w * 0.4} L${mx},${my + w * 0.75} z" fill="#2a1a08"/><rect x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" rx="${w * 0.22}" fill="#f6e7c1" stroke="#2a1a08" stroke-width="1.5"/><image href="art/icons/${S.ic}.png" x="${x - w * 0.4}" y="${y - w * 0.4}" width="${w * 0.8}" height="${w * 0.8}"/></g>`;
+      return `<g class="shopmk"><path d="M${x - w * 0.2},${y + w * 0.4} h${w * 0.4} L${mx},${my + w * 0.75} z" fill="#2a1a08"/><rect x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" rx="${w * 0.22}" fill="#f6e7c1" stroke="#2a1a08" stroke-width="1.5"/><image href="art/icons/${S.ic}.png" x="${x - w * 0.4}" y="${y - w * 0.4}" width="${w * 0.8}" height="${w * 0.8}"/></g>`;
     })
     .reverse()
     .join('');
@@ -1369,7 +1367,7 @@ export function init() {
         if (tap && e.type === 'pointerup') {
           const hit = document.elementFromPoint(e.clientX, e.clientY),
             en = hit?.closest('[data-enc]');
-          if (hit?.closest('[data-enc],[data-qm],[data-place],[data-shopat]')) mapFull(false);
+          if (hit?.closest('[data-enc],[data-qm],[data-place]')) mapFull(false);
           if (en) {
             openBattle(en.dataset.enc);
             return;
@@ -1381,8 +1379,6 @@ export function init() {
           }
           const rg = hit?.closest('[data-region]');
           if (rg) return lookAt(rg.dataset.region);
-          const shop = hit?.closest('[data-shopat]');
-          if (shop) return openTown(...shop.dataset.shopat.split(':'));
           const el = hit?.closest('[data-place]');
           if (el) pickPlace(el.dataset.place);
         }

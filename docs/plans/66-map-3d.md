@@ -62,7 +62,7 @@ Each step is a PR of its own and leaves the switch usable.
 
 **Towns show their shops** (Josh, 2026-12-21: "we'll want some more variety in the buildings. Perhaps we make so that it is clear what shops are available in each location"). Each kind of shop gets one building shape, used in every town, with a hanging sign carrying the shop's own icon (`SHOPS` in `shop.js`). A town's roofs and walls follow its region, and its size follows its tier (1 to 3). A shop hidden by `shopGate()` keeps its building but has no sign.
 
-Built so far: Hearthstead, all 13 shapes but the market (`map3d-shops.js`). The buildings stand in rings round the well, doors to the middle, each on the nearest free dry ground. Signs show from the usual zoom up. Tapping a building opens its shop when the hero is in that town, and the town's page when they are not.
+Built so far: Hearthstead, all 13 shapes but the market (`map3d-shops.js`). The buildings stand in rings round the well, doors to the middle, each on the nearest free dry ground. Signs show from the usual zoom up. Buildings and signs are only to look at: the whole town is one button, as before (Josh, 2026-12-21: tapping small buildings "would be cumbersome").
 
 | Building | Told by | Towns |
 |---|---|---|
