@@ -323,14 +323,26 @@
   height: 100%;
   pointer-events: none;
 }
-.skytag {
+/* what stands in the map's top left corner, one under the other: the weather, the 3D map's buttons, its notes. It keeps
+   clear of the zoom buttons on the right, however long the weather gets. */
+.maptop {
   position: absolute;
-  left: 8px;
-  top: 8px;
+  left: 10px;
+  top: 10px;
+  right: 64px;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  pointer-events: none;
+}
+.maptop > * {
+  pointer-events: auto;
+}
+.skytag {
   display: flex;
   gap: 6px;
   align-items: center;
-  max-width: calc(100% - 16px);
   font-size: 13px;
   line-height: 1.3;
   pointer-events: none;
@@ -345,6 +357,7 @@
   color: #ffd76a;
 }
 .skytag button {
+  flex: none;
   pointer-events: auto;
   font-size: 12px;
   padding: 3px 8px;
@@ -405,6 +418,11 @@ body.mapfull .mapctl {
   right: calc(10px + env(safe-area-inset-right));
   bottom: auto;
 }
+body.mapfull .maptop {
+  top: calc(10px + env(safe-area-inset-top));
+  left: calc(10px + env(safe-area-inset-left));
+  right: calc(64px + env(safe-area-inset-right));
+}
 #worldMap .youname {
   font:
     800 1em 'Nunito Sans',
@@ -438,20 +456,12 @@ body.mapfull .mapctl {
   color: #f4ead2;
   font-weight: 700;
 }
-.mapctl.turn3d {
-  inset: 48px auto auto 10px;
+.maptop .turn3d {
+  position: static;
   grid-auto-flow: column;
-}
-body.mapfull .mapctl.turn3d {
-  inset: calc(48px + env(safe-area-inset-top)) auto auto calc(10px + env(safe-area-inset-left));
 }
 #map3dNote,
 #map3dFps {
-  position: absolute;
-  left: 50%;
-  top: 100px;
-  translate: -50% 0;
-  z-index: 2;
   margin: 0;
   padding: 6px 12px;
   border-radius: 8px;
