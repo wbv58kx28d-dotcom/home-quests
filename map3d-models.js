@@ -1,6 +1,7 @@
 // The 3D map's trees, buildings and bridges (docs/plans/66-map-3d.md): turns a region's file (art/map3d/<region>.json,
 // from art-src/build3d.py) into shapes standing on its land. No browser needed: tests/plan66.test.js checks the layout.
 import { Mesh, PAT, R, mk, rng } from './map3d-shapes.js';
+import { KEEP, placesKit } from './map3d-places.js';
 import { SHOP_SIZE, TOWN_SHOPS, shopBuilding } from './map3d-shops.js';
 
 // trees, one unit tall
@@ -12,6 +13,13 @@ export const leafTree = mk(m => {
   m.blob(0.23, 0.48, 0.05, 0.23, 0.2, 0.23, R.leaf, PAT.leaf, 0);
   m.blob(0.02, 0.46, -0.22, 0.23, 0.2, 0.22, R.leaf, PAT.leaf, 0);
   m.blob(0.05, 0.82, 0.05, 0.21, 0.18, 0.2, R.leaf, PAT.leaf, 0);
+});
+// the same crown with far fewer sides, for trees deep in a forest where only the top shows
+export const deepTree = mk(m => {
+  m.part = 4;
+  m.blob(0, 0.62, 0, 0.38, 0.36, 0.38, R.leaf, PAT.leaf, 0);
+  m.blob(-0.18, 0.46, 0.14, 0.27, 0.23, 0.27, R.leaf, PAT.leaf, 0);
+  m.blob(0.2, 0.48, -0.08, 0.27, 0.23, 0.27, R.leaf, PAT.leaf, 0);
 });
 export const pineTree = mk(m => {
   m.drum(0, 0, 0.2, 0, 0.06, 0.05, 5, R.timber, PAT.planks);
@@ -125,11 +133,13 @@ export const gull = mk(m => {
 });
 
 // D: the region's file. height(x, z) and waterAt(x, z): the land under it, waterAt below 0 in water.
+const DEEP = -7; // this far into a forest a tree is drawn with fewer sides
 const FIELD_GAP = 32; // map units from a town's middle to the nearest big field
-export function buildRegion(D, height, waterAt) {
+// woodAt(x, z): how far a spot is from the edge of the forest, below 0 inside it.
+export function buildRegion(D, height, waterAt, woodAt = () => 9) {
   const { w: W, h: HH } = D,
     rnd = rng(11);
-  const inst = { leaf: [], pine: [], bush: [], rock: [] };
+  const inst = { leaf: [], deep: [], pine: [], bush: [], rock: [] };
   const put = (k, x, z, s, kind = 0, y = height(x, z)) =>
     inst[k].push(x, y - 0.15, z, s, rnd() * 6.283, 3 + (((inst[k].length * 7 + rnd() * 9) | 0) % 240), kind, rnd());
   // a big field right under a town's walls crowds it, so those are left out
@@ -139,7 +149,7 @@ export function buildRegion(D, height, waterAt) {
   for (const [k, x, z, hh] of D.props) {
     const y = z - 0.6;
     if (['leaf', 'pine', 'tree1', 'tree2', 'tree3', 'bush'].includes(k) && waterAt(x, y) < 0.8) continue;
-    if (k === 'leaf') put('leaf', x, y, hh * 0.92 + 1);
+    if (k === 'leaf') put(woodAt(x, y) < DEEP ? 'deep' : 'leaf', x, y, hh * 0.92 + 1);
     else if (k === 'pine') put('pine', x, y, hh * 1.05 + 1.5);
     else if (k === 'tree1') put('leaf', x, y, hh * 1.05);
     else if (k === 'tree2') put('pine', x, y, hh * 1.2);
@@ -394,6 +404,9 @@ export function buildRegion(D, height, waterAt) {
         }
     });
   }
+  const { make, crystals, logs, stump } = placesKit({ B, next, pt, place, put, post, lamps, fires, height });
+  for (const id in KEEP)
+    if (PLC[id]) for (const [dx, dz, ...f] of KEEP[id]) homes.push([PLC[id].x + dx, PLC[id].y + dz, ...f]);
   const shops = [], // where each town's shops stand, for their signs
     yards = [], // and the ground they take: middle, half width, half depth, turn
     towns = [];
@@ -456,6 +469,8 @@ export function buildRegion(D, height, waterAt) {
       lamps.push([x + s * 5, height(x + s * 5, z + 3.5) + 4, z + 3.5, 17]);
     }
   }
+  if (PLC.moss) townOf('moss');
+  for (const id in make) if (PLC[id]) make[id](PLC[id].x, PLC[id].y);
   if (PLC.mill) {
     // The Old Mill: thatched house, turning wheel, pond
     const { x, y: z } = PLC.mill,
@@ -544,6 +559,9 @@ export function buildRegion(D, height, waterAt) {
     cottage2: [0, 0, 4.8, 4.4, 0.5],
     gather_field: [0, -2, 6.4, 4.6, 0],
     windmill: [0, 0, 4.4, 4.4, 0.5],
+    lodge: [0, 0, 5, 4.4, 0.3],
+    gather_grove: [0, 0, 7, 5, 0],
+    gather_crystal: [0, 0, 5, 4.4, 0],
     chapel: [1.6, 0, 8, 5, -0.35],
     wheat: [0, 0, 5.4, 4, 0.2],
   };
@@ -560,7 +578,7 @@ export function buildRegion(D, height, waterAt) {
       f = FOOT[k];
     if (!f) continue;
     let best = null;
-    const walls = !['field', 'gather_field', 'wheat'].includes(k); // walls need level ground, or the hill comes in
+    const walls = !['field', 'gather_field', 'wheat', 'gather_grove', 'gather_crystal'].includes(k); // walls need level ground, or the hill comes in
     for (let r = 0; r <= 26 && !best; r += 0.5)
       for (let i = 0; i < (r ? 24 : 1); i++) {
         const dx = Math.cos(i * 0.2618) * r,
@@ -584,12 +602,15 @@ export function buildRegion(D, height, waterAt) {
       s[4] = best[1];
     }
   }
-  for (const k of ['leaf', 'pine', 'bush', 'rock']) {
+  // forest trees stand back from a settlement, so they don't hide it whichever way the map is turned
+  const room = D.places.filter(p => KEEP[p.id]).map(p => [p.x, p.y, { town: 44, mark: 20 }[p.k] ?? 25]);
+  const crowds = (x, z, size) => size > 9 && room.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
+  for (const k of Object.keys(inst)) {
     const keep = [];
     for (let i = 0; i < inst[k].length; i += 8) {
       const v = inst[k].slice(i, i + 8),
         g = k === 'bush' ? 1.2 : 1.6;
-      if (!solid.some(q => touch([v[0], v[2], g, g, 0], q))) keep.push(...v);
+      if (!crowds(v[0], v[2], v[3]) && !solid.some(q => touch([v[0], v[2], g, g, 0], q))) keep.push(...v);
     }
     inst[k] = keep;
   }
@@ -609,6 +630,29 @@ export function buildRegion(D, height, waterAt) {
     if (k === 'cottage2') {
       place(x, z, 0.5, 0.88);
       house({ w: 8, roof: R.thatch, tiles: PAT.thatch });
+    }
+    if (k === 'lodge') {
+      place(x, z, 0.3, 0.9);
+      house({ w: 9, roof: R.thatch, tiles: PAT.thatch, wall: R.timber, beams: false });
+    }
+    if (k === 'gather_crystal') {
+      place(x, z);
+      crystals(0, 0, 1.5, 8);
+    }
+    if (k === 'gather_grove') {
+      // felled ground: stumps, a stack of logs, three trees still up
+      place(x, z);
+      stump(-1, 3);
+      stump(2.6, 1.6);
+      stump(-4, 1);
+      place(x + 3, z - 2, 0.4, 0.8);
+      logs(0, 0, 2);
+      for (const [dx, dz] of [
+        [-5.5, -3],
+        [-1, -5],
+        [6.5, 3],
+      ])
+        put('leaf', x + dx, z + dz, 11);
     }
     if (k === 'field') {
       place(x, z - 2);

@@ -9,9 +9,15 @@ export const TOWN_SHOPS = {
     ...['ws_forge', 'ws_kitchen', 'ws_sawmill', 'ws_tannery', 'ws_tailor', 'ws_herbalist', 'ws_glassworks'],
     ...['landoffice', 'smith', 'outfit', 'mage', 'trainer', 'stable'],
   ],
+  moss: [
+    ...['ws_sawmill', 'ws_herbalist', 'ws_forge', 'ws_kitchen', 'ws_tannery', 'ws_tailor', 'ws_glassworks'],
+    ...['smith', 'outfit', 'mage', 'trainer', 'stable'],
+  ],
   // villages (VILLAGES in shop.js): one workshop each
   mill: ['ws_kitchen'],
   bramble: ['ws_herbalist'],
+  timberholl: ['ws_sawmill'],
+  glimmercov: ['ws_glassworks'],
 };
 // ground each one takes: half its width, half its depth; then how high its sign floats
 export const SHOP_SIZE = {

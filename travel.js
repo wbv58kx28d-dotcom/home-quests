@@ -467,24 +467,38 @@ function signs(v3, V, lv) {
       if (PLACE[here].r !== v3.region || T.r === v3.region) continue;
       const pts = roadPoints(here, there),
         i = pts.findIndex(p => !V.shows(...p)),
-        at = pts[Math.max(0, (i < 0 ? pts.length : i) - 2)];
+        out0 = Math.max(0, (i < 0 ? pts.length : i) - 2),
+        at = pts[out0],
+        // on from there, for a place so near the edge that its post would stand on it
+        on = pts.slice(out0).filter(p => Math.hypot(p[0] - at[0], p[1] - at[1]) < 75);
       // two trails out by the same gap share a post
       const near = Object.values(out).find(o => o.r === T.r && Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < 26);
       if (near) near.n.push(T.n);
-      else out[there] = { r: T.r, at, n: [T.n] };
+      else out[there] = { r: T.r, at, on, n: [T.n] };
     }
-  const boards = [];
+  const boards = [],
+    boxes = PLACES.filter(p => V.shows(p.x, p.y)).map(p => V.box(p));
   return Object.values(out)
     .map(o => {
       const shut = lv < REGION[o.r].lv,
         name = REGION[o.r].n + (shut ? ` · level ${showLv(REGION[o.r].lv)}` : ' ›');
-      return { ...o, shut, name, p: V.at(...o.at), w: name.length * 7 + 18 };
+      const w = name.length * 7 + 18,
+        // clear of every place, the name under it and the hero's over it
+        clear = ([x, y]) =>
+          boxes.every(
+            ([x0, y0, x1, y1]) => x + w / 2 < x0 - 12 || x - w / 2 > x1 + 12 || y - 18 < y0 - 24 || y - 41 > y1 + 26,
+          );
+      const spots = o.on.map(q => V.at(...q)),
+        ok = spots.filter(clear);
+      return { ...o, shut, name, ok, p: ok[0] || spots[0], w };
     })
     .sort((a, b) => b.p[1] - a.p[1])
-    .map(({ r, n, shut, name, p: [x, y], w }) => {
-      // a board that would cover another stands on a taller post
+    .map(({ r, n, shut, name, ok, p, w }) => {
+      const over = (x, top) => boards.some(b => Math.abs(b.x - x) < (b.w + w) / 2 + 4 && Math.abs(b.top - top) < 27);
+      // a board that would cover another stands farther along its trail, or on a taller post
+      const [x, y] = ok.find(q => !over(q[0], q[1] - 41)) || p;
       let top = y - 41;
-      while (boards.some(b => Math.abs(b.x - x) < (b.w + w) / 2 + 4 && Math.abs(b.top - top) < 27)) top -= 6;
+      while (over(x, top)) top -= 6;
       boards.push({ x, w, top });
       return `<g class="exit${shut ? ' locked' : ''}" data-region="${r}"><title>To ${esc(n.join(' and '))}</title><rect x="${x - w / 2 - 6}" y="${top - 5}" width="${w + 12}" height="${shut ? 33 : y - top + 10}" fill="transparent"/><path d="M${x - 2},${y} V${top + 20} h4 V${y} z" fill="#6a4732" stroke="#2a1a08"/><rect x="${x - w / 2}" y="${top}" width="${w}" height="23" rx="5" fill="#8a6140" stroke="#2a1a08" stroke-width="1.5"/><text x="${x}" y="${top + 16}" text-anchor="middle">${esc(name)}</text></g>`;
     })

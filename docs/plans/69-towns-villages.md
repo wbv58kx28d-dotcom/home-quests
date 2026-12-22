@@ -42,7 +42,7 @@ Gearlock Pass and Ashfall Camp have nothing to gather near them and stay rest st
 |---|---|
 | V1 (built) | `VILLAGES` and `WORKSHOP_AT` in `shop.js`, `benches()` in `villages.js`. A village has a page like a town's, with its workshop and nothing else. In 3D, the Old Mill and Bramble Crossing have their building. The villages are the eight places above that are on the map today |
 | V2 (built) | The new camps, the trail and Frostgate as a town, as lines in `docs/MAP-PLACES.md`, put on the map by Actions > Build map with the list ticked. A trail split by a new camp costs the same in all. The Peaks' Elite moves from Frostgate to Stargazer's Rest, since an Elite stands outside the towns. The places are on the map whatever the switch says; the workshops there need `villages` |
-| V3 | Village buildings on the 3D map, from the shapes in `map3d-shops.js`, region by region with plan 66's M4 and M5 |
+| V3 | Village buildings on the 3D map, from the shapes in `map3d-shops.js`, region by region with plan 66's M4 and M5. Built: Emberhollow Vale, Whisperwood |
 
 The place list has two lines for this: `town Name` turns a camp into a town, and `spot Name, wood` (or `none`) says what is gathered at a place.
 
