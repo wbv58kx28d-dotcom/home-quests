@@ -1,5 +1,5 @@
-// Home Quests: family boss raids (docs/plans/52-family-raids.md). Behind flag('raid'). This is step R1: the shared
-// health bar, and gold for everyone who took part. The finishing battle and the family pot come later.
+// Home Quests: family boss raids (docs/plans/52-family-raids.md). Behind flag('raid'). The shared
+// health bar (R1) and each hero's finishing battle with its loot (R2). The family pot comes later.
 // A finished real-life quest hits the week's boss. Each hero's own game writes only that hero's total into
 // raids/{Monday}, once the Undo window has passed, in a transaction, so two phones never overwrite each other.
 import {
@@ -36,6 +36,7 @@ import {
   lookOf,
   onLoadChar,
   onRender,
+  postFeed,
   render,
   save,
   setLabClock,
@@ -47,6 +48,11 @@ import {
   weekStart,
 } from './core.js';
 import { colourOf } from './family.js';
+import { bt, myClass, myClassLv, openRaid } from './combat.js';
+import { myLevel } from './travel.js';
+import { lootToPack } from './gather.js';
+import { REGION_MAT } from './craft-rules.js';
+import { MONSTER_PART } from './class-rules.js';
 import {
   GOT_KEEP,
   RAID_DEFAULTS,
@@ -57,11 +63,16 @@ import {
   bossOf,
   bossOfWeek,
   daysLeft,
+  finUnsent,
   hpLeft,
   inLine,
+  markLine,
+  markPast,
   newRaid,
   raidHit,
   raidHits,
+  raidFoe,
+  raidLoot,
   raidSet,
   raidsDue,
   roomToday,
@@ -126,14 +137,18 @@ async function write(cid, rec) {
     max = sizeNow(),
     ref = doc(fs, 'raids', wk);
   try {
-    await runTransaction(fs, async tx => {
+    const line = await runTransaction(fs, async tx => {
       const cur = await tx.get(ref),
         raid = cur.exists() ? cur.data() : newRaid(wk, max),
         mine = rec?.wk === wk && unsent(raid, cid, rec);
       if (!cur.exists()) tx.set(ref, mine ? { ...raid, dmg: { [cid]: rec.n || 0 }, at: { [cid]: Date.now() } } : raid);
       else if (mine)
         tx.update(ref, { [`dmg.${cid}`]: Math.max(rec.n || 0, raid.dmg?.[cid] || 0), [`at.${cid}`]: Date.now() });
+      // the hit that takes the bar past a mark writes the feed line, so there is only ever one
+      const mark = mine ? markPast(raid.max, hpLeft(raid), hpLeft(withMine(raid, cid, { ...rec, in: true }))) : '';
+      return mark ? markLine(raid, mark) : '';
     });
+    if (line && active === cid) postFeed(line, 0);
   } catch (e) {
     console.warn('Could not reach the family raid', e);
     waitTill = Date.now() + RETRY;
@@ -141,13 +156,35 @@ async function write(cid, rec) {
     busy = false;
   }
 }
-// Anything the server is missing: this week's boss, or hits made while there was no signal
+// Tell the family this hero won their finishing battle
+async function writeFin(cid, raid) {
+  if (busy || Date.now() < waitTill) return;
+  busy = true;
+  const ref = doc(fs, 'raids', raid.wk);
+  try {
+    const first = await runTransaction(fs, async tx => {
+      const cur = await tx.get(ref);
+      if (!cur.exists() || cur.data().fin?.[cid]) return false;
+      tx.update(ref, { [`fin.${cid}`]: true });
+      return true;
+    });
+    if (first && active === cid) postFeed(`won the finishing battle against ${inLine(bossOf(raid.boss).n)}`, 0);
+  } catch (e) {
+    console.warn('Could not reach the family raid', e);
+    waitTill = Date.now() + RETRY;
+  } finally {
+    busy = false;
+  }
+}
+// Anything the server is missing: this week's boss, hits made while there was no signal, or a finishing battle
 function sync() {
   if (!on_() || lab || !heard || !active) return;
   const raid = raids[weekStart()],
     rec = state.raid,
     undoable = held >= 0 && rec?.n === held;
-  if (!raid || (!undoable && unsent(raid, active, rec))) write(active, undoable ? null : { ...rec });
+  if (!raid || (!undoable && unsent(raid, active, rec))) return void write(active, undoable ? null : { ...rec });
+  const won = finUnsent(raids, active, rec);
+  if (won) writeFin(active, won);
 }
 
 // ---------- a finished quest ----------
@@ -180,37 +217,77 @@ function hit(ctx) {
   });
 }
 
-// ---------- the boss is beaten ----------
-let paying = false;
-function pay() {
-  paying = false;
-  if (!on_() || !active || !state.raid) return;
-  const due = raidsDue(all(), active, state.raid);
-  if (!due.length) return;
-  for (const r of due) {
-    const g = difEarn(raidSet(settings, 'raidGold')),
-      n = inLine(bossOf(r.boss).n);
-    state.raid = { ...state.raid, got: [...(state.raid.got || []), r.wk].slice(-GOT_KEEP) };
-    state.gold += g;
-    if (g) because(`Beat ${n} together`);
-    emit('cheer', {
-      size: 'win',
-      head: `${bossOf(r.boss).n} is beaten!`,
-      sub: g ? `Your family did it! +${g} gold` : 'Your family did it!',
-      pic: bossPic(bossOf(r.boss), 128),
-    });
-    toast(`Your family beat ${n}!${g ? ` +${g} gold` : ''}`);
-    save();
-  }
-  render();
+// ---------- the finishing battle ----------
+// An empty bar means the boss is staggered. Everyone who helped has one battle to finish it, in their own game, for
+// their share of the loot. It is free, can be tried again, and waits as long as the record is among the last five.
+const due = () => (on_() && active ? raidsDue(all(), active, state.raid) : []);
+let hailing = false;
+function hail() {
+  hailing = false;
+  const r = due().at(-1);
+  if (!r || state.raid.hail === r.wk || bt) return;
+  state.raid = { ...state.raid, hail: r.wk };
+  save();
+  const b = bossOf(r.boss);
+  emit('cheer', {
+    size: 'win',
+    head: `${b.n} is staggered!`,
+    sub: 'Your family did it! One last battle is yours.',
+    pic: bossPic(b, 128),
+  });
+  toast(`Your family wore ${inLine(b.n)} down! Finish the fight for your loot.`);
+}
+function finish(wk) {
+  const r = due().find(x => x.wk === wk);
+  if (!r) return;
+  openRaid({
+    foe: raidFoe(r, flag('classes') ? myClassLv(myClass()) : myLevel()),
+    wk,
+    pic: bossPic(bossOf(r.boss), 0), // sized by raid.css
+    win: () => won(r),
+  });
+}
+// the battle is won: this hero's loot, once a boss
+function won(r) {
+  if ((state.raid.got || []).includes(r.wk)) return { got: {}, gold: 0 };
+  const b = bossOf(r.boss),
+    n = inLine(b.n),
+    got = raidLoot(REGION_MAT[b.id], flag('classes') ? MONSTER_PART[b.mon] : '', settings),
+    gold = difEarn(raidSet(settings, 'raidGold'));
+  state.raid = { ...state.raid, got: [...(state.raid.got || []), r.wk].slice(-GOT_KEEP) };
+  // it comes once a week, so a full pack never costs a hero their share
+  const { left } = lootToPack(got);
+  for (const k in left) if (left[k] > 0) state.mats[k] = (state.mats[k] || 0) + left[k];
+  state.gold += gold;
+  state.wins = (state.wins || 0) + 1;
+  state.log.unshift({ t: `Finished ${n} with the family`, xp: 0, prof: null, ts: Date.now(), gold });
+  emit('battleWin', { monster: b.mon, region: b.id, at: state.map?.at, how: 'battle', gold, raid: b.id });
+  emit('cheer', { size: 'win', head: `${b.n} is beaten!`, sub: 'You landed the last blow!', pic: bossPic(b, 128) });
+  if (lab) (r.fin ??= {})[active] = true;
+  save();
+  sync();
+  return { got, gold };
+}
+// the battle that waits, as one line: the boards and the Battle screen
+const finishLine = r => {
+  const b = bossOf(r.boss);
+  return `<button type="button" class="knline rdline rdfin" data-raidfight="${r.wk}">${bossPic(b, 40)}<span class="knlt">${esc(b.n)} is staggered!<small>Win the last battle for your loot</small></span><span class="rdgo">Fight</span></button>`;
+};
+export const raidFinish = () => due().map(finishLine).join('');
+// one family week, for "Our week" (week.js): its boss, whether it was beaten, and what each hero did
+export function raidWeek(ws) {
+  const r = on_() ? withMine(all()[ws], active, state.raid) : null;
+  return r
+    ? { n: inLine(bossOf(r.boss).n), pic: bossPic(bossOf(r.boss), 48), beaten: beaten(r), dmg: r.dmg || {} }
+    : null;
 }
 
 // ---------- what the family sees ----------
 // a pixel crown, until each boss has its own picture
 const crown = ([x, y]) =>
   `<svg class="rdcrown" style="left:${x}%;bottom:${100 - y}%" viewBox="0 0 12 7" aria-hidden="true" shape-rendering="crispEdges"><path fill="#7a4a12" d="M0 0h2v2h1v1h1V2h1V0h2v2h1v1h1V2h1V0h2v7H0z"/><path fill="#f4c34f" d="M1 1v5h10V1h-1v2H9v1H7V1H5v3H3V3H2V1z"/><path fill="#ff6b5a" d="M3 5h1v1H3zM8 5h1v1H8z"/><path fill="#8fc8ff" d="M5 5h2v1H5z"/></svg>`;
-const bossPic = (b, px) =>
-  `<span class="rdboss" style="--px:${px}px"><img class="pix" src="art/mon/${b.pic || b.mon}.png" alt="" width="${px}" height="${px}">${b.pic ? '' : crown(b.crown)}</span>`;
+export const bossPic = (b, px) =>
+  `<span class="rdboss"${px ? ` style="--px:${px}px"` : ''}><img class="pix" src="art/mon/${b.pic || b.mon}.png" alt="" width="${px || 96}" height="${px || 96}">${b.pic ? '' : crown(b.crown)}</span>`;
 const bar = raid => {
   const hp = hpLeft(raid);
   return `<span class="rdbar" role="progressbar" aria-label="${esc(bossOf(raid.boss).n)}'s health" aria-valuemin="0" aria-valuemax="${raid.max}" aria-valuenow="${hp}"><i style="width:${(100 * hp) / raid.max}%"></i></span>`;
@@ -223,11 +300,14 @@ const leaveLine = () => {
 // one slim line for the kid board (kid.js) and the Quests tab: the boss, its bar and what is left
 export function raidLine() {
   if (!on_()) return '';
-  const raid = raidNow();
+  const raid = raidNow(),
+    last = due();
   if (!raid) return '';
+  // this week's boss, unless its own battle is one of the lines above it
+  if (last.some(r => r.wk === raid.wk)) return raidFinish();
   const b = bossOf(raid.boss),
     down = beaten(raid);
-  return `<a class="knline rdline${down ? ' down' : ''}" href="#family">${bossPic(b, 40)}<span class="knlt">${esc(b.n)}${down ? '<small>Beaten! A new boss comes on Monday</small>' : bar(raid)}</span><b>${down ? '✓' : n0(hpLeft(raid))}</b></a>`;
+  return `${raidFinish()}<a class="knline rdline${down ? ' down' : ''}" href="#family">${bossPic(b, 40)}<span class="knlt">${esc(b.n)}${down ? '<small>Beaten! A new boss comes on Monday</small>' : bar(raid)}</span><b>${down ? '✓' : n0(hpLeft(raid))}</b></a>`;
 }
 function faces(raid) {
   return Object.keys(chars)
@@ -236,31 +316,33 @@ function faces(raid) {
       const c = chars[id],
         n = raid.dmg?.[id] || 0,
         in_ = tookPart(raid, id);
-      return `<li class="${in_ ? '' : 'rest'}" style="--mc:${colourOf(id)}"><span class="favatar">${heroSvg(lookOf(id, c.look), 28)}</span><span class="rdwho"><b class="fname">${esc(c.name)}</b><span class="sub">${n ? `${n0(n)} damage` : in_ ? 'Joined in' : 'Not yet this week'}</span></span></li>`;
+      return `<li class="${in_ ? '' : 'rest'}" style="--mc:${colourOf(id)}"><span class="favatar">${heroSvg(lookOf(id, c.look), 28)}</span><span class="rdwho"><b class="fname">${esc(c.name)}</b><span class="sub">${n ? `${n0(n)} damage` : in_ ? 'Joined in' : 'Not yet this week'}${raid.fin?.[id] ? ' · Finished it' : ''}</span></span></li>`;
     })
     .join('');
 }
 function cardHtml(raid) {
   const b = bossOf(raid.boss),
     down = beaten(raid),
-    gold = difEarn(raidSet(settings, 'raidGold')),
+    mine = due().some(r => r.wk === raid.wk),
     room = roomToday(state.raid, gameDay(), settings),
     cap = raidSet(settings, 'raidDay');
   const foot = down
-    ? tookPart(raid, active)
-      ? gold
-        ? `You took part: +${gold} gold.`
-        : 'You took part!'
-      : `Finish any real-life quest this week and you get your ${gold} gold too.`
+    ? mine
+      ? 'Your battle is free, and you can try it as often as you like.'
+      : (state.raid?.got || []).includes(raid.wk)
+        ? 'You finished it! Your loot is in your pack.'
+        : tookPart(raid, active)
+          ? 'Your battle opens in a moment.'
+          : 'Finish any real-life quest this week and you get a battle and loot too.'
     : room
       ? `Every real-life quest hits the boss for its worth, up to ${cap} a day for each hero. You can still hit for ${room} today.`
       : `You hit as hard as one hero can today (${cap}). Your next hit is tomorrow.`;
-  return `<div class="rdscene${down ? ' down' : ''}">${bossPic(b, 96)}<span class="pill rdleft">${down ? 'Beaten!' : leaveLine()}</span></div>
+  return `<div class="rdscene${down && !mine ? ' down' : ''}">${bossPic(b, 96)}<span class="pill rdleft">${down ? (mine ? 'Staggered!' : 'Beaten!') : leaveLine()}</span></div>
  <div class="body"><h2 class="rdname">${esc(b.n)}</h2>
  <p class="sub">${down ? 'Your family did it together. A new boss comes on Monday.' : esc(b.line)}</p>
  <div class="rdhp">${bar(raid)}<b>${n0(hpLeft(raid))} of ${n0(raid.max)}</b></div>
  <ul class="rdfaces">${faces(raid)}</ul>
- <p class="sub">${foot}</p></div>`;
+ ${mine ? `<button type="button" class="go rdfight" data-raidfight="${raid.wk}">Finish the fight!</button>` : ''}<p class="sub">${foot}</p></div>`;
 }
 function draw() {
   const on = on_();
@@ -275,9 +357,10 @@ function draw() {
   card.hidden = !raid;
   card.innerHTML = raid ? cardHtml(raid) : '';
   row.innerHTML = raid ? raidLine() : '';
-  if (on && !paying && raidsDue(all(), active, state.raid).length) {
-    paying = true;
-    setTimeout(pay, 0); // not inside a draw: paying saves and draws again
+  const last = due().at(-1);
+  if (last && !hailing && !bt && state.raid.hail !== last.wk) {
+    hailing = true;
+    setTimeout(hail, 0); // not inside a draw: it saves
   }
 }
 
@@ -310,6 +393,10 @@ export function init() {
   addEventListener('online', () => {
     waitTill = 0;
     if (loaded) draw();
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-raidfight]');
+    if (b && loaded) finish(b.dataset.raidfight);
   });
   document.addEventListener('change', e => {
     const f = RAID_FIELDS.find(x => x[0] === e.target.dataset?.raidset);

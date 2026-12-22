@@ -21,6 +21,7 @@ export default async ({ env, t }) => {
   await t('a stranger cannot', assertFails(getDoc(doc(stranger, at))));
   await t('a quest hits it', assertSucceeds(updateDoc(doc(kid, at), { 'dmg.c2': 40, 'at.c2': 1 })));
   await t('and a grown-up’s', assertSucceeds(updateDoc(doc(owner, at), { 'dmg.c1': 70, 'at.c1': 2 })));
+  await t('a finishing battle is won', assertSucceeds(updateDoc(doc(kid, at), { 'fin.c2': true })));
   await t('nobody shrinks it', assertFails(updateDoc(doc(kid, at), { max: 1 })));
   await t('nobody swaps it', assertFails(updateDoc(doc(kid, at), { boss: 'ash' })));
   await t('a kid cannot remove it', assertFails(deleteDoc(doc(kid, at))));

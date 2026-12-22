@@ -112,6 +112,7 @@ let settings = {
 //                                Add the name to a group in feature-groups.js (a test checks)
 //   on(event, fn), emit(event, data)  game events; on() returns a function that removes the listener.
 //                                battleWin {monster, region, at, how: 'battle'|'passive', gold} from combat.js;
+//                                raid: the boss's id when it was the family raid's finishing battle;
 //                                a won hunt (class battles) is one 'battle' with hunt: the pack's size and
 //                                pack: the monster id of each one in it
 //                                classXp {cls, xp, from, to} from combat.js, after a class battle is won
@@ -132,7 +133,7 @@ let settings = {
 //                                steps {days: [{day, prev, total}]} from travel.js, after steps are counted (each
 //                                day's new steps are total - prev; real-life stats, plan 44)
 //                                cheer {size: 'win', head, sub, pic} a big win to celebrate (cheer.js, plan 62): from
-//                                raid.js when the family's boss is beaten. pic is HTML
+//                                raid.js when the family's boss is staggered, and when a hero finishes it. pic is HTML
 //                                Add a new event the same way, and list it here.
 //   sceneActor(fn)               fn(size, id) returns HTML for a sprite that stands beside the hero in the scene
 //                                strip and the kid board's banner (the pet), or ''
@@ -1522,6 +1523,7 @@ export {
   others,
   ownCid,
   partyMul,
+  postFeed,
   pendingGrants,
   profile,
   quests,

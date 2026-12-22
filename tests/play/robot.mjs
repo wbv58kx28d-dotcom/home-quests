@@ -320,7 +320,7 @@ export class Robot {
       await this.go('map');
     }
     await this.go('battlehub');
-    for (const b of ['[data-elite]', '[data-hunt]', '[data-fight]', '[data-tower]'])
+    for (const b of ['[data-raidfight]', '[data-elite]', '[data-hunt]', '[data-fight]', '[data-tower]'])
       if (await this.tap(b, 900)) await this.fight();
   }
   // from the sound in the hedgerow to a grown pet: whatever the Pets screen offers next

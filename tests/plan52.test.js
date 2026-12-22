@@ -1,4 +1,4 @@
-// Plan 52: family boss raids, step R1 (raid-rules.js)
+// Plan 52: family boss raids, steps R1 and R2 (raid-rules.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -11,17 +11,45 @@ import {
   bossOf,
   bossOfWeek,
   daysLeft,
+  finUnsent,
   hpLeft,
   inLine,
+  markLine,
+  markPast,
   newRaid,
+  raidFoe,
   raidHit,
   raidHits,
+  raidLoot,
   raidsDue,
   roomToday,
   unsent,
   withMine,
 } from '../raid-rules.js';
 import { dayAdd } from '../rules.js';
+import {
+  CLASS_ORDER,
+  CRIT,
+  ELEMENT_ORDER,
+  GLANCE,
+  MONSTER_ELEMENT,
+  MONSTER_PART,
+  SOLID,
+  baseHealth,
+  damage,
+  heroMax,
+  landed,
+  matchUp,
+  monsterHit,
+  power,
+  tierOf,
+} from '../class-rules.js';
+import { guardMul, rankWindsUp } from '../rank-rules.js';
+import { REGION_MAT } from '../craft-rules.js';
+import { bestiaryFound, bossKey, bossRows, countWin } from '../bestiary-rules.js';
+import { loadSite } from './load.js';
+
+const MATS = loadSite().g('MATS');
 
 const MON = '2026-12-21';
 const played = (...d) => Object.fromEntries(d.map(x => [x, 1]));
@@ -96,7 +124,7 @@ test('sending the same total twice counts once, and last week’s never lands on
   assert.ok(unsent(raid, 'b', { ...RAID_STATE(), wk: MON, in: true }), 'a helper’s mark');
 });
 
-test('a beaten boss pays everyone who took part, once', () => {
+test('a beaten boss leaves everyone who took part one battle, once', () => {
   const down = { ...newRaid(MON, 100), dmg: { a: 90, b: 40 }, at: { a: 1, b: 1, c: 1 } };
   assert.equal(hpLeft(down), 0);
   assert.ok(beaten(down));
@@ -105,4 +133,92 @@ test('a beaten boss pays everyone who took part, once', () => {
   assert.deepEqual(due('c', RAID_STATE()), [MON]);
   assert.deepEqual(due('c', { got: [MON] }), []);
   assert.deepEqual(due('d', RAID_STATE()), []);
+});
+
+// ---------- R2: the finishing battle ----------
+test('each mark of the bar is one feed line, and one big hit writes only the lowest', () => {
+  assert.equal(markPast(400, 400, 350), '');
+  assert.equal(markPast(400, 310, 300), 'three quarters');
+  assert.equal(markPast(400, 300, 290), '', 'already past');
+  assert.equal(markPast(400, 310, 150), 'half');
+  assert.equal(markPast(400, 210, 90), 'a quarter');
+  assert.equal(markPast(400, 400, 0), 'none');
+  assert.equal(markPast(400, 0, 0), '');
+  assert.match(markLine(newRaid(MON, 400), 'half'), /^hit .+: half of its health is left$/);
+});
+
+test('a won battle is told to the shared record once', () => {
+  const down = { ...newRaid(MON, 100), dmg: { a: 100 }, at: { a: 1 } },
+    raids = { [MON]: down };
+  assert.equal(finUnsent(raids, 'a', { got: [] }), null);
+  assert.equal(finUnsent(raids, 'a', { got: [MON] }), down);
+  assert.equal(finUnsent({ [MON]: { ...down, fin: { a: true } } }, 'a', { got: [MON] }), null);
+  assert.equal(finUnsent(raids, 'b', { got: [MON] }), null);
+});
+
+test('the loot has names, comes from the boss’s region, and can be set to nothing', () => {
+  for (const b of BOSSES) {
+    const got = raidLoot(REGION_MAT[b.id], MONSTER_PART[b.mon], {});
+    assert.equal(got[REGION_MAT[b.id]], 3);
+    for (const k in got) assert.ok(MATS[k], k);
+  }
+  assert.deepEqual(raidLoot('herb', '', { raidMats: 0 }), {});
+});
+
+// She answers `right` of her games, a quarter of those fast, in plain gear, and doesn't look at elements beyond
+// picking one the boss isn't on guard against.
+function finishFight(cls, lv, boss, right) {
+  let seed = 11;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const roll = () => (rnd() < right ? (rnd() < 0.25 ? CRIT : SOLID) : GLANCE);
+  const foe = raidFoe({ boss: boss.id }, lv),
+    stat = 1 + Math.round(lv / 2),
+    pow = power(lv, lv >= 20 ? 3 : lv >= 10 ? 2 : 1, stat),
+    max = heroMax(baseHealth(lv, stat), cls),
+    mel = MONSTER_ELEMENT[foe.m],
+    open = ELEMENT_ORDER.filter(e => tierOf(e, lv) > 0);
+  let wins = 0,
+    turns = 0;
+  for (let k = 0; k < 400; k++) {
+    let hp = max,
+      mon = foe.hp,
+      last = '';
+    for (let t = 1; hp > 0 && mon > 0; t++) {
+      turns++;
+      const att = open.find(e => e !== last && matchUp(e, mel) >= 0) || open[0],
+        g = roll();
+      const d = Math.round(damage({ pow, g, cls, att, monEl: mel, lv, monLv: foe.lv }) * guardMul('elite', att, last));
+      mon -= landed(d, mon, g, true);
+      last = att;
+      if (mon <= 0) break;
+      const big = rankWindsUp('elite', t);
+      hp -= monsterHit(foe.atk, cls, big, big ? roll() : GLANCE);
+    }
+    if (hp > 0) wins++;
+  }
+  return { win: wins / 400, turns: turns / 400 };
+}
+test('whoever helped can win: any boss, any class, any level, in plain gear', () => {
+  const worst = {};
+  for (const boss of BOSSES)
+    for (const cls of CLASS_ORDER)
+      for (const lv of [1, 3, 6, 10, 15, 20, 25, 30]) {
+        const r = finishFight(cls, lv, boss, 0.7);
+        if (!(r.win >= (worst.win ?? 1))) Object.assign(worst, r, { cls, lv, boss: boss.id });
+        if (process.env.SHOW) console.log(boss.id, cls, lv, r.win.toFixed(2), r.turns.toFixed(1));
+        assert.ok(r.win >= 0.7, `${cls} ${lv} v ${boss.n}: wins ${r.win}`);
+        assert.ok(r.turns >= 2.5 && r.turns <= 9, `${cls} ${lv} v ${boss.n}: ${r.turns} turns`);
+      }
+  assert.equal(raidFoe({ boss: 'peaks' }, 99).lv, 30);
+  assert.equal(raidFoe({ boss: 'vale' }, undefined).lv, 1);
+});
+
+test('the bestiary keeps a page for each boss, apart from the kinds she can find', () => {
+  let b = countWin({ boar: 2 }, bossKey('vale'));
+  b = countWin(b, bossKey('vale'));
+  assert.deepEqual(b, { boar: 2, raid_vale: 2 });
+  assert.equal(bestiaryFound(b, { boar: {}, wolf: {} }), 1);
+  const rows = bossRows(b, BOSSES);
+  assert.equal(rows.length, 7);
+  assert.deepEqual([rows[0].n, rows[0].wins, rows[1].n], ['The Bramble King', 2, '???']);
 });

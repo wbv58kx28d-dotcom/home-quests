@@ -37,3 +37,12 @@ export function bestiaryRows(b, monsters, regions) {
 // "weak to steps". An element nothing beats just names itself.
 export const weakLine = ({ el = '', strong = '', weak = '' } = {}) =>
   el ? (strong ? `${el} · weak to ${strong}` : el) : weak ? `weak to ${weak}` : '';
+
+// The family raid's bosses share the map under keys of their own ({raid_vale: 2}), which the regions' rows and the
+// count of kinds never read. bosses: raid-rules.js BOSSES
+export const bossKey = id => 'raid_' + id;
+export const bossRows = (b, bosses) =>
+  bosses.map(boss => {
+    const wins = n0((b || {})[bossKey(boss.id)]);
+    return { boss, wins, seen: wins > 0, n: wins ? boss.n : '???' };
+  });

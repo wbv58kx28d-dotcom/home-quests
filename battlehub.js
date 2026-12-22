@@ -7,6 +7,7 @@ import { $, esc } from './util.js';
 import { addView, feature, flag, loaded, onRender, state } from './core.js';
 import { eliteCard, huntCard, monRows, towerCard } from './combat.js';
 import * as combat from './combat.js';
+import { raidFinish } from './raid.js';
 
 export const hubOn = () => !!loaded && flag('battlehub');
 const PIC = 'art/kid/qt-battle.png';
@@ -44,6 +45,7 @@ function draw() {
   const hunt = flag('classes') ? huntCard() : '';
   view.innerHTML = `<div class="bhwrap">
  <div class="bhhead"><img class="pix" src="${PIC}" alt="" width="64" height="64"><div><h2>Battle</h2><p class="sub">Fights pay XP, gold and gear. They never pay Stars.${bounty ? ` ${esc(bounty.text)}.` : ''}</p></div></div>
+ ${raidFinish()}
  <div class="card"><header><img class="pix" src="art/icons/fang.png" alt="" width="24" height="24"><h2>Monsters nearby</h2><span class="badge">${state.wins ? `${state.wins} defeated` : 'New each day'}</span></header><div class="body">${monRows()}</div></div>
  ${eliteCard(true)}
  ${towerCard()}

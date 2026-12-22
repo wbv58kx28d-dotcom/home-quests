@@ -137,6 +137,8 @@ if (DAYS >= MUST_BY && !bad.some(b => /robot stopped/.test(b)))
     for (const k of MUST[r.id]) if (!r.did[k]) say(DAYS, r.kid ? 'Mia' : 'Robo Dad', [`never once: ${k}`]);
 if (DAYS >= MUST_BY && fam.flags.includes('raid') && !raids.some(r => r.left <= 0))
   say(DAYS, 'everyone', ['never beat a family raid boss']);
+else if (DAYS >= MUST_BY && fam.flags.includes('raid') && !raids.some(r => Object.keys(r.fin || {}).length > 1))
+  say(DAYS, 'everyone', ['never both won a raid’s finishing battle']);
 for (const r of robots) console.log(r.kid ? 'Mia     ' : 'Robo Dad', JSON.stringify(r.did));
 await fam.close();
 const end = bad.length ? `${bad.length} problems in ${DAYS} days of play` : `${DAYS} days of play, nothing wrong`;
