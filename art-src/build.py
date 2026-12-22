@@ -1630,6 +1630,9 @@ for y, im, x0, y0, kind in items:
 out = Image.alpha_composite(out, shadow)
 for y, im, x0, y0, kind in items: out.alpha_composite(im, (x0, y0))
 PLACED = items
+# ---------- for the 3D map (plan 66): build3d.py makes its land from the same shapes and props ----------
+np.savez_compressed('land3d.npz', reg=reg, rid=RID, ter=TER, water=water_px, river=RIVPX | LAKEPX,
+                    at=[(y, x0, im.width, im.height) for y, im, x0, y0, kind in items], kind=[q[4] for q in items])
 # ---------- the effects mask for the living map (plan 31): where trees, buildings, mountains, open ground and water are ----------
 # ../art/world-fx.png, half the map's size. R: what stands there (255 tree, 170 building, 85 mountain, 0 nothing), drawn in the
 # same order as the map so a nearer thing covers a farther one. G: 255 on open land (no water, nothing standing). B: 255 on water.

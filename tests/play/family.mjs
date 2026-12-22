@@ -19,8 +19,8 @@ const HERE = dirname(fileURLToPath(import.meta.url)),
 export const ROOT = join(HERE, '..', '..');
 export const DAD = 'u1',
   MIA = 'k1';
-// left off: a service worker would answer requests in place of the stand-ins
-export const OFF = ['installable'];
+// left off: a service worker would answer requests in place of the stand-ins; the 3D map needs a graphics chip
+export const OFF = ['installable', 'map3d'];
 
 function serve(root) {
   const srv = http.createServer((req, res) => {
