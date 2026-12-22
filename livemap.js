@@ -520,7 +520,11 @@ let raf = 0,
   flash = 0,
   nextFlash = 0;
 const visible = () =>
-  on_() && $('v-map')?.classList.contains('on') && document.visibilityState !== 'hidden' && !!$('mapFx');
+  on_() &&
+  !$('mapView')?.classList.contains('in3d') &&
+  $('v-map')?.classList.contains('on') &&
+  document.visibilityState !== 'hidden' &&
+  !!$('mapFx');
 let retry = 0;
 function startLoop() {
   if (raf || !motionOk()) {

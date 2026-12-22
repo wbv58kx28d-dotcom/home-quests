@@ -67,6 +67,7 @@ import {
   towerCard,
 } from './combat.js';
 import { battleBtn, hubOn } from './battlehub.js';
+import { CLOSE_3D, can3, init as init3, show3, view3 } from './map3d-view.js';
 import { gatherCard, keepEarn, spotLine, stopKeep } from './gather.js';
 import { actLine, placeCard, restUsed, tripRest } from './places.js';
 import { storyCard } from './story.js';
@@ -396,6 +397,25 @@ function youTag(x, tip, w, name, inv) {
     sw = fs * 0.1;
   return `<g class="youmk" aria-hidden="true"><path d="M${x - fs * 0.35},${by + th - inv} L${x},${tip} L${x + fs * 0.35},${by + th - inv} Z" fill="#f4c34f" stroke="#2a1a08" stroke-width="${sw}" stroke-linejoin="round"/><rect x="${x - tw / 2}" y="${by}" width="${tw}" height="${th}" rx="${th * 0.35}" fill="#f4c34f" stroke="#2a1a08" stroke-width="${sw}"/><text x="${x}" y="${by + th * 0.72}" text-anchor="middle" class="youname" style="font-size:${fs}px">${esc(name)}</text></g>`;
 }
+// Where the overlay's things land. Flat: the overlay is laid out in map units. 3D: in CSS px, on the turned land.
+// k = overlay units a map unit, inv = overlay units a CSS px, dy = how much shorter up-and-down ground looks.
+const FLAT = { at: (x, y) => [x, y], box: placeBox, shows: () => true, k: 1, dy: 1 };
+const REACH = { town: 24, mark: 11, camp: 9 }; // how far a place's 3D ground reaches from its middle, in map units
+function solidMap(v) {
+  const s = cam.s,
+    at = (x, y) => v.plane(x, y).map(n => n * s);
+  return {
+    at,
+    box(p) {
+      const [x, y] = at(p.x, p.y),
+        r = (REACH[p.k] || 11) * s;
+      return [x - r, y - r * v.tilt - 6 * s, x + r, y + r * v.tilt];
+    },
+    shows: (x, y) => v.inside(x, y),
+    k: s,
+    dy: v.tilt,
+  };
+}
 function mapLayer(art, cstyle) {
   if (!loaded) return;
   if (art === undefined) {
@@ -416,17 +436,31 @@ function mapLayer(art, cstyle) {
     lv = myLevel(),
     here = PLACE[m.at],
     to = PLACE[m.to],
-    inv = 1 / cam.s,
-    hk = Math.max(2 / WORLD_S, 0.8 / cam.s);
+    v3 = view3(),
+    V = v3 ? solidMap(v3) : FLAT,
+    inv = V.k / cam.s,
+    hk = Math.max(2 / WORLD_S, 0.8 / cam.s) * V.k;
+  v3?.drawn(cam);
+  // a trail as the overlay's points, only the part that is on this map
+  const line = pts =>
+    pts
+      .filter(p => V.shows(...p))
+      .map(p =>
+        V.at(...p)
+          .map(n => +n.toFixed(1))
+          .join(','),
+      )
+      .join(' ');
   const P = MAPSTYLES[cstyle] || MAPSTYLES.pixel;
   let s = '';
   const fogOf = r =>
     art
       ? `<image href="art/fog-${r.id}.png" x="0" y="0" width="1000" height="640" preserveAspectRatio="none" class="fog"/>`
       : `<path d="${r.shape}" fill="${P.fog}"/>`;
-  REGIONS.forEach(r => {
-    if (lv < r.lv) s += fogOf(r);
-  });
+  if (!v3)
+    REGIONS.forEach(r => {
+      if (lv < r.lv) s += fogOf(r);
+    });
   // M7 (switch `placefog`): the open regions wear a light mist, lifted around the places she has been
   if (flag('placefog')) {
     const holes = fogHoles({
@@ -436,12 +470,14 @@ function mapLayer(art, cstyle) {
       here: heroXY(),
       pts: roadPoints,
     });
-    s += `<defs><radialGradient id="fogHole"><stop offset=".5" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><mask id="fogMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="640"><rect width="1000" height="640" fill="#fff"/>${holes
-      .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#fogHole)"/>`)
-      .join('')}</mask></defs><g class="mist" mask="url(#fogMask)">${REGIONS.filter(r => lv >= r.lv)
-      .map(fogOf)
-      .join('')}</g>`;
-  }
+    if (v3) v3.mist(holes);
+    else
+      s += `<defs><radialGradient id="fogHole"><stop offset=".5" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><mask id="fogMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="640"><rect width="1000" height="640" fill="#fff"/>${holes
+        .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#fogHole)"/>`)
+        .join('')}</mask></defs><g class="mist" mask="url(#fogMask)">${REGIONS.filter(r => lv >= r.lv)
+        .map(fogOf)
+        .join('')}</g>`;
+  } else v3?.mist(null);
   const along = (a, b, f) => {
     const pts = roadPoints(a, b);
     const n = Math.max(1, Math.round(f * (pts.length - 1)));
@@ -450,30 +486,27 @@ function mapLayer(art, cstyle) {
   if (to) {
     const f = Math.min(1, m.prog / roadLen(m.at, m.to));
     const pts = along(m.at, m.to, f);
-    s += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#f4c34f" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 6"/>`;
+    s += `<polyline points="${line(pts)}" fill="none" stroke="#f4c34f" stroke-width="${(v3 ? 1.6 : 5) * V.k}" stroke-linecap="round" stroke-dasharray="${v3 ? `${V.k} ${3 * V.k}` : '2 6'}"/>`;
   }
   // the legs of a planned route still ahead, fainter than the leg she's on
   {
     let at = m.to || m.at;
     for (const id of routeLeft()) {
       if (roadLen(at, id))
-        s += `<polyline class="routeleg" points="${roadPoints(at, id)
-          .map(p => p.join(','))
-          .join(
-            ' ',
-          )}" fill="none" stroke="#f4c34f" stroke-opacity=".5" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 8"/>`;
+        s += `<polyline class="routeleg" points="${line(roadPoints(at, id))}" fill="none" stroke="#f4c34f" stroke-opacity=".5" stroke-width="${(v3 ? 1.3 : 4) * V.k}" stroke-linecap="round" stroke-dasharray="${v3 ? `${V.k} ${4 * V.k}` : '2 8'}"/>`;
       at = id;
     }
   }
-  REGIONS.forEach(r => {
+  (v3 ? [] : REGIONS).forEach(r => {
     const ps = PLACES.filter(p => p.r === r.id);
     const cx = Math.min(900, Math.max(100, ps.reduce((a, p) => a + p.x, 0) / ps.length)),
       cy = Math.min(...ps.map(p => p.y)) - 52;
     s += `<text x="${cx}" y="${cy}" text-anchor="middle" class="rlabel">${esc(r.n)}</text><text x="${cx}" y="${cy + 18}" text-anchor="middle" class="rlv">Level ${showLv(r.lv)}${r.max < 99 ? '–' + showLvTop(r.max) : '+'}${lv < r.lv ? ' · locked' : ''}</text>`;
   });
   PLACES.forEach(p => {
+    if (!V.shows(p.x, p.y)) return;
     const seen = m.visited.includes(p.id);
-    const [x0, y0, x1, y1] = placeBox(p),
+    const [x0, y0, x1, y1] = V.box(p),
       pad = Math.max(3, 14 * inv - (x1 - x0) / 2);
     s += `<g data-place="${p.id}" class="place${selPlace === p.id ? ' sel' : ''}${p.id === m.at ? ' here' : ''}${canEnter(p.id) ? '' : ' locked'}"><rect x="${x0 - pad}" y="${y0 - pad}" width="${x1 - x0 + 2 * pad}" height="${y1 - y0 + 2 * pad}" rx="6" fill="transparent" stroke="${selPlace === p.id ? '#f4c34f' : 'none'}" stroke-width="${2 * inv}"/><text x="${(x0 + x1) / 2}" y="${y1 + pad + 13 * inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen ? '' : ' ?'}</text></g>`;
   });
@@ -485,20 +518,22 @@ function mapLayer(art, cstyle) {
   const encAt = {};
   (state.enc || []).forEach(e => {
     const P = PLACE[e.at];
-    if (!P) return;
+    if (!P || !V.shows(P.x, P.y)) return;
     const sp = SPOT[e.spot];
     const k = sp ? 1 : (encAt[e.at] = (encAt[e.at] || 0) + 1);
-    const [, y0, x1] = placeBox(P),
-      w = 16 * hk;
-    const cx = sp ? sp.x : x1 - w * 0.1 + (k - 1) * w * 0.8,
-      foot = sp ? sp.y : y0 + w * 0.9,
+    const [, y0, x1] = V.box(P),
+      w = 16 * hk,
+      on = sp && V.at(sp.x, sp.y);
+    const cx = on ? on[0] : x1 - w * 0.1 + (k - 1) * w * 0.8,
+      foot = on ? on[1] : y0 + w * 0.9,
       hit = Math.max(w, 30 * inv);
     s += `<g class="monmk" data-enc="${e.id}"><title>${esc(MONSTERS[e.m].n)}: fight</title><rect x="${cx - hit / 2}" y="${foot - w / 2 - hit / 2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(cx, foot - w * 0.08, w)}<image href="art/mon/${e.m}.png" x="${cx - w / 2}" y="${foot - w}" width="${w}" height="${w}"/></g>`;
   });
   // the regions' Elites (plan 64) on the left of their place, a little bigger, with the rank badge. A tap picks the place.
   eliteList().forEach(e => {
-    if (e.back) return;
-    const [x0, y0] = placeBox(PLACE[e.at]),
+    const P = PLACE[e.at];
+    if (e.back || !P || !V.shows(P.x, P.y)) return;
+    const [x0, y0] = V.box(P),
       w = 22 * hk,
       cx = x0 - w * 0.2,
       foot = y0 + w * 0.8,
@@ -508,19 +543,23 @@ function mapLayer(art, cstyle) {
   // quest markers from the Map editor (hidden under fog and once done)
   (WORLD.marks || []).forEach(q => {
     const P = PLACE[q.at];
-    if (!P || (state.qm || []).includes(q.id) || lv < lvOf(P.id)) return;
-    const w = 14 * hk,
+    if (!P || (state.qm || []).includes(q.id) || lv < lvOf(P.id) || !V.shows(q.x, q.y)) return;
+    const [x, y] = V.at(q.x, q.y),
+      w = 14 * hk,
       hit = Math.max(w, 30 * inv);
-    s += `<g class="qmk${selQM === q.id ? ' sel' : ''}" data-qm="${q.id}"><title>${esc(q.n)}</title><rect x="${q.x - hit / 2}" y="${q.y - w - hit / 2 + w / 2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(q.x, q.y, w)}<path d="M${q.x},${q.y} l${-w * 0.42},${-w * 0.72} a${w * 0.48},${w * 0.48} 0 1,1 ${w * 0.84},0 z" fill="${selQM === q.id ? '#ffe08a' : '#f4c34f'}" stroke="#2a1a08" stroke-width="${w * 0.07}"/><text x="${q.x}" y="${q.y - w * 0.8}" text-anchor="middle" class="qbang" style="font-size:${w * 0.66}px">!</text></g>`;
+    s += `<g class="qmk${selQM === q.id ? ' sel' : ''}" data-qm="${q.id}"><title>${esc(q.n)}</title><rect x="${x - hit / 2}" y="${y - w - hit / 2 + w / 2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(x, y, w)}<path d="M${x},${y} l${-w * 0.42},${-w * 0.72} a${w * 0.48},${w * 0.48} 0 1,1 ${w * 0.84},0 z" fill="${selQM === q.id ? '#ffe08a' : '#f4c34f'}" stroke="#2a1a08" stroke-width="${w * 0.07}"/><text x="${x}" y="${y - w * 0.8}" text-anchor="middle" class="qbang" style="font-size:${w * 0.66}px">!</text></g>`;
   });
   // a planned route (2.8): a waystone on each stop, the flag where it ends, the tent where it waits for her
   const rt = routeLeft();
   const rmk = (P, pic) => {
-    const [x0, y0, x1] = placeBox(P),
+    const [x0, y0, x1] = V.box(P),
       w = 20 * hk;
     return `<image class="rmk" href="art/icons/route_${pic}.png" x="${(x0 + x1) / 2 - w / 2}" y="${y0 - w * 0.8}" width="${w}" height="${w}"/>`;
   };
-  rt.forEach((id, i) => PLACE[id] && (s += rmk(PLACE[id], i === rt.length - 1 ? 'flag' : 'stop')));
+  rt.forEach(
+    (id, i) =>
+      PLACE[id] && V.shows(PLACE[id].x, PLACE[id].y) && (s += rmk(PLACE[id], i === rt.length - 1 ? 'flag' : 'stop')),
+  );
   if (rt.length && !to) s += rmk(here, 'wait');
   // family members
   let famPets = '';
@@ -528,9 +567,9 @@ function mapLayer(art, cstyle) {
   Object.entries(chars).forEach(([id, c]) => {
     if (id === active) return;
     const at = c.state?.map?.at;
-    if (!PLACE[at]) return;
+    if (!PLACE[at] || !V.shows(PLACE[at].x, PLACE[at].y)) return;
     const k = (spots[at] = (spots[at] || 0) + 1);
-    const [x0, , x1, y1] = placeBox(PLACE[at]),
+    const [x0, , x1, y1] = V.box(PLACE[at]),
       hw = 12 * hk,
       cx = (x0 + x1) / 2 - k * hw * 0.6;
     // their companion sits at their feet, smaller than yours and drawn after every hero so none hides it
@@ -546,14 +585,14 @@ function mapLayer(art, cstyle) {
   if (to) {
     const f = Math.min(1, m.prog / roadLen(m.at, m.to));
     const pts = along(m.at, m.to, f);
-    [yx, yy] = pts[pts.length - 1];
+    [yx, yy] = V.at(...pts[pts.length - 1]);
   }
   const hw = 12 * hk;
   if (!to) {
-    const [x0, , x1, y1] = placeBox(here);
+    const [x0, , x1, y1] = V.box(here);
     yx = (x0 + x1) / 2 + hw * 0.6;
-    yy = y1 + 2;
-  } else yy += 6;
+    yy = y1 + 2 * V.k;
+  } else yy += (v3 ? 1 : 6) * V.k;
   // the companion (pets) at the hero's side, feet on the same ground line. Family members stand to the left
   // of a place and the hero to the right, so the pet goes on the far right, clear of them.
   const pw = hw * 1.15,
@@ -603,7 +642,16 @@ function renderMap() {
   const here = PLACE[m.at],
     to = PLACE[m.to];
   if (!mapSeen && $('v-map').classList.contains('on')) mapSeen = true;
-  if (mapSeen) {
+  // the 3D map, where it is on and this region has been made; "Whole map" is still the painted one
+  const solid = mapSeen && mapZoom() !== 'fit' && !flatStyle() && can3(heroRegion());
+  if ($('v-map').classList.contains('on') || !solid) show3(solid ? heroRegion() : '', open3);
+  if (!solid && cam.solid) cam.ready = false; // the camera was last over the 3D map
+  if (solid) {
+    if (view3()) {
+      if (cam.ready) mapLayer();
+      requestAnimationFrame(camInit);
+    }
+  } else if (mapSeen) {
     const style =
       (() => {
         try {
@@ -720,8 +768,26 @@ function renderMap() {
         if (opened[i]) d.open = true;
       });
 }
+// a map style picked in Admin or on this device other than the painted one
+const flatStyle = () => {
+  let own = null;
+  try {
+    own = localStorage.getItem('hq-mapstyle');
+  } catch (e) {}
+  return (own || settings.mapStyle || 'pixel') !== 'pixel';
+};
+// the region the hero is in; on a trail between two, the one she is nearer to
+function heroRegion() {
+  const m = state.map;
+  return PLACE[m.to && m.prog / roadLen(m.at, m.to) >= 0.5 ? m.to : m.at].r;
+}
+// the 3D map has opened, or could not: start the camera again for the map now in use
+function open3() {
+  cam.ready = false;
+  renderMap();
+}
 // map camera: drag to pan, pinch / wheel / buttons / double tap to zoom. screen = map * s + (x, y)
-const cam = { s: 1, x: 0, y: 0, ready: false };
+const cam = { s: 1, x: 0, y: 0, ready: false, solid: false };
 let mapDragged = false,
   camT = 0;
 const mapZoom = () => {
@@ -733,9 +799,11 @@ const mapZoom = () => {
 };
 const WORLD_S = 4,
   CLOSE = WORLD_S,
-  MAXZ = WORLD_S * 2.5; // WORLD_S = world.webp px per map unit (art-src/build.py S); Close up shows the art 1:1
+  MAXZ = WORLD_S * 2.5,
+  close = () => (view3() ? CLOSE_3D : CLOSE); // WORLD_S = world.webp px per map unit (art-src/build.py S); Close up shows the art 1:1
 function camFit() {
   const v = $('mapView');
+  if (view3()) return view3().min();
   return Math.min(v.clientWidth / 1000, v.clientHeight / 640);
 }
 function camApply(redraw = true) {
@@ -745,6 +813,17 @@ function camApply(redraw = true) {
     vw = v.clientWidth,
     vh = v.clientHeight;
   cam.s = Math.min(MAXZ, Math.max(fit, cam.s));
+  const v3 = view3();
+  if (v3) {
+    // screen = v3.plane(spot) * s + (x, y): the same camera as below, on land seen at a slant
+    v3.place(cam);
+    v.style.setProperty('--inv', 1);
+    v.classList.remove('crisp', 'far', 'near');
+    document.querySelectorAll('[data-mapzoom=fit]').forEach(b => b.classList.remove('on'));
+    document.querySelectorAll('[data-mapzoom=close]').forEach(b => b.classList.add('on'));
+    redrawSoon(redraw);
+    return;
+  }
   const W = 1000 * cam.s,
     H = 640 * cam.s;
   cam.x = W <= vw ? (vw - W) / 2 : Math.min(0, Math.max(vw - W, cam.x));
@@ -764,10 +843,12 @@ function camApply(redraw = true) {
   document
     .querySelectorAll('[data-mapzoom=close]')
     .forEach(b => b.classList.toggle('on', Math.abs(cam.s - CLOSE) < 0.05));
-  if (redraw) {
-    clearTimeout(camT);
-    camT = setTimeout(() => mapLayer(), 120);
-  }
+  redrawSoon(redraw);
+}
+function redrawSoon(redraw) {
+  if (!redraw) return;
+  clearTimeout(camT);
+  camT = setTimeout(() => mapLayer(), 120);
 }
 function camZoomAt(f, px, py) {
   const ns = Math.min(MAXZ, Math.max(camFit(), cam.s * f));
@@ -779,6 +860,7 @@ function camZoomAt(f, px, py) {
 function camCenter(x, y, s) {
   const v = $('mapView');
   if (s) cam.s = s;
+  if (view3()) [x, y] = view3().plane(x, y);
   cam.x = v.clientWidth / 2 - x * cam.s;
   cam.y = v.clientHeight / 2 - y * cam.s;
   camApply();
@@ -803,6 +885,8 @@ const FULL_ON = fsIcon('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'),
 function mapFull(on) {
   const b = document.body;
   if (b.classList.contains('mapfull') === on) return;
+  // keep the same spot in the middle as the box changes size
+  const mid = camSpot();
   if (on) fullY = scrollY;
   b.classList.toggle('mapfull', on);
   document.querySelectorAll('[data-mapzoom=full]').forEach(x => {
@@ -820,30 +904,35 @@ function mapFull(on) {
     fullApi = false;
   }
   if (!on) fullApi = false;
-  // keep the same spot in the middle as the box changes size
-  const v = $('mapView'),
-    mx = (v.clientWidth / 2 - cam.x) / cam.s,
-    my = (v.clientHeight / 2 - cam.y) / cam.s;
   requestAnimationFrame(() => {
-    camCenter(mx, my);
+    camCenter(...mid);
     if (!on) scrollTo(0, fullY);
   });
+}
+// the map spot in the middle of the view
+function camSpot() {
+  const v = $('mapView'),
+    a = (v.clientWidth / 2 - cam.x) / cam.s,
+    b = (v.clientHeight / 2 - cam.y) / cam.s;
+  return view3() ? view3().spot(a, b) : [a, b];
 }
 function camInit() {
   if (cam.ready || !loaded || !$('mapView').clientWidth) return;
   cam.ready = true;
+  cam.solid = !!view3();
   if (mapZoom() === 'fit') {
     cam.s = 0;
     camApply();
   } else {
     const [x, y] = heroXY();
-    camCenter(x, y, CLOSE);
+    camCenter(x, y, close());
+    if (view3()) mapLayer();
   }
 }
 function centerOnHero() {
   if (!loaded || !$('mapView').clientWidth) return false;
   const [x, y] = heroXY();
-  camCenter(x, y, Math.max(cam.s, CLOSE));
+  camCenter(x, y, Math.max(cam.s, close()));
   return true;
 }
 
@@ -915,6 +1004,7 @@ const setSelPlace = x => (selPlace = x);
 
 // side effects (event listeners, first draw), run by app.js in the original order
 export function init() {
+  init3(renderMap);
   feature('routes', 'Map: plan a route to a far-off place');
   feature('placefog', 'Map: a light mist over open lands that lifts around each place you visit (M7)');
   onReady(takePending);
@@ -973,8 +1063,10 @@ export function init() {
   document.addEventListener('click', e => {
     const z = e.target.closest('[data-mapzoom]');
     if (!z) return;
-    const v = $('mapView'),
-      k = z.dataset.mapzoom;
+    const v = $('mapView');
+    let k = z.dataset.mapzoom;
+    // from the painted whole map, "Me" goes back into the 3D region
+    if (k === 'me' && !view3() && !flatStyle() && can3(heroRegion())) k = 'close';
     if (k === 'in') camZoomAt(1.6, v.clientWidth / 2, v.clientHeight / 2);
     else if (k === 'out') camZoomAt(1 / 1.6, v.clientWidth / 2, v.clientHeight / 2);
     else if (k === 'me') centerOnHero();
@@ -983,14 +1075,30 @@ export function init() {
       try {
         localStorage.setItem('hq-mapzoom', k);
       } catch (_) {}
-      if (k === 'fit') {
+      // between the painted whole map and the 3D region
+      if (flag('map3d') && !!view3() !== (k !== 'fit' && !flatStyle() && can3(heroRegion()))) {
+        cam.ready = false;
+        renderMap();
+      } else if (k === 'fit') {
         cam.s = 0;
         camApply();
       } else {
         const [x, y] = heroXY();
-        camCenter(x, y, CLOSE);
+        camCenter(x, y, close());
       }
     }
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-map3dturn]');
+    if (!b || !view3()) return;
+    const [x, y] = camSpot();
+    view3().turn(+b.dataset.map3dturn);
+    const [a, c] = view3().plane(x, y, 3),
+      v = $('mapView');
+    cam.x = v.clientWidth / 2 - a * cam.s;
+    cam.y = v.clientHeight / 2 - c * cam.s;
+    camApply(false);
+    mapLayer();
   });
   // Map gestures: one finger (or mouse) pans, two fingers pinch-zoom. Taps pick a place.
   // Pointers are captured on the map box: the SVG layer is redrawn during zooms and family updates,

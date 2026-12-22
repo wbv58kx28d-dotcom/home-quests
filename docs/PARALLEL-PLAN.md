@@ -71,13 +71,14 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 | G-2 | **Ranks everywhere, then Legendary** | [plan 64](plans/64-ranks-legendary.md) | **Done** (switches `ranks`, `legendary`). One feat opens one armour set (Josh, 2026-12-21) |
 | G-3 | **G5 tools, the ferry, stat gems** | `ECONOMY.md`; build plan to write | Icons delivered. After G4 |
 | G-4 | **The plant shelf, N3** | `docs/plans/39-plant-nursery.md` | Plant book rewards, a bloomed plant in the home, planters, the Heartwood tree. Any time; touches only the nursery and home files |
+| G-5 | **The map in 3D** | [plan 66](plans/66-map-3d.md) | Josh, 2026-12-21, after a 3D test of the home valley: 3D land first, then 3D places, one region at a time, with a still overworld picture. Behind `map3d`. Starts with Emberhollow Vale (M1) |
 
 ### Tidy lane: fills a gap when a lane is waiting on Josh
 
 | # | What | Notes |
 |---|---|---|
 | T1 | **Art pipeline in one command (3.7), with the canvas map styles retired (3.8)** | One small build. `mapart.js` and Admin's map style picker still carry the three old palettes; the art scripts have grown to about a dozen (`atlas.py`, `sets.py`, `droop.py` and more), each run by hand |
-| T2 | **Map V8 to V10 and the editor's publish preview** | V8 changes what a road is (cobble texture is delivered); V10 wants town sprites one and a half times larger; the reef needs more tiles first |
+| T2 | ~~Map V8 to V10 and the editor's publish preview~~ | **On hold** (Josh, 2026-12-21): the Map editor and the painted map wait while the map goes 3D (G-5, plan 66) |
 | T3 | **Armour drawn on the hero** | The style is settled: the heroes stay as they are (Josh, 2026-12-21, after seeing three lo-fi samples). 216 armour layers are asked for in `docs/ART-REQUESTS-GEAR.md` section 4, a first batch of 12 to check before the rest. Code follows the art |
 
 ### Parked
@@ -209,6 +210,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `raid` (switch), `raids` (collection), `state.raid` (v26), `raid-rules.js`, `raid.js`, `raid.css`, `raidLine()`, `.rd*`; `joined` on `award()` | Built | F (plan 52) | Family boss raids, steps R1 and R2 (`openRaid()` in `combat.js`, `data-raidfight`, `raid` on `battleWin`). `joined` marks the pay for a quest someone else finished |
 | `cheer` (switch, event), `cheer.js`, `cheer-rules.js`, `cheer.css`, `#cheer`, `.ch*` | Built | F (plan 62) | The shared celebration. `hq-mgsound` (localStorage) is the one sound switch for the device |
 | `pot` (switch), `pot` (collection), `pot-rules.js` | Reserved | F (plan 52) | The family pot, step R3. Not built. Its picture is `art/icons/starpot.png`; `pot.png` is the kitchen's cooking pot |
+| `map3d` (switch), `map3d.js`, `map3d-*.js`, `art/map3d/`, `art-src/build3d.py`, `hq-map3dfps` (device key) | Built | D | The map in 3D (plan 66), step M1: Emberhollow Vale |
 
 ## Ground rules
 
