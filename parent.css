@@ -2,7 +2,7 @@
 .nextq {
   border: 2px solid var(--gold, #e3b35b);
   border-radius: 10px;
-  padding: 2px 6px;
+  padding: 2px 12px;
   margin-bottom: 10px;
 }
 .tourb {
@@ -41,6 +41,9 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
+}
+.howit > img {
+  flex: none;
 }
 .howit p {
   margin: 4px 0;
@@ -157,4 +160,8 @@
 }
 #tourSpot .foot .go {
   min-width: 120px;
+}
+/* cards added one after the other on the How it works page */
+#v-help > .card + .card {
+  margin-top: 20px;
 }

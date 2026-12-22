@@ -116,6 +116,35 @@
   min-width: 0;
   text-align: left;
 }
+/* phones: the name shares the line with the Stars and Edit, and the small print runs under all of it */
+@media (max-width: 600px) {
+  .qbrow:has(> .qbsw) {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) auto auto;
+    gap: 4px 10px;
+  }
+  .qbrow:has(> .qbsw) .qbtx {
+    display: contents;
+  }
+  .qbrow:has(> .qbsw) .qbtx .nm {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .qbrow:has(> .qbsw) .qbst {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .qbrow:has(> .qbsw) .qbed {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .qbrow:has(> .qbsw) .qbtx > :not(.nm) {
+    grid-column: 2 / -1;
+  }
+  .qbrow.off:has(> .qbsw) .qbtx > * {
+    opacity: 0.55;
+  }
+}
 .qbtx .nm {
   font-weight: 700;
   overflow-wrap: anywhere;

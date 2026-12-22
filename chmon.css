@@ -87,3 +87,9 @@ body.kid:not(.kidfull) #chmonRow {
   gap: 12px;
   align-items: end;
 }
+.cmcard > .body {
+  padding-top: 12px;
+}
+.cmcard .qbbtns {
+  margin-top: 10px;
+}

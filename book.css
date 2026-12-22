@@ -51,6 +51,9 @@
   padding: 16px 20px;
   color-scheme: light;
 }
+.bkfig {
+  flex: none;
+}
 .bkcover h2 {
   margin: 0;
   font-size: 30px;

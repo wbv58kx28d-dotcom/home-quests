@@ -48,6 +48,14 @@
   height: auto;
   border-radius: 10px;
 }
+.hout .ghost {
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  .hout .hbig {
+    width: 100%;
+  }
+}
 .hrooms {
   flex-wrap: wrap;
 }
