@@ -65,6 +65,7 @@ import { init as life } from './life.js';
 import { init as questboards } from './questboards.js';
 import { init as cards } from './cards.js';
 import { init as chest } from './chest.js';
+import { init as cheer } from './cheer.js';
 
 core();
 board();
@@ -127,6 +128,7 @@ recap();
 firstweapon();
 cards();
 chest();
+cheer();
 kid();
 kidnext();
 // last: it hides the cards and links other modules draw (the Quest Creator's, Admin's, the kid lock's)

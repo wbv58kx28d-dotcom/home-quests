@@ -131,6 +131,8 @@ let settings = {
 //                                questAP {ap} from board.js, after a quest paid out: the AP it was worth (together.js)
 //                                steps {days: [{day, prev, total}]} from travel.js, after steps are counted (each
 //                                day's new steps are total - prev; real-life stats, plan 44)
+//                                cheer {size: 'win', head, sub, pic} a big win to celebrate (cheer.js, plan 62): from
+//                                raid.js when the family's boss is beaten. pic is HTML
 //                                Add a new event the same way, and list it here.
 //   sceneActor(fn)               fn(size, id) returns HTML for a sprite that stands beside the hero in the scene
 //                                strip and the kid board's banner (the pet), or ''
@@ -1053,7 +1055,7 @@ export function rankBadge(l, px = 64) {
 // A level gained: the new badge for a moment, with the star burst behind it (not when she asked for less motion;
 // the CSS hides it). The toast says the same in words, so this takes no focus and isn't read out twice.
 let lvlUpT = 0;
-function levelUpShow(l) {
+export function levelUpShow(l) {
   if (!flag('levels')) return;
   let el = $('lvlUp');
   if (!el) {
@@ -1363,7 +1365,7 @@ function award({
     const rw = state.rewards.filter(r => r.lvl > before && r.lvl <= after).map(r => r.t);
     msg = `Level ${after}!` + (rw.length ? ` Reward earned: ${rw.join(', ')}` : '');
     feed(`reached level ${after}`, 0);
-    levelUpShow(after);
+    if (!flag('cheer')) levelUpShow(after); // the celebration shows it (cheer.js)
   }
   ctx.notes.forEach(n => (msg += ' · ' + n));
   if (rec) {
