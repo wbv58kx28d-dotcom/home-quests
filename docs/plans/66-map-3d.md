@@ -9,7 +9,7 @@ Josh, 2026-12-21, after trying a 3D piece of the home valley: "an incredible ste
 - **The Map editor is on hold** while this is built.
 - **No clean-up of the painted map first.** Mistakes are fixed as each region is built (see "What carries over").
 
-**Built so far:** M1, Emberhollow Vale. `map3d-view.js` opens and closes it in the Map tab, `map3d.js` draws, `map3d-models.js` has the buildings, `map3d-land.js` reads a region's picture. A region opens in 3D once it is in `REGIONS3D` (`art-src/build3d.py`) and `REGIONS_3D` (`map3d-view.js`).
+**Built so far:** M1, Emberhollow Vale. M2, the whole map's regions and the signposts between them. `map3d-view.js` opens and closes it in the Map tab, `map3d.js` draws, `map3d-models.js` has the buildings, `map3d-land.js` reads a region's picture. A region opens in 3D once it is in `REGIONS3D` (`art-src/build3d.py`) and `REGIONS_3D` (`map3d-view.js`).
 
 ## What she sees
 
@@ -59,6 +59,22 @@ Each step is a PR of its own and leaves the switch usable.
 | **M4. The other six regions' land** | In the order she reaches them: Whisperwood, Saltreach, Goldmeadow, Ironcrag, Ashen Wastes, Starfall. Today's place pictures stand on the land | All seven open in 3D. The overworld picture is then taken from the 3D regions, by the build, so the two always match |
 | **M5. Places in 3D** | Models region by region in the same order, 25 after the valley's three | Each region goes live when its places are done |
 | **M6. Flat map retired** | It stays as the fallback only | One release with `map3d` on and no complaints |
+
+**Towns show their shops** (Josh, 2026-12-21: "we'll want some more variety in the buildings. Perhaps we make so that it is clear what shops are available in each location"). Each kind of shop gets one building shape, used in every town, with a hanging sign carrying the shop's own icon (`SHOPS` in `shop.js`). A town's roofs and walls follow its region, and its size follows its tier (1 to 3). A shop hidden by `shopGate()` has no building.
+
+| Building | Told by | Towns |
+|---|---|---|
+| Blacksmith | open front, glowing hearth, anvil, wide chimney | all six |
+| Outfitter | striped awning, clothes on a line | all six |
+| Mage Tower | tall round tower, pointed roof, lit top window | all six |
+| Trainer's Hall | long hall, banners, practice dummies | all six |
+| Stable | big open doors, hay, a paddock | all six |
+| Land office | small house with a notice board | Hearthstead |
+| Forge / Sawmill / Tannery / Glassworks | furnace / log pile and saw / hides on frames / kiln with a tall round chimney | Hearthstead, and Anvilhold / Mossgate / Crossroads Keep / Cinder Keep |
+| Kitchen / Tailor / Herbalist | outdoor oven / dyed cloth on poles / glass-roofed herb beds | Hearthstead, and Port Brine / Port Brine / Mossgate |
+| Market | stalls round a square | Crossroads Keep |
+
+The five main shops are the same everywhere, so a town's workshops are what tell it apart: they stand nearest the square.
 
 Places to model: Whisperwood 2, Saltreach 4, Goldmeadow 4, Ironcrag 6, Ashen Wastes 6, Starfall 3.
 
