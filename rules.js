@@ -289,7 +289,9 @@ export function applyEdit(stored, rows) {
 //     In no reset group, like thanked: a finished table must not pay a second time.
 // 26: state.raid (family raids): { wk, n, day, dn, in, got }, this hero's part in the week's boss. Plan 52.
 //     In no reset group either: a beaten boss must not pay a second time.
-export const STATE_V = 26;
+// 27: state.pot (the family pot): { id, n, day, dn, owe, hail }, this hero's gifts and raid Stars. Plan 52.
+//     In no reset group: Stars already given are not given again.
+export const STATE_V = 27;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};

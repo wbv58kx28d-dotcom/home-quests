@@ -1,0 +1,41 @@
+/* The family pot (pot.js, plan 52): the same card on the Family tab and in the Treasure Shop */
+.potcard {
+  margin-bottom: 14px;
+}
+.potbar {
+  height: 18px;
+  margin: 14px 0 10px;
+  background: #141317;
+  border: 2px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.potbar i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.5s;
+}
+.potwho {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 10px;
+}
+.potgive {
+  align-items: center;
+  margin-bottom: 8px;
+}
+.potgive .qb {
+  min-width: 52px;
+  min-height: 44px;
+}
+.potfull {
+  color: var(--gold);
+  font-weight: 800;
+}
+@media (prefers-reduced-motion: reduce) {
+  .potbar i {
+    transition: none;
+  }
+}

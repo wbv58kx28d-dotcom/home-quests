@@ -116,6 +116,14 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dmg', 'at', 'fin']);
       allow delete: if isOwner();
     }
+    // the family pot (plan 52): one reward the family saves for. A grown-up sets it, changes it and hands it over;
+    // anyone in the family adds Stars to an open one (their gifts and their raid wins) and changes nothing else
+    match /pot/{id} {
+      allow read: if allowed();
+      allow create, delete: if isOwner();
+      allow update: if isOwner() || (allowed() && resource.data.done == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['got', 'raid']));
+    }
     // family feed: add your own lines only
     match /feed/{id} {
       allow read: if allowed();

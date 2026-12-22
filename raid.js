@@ -50,6 +50,7 @@ import {
 import { colourOf } from './family.js';
 import { bt, myClass, myClassLv, openRaid } from './combat.js';
 import { myLevel } from './travel.js';
+import { potPerWin, potWin } from './pot.js';
 import { lootToPack } from './gather.js';
 import { REGION_MAT } from './craft-rules.js';
 import { MONSTER_PART } from './class-rules.js';
@@ -249,7 +250,7 @@ function finish(wk) {
 }
 // the battle is won: this hero's loot, once a boss
 function won(r) {
-  if ((state.raid.got || []).includes(r.wk)) return { got: {}, gold: 0 };
+  if ((state.raid.got || []).includes(r.wk)) return { got: {}, gold: 0, pot: 0 };
   const b = bossOf(r.boss),
     n = inLine(b.n),
     got = raidLoot(REGION_MAT[b.id], flag('classes') ? MONSTER_PART[b.mon] : '', settings),
@@ -259,14 +260,20 @@ function won(r) {
   const { left } = lootToPack(got);
   for (const k in left) if (left[k] > 0) state.mats[k] = (state.mats[k] || 0) + left[k];
   state.gold += gold;
+  const pot = potWin(r.wk); // Stars for the family pot, never for the hero
   state.wins = (state.wins || 0) + 1;
   state.log.unshift({ t: `Finished ${n} with the family`, xp: 0, prof: null, ts: Date.now(), gold });
   emit('battleWin', { monster: b.mon, region: b.id, at: state.map?.at, how: 'battle', gold, raid: b.id });
-  emit('cheer', { size: 'win', head: `${b.n} is beaten!`, sub: 'You landed the last blow!', pic: bossPic(b, 128) });
+  emit('cheer', {
+    size: 'win',
+    head: `${b.n} is beaten!`,
+    sub: pot ? `+${pot} ★ for the family pot` : 'You landed the last blow!',
+    pic: bossPic(b, 128),
+  });
   if (lab) (r.fin ??= {})[active] = true;
   save();
   sync();
-  return { got, gold };
+  return { got, gold, pot };
 }
 // the battle that waits, as one line: the boards and the Battle screen
 const finishLine = r => {
@@ -328,7 +335,7 @@ function cardHtml(raid) {
     cap = raidSet(settings, 'raidDay');
   const foot = down
     ? mine
-      ? 'Your battle is free, and you can try it as often as you like.'
+      ? `Your battle is free, and you can try it as often as you like.${potPerWin() ? ` Win it and ${potPerWin()} ★ go to the family pot.` : ''}`
       : (state.raid?.got || []).includes(raid.wk)
         ? 'You finished it! Your loot is in your pack.'
         : tookPart(raid, active)

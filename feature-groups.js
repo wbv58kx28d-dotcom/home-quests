@@ -77,6 +77,7 @@ export const FEATURE_GROUPS = [
       'printables',
       'cards',
       'raid',
+      'pot',
     ],
   },
   {

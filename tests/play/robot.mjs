@@ -339,6 +339,8 @@ export class Robot {
   // buy the dearest treat within reach once there are Stars to spare
   async treasure() {
     await this.go('treasure');
+    if (await this.tap('#potShop [data-potgive="1"]')) this.count('gifts');
+    await this.closeAll();
     const buys = (await this.ids('arm')).filter(x => x.startsWith('buy:'));
     if (!buys.length || (await this.state()).stars < 20) return;
     const b = `[data-arm="${buys[buys.length - 1]}"]`;
@@ -348,12 +350,27 @@ export class Robot {
   async inbox() {
     await this.go('treasure');
     await this.tap('[data-askall]', 900);
+    if ((await this.tap('#inbox [data-potdone]', 300)) && (await this.tap('#inbox [data-potdone]')))
+      this.count('pots handed over');
     for (let i = 0; i < 60 && (await this.tap('[data-askgive]', 300)); i++);
     this.count('inbox');
   }
   async look() {
     for (const v of ['family', 'character', 'treasure', ...(this.kid ? [] : ['boards', 'creator', 'admin'])])
       await this.go(v);
+    // the family needs something to save for: the grown-up picks it in Admin, and the next one after that
+    if (!this.kid) {
+      const started = await this.page.evaluate(() => {
+        const name = document.getElementById('potName');
+        if (!name || name.value) return false;
+        name.value = 'Movie night';
+        document.getElementById('potGoal').value = 40;
+        name.form.requestSubmit();
+        return true;
+      });
+      if (started) this.count('pots');
+      await this.fam.wait(500);
+    }
   }
 }
 export { DAD, MIA };
