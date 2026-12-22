@@ -350,3 +350,29 @@ a.abtn:hover {
   gap: 4px 14px;
   margin: 0 0 8px;
 }
+
+/* the real-life feat behind Legendary gear (plan 64) */
+.featcard .featrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.featcard .featrow > div {
+  flex: 1;
+  min-width: 0;
+}
+.featcard .bar i {
+  background: #ff8a2a;
+}
+.featpicks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.featpicks button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  border-left: 4px solid var(--rc);
+}

@@ -5,7 +5,7 @@
 // The rows and their buttons are combat.js's own (monRows, huntCard), so a fight starts the way it always did.
 import { $, esc } from './util.js';
 import { addView, feature, flag, loaded, onRender, state } from './core.js';
-import { huntCard, monRows, towerCard } from './combat.js';
+import { eliteCard, huntCard, monRows, towerCard } from './combat.js';
 import * as combat from './combat.js';
 
 export const hubOn = () => !!loaded && flag('battlehub');
@@ -45,6 +45,7 @@ function draw() {
   view.innerHTML = `<div class="bhwrap">
  <div class="bhhead"><img class="pix" src="${PIC}" alt="" width="64" height="64"><div><h2>Battle</h2><p class="sub">Fights pay XP, gold and gear. They never pay Stars.${bounty ? ` ${esc(bounty.text)}.` : ''}</p></div></div>
  <div class="card"><header><img class="pix" src="art/icons/fang.png" alt="" width="24" height="24"><h2>Monsters nearby</h2><span class="badge">${state.wins ? `${state.wins} defeated` : 'New each day'}</span></header><div class="body">${monRows()}</div></div>
+ ${eliteCard(true)}
  ${towerCard()}
  ${
    hunt ||

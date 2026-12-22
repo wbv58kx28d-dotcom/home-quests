@@ -60,6 +60,7 @@ import {
   transmute,
   validChain,
 } from '../rune-rules.js';
+import { ELITES, ELITE_HP } from '../rank-rules.js';
 import { loadSite } from './load.js';
 
 const site = loadSite();
@@ -312,7 +313,7 @@ test('the turn par: about what a good player needs, one more turn for each extra
 // her chain, then every monster hits (the chain's grade is her block on a big hit turn), marks tick, then the
 // tougher monsters use their abilities.
 const regionLv = id => REGIONS.find(r => r.id === MONSTERS[id].r).lv;
-function play({ cls, lv, mons, rank = '', kinds = KINDS.medium, n = 120, seed = 5 }) {
+function play({ cls, lv, mons, rank = '', kinds = KINDS.medium, n = 120, seed = 5, hpMul = 1 }) {
   const rnd = rng(seed);
   const stat = 1 + Math.round(lv / 2),
     pow = power(lv, lv >= 20 ? 3 : lv >= 10 ? 2 : 1, stat),
@@ -323,7 +324,11 @@ function play({ cls, lv, mons, rank = '', kinds = KINDS.medium, n = 120, seed = 
     left = 0,
     crits = 0;
   for (let k = 0; k < n; k++) {
-    const foes = mons.map(id => ({ m: id, hp: packHp(MONSTERS[id].hp, mons.length), el: MONSTER_ELEMENT[id] }));
+    const foes = mons.map(id => ({
+      m: id,
+      hp: Math.round(packHp(MONSTERS[id].hp, mons.length) * hpMul),
+      el: MONSTER_ELEMENT[id],
+    }));
     const par = parTurns(
       foes.reduce((s, f) => s + f.hp, 0),
       pow,
@@ -436,6 +441,14 @@ test('Tough and Elite monsters are harder but still fair', () => {
       assert.ok(tough.left <= base.left + 0.03, `${cls} v tough ${id}: ${tough.left} against ${base.left}`);
       assert.ok(tough.win >= 0.75, `${cls} v tough ${id}: wins ${tough.win}`);
       assert.ok(elite.win >= 0.6, `${cls} v elite ${id}: wins ${elite.win}`);
+    }
+});
+
+test('the Elites on the map, with half as much health again, are fair on the rune board too', () => {
+  for (const [r, E] of Object.entries(ELITES))
+    for (const cls of CLASS_ORDER) {
+      const p = play({ cls, lv: regionLv(E.m), mons: [E.m], rank: 'elite', hpMul: ELITE_HP, n: 80 });
+      assert.ok(p.win >= 0.55, `${cls} v ${E.n} (${r}): wins ${p.win}`);
     }
 });
 

@@ -1,4 +1,5 @@
 // Home Quests: Admin (owner only): family, settings, Stars per quest.
+import { FEATS, featNum, featOf } from './feats-rules.js';
 import { readCfg } from './reading-rules.js';
 import {
   CHECK_PROFS,
@@ -264,6 +265,24 @@ function adminResetAll() {
     );
   });
 }
+// the feat's two fields; picking another kind of feat puts its usual number in
+function featField(c) {
+  const f = featOf(c);
+  return `<div class="row"><label style="flex:2 1 200px">Legendary gear: the real-life feat that opens it<select id="aeFeat">${Object.values(
+    FEATS,
+  )
+    .map(
+      F =>
+        `<option value="${F.id}" ${F.id === f.k ? 'selected' : ''}>${F.many[0].toUpperCase() + F.many.slice(1)}</option>`,
+    )
+    .join(
+      '',
+    )}</select></label><label>How many<input id="aeFeatN" type="number" min="1" max="${FEATS[f.k].max}" value="${f.n}"></label></div>`;
+}
+const featRead = () => {
+  const k = $('aeFeat')?.value;
+  return FEATS[k] ? { feat: { k, n: featNum(k, $('aeFeatN').value) } } : null;
+};
 function adminEdit(id) {
   const c = chars[id];
   if (!c) return;
@@ -276,6 +295,7 @@ function adminEdit(id) {
   <label class="check"><input type="checkbox" id="aeKid" ${c.kid ? 'checked' : ''}> This is a kid: real-life Stars wait for a grown-up's check (pick which skills in Game settings)</label>
   <label>Difficulty: how much XP and gold they earn<select id="aeDif"><option value="">Default (${DIF_NAME[difDefault(!!c.kid, settings)]} for a ${c.kid ? 'kid' : 'grown-up'})</option>${DIFS.map(d => `<option value="${d}" ${c.dif === d ? 'selected' : ''}>${DIF_NAME[d]} (${difPct(settings, d)}%)</option>`).join('')}</select></label>
   ${flag('runes') ? `<label>Battle games: how they fight<select id="aeGames"><option value="">Default (${GAMES_NAME[c.kid ? GAMES_DEFAULT.kid : GAMES_DEFAULT.grown]} for a ${c.kid ? 'kid' : 'grown-up'})</option>${GAMES.map(g => `<option value="${g}" ${c.games === g ? 'selected' : ''}>${GAMES_NAME[g]}</option>`).join('')}</select></label>` : ''}
+  ${flag('legendary') ? featField(c) : ''}
   <div class="row"><label>Give or take XP<input id="aeXP" type="number" value="0" step="10"></label><label style="flex:2 1 200px">Reason (shows in their log)<input id="aeWhy" placeholder="Bonus for helping out"></label></div>
   <div><div class="sect">Look</div><div class="lookgrid"><div class="lprev" id="aPrev">${heroSvg(aDraft, 96, false)}</div><div id="aOpts">${looksHtml(aDraft, 99, true)}</div></div></div>
   ${resetTicks()}
@@ -290,6 +310,12 @@ function adminEdit(id) {
   };
   $('aeKid').onchange = kidTick;
   kidTick();
+  if ($('aeFeat'))
+    $('aeFeat').onchange = () => {
+      const F = FEATS[$('aeFeat').value];
+      $('aeFeatN').max = F.max;
+      $('aeFeatN').value = F.def;
+    };
   $('aeSave').onclick = async () => {
     // re-read: the dialog may have been open while they played
     const c = chars[id];
@@ -311,6 +337,8 @@ function adminEdit(id) {
       dif: $('aeDif').value,
       // the games they fight with (docs/plans/50-rune-board.md); untouched while the switch is off
       ...($('aeGames') ? { games: $('aeGames').value } : {}),
+      // the real-life feat behind their Legendary gear (docs/plans/64-ranks-legendary.md)
+      ...(featRead() || {}),
       look: { ...aDraft },
       adminRev: increment(1),
     };

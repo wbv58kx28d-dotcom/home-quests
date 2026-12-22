@@ -66,6 +66,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 61 | Robot players: a kid and a grown-up play three weeks on the real screens, on high-risk pull requests (payouts, the save, a new day or week) | [61-robot-players.md](61-robot-players.md) | Built |
 | 62 | One shared celebration for quests, Stars, levels and family wins, with sound and a mute (switch `cheer`) | [62-celebration.md](62-celebration.md) | Built |
 | 63 | What places, spots and monsters ask for: a real-life stat before a first visit, before gathering, or before a fight with a region's toughest monster; the card says what raises it (switch `needs`) | [63-requirements.md](63-requirements.md) | Built |
+| 64 | Monster ranks (Normal, Tough, Elite) in every fight and on the map, one Elite per region whose trophy counts for Epic (switch `ranks`), and Legendary gear opened by a year-sized real-life feat a grown-up picks per hero (switch `legendary`) | [64-ranks-legendary.md](64-ranks-legendary.md) | Built |
 | 65 | Reward chests open in 3D: tower chests, rare drops from fights and the Good Week chest (switch `chest3d`) | [65-chest-3d.md](65-chest-3d.md) | Built |
 
 **Taking a number:** add a "Reserved" row here in your first commit and open the draft PR straight away. The next free number is 66.
@@ -102,7 +103,6 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | Item | Plan | State |
 |---|---|---|
 | The plant shelf, N3 (plant book rewards, a bloomed plant in the home, planters, the Heartwood tree) | [39-plant-nursery.md](39-plant-nursery.md) | Ready; N1 and N2 are built |
-| Ranks in every fight and on the map (Normal, Tough, Elite), then Legendary gear | to write | Needs a planning pass. Epic is live through the tower's Guardian trophies; Josh chose (2026-12-21) that one Elite per region on the map gives the trophy too. Legendary asks for a year-sized real-life feat a grown-up picks in Admin (Josh, 2026-12-21) |
 | Economy G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready after G4; tool icons delivered |
 | Family boss raids (3.1) with the family pot (2.17) | [52-family-raids.md](52-family-raids.md) (was 34; that number is grown-up Treasure's) | R1 built (switch `raid`). R2 to R4 come after the shared celebration (62) and once plan 64 has let go of `combat.js` |
 | Armour drawn on the hero | `docs/ART-REQUESTS-GEAR.md` section 4 | Style settled (today's heroes stay; Josh, 2026-12-21); waits for the first 12 pictures |

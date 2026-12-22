@@ -55,7 +55,17 @@ import { setDraft } from './creator.js';
 import { siteUrl } from './admin.js';
 import { pendingSteps, setPendingSteps } from './nav.js';
 import { ico, openTown } from './town.js';
-import { encHit, huntCard, monRows, openBattle, statPts, towerCard } from './combat.js';
+import {
+  eliteCard,
+  eliteLine,
+  eliteList,
+  encHit,
+  huntCard,
+  monRows,
+  openBattle,
+  statPts,
+  towerCard,
+} from './combat.js';
 import { battleBtn, hubOn } from './battlehub.js';
 import { CLOSE_3D, can3, init as init3, show3, view3 } from './map3d-view.js';
 import { gatherCard, keepEarn, spotLine, stopKeep } from './gather.js';
@@ -519,6 +529,16 @@ function mapLayer(art, cstyle) {
       hit = Math.max(w, 30 * inv);
     s += `<g class="monmk" data-enc="${e.id}"><title>${esc(MONSTERS[e.m].n)}: fight</title><rect x="${cx - hit / 2}" y="${foot - w / 2 - hit / 2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(cx, foot - w * 0.08, w)}<image href="art/mon/${e.m}.png" x="${cx - w / 2}" y="${foot - w}" width="${w}" height="${w}"/></g>`;
   });
+  // the regions' Elites (plan 64) on the left of their place, a little bigger, with the rank badge. A tap picks the place.
+  eliteList().forEach(e => {
+    if (e.back) return;
+    const [x0, y0] = placeBox(PLACE[e.at]),
+      w = 22 * hk,
+      cx = x0 - w * 0.2,
+      foot = y0 + w * 0.8,
+      hit = Math.max(w, 30 * inv);
+    s += `<g class="monmk elite" data-place="${e.at}"><title>${esc(e.n)}: an Elite</title><rect x="${cx - hit / 2}" y="${foot - w / 2 - hit / 2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(cx, foot - w * 0.08, w)}<image href="art/mon/${e.m}.png" x="${cx - w / 2}" y="${foot - w}" width="${w}" height="${w}"/><image href="art/icons/rank_elite.png" x="${cx - w * 0.62}" y="${foot - w * 1.12}" width="${w * 0.5}" height="${w * 0.5}"/></g>`;
+  });
   // quest markers from the Map editor (hidden under fog and once done)
   (WORLD.marks || []).forEach(q => {
     const P = PLACE[q.at];
@@ -668,6 +688,7 @@ function renderMap() {
   h += hubOn()
     ? battleBtn()
     : `<div class="card"><header>${ico('fang', 22)}<h2>Monsters nearby</h2></header><div class="body">${monRows()}</div></div>` +
+      eliteCard() +
       huntCard() +
       towerCard();
   h += placeCard() + apCard() + gatherCard();
@@ -701,14 +722,14 @@ function renderMap() {
         `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">Route</div><h2 class="tripname">${esc(here.n)} to ${esc(sel.n)}</h2>
   ${apMeter(m.ap, far.ap)}<p class="sub">${apf(Math.min(m.ap, far.ap))} of ${apf(far.ap)} AP${apAtLeast(m.ap, far.ap) ? ' · ready to go' : ` · ${apf(far.ap - m.ap)} more to go`}</p>
   <p class="sub routeline">By ${routeNames(stops)} · ${stops.length} stop${stops.length > 1 ? 's' : ''}${len ? ` · saves ${apf(len - far.ap)} AP on the road` : ''}.${fresh ? ` You'll discover ${fresh} new place${fresh > 1 ? 's' : ''}.` : ''}${stops.some(id => !m.visited.includes(id)) ? ' Your route waits at each new stop so you can look around.' : ''}</p>
-  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}
+  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}
   <div class="tripbtns">${routeBtn(sel.id)}${go ? `<button class="qb ghost" data-setout="${sel.id}">Road · ${apf(len)} AP</button>` : ''}<button class="qb ghost" data-selclear>Change</button></div></div></div>` +
         hh;
     } else
       h =
         `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">${go ? 'Next trip' : { town: 'Settlement', mark: 'Landmark', camp: 'Waypoint' }[sel.k]}</div><h2 class="tripname">${go ? `${esc(here.n)} to ${esc(sel.n)}` : esc(sel.n)}</h2>
   ${go ? `${apMeter(m.ap, len)}<p class="sub">${apf(Math.min(m.ap, len))} of ${apf(len)} AP${apAtLeast(m.ap, len) ? ' · ready to go' : ` · ${apf(len - m.ap)} more to go`}</p>` : ''}
-  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}
+  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}
   ${!len ? `<p class="sub">${flag('routes') && canEnter(sel.id) && !m.to ? esc(wayTxt(sel.id).replace(/\.$/, '')) + '.' : m.to && flag('routes') ? 'Finish your current journey first.' : 'No road from where you are. Travel through a neighbouring place.'}</p>` : !canEnter(sel.id) ? (levelOk(sel.id) ? '' : `<p class="sub">Opens at level ${showLv(lvOf(sel.id))}.</p>`) : m.to ? '<p class="sub">Finish your current journey first.</p>' : ''}
   ${needHtml(placeNeed(sel.id))}<div class="tripbtns">${go ? setOutBtn(sel.id, len) : ''}<button class="qb ghost" data-selclear>${go ? 'Change' : 'Close'}</button></div></div></div>` +
         hh;
@@ -1214,6 +1235,12 @@ export function init() {
     true,
   );
   document.addEventListener('click', e => {
+    // "Show on the map" on an Elite's row: the link opens the Map, this picks the place
+    const em = e.target.closest('[data-elitemap]');
+    if (em) {
+      if (selPlace !== em.dataset.elitemap && state.map.at !== em.dataset.elitemap) pickPlace(em.dataset.elitemap);
+      return;
+    }
     const g = e.target.closest('[data-place]');
     if (g) {
       if (selPlace !== g.dataset.place) pickPlace(g.dataset.place);

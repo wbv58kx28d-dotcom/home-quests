@@ -26,12 +26,12 @@ import { matUses } from './matuse.js';
 import { isRealQuest } from './story-rules.js';
 import {
   IMPROVE_MAX,
+  LEGENDARY,
   SET,
   SET_REGIONS,
-  SET_TYPES,
   improveApply,
   improveCheck,
-  improveCost,
+  improveCost as costOf,
   setBonus,
   setCount,
   setFx,
@@ -41,6 +41,7 @@ import {
   upgradeFor,
   upgradeId,
 } from './sets-rules.js';
+import { featShort } from './feats.js';
 import { coin, ico, shopExtra, shopReady } from './town.js';
 
 const on_ = () => flag('sets') && flag('craft');
@@ -49,6 +50,10 @@ const C = () => {
   if (!Array.isArray(state.craft.known)) state.craft.known = [];
   return state.craft;
 };
+// Legendary (plan 64, switch `legendary`): the top step, for set pieces and Epic weapons, opened by a real-life feat
+const topR = () => (flag('legendary') ? LEGENDARY : IMPROVE_MAX);
+const improveCost = (p, x) => costOf(p, x, topR());
+const isFeat = up => up.endsWith('-' + LEGENDARY);
 const have = k => Math.max(0, Math.floor(+state.mats?.[k] || 0));
 const matN = k => MATS[k] || k;
 const profN = id => PROF[id]?.n || id;
@@ -97,7 +102,7 @@ function improveRow(p, ws, tierHere) {
   const x = ITEMS[p.id],
     cost = improveCost(p, x);
   if (!cost) return '';
-  const s = SET[x.set],
+  const s = SET[x.set], // none for a weapon
     R = RARITY[cost.to],
     known = C().known.includes(cost.up),
     miss = improveCheck(cost, ctxFor(ws, tierHere)),
@@ -107,29 +112,33 @@ function improveRow(p, ws, tierHere) {
           `<span class="${have(k) >= n ? 'ok' : 'no'}">${ico(k, 18)}${Math.min(have(k), n)}/${n} ${esc(matN(k))}</span>`,
       )
       .join('');
-  const skillOf = profN(REGION[s.id]?.bonus);
+  const skillOf = profN(REGION[s?.id]?.bonus);
   const btn = !known
-    ? tierHere >= 3
+    ? tierHere >= 3 && !isFeat(cost.up)
       ? `<button class="buy" data-setlearn="${cost.up}" ${state.gold < upPrice() ? 'disabled' : ''}>Learn · ${coin(upPrice())}</button>`
       : '<button disabled>Not yet</button>'
     : miss.length
       ? `<button disabled>${coin(cost.gold)}</button>`
       : `<button class="buy" data-setup="${esc(p.key)}">Improve · ${coin(cost.gold)}</button>`;
   const note = !known
-    ? `A boss step in a real-life ${skillOf} quest teaches the ${s.n} set’s ${R.n} step, or buy it${tierHere >= 3 ? '' : ` at ${PLACE[speciality(ws)]?.n || 'its own town'}`}`
+    ? isFeat(cost.up)
+      ? featShort()
+      : `A boss step in a real-life ${skillOf} quest teaches the ${s.n} set’s ${R.n} step, or buy it${tierHere >= 3 ? '' : ` at ${PLACE[speciality(ws)]?.n || 'its own town'}`}`
     : why(cost, miss, ws);
   return `<div class="srow crow${known ? '' : ' locked'}">${ico(p.ic)}<div class="si"><b>${esc(p.n)} <i class="ctier" style="--rc:${RARITY[p.r].c}">${RARITY[p.r].n}</i> → <i class="ctier" style="--rc:${R.c}">${R.n}</i></b><span class="cneeds">${needs}</span>${note ? `<span class="cwhy">${esc(note)}</span>` : ''}</div>${btn}</div>`;
 }
-const improvable = () => ownedPieces(state, ITEMS).filter(p => ITEMS[p.id]?.set && p.r < IMPROVE_MAX);
+const improvable = () => ownedPieces(state, ITEMS).filter(p => improveCost(p, ITEMS[p.id]));
 // one workshop's own sheet and sign (plan 56): the pieces it improves, and how many it could improve now
-const mineAt = ws => improvable().filter(p => SET_TYPES[ITEMS[p.id].type]?.ws === ws);
+const mineAt = ws => improvable().filter(p => improveCost(p, ITEMS[p.id]).ws === ws);
 function improveSheet(ws, town) {
   if (!on_()) return '';
   const tierHere = workshopsIn(town, WORKSHOP_AT)[ws] || 0;
   const rows = mineAt(ws)
     .map(p => improveRow(p, ws, tierHere))
     .join('');
-  return rows ? `<div class="sect">Improve your set</div><div class="srows">${rows}</div>` : '';
+  return rows
+    ? `<div class="sect">${mineAt(ws).some(p => !ITEMS[p.id].set) ? 'Improve your gear' : 'Improve your set'}</div><div class="srows">${rows}</div>`
+    : '';
 }
 // the next step of each set piece she owns, as lines of "what does this material make?" (matuse.js, plan 58)
 function improveUses() {
@@ -148,7 +157,9 @@ function improveUses() {
       where: PLACE[speciality(cost.ws)]?.n || '',
       shelf: !miss.length ? 'ready' : learnIt ? 'learn' : 'need',
       line: learnIt
-        ? `Learn it: finish a boss step in a ${profN(REGION[ITEMS[p.id].set]?.bonus)} quest, or buy it for ${upPrice()} gold`
+        ? isFeat(cost.up)
+          ? featShort()
+          : `Learn it: finish a boss step in a ${profN(REGION[ITEMS[p.id].set]?.bonus)} quest, or buy it for ${upPrice()} gold`
         : why(cost, miss, cost.ws),
     };
   });
@@ -168,7 +179,7 @@ function sheet({ town }) {
   let h = '';
   for (const ws in here) {
     const rows = mine
-      .filter(p => SET_TYPES[ITEMS[p.id].type]?.ws === ws)
+      .filter(p => improveCost(p, ITEMS[p.id]).ws === ws)
       .map(p => improveRow(p, ws, here[ws]))
       .join('');
     if (rows) h += `<div class="sect">Improve at the ${esc(WORKSHOPS[ws].n)}</div>${rows}`;
@@ -206,7 +217,7 @@ function improve(key) {
   });
 }
 function learn(id) {
-  if (!on_() || C().known.includes(id) || !/^up-[a-z]+-\d$/.test(id)) return;
+  if (!on_() || C().known.includes(id) || !/^up-[a-z]+-\d$/.test(id) || isFeat(id)) return;
   const p = upPrice();
   if (state.gold < p) return toast('Not enough gold yet');
   const [, region, r] = id.split('-');

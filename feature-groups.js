@@ -92,12 +92,12 @@ export const FEATURE_GROUPS = [
   {
     key: 'battles',
     label: 'Battles and pets',
-    flags: ['classes', 'battlehub', 'tower', 'runes', 'firstweapon', 'bestiary', 'pets'],
+    flags: ['classes', 'battlehub', 'tower', 'runes', 'ranks', 'firstweapon', 'bestiary', 'pets'],
   },
   {
     key: 'gear',
     label: 'Gear, crafting and home',
-    flags: ['gearstats', 'sets', 'gather', 'craft', 'shopsigns', 'matuse', 'stylist', 'home', 'nursery'],
+    flags: ['gearstats', 'sets', 'legendary', 'gather', 'craft', 'shopsigns', 'matuse', 'stylist', 'home', 'nursery'],
   },
 ];
 

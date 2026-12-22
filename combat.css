@@ -1735,3 +1735,34 @@ a.twtitle {
     animation: none !important;
   }
 }
+
+/* monster ranks (plan 64): the badge beside a name, the Elites card, "On guard" on an element's tile */
+.badge.rkb {
+  padding: 1px 6px 1px 2px;
+}
+.badge.rkb.tough {
+  background: #d9822b;
+  color: #1a1208;
+}
+.badge.rkb.elite {
+  background: #b06cff;
+  color: #14092a;
+}
+.q.mon .rkb img {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin: 0 2px 0 0;
+  vertical-align: -3px;
+}
+.elrow.done {
+  opacity: 0.65;
+}
+.elline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.clsel em.onguard {
+  color: #d9b3ff;
+}

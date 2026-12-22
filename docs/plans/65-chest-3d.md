@@ -10,6 +10,7 @@ A closed chest waits on the result screen with "Tap to open". The tap fills the 
 | --- | --- | --- |
 | Tower, a new floor | Wooden, or gilded for a Guardian | Every first clear, as before |
 | Tower, a cleared floor | The same | Only when the win finds a Guardian trophy or a recipe |
+| An Elite ([plan 64](64-ranks-legendary.md)) | Gilded | Every win |
 | Map monster she fights | Gilded | The win finds a piece of gear (`dropPct`) |
 | Map monster or hunt | Wooden | The win finds the region's own material (`craftRegionPct`, needs `craft`) |
 | Good Week (7 Good Days in a row) | Gilded | Every time; it opens over the quest's rewards table |

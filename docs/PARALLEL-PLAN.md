@@ -68,7 +68,7 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 | # | What | Plan | Notes |
 |---|---|---|---|
 | G-1 | **G4 requirements** | [plan 63](plans/63-requirements.md) | **Done** (switch `needs`). The numbers for places and spots go live with the place list: Actions > Build map > Run workflow, list ticked |
-| G-2 | **Ranks everywhere, then Legendary** | to write | Was "Elites, then Epic and Legendary". See finding 2 below: Epic is already live, and Tough and Elite exist only on the rune board. What is left is one rank rule for every kind of fight and for the map, one Elite per region on the map whose trophy also opens Epic (Josh, 2026-12-21), and Legendary, which asks for a year-sized real-life feat a grown-up picks in Admin (Josh, 2026-12-21). Needs G4 (an elite asks for an average item level) |
+| G-2 | **Ranks everywhere, then Legendary** | [plan 64](plans/64-ranks-legendary.md) | **Done** (switches `ranks`, `legendary`). One feat opens one armour set (Josh, 2026-12-21) |
 | G-3 | **G5 tools, the ferry, stat gems** | `ECONOMY.md`; build plan to write | Icons delivered. After G4 |
 | G-4 | **The plant shelf, N3** | `docs/plans/39-plant-nursery.md` | Plant book rewards, a bloomed plant in the home, planters, the Heartwood tree. Any time; touches only the nursery and home files |
 | G-5 | **The map in 3D** | [plan 66](plans/66-map-3d.md) | Josh, 2026-12-21, after a 3D test of the home valley: 3D land first, then 3D places, one region at a time, with a still overworld picture. Behind `map3d`. Starts with Emberhollow Vale (M1) |
@@ -136,6 +136,9 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `state.inv`, `state.equip` | State keys (exist) | E | Gear (G3a, `gear-rules.js`): `inv` holds catalogue ids and pieces of their own `{uid, id, r, ilvl}`; `equip` has nine slots (`armor` became `chest`, moved by `mergeState()`, `STATE_V` 2) and holds an id or a uid |
 | `needs` | Switch, `needs.js` | D, E (plan 63) | What places, spots and monsters ask for. `needCheck(req)`, `needHtml`, `needTxt`, `needShort`; `needPct` in `meta/settings` |
 | `req` (on a place, in its `gather`, on a monster spot) | `world.js` field | D (plan 63) | A requirement for `meets()`. Set in the Map editor or by `needs` and `gather` lines in `docs/MAP-PLACES.md`. Monsters' own are `MONSTER_REQ` in `req-rules.js` |
+| `ranks` | Switch, `rank-rules.js`, `combat.js` | E (plan 64) | Tough and Elite in mini-game fights, the regions' Elites (`ELITES`). `eliteDays`, `eliteTrophies` in `meta/settings`. A foe may carry its own `rank` and name `n` (the raid's boss will) |
+| `state.map.elite` | Key in `state.map` | E (plan 64) | `{region: game day its Elite was last beaten}` |
+| `legendary`, `state.craft.feats`, `feat` (on a character) | Switch, key in `state.craft`, character field | E (plan 64) | The feats used, and the feat Admin picked `{k, n}` (`feats-rules.js`) |
 | `armoury` | View | E | Reached from the Character tab, no nav link |
 | `state.pets` | State key | I | See `PETS.md` "Data" |
 | `state.asked`, `state.bought` | State keys (`STATE_V` 24) | A (plan 57) | Requests this hero has settled and Treasure it has bought (`asks-rules.js`). `state.asksDone` is the old list, only read now |
