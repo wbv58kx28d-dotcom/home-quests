@@ -6,7 +6,9 @@
   position: relative;
   display: inline-grid;
   place-items: center;
+  box-sizing: border-box;
   width: var(--cw);
+  min-height: 0;
   height: calc(var(--cw) * 1.4);
   flex: none;
   padding: 0;
@@ -26,7 +28,8 @@
     box-shadow 0.15s;
 }
 .c31.c31big {
-  --cw: 96px;
+  /* four fit side by side, so the hand never resizes when a card is drawn */
+  --cw: min(96px, calc((100vw - 64px) / 4));
 }
 .c31-f {
   --sc: #d24a1f;
@@ -146,12 +149,42 @@
 button.c31.pick {
   cursor: pointer;
 }
-button.c31.pick:hover,
-button.c31.pick:focus-visible {
-  transform: translateY(-6px);
+@media (hover: hover) {
+  .c31hand button.c31.pick:hover {
+    transform: translateY(-6px);
+  }
+}
+button.c31.pick:active {
+  transform: scale(0.96);
 }
 button.c31[disabled] {
   cursor: default;
+  opacity: 1;
+}
+button.c31:hover {
+  border-color: #3b2a1c;
+}
+button.c31back:hover {
+  border-color: #13213c;
+}
+/* a card on its way across the table (cards-motion.js), and the side it is turning away from */
+.c31.c31fly {
+  z-index: 6;
+  transition: none;
+}
+/* no glow until it is face up: it would tell the suit */
+.c31seat .c31.c31fly {
+  box-shadow: none;
+}
+.c31.c31wait {
+  pointer-events: none;
+}
+.c31.c31over {
+  pointer-events: none;
+  --cw: inherit;
+  position: absolute;
+  inset: -2px;
+  opacity: 0;
 }
 
 .c31pips {
@@ -198,19 +231,9 @@ button.c31[disabled] {
   border: 2px dashed #fff3;
   box-shadow: none;
 }
-/* a drawn card waits at the end of the hand; the one taken from the pile can't go back */
-.c31.fresh {
-  animation: c31in 0.3s ease-out;
-}
-.c31.took {
-  opacity: 0.55;
-  pointer-events: none;
-}
-@keyframes c31in {
-  from {
-    transform: translateY(-30px) scale(0.9);
-    opacity: 0;
-  }
+/* the card just taken from the pile can't go back */
+button.c31.took[disabled] {
+  opacity: 0.6;
 }
 
 /* ---------- the town's card table section ---------- */
@@ -286,6 +309,7 @@ body.c31open {
   flex-wrap: wrap;
 }
 .c31seat {
+  position: relative;
   flex: 1 1 0;
   min-width: 150px;
   max-width: 340px;
@@ -299,7 +323,7 @@ body.c31open {
   border-color: var(--gold);
   box-shadow: 0 0 14px #f4c34f55;
 }
-.c31seat.gone {
+.c31seat.gone > * {
   opacity: 0.5;
 }
 .c31who {
@@ -311,11 +335,31 @@ body.c31open {
   display: flex;
   flex-direction: column;
 }
+/* a life just lost: the full heart shrinks away once the hands have turned over */
+.c31hurt {
+  background: url(art/icons/heart_full.png) center / 0 0 no-repeat;
+  animation: c31hurt 0.6s ease-in 1s backwards;
+}
+@keyframes c31hurt {
+  0% {
+    background-size: 100% 100%;
+  }
+  35% {
+    background-size: 100% 100%;
+    transform: scale(1.5) rotate(-10deg);
+  }
+  100% {
+    background-size: 0 0;
+  }
+}
 .c31hearts {
   display: inline-flex;
   gap: 1px;
 }
 .c31knocked {
+  position: absolute;
+  top: -10px;
+  right: 10px;
   font-style: normal;
   font-size: 12px;
   color: #1b1a1e;
@@ -328,21 +372,38 @@ body.c31open {
   display: flex;
   gap: 4px;
   margin-top: 6px;
-  min-height: 56px;
+  height: 60px;
   align-items: center;
 }
 .c31out {
   color: var(--dim);
 }
-.c31score {
-  margin-top: 4px;
+.c31who > .c31score {
+  margin-left: auto;
+  align-items: flex-end;
   font-family: 'HQ Digits', sans-serif;
-  font-size: 22px;
+  font-size: 24px;
+  line-height: 1;
+  animation: c31score 0.3s ease-out 0.9s backwards;
+}
+@keyframes c31score {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
 }
 .c31score em {
+  min-height: 1em;
   font-style: normal;
-  font-size: 16px;
+  font-size: 14px;
   color: #ff8f8f;
+  white-space: nowrap;
+}
+.c31pilebox {
+  display: grid;
+}
+.c31pilebox > * {
+  grid-area: 1 / 1;
 }
 .c31felt {
   display: flex;
@@ -387,53 +448,50 @@ button.c31top {
   }
 }
 .c31status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  margin: 4px 0;
   text-align: center;
-  margin: 10px 0;
-  min-height: 1.4em;
-  color: #d8e8d0;
+  line-height: 1.3;
 }
-.c31status.mine {
+.c31status .mine {
   color: var(--gold);
   font-weight: 600;
 }
 .c31pay {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 0 10px;
+  gap: 6px;
   color: var(--gold);
   font-weight: 600;
-  text-align: center;
-  text-shadow:
-    0 1px 0 #000,
-    0 0 6px #000;
 }
 .c31hand {
+  --cw: min(96px, calc((100vw - 64px) / 4));
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: calc(var(--cw) * 1.4 + 24px);
   margin: 6px 0;
-}
-.c31hand.pickone .c31.c31big {
-  --cw: 86px;
-}
-.c31hand.pickone .c31.pick {
-  animation: c31nudge 1.6s ease-in-out infinite;
-}
-@keyframes c31nudge {
-  50% {
-    transform: translateY(-4px);
-  }
 }
 .c31me {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin: 8px 0;
+  height: 50px;
+  margin: 4px 0;
+}
+.c31act {
+  min-height: 46px;
+  margin: 4px 0 10px;
 }
 .c31tot {
+  min-width: 92px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -481,6 +539,7 @@ button.c31top {
   font-size: 14px;
 }
 .c31log {
+  min-height: 4.6em;
   list-style: none;
   padding: 0;
   margin: 8px 0 0;
@@ -489,15 +548,6 @@ button.c31top {
   font-size: 13px;
 }
 @media (max-width: 420px) {
-  .c31.c31big {
-    --cw: 88px;
-  }
-  .c31hand.pickone .c31.c31big {
-    --cw: 80px;
-  }
-  .c31hand {
-    gap: 6px;
-  }
   .c31seat {
     min-width: 0;
     padding: 6px;
@@ -678,14 +728,12 @@ button.c31top {
     opacity: 0.2;
   }
 }
-/* the table's pieces float on the scene as dark glass */
+/* the table's pieces float on the scene as dark glass (no blur: it would put the cards crossing it out of order) */
 .lk-camp .c31seat,
 .lk-camp .c31hand,
 .lk-camp .c31lobby .c31who {
-  background: #120f1aa8;
+  background: #120f1abf;
   border: 2px solid #ffffff1f;
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
 }
 .lk-camp .c31seat.turn {
   border-color: var(--gold);
@@ -701,7 +749,7 @@ button.c31top {
   background: none;
 }
 .lk-camp .c31status,
-.lk-camp .c31pile span,
+.lk-camp .c31pile > span,
 .lk-camp .c31rules,
 .lk-camp .c31log {
   color: #fff4e0;
@@ -709,7 +757,7 @@ button.c31top {
     0 1px 0 #000,
     0 0 6px #000;
 }
-.lk-camp .c31status.mine {
+.lk-camp .c31status .c31pay {
   color: var(--gold);
 }
 .lk-camp .c31tot small {
@@ -791,5 +839,14 @@ button.c31top {
     background:
       radial-gradient(60vmax 45vmax at calc(var(--fx) * 100%) calc(var(--fy) * 100%), #0000 30%, #0b071a90 100%),
       linear-gradient(#2e2346cc, #b0606040 45%, #0000 70%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c31hurt,
+  .c31who > .c31score,
+  button.c31deck,
+  button.c31top {
+    animation: none !important;
   }
 }

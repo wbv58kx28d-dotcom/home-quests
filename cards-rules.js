@@ -402,10 +402,55 @@ export const canClear = (t, id, recOf, now) =>
   now - (t.at || 0) > KEEP_MS ||
   (t.status === 'over' && (!familyGame(t) || people(t).every(s => !cardDue(t, id, s.cid, recOf(s.cid)))));
 
+// ---------- which cards move ----------
+// Between two looks at the same table: each card that changed place, as {c, from, flip, wait, late}. from is 'deck',
+// 'pile' or the hero whose hand it left; flip 'up' or 'down' when it turns over on the way (a card is face up on the
+// pile, in my own hand, and everywhere once hands are shown); wait is its turn in a line of cards (the deal goes
+// round the table one card each); late is ms to hold back, so hands turn over after the last card has landed.
+const placeOf = t => {
+  const m = {};
+  for (const [cid, h] of Object.entries(t.hands || {})) for (const c of h) m[c] = cid;
+  for (const c of t.pile || []) m[c] = 'pile';
+  return m;
+};
+const shown = t => t.status === 'show' || t.status === 'over';
+export function cardPlan(prev, t, me) {
+  if (!t.round) return [];
+  const up = (tb, at) => at === 'pile' || at === me || (at !== 'deck' && shown(tb));
+  const top = t.pile[t.pile.length - 1],
+    seats = t.seats.map(s => s.cid).filter(cid => t.hands[cid]);
+  if (prev.round !== t.round || (shown(prev) && !shown(t))) {
+    const out = [];
+    for (let i = 0; i < 3; i++)
+      seats.forEach((cid, j) => {
+        const c = t.hands[cid][i];
+        if (c) out.push({ c, from: 'deck', flip: up(t, cid) ? 'up' : '', wait: i * seats.length + j, late: 0 });
+      });
+    if (top) out.push({ c: top, from: 'deck', flip: 'up', wait: seats.length * 3, late: 0 });
+    return out;
+  }
+  const was = placeOf(prev),
+    out = [];
+  const add = (c, at, wait, late) => {
+    const from = was[c] || 'deck',
+      a = up(prev, from),
+      b = up(t, at);
+    if (from !== at || a !== b) out.push({ c, from, flip: a === b ? '' : b ? 'up' : 'down', wait, late });
+  };
+  if (top) add(top, 'pile', 0, 0);
+  let n = 0;
+  for (const cid of seats) {
+    const turning = shown(t) && !shown(prev) && cid !== me;
+    for (const c of t.hands[cid]) add(c, cid, turning ? n++ : 0, turning ? 450 : 0);
+  }
+  return out;
+}
+
 // ---------- how a card looks (HTML strings; cards.css styles them) ----------
 // A face-up card: rank and a small suit picture in two corners, the suit's element in the middle (the class
 // shield on a face card, the element on a gold laurel for an Ace) and its points on a tag when they aren't
-// the number on it. o.on: a card that counts toward the hand's score; o.pick: can be tapped; o.big: in your hand.
+// the number on it. o.on: a card that counts toward the hand's score; o.pick: can be tapped; o.big: in your hand;
+// o.btn: a button even when it can't be tapped now, so the card on screen stays the same element between turns.
 // where the element pictures sit on a number card, in % of the pip box
 const P9 = [
   [25, 12],
@@ -495,9 +540,11 @@ export function cardHtml(c, o = {}) {
   ]
     .filter(Boolean)
     .join(' ');
-  const tag = o.pick ? 'button' : 'div';
-  return `<${tag} class="${cls}" ${o.pick ? `data-c31card="${c}"` : ''} aria-label="${cardName(c)}">${corner('tl')}${mid}${pts}</${tag}>`;
+  const tag = o.pick || o.btn ? 'button' : 'div';
+  return `<${tag} class="${cls}" ${o.btn ? `data-c="${c}"` : ''} ${o.pick ? `data-c31card="${c}"` : o.btn ? 'disabled' : ''} aria-label="${cardName(c)}">${corner('tl')}${mid}${pts}</${tag}>`;
 }
 // a face-down card (the deck, other players' hands)
-export const backHtml = (o = {}) =>
-  `<${o.pick ? 'button' : 'div'} class="c31 c31back ${o.cls || ''}" ${o.pick ? 'data-c31deck' : ''} aria-label="${o.label || 'Card'}"><img class="pix" src="art/app/crest.png" alt="" draggable="false"></${o.pick ? 'button' : 'div'}>`;
+export const backHtml = (o = {}) => {
+  const tag = o.pick || o.btn ? 'button' : 'div';
+  return `<${tag} class="c31 c31back ${o.cls || ''}" ${o.pick ? 'data-c31deck' : o.btn ? 'disabled' : ''} aria-label="${o.label || 'Card'}"><img class="pix" src="art/app/crest.png" alt="" draggable="false"></${tag}>`;
+};
