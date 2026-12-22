@@ -21,6 +21,7 @@ import {
   because,
   chars,
   difEarn,
+  emit,
   feature,
   flag,
   fs,
@@ -192,6 +193,12 @@ function pay() {
     state.raid = { ...state.raid, got: [...(state.raid.got || []), r.wk].slice(-GOT_KEEP) };
     state.gold += g;
     if (g) because(`Beat ${n} together`);
+    emit('cheer', {
+      size: 'win',
+      head: `${bossOf(r.boss).n} is beaten!`,
+      sub: g ? `Your family did it! +${g} gold` : 'Your family did it!',
+      pic: bossPic(bossOf(r.boss), 128),
+    });
     toast(`Your family beat ${n}!${g ? ` +${g} gold` : ''}`);
     save();
   }
