@@ -76,6 +76,8 @@ Built so far: Hearthstead, all 13 shapes but the market (`map3d-shops.js`). The 
 | Kitchen / Tailor / Herbalist | outdoor oven / dyed cloth on poles / glass-roofed herb beds | Hearthstead, and Port Brine / Port Brine / Mossgate |
 | Market | stalls round a square | Crossroads Keep |
 
+**How towns look: "Cozy + Crisp"** (Josh, 2026-12-21, from mockups: "the buildings lack a bit of contrast", then "mix cozy and crisp"). Cream walls against dark timber, a big step between sun and shade, an ink line round every building, windows lit at all hours, a cobbled square, and roofs in six muted colours (`brick`, `teal`, `plum`, `navy`, `gold`, `sage` in `map3d-shapes.js`), one kind of shop to a colour where there are enough. In winter the snow slides off the foot of a roof, so its colour still tells the shop.
+
 The five main shops are the same everywhere, so a town's workshops are what tell it apart: they stand nearest the square.
 
 Places to model: Whisperwood 2, Saltreach 4, Goldmeadow 4, Ironcrag 6, Ashen Wastes 6, Starfall 3.

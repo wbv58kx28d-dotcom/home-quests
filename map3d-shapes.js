@@ -13,9 +13,9 @@ export const RAMPS = {
   ember: '371a20 5c2823 87392a b0502d d06d30 e78f3c f3b252 fbd883',
   roof: '35151e 57202a 7c2c2c a13b2f bf5235 d76e46 ea9362 f6bd8a',
   thatch: '3a2420 5f3b27 86582d ae7836 cb9944 e2b75a f0d17e fae8aa',
-  slate: '141c2a 1e2a3c 2b3b51 3b4f68 506782 6a839c 8ca4b8 b5c8d3',
-  plaster: '45363a 69534d 8f745f b5967a d1b494 e6d3b0 f4e7c9 fff8e4',
-  timber: '1d1117 311d1c 492b23 64402c 805437 9d6d45 b98858 d2a672',
+  slate: '171d2e 232e43 354558 4b5f74 687d90 8a9cab b1bec6 dae1e2',
+  plaster: '4b3850 6f556c 9c7c82 cba596 ebd1b0 f9e8c8 fff4dc fffcf0',
+  timber: '160b14 25141f 3b2024 542f28 734833 96663f bb8b5a d6ab78',
   sea: '0e2446 123157 163e6b 1a4f7e 216592 2f80ab 57a9c6 9cdbe2',
   fresh: '103955 154a69 1a5b7c 226f91 2f87a6 4ba5bc 7dc7d3 c4ebec',
   snow: '4a6188 6d86aa 93aac8 b6c9df d2e0ee e6f0f8 f5fafd ffffff',
@@ -23,6 +23,14 @@ export const RAMPS = {
   smoke: '7d7a88 9895a1 b0adb7 c5c2ca d7d5da e5e4e7 f1f0f0 fbfaf7',
   pink: '4a2238 6e3350 994a69 c26a86 de8ea2 efb1bd f9d1d5 ffeef0',
   glass: '141b2b 1b2740 24365a 2f4a75 416392 6288b0 96b8d0 d3e6ec',
+  // the towns' roofs, and the stones of their squares
+  brick: '2c1220 4f1b30 7b2a3a a73f41 cc5f4e e58668 f3b18d fbdac0',
+  teal: '132534 1c3f4e 235f68 33807f 4fa094 7bbca4 aad6b6 dcedce',
+  plum: '24152f 3f2549 5c3168 7a4684 97629a b688ae d5afc0 f1dbda',
+  navy: '141832 1f2850 31406d 465e90 647fad 8ba6c6 b7cad9 e2eaed',
+  gold: '3a1f1c 673a24 97602f c0843a dfa74a f1c66e fae09a fff4cc',
+  sage: '1a2830 28443f 3e614c 5a7e5a 7c9d70 a2bb8c c8d4ad ebedd2',
+  cobble: '2c2136 473650 675161 867076 a88f8c c6ab9c dfc6b0 f3e2cc',
 };
 export const R = Object.fromEntries(Object.keys(RAMPS).map((k, i) => [k, i]));
 export const SPR = 32; // palette rows from here on belong to the flat pictures

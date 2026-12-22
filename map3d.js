@@ -12,7 +12,7 @@ export const PITCH = 0.66; // how steeply the camera looks down, in radians
 const TILE = 32, // the land is drawn in squares this many units wide, so squares off screen are skipped
   SHADOW = 3072;
 const TIMES = {
-  day: { L: [-0.5, 0.74, 0.45], tint: [1, 1, 1], night: 0, low: 0 },
+  day: { L: [-0.36, 0.69, 0.7], tint: [1.02, 0.99, 0.97], night: 0, low: 0 },
   dusk: { L: [-0.86, 0.38, 0.34], tint: [1.04, 0.87, 0.8], night: 0, low: 1 },
   night: { L: [0.42, 0.74, 0.53], tint: [0.46, 0.54, 0.8], night: 1, low: 0 },
 };
@@ -100,6 +100,27 @@ export async function createMap(canvas, base) {
   };
   const fA = tex(gw, gh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, land.near, gl.LINEAR),
     fH = tex(gw, gh, gl.RGBA16F, gl.RGBA, gl.FLOAT, land.land, gl.LINEAR);
+  // how far each spot is from its town's nearest building (up to 8 units) and from the town's middle (up to 85)
+  const town = new Uint8Array(gw * gh * 2).fill(255);
+  for (const [x, z] of B.towns.map(p => p.map(Math.round)))
+    for (let j = Math.max(0, z - 85); j < Math.min(gh, z + 85); j++)
+      for (let i = Math.max(0, x - 85); i < Math.min(gw, x + 85); i++) {
+        const k = (j * gw + i) * 2 + 1;
+        town[k] = Math.min(town[k], Math.hypot(i - x, j - z) * 3);
+      }
+  for (const [x, z, a, b, turn] of B.yards) {
+    const c = Math.cos(turn),
+      s = Math.sin(turn),
+      r = Math.ceil(Math.hypot(a, b) + 8);
+    for (let j = Math.max(0, Math.floor(z) - r); j < Math.min(gh, z + r); j++)
+      for (let i = Math.max(0, Math.floor(x) - r); i < Math.min(gw, x + r); i++) {
+        const u = Math.abs((i - x) * c - (j - z) * s) - a,
+          v = Math.abs((i - x) * s + (j - z) * c) - b,
+          k = (j * gw + i) * 2;
+        town[k] = Math.min(town[k], Math.max(0, Math.hypot(Math.max(u, 0), Math.max(v, 0))) * 31.875);
+      }
+  }
+  const fT = tex(gw, gh, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, town, gl.LINEAR);
   let fM = tex(1, 1, gl.R8, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(1), gl.LINEAR);
   const colours = new Uint8Array(64 * 40 * 4).fill(255);
   Object.values(RAMPS).forEach((r, y) => hex(r).forEach((c, i) => colours.set(c, (y * 64 + i) * 4)));
@@ -373,11 +394,12 @@ export async function createMap(canvas, base) {
     gl.uniform1f(u.flip, 0);
     gl.uniformMatrix4fv(u.sun, false, sunView(L));
     gl.uniform3fv(u.L, L);
-    ['fA', 'fH', 'shadow', 'spr', 'fM'].forEach((k, i) => gl.uniform1i(u[k], i));
+    ['fA', 'fH', 'shadow', 'spr', 'fM', 'fT'].forEach((k, i) => gl.uniform1i(u[k], i));
     bind(0, fA);
     bind(1, fH);
     bind(3, spr);
     bind(4, fM);
+    bind(5, fT);
     if (sunMoved) {
       // shadows are drawn again only when the sun moves, for the whole region
       for (const k in spread) moveTo(M[k], M[k].all);
@@ -425,7 +447,7 @@ export async function createMap(canvas, base) {
     gl.uniform1f(v.mirror, st.mirror ? 1 : 0);
     gl.bindVertexArray(screen);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    for (let i = 0; i < 5; i++) bind(i, null);
+    for (let i = 0; i < 6; i++) bind(i, null);
   }
   return {
     D,
