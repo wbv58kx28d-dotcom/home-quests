@@ -20,6 +20,8 @@ import {
   weekStart,
 } from './core.js';
 import { apf } from './travel.js';
+import { andList } from './together-rules.js';
+import { feedWith } from './pal-rules.js';
 import { sceneLightHtml, sceneStyle } from './scene.js';
 
 // each family member's colour (name tags, feed names, avatar rings), by the order their heroes were made
@@ -97,13 +99,21 @@ function renderFamily() {
       )
       .join('') || '<p class="empty">No one here yet.</p>';
 }
+// who a line is about: its hero, and whoever did the quest with them (plan 70)
+function feedNames(f) {
+  const names = [
+    `<b class="fname">${esc(f.name)}</b>`,
+    ...feedWith(f, chars).map(id => `<b class="fname" style="--mc:${colourOf(id)}">${esc(chars[id].name)}</b>`),
+  ];
+  return andList(names);
+}
 function renderFeed(items) {
   lastFeed = items;
   $('feed').innerHTML = items.length
     ? items
         .map(f => {
           const d = new Date(f.ts);
-          return `<li style="--mc:${colourByName(f.name)}"><span class="favatar">${heroSvg(lookOf(f.cid, f.look), 28)}</span><div><div class="nm"><b class="fname">${esc(f.name)}</b> ${esc(feedWords(f.t, f.xp))}</div><div class="mt">${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div>${feedExtras.map(fn => fn(f)).join('')}</div><span class="xp">${f.xp ? '+' + Number(f.xp) : ''}</span></li>`;
+          return `<li style="--mc:${colourByName(f.name)}"><span class="favatar">${heroSvg(lookOf(f.cid, f.look), 28)}</span><div><div class="nm">${feedNames(f)} ${esc(feedWords(f.t, f.xp))}</div><div class="mt">${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div>${feedExtras.map(fn => fn(f)).join('')}</div><span class="xp">${f.xp ? '+' + Number(f.xp) : ''}</span></li>`;
         })
         .join('')
     : '<li><span></span><div class="empty">Family quests will show up here.</div><span></span></li>';

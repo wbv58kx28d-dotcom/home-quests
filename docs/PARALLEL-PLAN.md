@@ -61,7 +61,7 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 | F2 | ~~One shared celebration~~ | [plan 62](plans/62-celebration.md) | **Built**, behind `cheer`. A big win calls `emit('cheer', {size: 'win', head, sub, pic})`; R2 uses that for the finishing battle |
 | F3 | ~~Raids, R4: the trophy~~ | `docs/plans/52-family-raids.md` | **Built**: R2 (the finishing battle), R3 (the family pot, switch `pot`, `STATE_V` 27, new `pot` rule) and R4 (the home trophy and titles). Only the bosses' own pictures are left, when Pixel Lab delivers them |
 | F4 | ~~Chore monsters (3.9)~~ | [plan 67](plans/67-chore-monsters.md) | **Built**, behind `chmon` (`STATE_V` 28, new `chmons` rule). Made on Quest boards; Stars outside the daily cap, inside a weekly number for each hero |
-| F5 | **"Quest together" prompt (small add-on)** | none needed | Most of the old item shipped as `together` (plan 53, PR 192): pick everyone who helped, and each earns the full reward. Left: when two heroes are in the same town, a one-tap prompt that fills in the companion, and one joint feed line. Uses the card table's `tables` to know who is there |
+| F5 | ~~"Quest together" button~~ | [plan 70](plans/70-quest-together.md) | **Built**, behind `questpal` (needs `together`). Who is in town comes from each hero's save, as on the town page; the card table's `tables` only knows who is sitting at a table |
 
 ### Game lane: depth in the adventure
 
@@ -543,7 +543,7 @@ Ask new ones one at a time, each with a best easy pick and a best long-term pick
 | C. Quests and board | Queue done: quest editing, templates, tour (rebuilt, PR 128), next quest, easy quest making (plan 27), chore library (plan 29), quest types with the lean, quest tabs, Quest boards, board ticks, the rewards table, the "do this next" card. Next: nothing queued | |
 | D. World, travel, gathering | G0 to G2, routes, landmarks, story, quest markers, spots on the new places, fog per place built; what places and spots ask for (plan 63) built; 28 places live. Next: nothing queued | |
 | E. Combat, items, gear, crafting | G2 to G3c, class battles, bestiary, word lists, the tower, the rune board, the Battle screen built. G4 requirements (plan 63) built. Next: ranks in every fight and on the map, Legendary, G5 | |
-| F. Family and social | Active days, reactions, weekly summary, shared board, thank-yous, the card table (prototype), quests together, the reward record built. Next: raids R1 (plan 52), the shared celebration (plan 62), raids R2 to R4 with the pot, chore monsters (plan 67) built; then the "Quest together" prompt | |
+| F. Family and social | Active days, reactions, weekly summary, shared board, thank-yous, the card table (prototype), quests together, the reward record built. Next: raids R1 (plan 52), the shared celebration (plan 62), raids R2 to R4 with the pot, chore monsters (plan 67) and the "Quest together" button (plan 70) built | |
 | G. Art and Map editor | Map art, bridges, seed 2 done; fourteen art passes delivered and wired. Next: the art pipeline in one command with the canvas map styles retired; V8 to V10 | |
 | H. Real-life content | Library card, reading minutes, recipe book with cook mode, shopping list and helper reward, lessons, songbook, routines, printables built. Next: nothing queued | |
 | I. Pets | P0 to P6 done, trick strips wired. The pet at home came with H5 | |

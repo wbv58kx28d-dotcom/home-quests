@@ -1,0 +1,32 @@
+/* The "Quest together" button (pal.js, plan 70), on the kid board's slim line (kid.css .knline) */
+.pals {
+  display: grid;
+  gap: 10px;
+}
+#palRow:not(:empty) {
+  margin-bottom: 14px;
+}
+body.kid:not(.kidfull) #palRow {
+  display: none;
+}
+.palline.on {
+  border-color: var(--gold);
+}
+.palpic {
+  flex: none;
+  line-height: 0;
+}
+.palline button {
+  min-height: 44px;
+}
+.palgo {
+  padding: 8px 14px;
+  background: var(--acc);
+  border: 0;
+  border-radius: 10px;
+  color: #1b1a1e;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}

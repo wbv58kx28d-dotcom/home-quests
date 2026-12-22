@@ -74,7 +74,7 @@ function renderTown() {
   <div class="tbar"><button class="tback" data-town-close>‹ Map</button>${coin(state.gold)}</div>
   <div class="tname"><h2>${esc(P.n)}</h2><div>${T.village ? 'Village' : 'Town'} · ${esc(R.n)} · level ${showLv(R.lv)}+</div></div></div>
   <div class="tbody"><div class="chips"><span>${esc(PROF[R.bonus].n)} +10% XP here</span>${here ? '<span>You are here</span>' : ''}${fam.length ? `<span>${esc(fam.join(', '))} ${fam.length > 1 ? 'are' : 'is'} here</span>` : ''}</div>
-  <p class="sub">${esc(P.d)}</p>`;
+  <p class="sub">${esc(P.d)}</p>${TOWN_TOP.map(fn => fn({ town: townId, here }) || '').join('')}`;
   if (!here)
     h += `<p class="tnote">${m.to === townId ? 'You are on the road here.' : 'You are not in ' + esc(P.n) + '.'} Shops open when you arrive.${!m.to && len && canEnter(townId) ? ' ' + setOutBtn(townId, len) : !m.to && !len && canEnter(townId) ? ' ' + routeBtn(townId) : ''}</p>${needHtml(placeNeed(townId))}`;
   h += `${signs_() ? signGroups(here) : signGrid(here)}${(T.village ? [] : TOWN_EXTRA).map(fn => fn({ town: townId, here }) || '').join('')}</div></div>`;
@@ -123,8 +123,11 @@ const foldOpen = new Set();
 export const shopFold = (key, title, n, body) =>
   `<details class="shelf sfold" data-sfold="${esc(key)}"${foldOpen.has(key) ? ' open' : ''}><summary><b>${esc(title)}</b> <span class="sub">${n}</span></summary>${body}</details>`;
 // A section of its own under a town's shops: townExtra(({ town, here }) => html) (the card table, plan 51)
-const TOWN_EXTRA = [];
+const TOWN_EXTRA = [],
+  TOWN_TOP = [];
 export const townExtra = fn => TOWN_EXTRA.push(fn);
+// and one above the shops: townTop(({ town, here }) => html) (who is here to quest with, plan 70)
+export const townTop = fn => TOWN_TOP.push(fn);
 // The sign over a shop's building on the 3D map: { ic }, or null while that town's shop is hidden. A workshop is
 // under the one Workshops sign while `shopsigns` is off.
 export function shopSign(town, key) {
