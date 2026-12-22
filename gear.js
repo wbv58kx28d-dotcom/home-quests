@@ -1,7 +1,7 @@
 // Home Quests: Gear: rarity, item level, the Armoury screen (ECONOMY.md G3a, stream E).
 // The rules (pieces, compare, sorting, the old save's slots) are in gear-rules.js; this file draws the Armoury,
 // which stands open at the top of the Gear pane on the Me tab, with her fight numbers under it. Behind flag('gearstats').
-import { lvlFrom, showLv } from './rules.js';
+import { showLv } from './rules.js';
 import { $, esc } from './util.js';
 import {
   castToday,
@@ -162,6 +162,37 @@ function wearChange(p) {
   return `<p class="gdelta">${d.map(([n, v]) => `<b class="g-${v > 0 ? 'up' : 'down'}">${v > 0 ? '▲ +' : '▼ −'}${Math.abs(v)} ${n}</b>`).join('')}${swap}</p>`;
 }
 
+// What one piece is worth in a fight: a weapon's is the damage per turn with it in hand, any other piece's is what
+// it adds over an empty slot. [{n, v}], only what isn't zero.
+function pieceWorth(p) {
+  const wearing = key => heroSheet({ ...state.equip, [p.slot]: key });
+  const a = wearing(p.key),
+    weapon = p.slot === 'weapon',
+    b = weapon ? {} : wearing('');
+  return [
+    { ic: 'class_' + a.cls, n: 'Damage per turn', v: (a.perTurn || 0) - (b.perTurn || 0) },
+    { ic: 'heart', n: 'Health', v: weapon ? 0 : a.hp - b.hp },
+  ].filter(x => x.v);
+}
+const worthTxt = (p, v) => (p.slot === 'weapon' ? v : `+${v}`);
+// one item's own stats: its worth in a fight, its stat points and its bonuses
+function pieceStats(p) {
+  const row = (k, v) => `<div class="gsrow"><span>${k}</span><b class="num">${v}</b></div>`,
+    N = STAT_N();
+  return `<div class="apstats">${row('Item level', showLv(p.ilvl))}${pieceWorth(p)
+    .map(x => row(`${pic(x.ic, 16)} ${x.n}`, worthTxt(p, x.v)))
+    .join('')}${Object.entries(piecePoints(p, statDiv()))
+    .map(([k, v]) => row(statIco(k) + ' ' + esc(N[k] || k), `+${v}`))
+    .join('')}${Object.entries(p.fx)
+    .map(([k, v]) => `<div class="gsrow"><span>${esc(fxText({ [k]: v }))}</span></div>`)
+    .join('')}</div>`;
+}
+// the worn piece she tapped, right under the paper doll
+function wornCard(p, kid) {
+  return `<div class="awornc" id="aWorn" style="--rc:${rar(p).c}"><div class="awornh">${frame(p, kid ? 56 : 48)}<div><b>${esc(p.n)}</b><span class="sub">${esc(SLOT_NAME[p.slot])} · ${rarTag(p)}</span></div><button class="ghost mini" data-aall aria-label="Close">✕</button></div>
+  ${pieceStats(p)}${gemPanel(p)}<div class="row"><button class="ghost" data-aoff="${p.slot}">Take it off</button></div></div>`;
+}
+
 // the paper doll (docs/UI-STYLE.md "Armoury"): the hero in the region scene, armour and weapon slots on each
 // side, the other slots in a row under it. A green ▲ marks a slot with something better stored.
 const DOLL_L = ['head', 'hands', 'weapon'],
@@ -171,13 +202,13 @@ function slotBtn(sl, w, better) {
   const p = w[sl];
   return `<button class="aslot${p ? '' : ' empty'}${slotPick === sl ? ' on' : ''}" data-aslot="${sl}" aria-pressed="${slotPick === sl}" aria-label="${esc(SLOT_NAME[sl])}: ${p ? `${esc(p.n)}, ${rar(p).n}` : 'empty'}${better.has(sl) ? ', something better stored' : ''}">${frame(p, 48)}${gemDot(p)}${better.has(sl) ? '<span class="aup" aria-hidden="true">▲</span>' : ''}<span class="an">${esc(SLOT_NAME[sl])}</span></button>`;
 }
-function wornGrid(w, better) {
+function wornGrid(w, better, kid) {
   return `<div class="adoll"><div class="acolx">${DOLL_L.map(sl => slotBtn(sl, w, better)).join('')}</div>
   <div class="ahero" style="${sceneStyle()}">${sceneLightHtml()}${heroSvg(profile.look, 96, false)}</div>
   <div class="acolx">${DOLL_R.map(sl => slotBtn(sl, w, better)).join('')}</div></div>
   <div class="alow">${DOLL_LOW.filter(sl => sl !== 'tool' || !toolsOn())
     .map(sl => slotBtn(sl, w, better))
-    .join('')}</div>${beltHtml()}`;
+    .join('')}</div>${slotPick && w[slotPick] ? wornCard(w[slotPick], kid) : ''}${beltHtml()}`;
 }
 // her gathering tools (plan 68): the best of each kind. Nothing to put on, so nothing to tap.
 const beltHtml = () =>
@@ -209,10 +240,22 @@ function statRows(p, cur, row, num) {
     )
     .join('');
 }
+// damage and health, each piece's own
+function worthRows(p, cur, row, num) {
+  const a = pieceWorth(p),
+    b = cur ? pieceWorth(cur) : [];
+  return ['Damage per turn', 'Health']
+    .map(n => {
+      const x = a.find(q => q.n === n)?.v || 0,
+        y = b.find(q => q.n === n)?.v || 0;
+      return x || y ? row(n, x ? worthTxt(p, x) : '–', y ? worthTxt(cur, y) : '–', num(x, y)) : '';
+    })
+    .join('');
+}
 function compareCard(p, w, kid) {
   const cur = w[p.slot],
     c = compare(p, cur),
-    tooHigh = !!wearLock(p.id, p.need);
+    lock = wearLock(p.id, p.need); // "needs level 12", "needs Knight level 10" or ''
   const col = (x, label) =>
     `<div class="acol"><span class="sub">${label}</span>${frame(x, kid ? 64 : 48)}${x ? `<b>${esc(x.n)}</b>${rarTag(x)}` : '<b>Nothing</b>'}</div>`;
   let rows = '';
@@ -224,6 +267,7 @@ function compareCard(p, w, kid) {
       `<table class="acmp"><thead><tr><th></th><th>This</th><th>Worn now</th><th></th></tr></thead><tbody>` +
       row('Rarity', rar(p).n, cur ? rar(cur).n : '–', cur ? num(p.r, cur.r) : 'up') +
       row('Item level', showLv(p.ilvl), cur ? showLv(cur.ilvl) : '–', cur ? num(p.ilvl, cur.ilvl) : 'up') +
+      worthRows(p, cur, row, num) +
       statRows(p, cur, row, num) +
       c.lines
         .map(l =>
@@ -239,10 +283,10 @@ function compareCard(p, w, kid) {
   }
   return `<div class="card acard" id="aCompare" style="--rc:${rar(p).c}"><header><h2>New for your ${esc(SLOT_NAME[p.slot]).toLowerCase()}</h2><button class="ghost mini" data-aclose aria-label="Close compare">✕</button></header><div class="body">
   <div class="acols">${col(p, 'This')}<div class="avs">${arrow(c.dir, true)}</div>${col(cur, 'Worn now')}</div>${rows}
-  ${wearChange(p)}${statLine(p) ? `<p class="astat">${statLineHtml(p)}</p>` : ''}${!kid && p.fx && Object.keys(p.fx).length ? `<p class="sub">${esc(fxText(p.fx))}</p>` : ''}
+  ${wearChange(p)}${kid ? pieceStats(p) : ''}
   <div class="row">${
-    tooHigh
-      ? `<button disabled>Needs level ${showLv(p.need)}</button><span class="sub">You are level ${lvlFrom(state.xp).l}.</span>`
+    lock
+      ? `<button disabled>${esc(lock[0].toUpperCase() + lock.slice(1))}</button>`
       : `<button class="big" data-awear="${esc(p.key)}">Wear it</button>`
   }<button class="qb ghost" data-aclose>Keep in bag</button></div></div></div>`;
 }
@@ -290,8 +334,8 @@ function renderArmoury() {
   const focusKey = keepFocus && [...Object.entries(keepFocus.dataset)].map(([k, v]) => `[data-${k}="${v}"]`)[0];
   sec.innerHTML = `<div class="armoury${kid ? ' kid' : ''}">
   <div class="card"><header><h2>Armoury</h2></header><div class="body">
-   <p class="sub">${'Tap a slot to see what fits there.'}</p>
-   ${wornGrid(w, better)}
+   <p class="sub">${'Tap an item to see its stats.'}</p>
+   ${wornGrid(w, better, kid)}
    ${statSheet(w, avg, kid)}
    ${setLines()}
    ${unusedNote(kid)}
@@ -300,7 +344,6 @@ function renderArmoury() {
   ${p ? '' : tip}
   ${p ? compareCard(p, w, kid) : ''}
   <div class="card"><header><h2>${slotPick ? `Stored: ${esc(SLOT_NAME[slotPick])}` : 'Stored'}</h2>${slotPick ? '<button class="ghost mini" data-aall>Show all</button>' : ''}${sorter}</header><div class="body">
-   ${slotPick && w[slotPick] ? `<div class="row aoffrow"><span class="sub">Wearing <b>${esc(w[slotPick].n)}</b>.</span><button class="ghost mini" data-aoff="${slotPick}">Take it off</button></div>${gemPanel(w[slotPick])}` : ''}
    ${rows ? `<div class="alist">${rows}</div>` : `<p class="empty">${slotPick ? 'Nothing else for this slot yet.' : 'Everything you own is worn. Gear you find or buy and don’t wear waits here.'}</p>`}
   </div></div></div>`;
   if (focusKey) sec.querySelector(focusKey)?.focus();
@@ -336,7 +379,9 @@ export function init() {
       const sl = b.dataset.aslot;
       slotPick = slotPick === sl ? '' : sl;
       sel = '';
-      return render();
+      render();
+      $('aWorn')?.scrollIntoView({ block: 'nearest' });
+      return;
     }
     if (t.closest('[data-aall]')) {
       slotPick = '';
