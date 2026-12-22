@@ -60,6 +60,10 @@ Each step is a PR of its own and leaves the switch usable.
 | **M5. Places in 3D** | Models region by region in the same order, 25 after the valley's three | Each region goes live when its places are done |
 | **M6. Flat map retired** | It stays as the fallback only | One release with `map3d` on and no complaints |
 
+**Whisperwood is built** (2026-12-22), land and places together: Mossgate (three great trees with homes in them, rope bridges, all twelve shops round them), Moonwell Ruins, Timber Hollow and Glimmer Cove (`map3d-places.js`). Trees more than 7 units inside a forest are drawn with a third of the sides (`deepTree`), so the region has fewer triangles than the valley had when it ran at 60 on Josh's phone. Forest trees stand back from a settlement. A signpost that would cover a place moves on along its trail.
+
+To add a region: its id in `REGIONS3D` and its places in `MODELS` (`art-src/build3d.py`), its id in `REGIONS_3D` (`map3d-view.js`), its places in `KEEP` and `make` (`map3d-places.js`), and its town and villages in `TOWN_SHOPS` (`map3d-shops.js`).
+
 **Towns show their shops** (Josh, 2026-12-21: "we'll want some more variety in the buildings. Perhaps we make so that it is clear what shops are available in each location"). Each kind of shop gets one building shape, used in every town, with a hanging sign carrying the shop's own icon (`SHOPS` in `shop.js`). A town's roofs and walls follow its region, and its size follows its tier (1 to 3). A shop hidden by `shopGate()` keeps its building but has no sign.
 
 Built so far: Hearthstead, all 13 shapes but the market (`map3d-shops.js`). The buildings stand in rings round the well, doors to the middle, each on the nearest free dry ground. Signs show from the usual zoom up. Buildings and signs are only to look at: the whole town is one button, as before (Josh, 2026-12-21: tapping small buildings "would be cumbersome").

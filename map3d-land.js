@@ -41,6 +41,7 @@ export function readLand(data, stride, D) {
     land,
     height,
     waterAt: (x, z) => (near[at(x, z)] - 128) / 5,
+    woodAt: (x, z) => (near[at(x, z) + 2] - 128) / 8,
     mistAt: (x, z) => land[at(x, z) + 2],
   };
 }

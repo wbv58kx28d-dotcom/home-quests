@@ -31,6 +31,7 @@ export const RAMPS = {
   gold: '3a1f1c 673a24 97602f c0843a dfa74a f1c66e fae09a fff4cc',
   sage: '1a2830 28443f 3e614c 5a7e5a 7c9d70 a2bb8c c8d4ad ebedd2',
   cobble: '2c2136 473650 675161 867076 a88f8c c6ab9c dfc6b0 f3e2cc',
+  gem: '182a5c 23468a 2f6cb4 3f95d2 62bde6 93dcf2 c6f1fa f4ffff', // crystals, and the Moonwell
 };
 export const R = Object.fromEntries(Object.keys(RAMPS).map((k, i) => [k, i]));
 export const SPR = 32; // palette rows from here on belong to the flat pictures
@@ -50,6 +51,7 @@ export const PAT = {
   wheat: 12,
   ground: 13,
   wall: 14,
+  gem: 16,
   sprite: 20,
 };
 
@@ -71,7 +73,7 @@ export class Mesh {
     const m = this.m;
     this.m = ([a, b, d]) => m([a + x, b, d + z]);
   }
-  tri(ps, ns, uvs, row, pat, raw) {
+  tri(ps, ns, uvs, row, pat = 0, raw = false) {
     const q = raw ? ps : ps.map(this.m),
       o = this.m([0, 0, 0]);
     const N = ns

@@ -4,7 +4,19 @@
 // The camera has no perspective and moves by whole pixels, so nothing shimmers when the map is dragged.
 // This file only draws. Where the camera is, when to draw and everything laid over the picture is map3d-view.js.
 import { readLand } from './map3d-land.js';
-import { buildRegion, bush, flame, gull, leafTree, pineTree, puff, rock, sailMesh, wheelMesh } from './map3d-models.js';
+import {
+  buildRegion,
+  bush,
+  deepTree,
+  flame,
+  gull,
+  leafTree,
+  pineTree,
+  puff,
+  rock,
+  sailMesh,
+  wheelMesh,
+} from './map3d-models.js';
 import { PAT, R, RAMPS, SPR, hex } from './map3d-shapes.js';
 import { FS, FS2, RANGE, VS, VS2 } from './map3d-shaders.js';
 
@@ -56,7 +68,7 @@ export async function createMap(canvas, base) {
     { gw, gh, height } = land,
     W = D.w,
     H = D.h;
-  const B = buildRegion(D, height, land.waterAt);
+  const B = buildRegion(D, height, land.waterAt, land.woodAt);
 
   // ---------- programs and textures ----------
   const program = (v, f) => {
@@ -218,6 +230,7 @@ export async function createMap(canvas, base) {
     land: thing(square, tiles),
     wet: thing(wet, ONE),
     leaf: thing(leafTree, B.inst.leaf),
+    deep: thing(deepTree, B.inst.deep),
     pine: thing(pineTree, B.inst.pine),
     bush: thing(bush, B.inst.bush),
     rock: thing(rock, B.inst.rock),
@@ -235,7 +248,7 @@ export async function createMap(canvas, base) {
   const cards = D.places
     .filter(p => D.spr[p.id])
     .map((p, i) => thing(card(p.id), [p.x, height(p.x, p.y + 5) - 0.3, p.y + 5, 0.25, 0, 60 + (i % 30) * 5, 0, 0]));
-  const spread = { land: TILE, leaf: 12, pine: 14, bush: 5, rock: 5 }; // kept in view this far past the screen's edge
+  const spread = { land: TILE, leaf: 12, deep: 12, pine: 14, bush: 5, rock: 5 }; // kept in view this far past the screen's edge
 
   // ---------- where it is drawn ----------
   const shadow = tex(SHADOW, SHADOW, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null),
@@ -282,8 +295,8 @@ export async function createMap(canvas, base) {
     gl.bindVertexArray(m.a);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, m.k);
   };
-  function solids(shade) {
-    for (const k of ['leaf', 'pine', 'bush', 'rock', 'build']) show(M[k]);
+  function solids(shade, mirror) {
+    for (const k of ['leaf', 'deep', 'pine', 'bush', 'rock', 'build']) if (!(mirror && k === 'deep')) show(M[k]); // trees deep in a forest are far from any water
     const s = st.calm || shade ? 0.4 : st.t;
     show(M.sails, 0.35 + s * 0.55);
     show(M.wheel, 0.1 - s * 0.6);
@@ -425,7 +438,7 @@ export async function createMap(canvas, base) {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform1f(u.flip, 1);
       show(M.land);
-      solids();
+      solids(false, true);
       gl.uniform1f(u.flip, 0);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, T1.f);
