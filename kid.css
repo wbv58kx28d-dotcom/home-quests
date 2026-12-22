@@ -26,12 +26,12 @@ body.kid:not(.kidfull) #v-board > .grid {
   }
 }
 /* tablets and computers: kids get the same picture tab bar as on a phone (Quests, Map, Pets, Treasure, Me)
-   instead of the grown-up row of text tabs; the bar is centred so it doesn't stretch across a wide screen */
+   instead of the grown-up row of text tabs, and so do grown-ups with one menu (menu.css); the bar is centred so it doesn't stretch across a wide screen */
 @media (min-width: 601px) {
-  body.kid nav:not(#tabbar) {
+  body:is(.kid, .onemenu) nav:not(#tabbar) {
     display: none;
   }
-  body.kid #tabbar {
+  body:is(.kid, .onemenu) #tabbar {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
@@ -49,8 +49,8 @@ body.kid:not(.kidfull) #v-board > .grid {
     border-radius: 16px 16px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  body.kid #tabbar a,
-  body.kid #tabbar button {
+  body:is(.kid, .onemenu) #tabbar a,
+  body:is(.kid, .onemenu) #tabbar button {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -66,21 +66,21 @@ body.kid:not(.kidfull) #v-board > .grid {
     font-size: 14px;
     font-weight: 800;
   }
-  body.kid #tabbar [hidden] {
+  body:is(.kid, .onemenu) #tabbar [hidden] {
     display: none;
   }
-  body.kid #tabbar .on {
+  body:is(.kid, .onemenu) #tabbar .on {
     color: var(--acc);
     border-top-color: var(--acc);
   }
-  body.kid #tabbar img {
+  body:is(.kid, .onemenu) #tabbar img {
     width: 32px;
     height: 32px;
   }
-  body.kid {
+  body:is(.kid, .onemenu) {
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
-  body.kid #toast {
+  body:is(.kid, .onemenu) #toast {
     bottom: calc(90px + env(safe-area-inset-bottom));
   }
 }

@@ -76,6 +76,7 @@ import { init as chest } from './chest.js';
 import { init as sceneDepth } from './scene-depth.js';
 import { init as cheer } from './cheer.js';
 import { init as purse } from './purse.js';
+import { init as menu } from './menu.js';
 
 core();
 board();
@@ -153,3 +154,5 @@ kid();
 kidnext();
 // last: it hides the cards and links other modules draw (the Quest Creator's, Admin's, the kid lock's)
 questboards();
+// after it: it reads which links are left
+menu();

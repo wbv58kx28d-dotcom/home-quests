@@ -1,5 +1,6 @@
 // Home Quests: Routing between views and the phone tab bar.
 import { editorShown } from './editor.js';
+import { linkCount, moreGroups, tabOf } from './menu-rules.js';
 import { $, esc } from './util.js';
 import { leave, feature, flag, isKid, isOwner, loaded, onReady, onRender, render, views } from './core.js';
 import { mapSeen, renderMap, takePending } from './travel.js';
@@ -38,6 +39,12 @@ const TITLES = {
   mapedit: 'Map editor',
 };
 let cur = 'board';
+// one menu (menu.js, switch `onemenu`): picture rows on the tabs, picture tiles in More
+const one = () => loaded && flag('onemenu');
+const moreLinks = () =>
+  [...document.querySelectorAll('#nav a')]
+    .filter(a => !a.hidden)
+    .map(a => ({ id: a.getAttribute('href').slice(1), ...linkCount(a.textContent) }));
 function syncTabs() {
   const pets = flag('pets');
   $('tbPets').hidden = !pets;
@@ -46,7 +53,14 @@ function syncTabs() {
   const kid = kidTabs();
   $('tbMore').hidden = kid;
   $('tbTreasure').hidden = !kid;
-  $('tbMore').classList.toggle('on', !TABS().includes(cur));
+  const tab = one() ? tabOf(cur, pets) : cur;
+  $('tbMore').classList.toggle('on', !TABS().includes(tab));
+  // one menu: a screen in a tab's row lights its tab, and More shows how many requests wait inside
+  if (one())
+    document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + tab));
+  const n = one() && !kid ? moreLinks().reduce((s, l) => s + (TABS().includes(l.id) ? 0 : l.n), 0) : 0;
+  $('tbMoreN').hidden = !n;
+  $('tbMoreN').textContent = n || '';
   const t = TITLES[cur] || '';
   $('pgTitle').textContent = t;
   $('pgTitle').hidden = !t || (cur === 'board' && kid);
@@ -58,13 +72,26 @@ function moreOpen(open) {
   if (!m) return;
   if (open) {
     const cur = location.hash || '#board';
-    m.innerHTML = [...document.querySelectorAll('#nav a')]
-      .filter(a => !a.hidden && !TABS().includes(a.getAttribute('href').slice(1)))
-      .map(
-        a =>
-          `<a href="${a.getAttribute('href')}" class="${a.getAttribute('href') === cur ? 'on' : ''}">${esc(a.textContent)}</a>`,
-      )
-      .join('');
+    if (one())
+      m.innerHTML = moreGroups(moreLinks(), TABS())
+        .map(
+          ([name, list]) =>
+            `<h2 class="mgroup">${esc(name)}</h2><div class="mtiles">${list
+              .map(
+                x =>
+                  `<a href="#${x.id}" class="${'#' + x.id === cur ? 'on' : ''}"><img class="pix" src="art/${x.pic}" alt="" width="32" height="32"><span>${esc(x.label)}</span>${x.n ? `<i class="mn">${x.n}</i>` : ''}</a>`,
+              )
+              .join('')}</div>`,
+        )
+        .join('');
+    else
+      m.innerHTML = [...document.querySelectorAll('#nav a')]
+        .filter(a => !a.hidden && !TABS().includes(a.getAttribute('href').slice(1)))
+        .map(
+          a =>
+            `<a href="${a.getAttribute('href')}" class="${a.getAttribute('href') === cur ? 'on' : ''}">${esc(a.textContent)}</a>`,
+        )
+        .join('');
   }
   m.hidden = !open;
   b.setAttribute('aria-expanded', String(open));

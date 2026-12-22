@@ -72,6 +72,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 71 | The purse bar: gold, AP and Stars along the top of every screen, towns, shops, fights and dialogs included (switch `purse`) | [71-purse-bar.md](71-purse-bar.md) | Built |
 | 72 | Gentle Strength: yoga, calm, dance and heavy chores build Strength, any quest can say what it builds (switch `builds`); no daily AP limit, and a full pool fills at half speed | [72-gentle-strength.md](72-gentle-strength.md) | Built |
 | 73 | Fight scenes with depth: the backdrop in layers that slide as the view moves, with moving air, on the art we have (switch `scenedepth`) | [73-scene-depth.md](73-scene-depth.md) | Built |
+| 74 | One menu: every screen has one home, picture rows on Map, Pets and Me, a sorted More, five tabs on Me (switch `onemenu`) | [74-one-menu.md](74-one-menu.md) | Built |
 
 **Taking a number:** add a "Reserved" row here in your first commit and open the draft PR straight away. The next free number is 66.
 

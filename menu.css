@@ -1,0 +1,202 @@
+/* one menu (menu.js, docs/plans/74-one-menu.md). body.onemenu is on with the switch.
+   .menurow  the row of picture buttons at the top of Map, Pets and Me     .mn  a number on a button or tile
+   .mgroup / .mtiles  More's groups and their picture tiles */
+.menurow {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.menurow[hidden] {
+  display: none;
+}
+.menurow a {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px 7px;
+  background: var(--pan);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.menurow a.on {
+  color: var(--acc);
+  border-color: var(--acc);
+  background: #2a2018;
+}
+.menurow img,
+.mtiles img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.mn {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  min-width: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: var(--gold);
+  color: #1b1a1e;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 900;
+  line-height: 20px;
+  text-align: center;
+}
+#tabbar .mn {
+  top: 3px;
+  right: calc(50% - 28px);
+}
+@media (min-width: 601px) {
+  .menurow a {
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+    padding: 9px;
+    font-size: 16px;
+  }
+}
+/* the row says where she is, so the page's own title and "back" link step aside */
+body.onemenu:has(#menuRow:not([hidden])) #pgTitle,
+body.onemenu .twback,
+/* these opened a screen that now has a button in the row */
+body.onemenu :is(#homeCard, #plantsCard, #mapPanel .bhbtn),
+/* Family's My log is Me > Log */
+body.onemenu [data-famtab='log'] {
+  display: none;
+}
+/* a phone's map fills the width right under the picture: the row needs its own air above */
+@media (max-width: 600px) {
+  body.onemenu[data-view='map'] .menurow {
+    margin-top: 12px;
+  }
+}
+
+/* More */
+body.onemenu #moreSheet:not([hidden]) {
+  display: block;
+  padding: 14px;
+}
+.mgroup {
+  margin: 0 0 10px;
+  color: var(--gold);
+  font:
+    700 18px 'Pixelify Sans',
+    monospace;
+}
+.mtiles + .mgroup {
+  margin-top: 18px;
+}
+.mtiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+body.onemenu #moreSheet .mtiles a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 4px;
+  background: #1d1c21;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+}
+body.onemenu #moreSheet .mtiles a.on {
+  border-color: var(--acc);
+  color: var(--acc);
+}
+#tabbar a,
+#tabbar button {
+  position: relative;
+}
+/* tablets and computers: the tab bar itself is in kid.css, shared with kid mode; More opens over it */
+@media (min-width: 601px) {
+  body.onemenu #moreSheet:not([hidden]) {
+    position: fixed;
+    left: 50%;
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(620px, calc(100% - 16px));
+    max-height: calc(100dvh - 130px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    z-index: 13;
+    box-sizing: border-box;
+    background: var(--pan);
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 -10px 40px #000a;
+  }
+  /* no text tabs to keep clear of */
+  body.onemenu .lprev {
+    top: calc(var(--purse, 0px) + 8px);
+  }
+}
+
+/* Me: five tabs, and Profile on the gear button beside the name */
+.megear {
+  display: none;
+}
+body.onemenu .megear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin-left: auto;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--pan);
+}
+body.onemenu .megear.on {
+  border-color: var(--acc);
+  background: #2a2018;
+}
+body:not(.onemenu) #meTabs [data-metab='record'],
+body.onemenu #meTabs :is([data-metab='radar'], [data-metab='life'], [data-metab='rewards'], [data-metab='profile']) {
+  display: none;
+}
+body.onemenu #meTabs {
+  display: flex;
+}
+body.onemenu #meTabs button {
+  flex: 1 1 auto;
+  order: 0;
+}
+body.onemenu #meTabs [data-metab='titles'] {
+  order: 1;
+}
+/* cards side by side where there is room */
+body.onemenu .megrid > div:first-child {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+}
+body.onemenu .megrid:not(:has(> .meside > .card:not([hidden]))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* the bars already say what grows each stat */
+body.onemenu #radar + .note {
+  display: none;
+}
+@media (max-width: 600px) {
+  body.onemenu[data-view='character'] #scene {
+    height: 216px;
+  }
+}

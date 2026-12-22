@@ -3,6 +3,7 @@ import { renderQkMine } from './questkit.js';
 import { levelColour, levelTop, lvlFrom, lvlLine, showLv, color, liveSteps, stepsLeft } from './rules.js';
 import { RAID_TITLES, bossTotal } from './raid-rules.js';
 import { STAT_FROM } from './req-rules.js';
+import { mePanes, meTabOf } from './menu-rules.js';
 import { $, esc } from './util.js';
 import {
   CNAME,
@@ -97,15 +98,28 @@ function renderProfs() {
 }
 // stat colours (docs/UI-STYLE.md "Hero"), in STATS order; what grows each stat is STAT_FROM in req-rules.js
 const STAT_C = { STR: '#ff8a6b', END: '#62c96d', FLX: '#8fc8ff', INT: '#c49bff', CRE: '#f4c34f', CHA: '#ff6b7a' };
-let meTab = 'bars';
-function setMeTab(t) {
+let meTab = 'bars',
+  meOne = null;
+const ME_NAMES = [
+  ['bars', 'Bars', 'Stats'],
+  ['titles', 'Titles', 'Collection'],
+];
+// cards of a tab that has more than one, when their own switch is off
+const PANE_SW = { life: 'lifestats', rewards: 'rewards' };
+function setMeTab(to) {
+  const one = flag('onemenu'),
+    t = meTabOf(to, one),
+    panes = mePanes(t, one).filter(p => !PANE_SW[p] || flag(PANE_SW[p]));
   meTab = t;
-  document.querySelectorAll('[data-mepane]').forEach(el => (el.hidden = el.dataset.mepane !== t));
+  document.querySelectorAll('[data-mepane]').forEach(el => (el.hidden = !panes.includes(el.dataset.mepane)));
   document.querySelectorAll('[data-metab]').forEach(b => {
     const on = b.dataset.metab === t;
     b.classList.toggle('on', on);
     b.setAttribute('aria-selected', String(on));
   });
+  const g = document.querySelector('.megear');
+  g?.classList.toggle('on', t === 'profile');
+  g?.setAttribute('aria-pressed', String(t === 'profile'));
 }
 // the level ring, name, title and XP to go under the hero scene
 function meTop() {
@@ -118,11 +132,20 @@ function meTop() {
   // a plain ring: the level number in the middle, the XP towards the next level shaded round the edge,
   // both in the level's colour (white, then the gear rarity colours every ten levels, red, and a turning rainbow at 60)
   return `<div class="lvring${levelTop(L.l) ? ' lvtop' : ''}" role="img" aria-label="${label}" style="--lv:${levelColour(L.l)}"><svg viewBox="0 0 76 76" width="76" height="76" aria-hidden="true"><circle cx="38" cy="38" r="${r}" fill="none" stroke="#3b3741" stroke-width="7"/><circle cx="38" cy="38" r="${r}" fill="none" stroke="var(--lv)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 38 38)"/></svg><span><b>${L.l}</b><small>LEVEL</small></span></div>
- <div><div class="mename">${esc(profile.name)}</div><div class="metitle">${esc(TL ? TL[1] : '')}</div><div class="sub">${lvlLine(L)} · ${state.xp.toLocaleString()} XP in all</div></div>`;
+ <div><div class="mename">${esc(profile.name)}</div><div class="metitle">${esc(TL ? TL[1] : '')}</div><div class="sub">${lvlLine(L)} · ${state.xp.toLocaleString()} XP in all</div></div><button type="button" class="megear${meTab === 'profile' ? ' on' : ''}" aria-label="Profile and settings" aria-pressed="${meTab === 'profile'}"><img class="pix" src="art/icons/gear.png" alt="" width="32" height="32"></button>`;
 }
 function renderChar() {
   $('meTop').innerHTML = meTop();
-  if (!document.querySelector('[data-metab].on')) setMeTab(meTab);
+  // the tabs' names with the switch on and off; turning it re-sorts the cards
+  const one = flag('onemenu');
+  if (meOne !== one) {
+    meOne = one;
+    for (const [k, off, on] of ME_NAMES) {
+      const b = document.querySelector(`#meTabs [data-metab="${k}"]`);
+      if (b) b.textContent = one ? on : off;
+    }
+    setMeTab(meTab);
+  }
   {
     $('gearGold').innerHTML = coin(state.gold);
     let g = '';
@@ -256,6 +279,9 @@ export function init() {
   $('meTabs').addEventListener('click', e => {
     const b = e.target.closest('[data-metab]');
     if (b) setMeTab(b.dataset.metab);
+  });
+  $('meTop').addEventListener('click', e => {
+    if (e.target.closest('.megear')) setMeTab(meTab === 'profile' ? 'bars' : 'profile');
   });
   onRender(renderMine, { view: 'creator' });
 }

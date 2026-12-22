@@ -55,6 +55,10 @@ Picked: **A, "Scene strip"** (2026-12-16).
   More. Kid: four tabs, Quests, Map, Pets, Me (no More). 30-32px pixel icons over a 13-14px 800-weight label; the
   active tab is orange (`--acc`) with a 3px orange line along its top edge, others `--dim`.
 
+- **One menu** (switch `onemenu`, plan 74, 2026-12-22): a tab with more than one screen starts with a row of picture
+  buttons (`.menurow`: 32px icon, 14px label, 2px border, orange when open). More is picture tiles in two groups.
+  Tablets use the tab bar too. A screen lives in one place only, and Me has five tabs.
+
 ## Pets
 
 Picked: **D, "Outdoor scene, hearts + paw prints"** (2026-12-16), after a second round built from Josh's notes on A-C.

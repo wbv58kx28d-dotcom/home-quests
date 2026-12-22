@@ -103,6 +103,12 @@ import {
 const on_ = () => flag('nursery') && flag('home');
 const H = () => homeOf(state);
 const PL = () => plOf(H());
+// for the menu's row (menu.js): plants to water or pick
+export function plantNews() {
+  if (!on_() || !H().t) return 0;
+  const today = gameDay();
+  return Object.values(PL().at).filter(p => needsWater(p, today) || canPick(p)).length;
+}
 const cfg = () => Object.fromEntries(Object.keys(PLANT_DEFAULTS).map(k => [k, settings[k]]));
 const price = g => priceOf(g, settings.plantPricePct ?? 100);
 const inHearth = () => state.map?.at === 'hearth' && !state.map?.to;

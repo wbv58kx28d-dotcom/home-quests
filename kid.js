@@ -682,11 +682,17 @@ function renderKid() {
  <h2 class="kidh">Play</h2>
  ${bountyRow()}
  <div class="kplay">
-  <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
-  ${battleBtn(true)}
-  <a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>
-  ${bookCard()}
+  ${playCards()}
  </div>${foot}`;
+}
+
+// what to play. With one menu, Adventure and Treasure are left out: they only repeated two tabs of the bar
+function playCards() {
+  const one = flag('onemenu');
+  return `${one ? '' : `<a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>`}
+  ${battleBtn(true)}
+  ${one ? '' : '<a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>'}
+  ${bookCard()}`;
 }
 
 // The split board (switch `kidsplit`): Today is the short must-do list (routines and daily quests) and the only
@@ -778,10 +784,7 @@ function renderTypes(box, tiles, waiting, foot) {
  <h2 class="kidh">Play</h2>
  ${bountyRow()}
  <div class="kplay">
-  <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
-  ${battleBtn(true)}
-  <a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>
-  ${bookCard()}
+  ${playCards()}
  </div>${foot}`;
 }
 function renderSplit(box, tiles, waiting, foot) {
@@ -826,10 +829,7 @@ function renderSplit(box, tiles, waiting, foot) {
  <h2 class="kidh">Play</h2>
  ${bountyRow()}
  <div class="kplay">
-  <a class="kplaycard" href="#map">${pic('road')}<span class="kn">Adventure</span></a>
-  ${battleBtn(true)}
-  <a class="kplaycard" href="#treasure"><span class="kidpic kidstar" aria-hidden="true">★</span><span class="kn">Treasure</span></a>
-  ${bookCard()}
+  ${playCards()}
  </div>${foot}`;
   const d = $('kMore');
   if (d) d.ontoggle = () => (moreOpen = d.open);
