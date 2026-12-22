@@ -82,9 +82,9 @@ export function libDraft(e, skill, days) {
 }
 const searchText = e => `${e.n} ${CATS.find(c => c.id === e.cat)?.n || ''}`;
 // the library as the screen shows it: favourites, then each category, all narrowed by a search.
-// kidOnly keeps the entries a young kid can do alone.
-export function libView({ query = '', favs = [], kidOnly = false } = {}) {
-  const keep = e => (!kidOnly || e.kid) && (!query || matches(searchText(e), query));
+// kidOnly keeps the entries a young kid can do alone; skip: categories left out (their switch is off).
+export function libView({ query = '', favs = [], kidOnly = false, skip = [] } = {}) {
+  const keep = e => !skip.includes(e.cat) && (!kidOnly || e.kid) && (!query || matches(searchText(e), query));
   const fav = LIB.filter(e => (favs || []).includes(libKey(e.id)) && keep(e));
   const cats = CATS.map(c => ({ ...c, items: LIB.filter(e => e.cat === c.id && keep(e)) })).filter(c => c.items.length);
   return { fav, cats, count: cats.reduce((n, c) => n + c.items.length, 0) };

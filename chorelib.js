@@ -46,9 +46,11 @@ import {
   state,
   toast,
 } from './core.js';
+import { MOVES, buildsTxt } from './builds-rules.js';
 import { questExtra, questTools } from './board.js';
 
 const on_ = () => flag('chorelib');
+const skip = () => (flag('builds') ? [] : [MOVES]);
 const favs = () => (Array.isArray(state.favs) ? state.favs : []);
 const TYPE_N = { daily: 'daily', repeat: 'when it comes up' };
 
@@ -82,7 +84,13 @@ const forKid = who => {
 function itemRow(e, live) {
   const made = madeFrom(e.id, live);
   const fav = favs().includes(libKey(e.id));
-  const meta = [`${e.min} min`, TYPE_N[e.type], daysLabel(e.days), PROF[e.prof]?.n].filter(Boolean);
+  const meta = [
+    `${e.min} min`,
+    TYPE_N[e.type],
+    daysLabel(e.days),
+    PROF[e.prof]?.n,
+    flag('builds') && e.st && `builds ${buildsTxt(e.st)}`,
+  ].filter(Boolean);
   const on = made.length
     ? `<div class="clon">On: ${made.map(q => esc(whoLabel(q, chars, me.uid))).join(', ')}</div>`
     : '';
@@ -91,7 +99,7 @@ function itemRow(e, live) {
 function libHtml() {
   const who = whoNow();
   const kidOnly = ui.kidOnly === null ? forKid(who) : ui.kidOnly;
-  const v = libView({ query: ui.q, favs: favs(), kidOnly });
+  const v = libView({ query: ui.q, favs: favs(), kidOnly, skip: skip() });
   const live = liveQuests();
   const owner = isOwner && !isKid();
   const top = `<div class="cltop">
@@ -121,12 +129,12 @@ function drawLib() {
   if (!card) return;
   card.hidden = !on_() || isKid() || !loaded;
   if (card.hidden) return;
-  $('cLibCount').textContent = `${LIB.length} chores`;
+  $('cLibCount').textContent = `${libView({ skip: skip() }).count} chores`;
   const live = liveQuests()
     .filter(q => q.lib)
     .map(q => q.id + q.lib + q.scope + q.cid)
     .join();
-  const key = JSON.stringify([ui, [...ui.open], favs(), live, Object.keys(chars), isOwner]);
+  const key = JSON.stringify([flag('builds'), ui, [...ui.open], favs(), live, Object.keys(chars), isOwner]);
   if (key === drawnKey) return;
   // keep the search box's place while she types
   const box = $('cLib'),

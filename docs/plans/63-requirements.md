@@ -49,7 +49,7 @@ The monsters are `MONSTER_REQ` in `req-rules.js`: the toughest of each region af
 
 Everything asks for at most 0.65 of an even share, and Bond at most 0.25, so a hero who does a bit of everything is never held up and one who skips a whole side of real life is. `tests/plan63.test.js` holds these limits.
 
-**Strength and Flexibility are left out.** Only workouts (the Iron Path) and the Knight's story raise Strength, and only workouts raise Flexibility. A kid hero has neither on her board, so a place asking for them, or for every stat, would be a door she can't open. The Map editor says "workouts only" beside both. Quests that move a kid (dance, yoga, playground) would fix that and are worth a small plan of their own.
+**Strength and Flexibility are left out.** Only workouts (the Iron Path) and the Knight's story raise Strength, and only workouts raise Flexibility. A kid hero has neither on her board, so a place asking for them, or for every stat, would be a door she can't open. The Map editor says "workouts only" beside both. Quests that move a kid (dance, yoga, playground) came later ([72-gentle-strength.md](72-gentle-strength.md)), but only a grown-up puts them on a board, so nothing asks for these two still.
 
 **Difficulty makes no difference.** Stat XP and hero XP are scaled together, so a grown-up on Hard meets a place at the same level a kid on Easy does.
 

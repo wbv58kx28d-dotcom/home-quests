@@ -17,7 +17,7 @@ export const STAT_N = {
   CHA: 'Bond',
 };
 export const STAT_FROM = {
-  STR: 'strength quests',
+  STR: 'strength quests, gentle or heavy',
   END: 'walks and chores',
   FLX: 'yoga and stretching',
   INT: 'reading and tinkering',
@@ -83,8 +83,9 @@ export const MONSTER_REQ = {
   salamander: { st: { CRE: 30 } },
   wyvern: { st: { INT: 45 } },
 };
-// Only workouts (the Iron Path) and the Knight's story raise these two, and a kid hero has no daily or chore that
-// does, so nothing the game ships asks for them: it would be a door she can't open.
+// Only workouts (the Iron Path), the Knight's story and quests a grown-up picks for it (switch `builds`) raise these
+// two. A hero may have none of them on the board, so nothing the game ships asks for them: it would be a door she
+// can't open.
 export const WORKOUT_STATS = ['STR', 'FLX'];
 export const monsterReq = (id, spot) =>
   spot && spot.req && typeof spot.req === 'object' ? spot.req : MONSTER_REQ[id] || null;

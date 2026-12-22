@@ -118,7 +118,7 @@ function setKeep(onOff) {
 export function stopKeep() {
   const m = state.map;
   if (!m.keep && !m.gprog) return;
-  if (m.gprog) m.ap = r1(Math.min(AP.cap(), m.ap + m.gprog));
+  if (m.gprog) AP.add(m.gprog);
   m.keep = '';
   m.gprog = 0;
 }
@@ -140,7 +140,7 @@ export function keepEarn(n) {
     m.keep = '';
     m.gprog = 0;
     const before = m.ap;
-    m.ap = r1(Math.min(AP.cap(), m.ap + k.spill));
+    AP.add(k.spill);
     t += ` · pack full (${used()} / ${cap()}), gathering stopped${m.ap > before ? `, ${apf(m.ap - before)} AP to your pool` : ''}`;
   } else {
     m.gprog = k.prog;

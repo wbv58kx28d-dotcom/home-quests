@@ -396,7 +396,7 @@ function startFight({ id, paid, foes, hunt = null, tower = null, elite = null, r
 function closeBattle() {
   // leaving before the first round is decided (a stray tap on the map) gives the fight's AP back
   if (bt && !bt.over && bt.paid > 0 && !(bt.res || []).length && state.map) {
-    state.map.ap = r1(Math.min(Math.max(AP.cap(), state.map.ap), state.map.ap + bt.paid));
+    state.map.ap = r1(state.map.ap + bt.paid);
     save();
   }
   if (bt) bt.over = true;

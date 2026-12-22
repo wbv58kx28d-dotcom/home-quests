@@ -1,5 +1,6 @@
 // Home Quests: the pure parts of easier quest making (docs/plans/27-easy-quest-editing.md, switch `questkit`).
 // Who a quest is for, the Easy/Medium/Hard difficulty chips, copies of a quest or a built-in, and the list search.
+import { buildsOf } from './builds-rules.js';
 import { color } from './rules.js';
 
 // ---------- who a quest is for ----------
@@ -63,6 +64,7 @@ export function copyDraft(q, active) {
     type: q.type,
     who: whoOf(q, active),
     party: q.party ? 1 : 0,
+    ...(buildsOf(q) ? { st: buildsOf(q) } : {}),
     steps: stepsOf(q),
   };
 }

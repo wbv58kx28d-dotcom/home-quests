@@ -35,6 +35,7 @@ import {
   levelColour,
   levelTop,
 } from './rules.js';
+import { statShare } from './builds-rules.js';
 import { initEditor, editorShown } from './editor.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {
@@ -1337,7 +1338,7 @@ function award({
   const before = lvlFrom(state.xp).l;
   state.xp += xp;
   state.last = now();
-  const stats = st ? { [st]: 1 } : PROF[prof]?.st || {};
+  const stats = statShare(st) || PROF[prof]?.st || {};
   for (const k in stats) state.statXP[k] += xp * stats[k];
   if (party) state.statXP.CHA += Math.round(xp * (partyMul() - 1));
   let sk = '';
