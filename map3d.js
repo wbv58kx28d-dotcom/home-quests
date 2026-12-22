@@ -432,6 +432,7 @@ export async function createMap(canvas, base) {
     st,
     land,
     bridges: B.bridges,
+    shops: B.shops,
     draw,
     set(k, v) {
       if (st[k] === v) return;

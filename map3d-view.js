@@ -63,7 +63,7 @@ function giveUp(redraw) {
   p.id = 'map3dNote';
   p.setAttribute('role', 'status');
   p.textContent = "The 3D map can't open on this device, so here is the painted one.";
-  $('mapView').append(p);
+  $('mapTop').append(p);
   setTimeout(() => p.remove(), 9000);
   redraw(true);
 }
@@ -197,6 +197,8 @@ function start(region, canvas, map, axes, redraw) {
     inside: (x, y) => x > D.x && y > D.y && x < D.x + D.w && y < D.y + D.h && land.mistAt(x - D.x, y - D.y) < MIST,
     plane,
     spot,
+    // a town's shop buildings: which shop, where on the map, and how high its sign goes
+    shops: map.shops.map(s => ({ ...s, x: s.x + D.x, y: s.z + D.y })),
     sky,
     // the camera moved: keeps it over the region, then moves the picture and the overlay together
     place(cam) {
@@ -276,7 +278,7 @@ function meterOn() {
   const p = document.createElement('p');
   p.id = 'map3dFps';
   p.textContent = 'Counting…';
-  $('mapView').append(p);
+  $('mapTop').append(p);
 }
 
 // redraw: draws the Map tab again

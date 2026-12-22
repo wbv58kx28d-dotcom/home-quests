@@ -119,6 +119,16 @@ export const shopFold = (key, title, n, body) =>
 // A section of its own under a town's shops: townExtra(({ town, here }) => html) (the card table, plan 51)
 const TOWN_EXTRA = [];
 export const townExtra = fn => TOWN_EXTRA.push(fn);
+// The sign over a shop's building on the 3D map: { ic }, or null while that town's shop is hidden. A workshop is
+// under the one Workshops sign while `shopsigns` is off.
+export function shopSign(town, key) {
+  const k = key.startsWith('ws_') && !signs_() ? 'workshop' : key,
+    was = townId;
+  townId = town;
+  const S = shopOpen(k) ? SHOPS[k] : null;
+  townId = was;
+  return S && { ic: SHOPS[key].ic };
+}
 // shopGate('landoffice', () => bool): a module hides one shop's sign until it is ready (the home's teaser level)
 const SHOP_GATE = {};
 export const shopGate = (key, fn) => (SHOP_GATE[key] ??= []).push(fn);

@@ -326,11 +326,11 @@ function ensureLayers() {
   const fx = document.createElement('canvas');
   fx.id = 'mapFx';
   fx.setAttribute('aria-hidden', 'true');
-  v.insertBefore(fx, v.querySelector('.mapctl'));
+  v.insertBefore(fx, $('mapTop'));
   const tag = document.createElement('div');
   tag.id = 'skyTag';
   tag.className = 'skytag';
-  v.appendChild(tag);
+  $('mapTop').prepend(tag);
 }
 function dropLayers() {
   ['mapSeason', 'mapDeco', 'mapLight', 'mapGlow', 'mapFx', 'skyTag'].forEach(id => $(id)?.remove());
