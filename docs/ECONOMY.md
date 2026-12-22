@@ -85,7 +85,7 @@ The first eight spots sat on the places that existed before the map review. Grai
 
 ## AP in tenths
 
-AP is already fractional inside the game: it is rounded to one decimal (`r1()` in `rules.js`, shown by `apf()` in `travel.js`), and the pool grows by 0.5 per Strength point. What is still whole numbers is the data: road lengths in `world.js` and the settings.
+AP is already fractional inside the game: it is rounded to one decimal (`r1()` in `rules.js`, shown by `apf()` in `travel.js`), and the pool grows by 1 per Strength point. What is still whole numbers is the data: road lengths in `world.js` and the settings.
 
 - Road costs, gathering costs and tool savings are all kept to the nearest tenth: a road can cost 4.5 AP, a unit of grain 1.5.
 - This gives room to tune. A better tool can take 0.5 off a unit; a pet's travel ability can take 10% off a road and still mean something on a short one.

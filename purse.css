@@ -50,6 +50,10 @@ html:has(body.purse) {
 #purse .a {
   color: #8fc8ff;
 }
+/* the pool is full: new AP count half until she spends some */
+#purse .a.full {
+  color: #ffa75a;
+}
 #purse .s {
   color: #ffd95a;
 }

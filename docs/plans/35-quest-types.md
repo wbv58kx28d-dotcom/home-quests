@@ -109,7 +109,7 @@ XP and on AP. Numbers approved 2026-12-19 and 2026-12-21 after the playthrough s
 | Everything else | ×1 | ×1 | as written |
 
 - Stars are not touched. A boss is never leaned (a finished book, a performed song, a chain or path boss).
-- The Road quest's own AP (`roadAP`) and the steps AP are not leaned. Quest AP is still capped a day (`apDay`,
+- The Road quest's own AP (`roadAP`) and the steps AP are not leaned. Quest AP was capped a day then, until plan 72 (`apDay`,
   10), so the AP side shows most on a light day: the four kid lists alone now give 8 AP.
 - Why Dailies give XP up: in the simulation the four daily lists alone paid more XP a day than the first year
   plan's whole day. The level curve has since been re-sized ([41](41-slower-leveling.md),

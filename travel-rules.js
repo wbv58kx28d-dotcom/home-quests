@@ -1,6 +1,19 @@
 // Travel maths (stream D). Pure: no DOM, no Firebase, no globals.
 import { meets } from './req-rules.js';
-import { chainDone } from './rules.js';
+import { chainDone, r1 } from './rules.js';
+
+// `n` more AP into a pool of `have` that holds `cap`: in full up to the cap, then at `over` percent, like walking
+// overburdened. The pool may go past its cap, so nothing earned is ever lost. Returns {ap: the pool after, got, half}.
+export function poolAdd(have, n, cap, over = 50) {
+  const h = Math.max(0, +have || 0),
+    v = Math.max(0, +n || 0),
+    full = Math.min(v, Math.max(0, (+cap || 0) - h)),
+    ap = r1(h + full + ((v - full) * Math.max(0, Math.min(100, +over || 0))) / 100);
+  return { ap, got: r1(ap - h), half: v - full > 0.049 };
+}
+// AP the pool holds before new AP slow down: 20, plus `per` for each Strength point above 1, plus what pets and gear add
+export const poolCap = (str, per = 1, extra = 0) =>
+  20 + Math.max(0, +per || 0) * Math.max(0, (+str || 1) - 1) + Math.max(0, +extra || 0);
 
 // The level a place needs: its own (map review M1, set in the Map editor) or its region's, whichever is higher.
 export const placeLv = (place, regionLv) => Math.max(+regionLv || 1, +(place && place.lv) || 0);

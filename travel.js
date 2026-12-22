@@ -2,6 +2,8 @@
 import { r1, apAtLeast, lvlFrom, showLv, showLvTop, turnRefund as refundOf } from './rules.js';
 import { $, dkey, esc } from './util.js';
 import {
+  poolCap,
+  poolAdd,
   QM_CAP,
   fogHoles,
   parseStepWeek,
@@ -93,35 +95,43 @@ const levelTxt = id =>
     ? `${PLACE[id].n} opens at level ${showLv(lvOf(id))}`
     : `${REGION[PLACE[id].r].n} opens at level ${showLv(lvOf(id))}`;
 // Action Points (AP) pay for travel. Steps, quests, reading and the daily Road quest earn them.
-// AP go straight down the road you're on; otherwise they wait in your pool (20 AP, +0.5 per STR point).
+// AP go straight down the road you're on; otherwise they wait in your pool (20 AP, +1 per STR point; Admin sets it).
 const apf = n => r1(n).toLocaleString();
 const AP = {
   pages: 10,
   boss: 3,
   steps: () => Math.max(100, +settings.apSteps || 1000),
   min: () => Math.max(1, +settings.apMin || 10),
-  day: () => Math.max(0, settings.apDay ?? 10),
   road: () => r1((+settings.roadAP || 5) + 0.1 * (statPts('END') - 1)),
   // fx 'apcap': more room in the pool (a pet's Long legs)
-  cap: () => r1(20 + 0.5 * (statPts('STR') - 1) + Math.max(0, fxSum('apcap'))),
+  cap: () => r1(poolCap(statPts('STR'), AP.str(), fxSum('apcap'))),
+  str: () => Math.max(0, +(settings.apStr ?? 1) || 0),
+  // AP earned while the pool is full still count at this percent
+  over: () => Math.max(0, Math.min(100, +(settings.apOver ?? 50) || 0)),
+  // put AP in the pool: {ap, got, half}
+  add: n => {
+    const p = poolAdd(state.map.ap, n, AP.cap(), AP.over());
+    state.map.ap = p.ap;
+    return p;
+  },
+  // what a quest's `n` AP would come to right now. On the road, or gathering, they never touch the pool
+  worth: n => {
+    const m = state.map;
+    return m.to || (m.keep && m.keep === m.at) ? n : poolAdd(m.ap, n, AP.cap(), AP.over()).got;
+  },
   today: () => {
     const m = state.map;
     if (!m.apd || m.apd.day !== gameDay()) m.apd = { day: gameDay() };
     return m.apd;
   },
-  questLeft: () => Math.max(0, AP.day() - (AP.today().quest || 0)),
 };
+const overTxt = () => (AP.over() === 50 ? 'half' : AP.over() + '%');
 const AP_SRC = { steps: 'steps', quest: 'quests', road: 'the Road quest', lab: 'the Test lab' };
 // join: add to the toast that's already showing (a quest's XP line)
 function earnAP(n, src, join) {
   const m = state.map,
     d = AP.today();
-  if (src === 'quest') n = Math.min(n, AP.questLeft());
-  if (r1(n) <= 0) {
-    if (src === 'quest') toast((join && toastTxt ? toastTxt + ' · ' : '') + 'no more quest AP today');
-    return '';
-  }
-  d[src] = r1((d[src] || 0) + n);
+  if (r1(n) <= 0) return '';
   const pct = fxSum('ap');
   if (pct && src !== 'lab') n *= 1 + pct / 100;
   n = r1(n);
@@ -134,10 +144,11 @@ function earnAP(n, src, join) {
     else t += ` · ${apf(roadLen(m.at, m.to) - m.prog)} AP to ${PLACE[m.to].n}`;
   } else if ((g = keepEarn(n)) !== null) t += g;
   else {
-    const room = AP.cap() - m.ap;
-    m.ap = r1(Math.min(AP.cap(), m.ap + n));
-    t += room < n ? ` · pool full (${apf(m.ap)} AP)` : ` · ${apf(m.ap)} AP ready`;
+    const p = AP.add(n);
+    n = p.got;
+    t = `+${apf(n)} AP · ${apf(m.ap)} AP ready${p.half ? ` · pool full, so ${AP.over() ? 'new AP count ' + overTxt() : 'no more fits'}` : ''}`;
   }
+  d[src] = r1((d[src] || 0) + n);
   recapAP(n, t, t.split(' · ').slice(1).join(' · '));
   toast(join && toastTxt ? toastTxt + ' · ' + t : t);
   if (arrived) arrive(true);
@@ -285,7 +296,7 @@ function routeLine() {
     : `<p class="sub routeline">Your route goes on to ${end}${left.length > 1 ? ` by ${routeNames(left.slice(0, -1))}` : ''} · ${apf(ap)} AP.</p><div class="tripbtns"><button class="big" data-routego>Continue to ${end}</button><button class="qb ghost" data-routestop>Stop here</button></div>`;
 }
 const turnBtn = () =>
-  `<button class="ghost" data-turnback style="margin-top:8px">${turnArmed ? `Tap again: back to ${esc(PLACE[state.map.at].n)}, +${apf(turnRefund())} AP` : 'Turn back'}</button>`;
+  `<button class="ghost" data-turnback style="margin-top:8px">${turnArmed ? `Tap again: back to ${esc(PLACE[state.map.at].n)}, +${apf(poolAdd(state.map.ap, turnRefund(), AP.cap(), AP.over()).got)} AP` : 'Turn back'}</button>`;
 function turnBack() {
   const m = state.map;
   if (!m.to) return;
@@ -295,17 +306,14 @@ function turnBack() {
     return;
   }
   turnArmed = false;
-  const back = turnRefund(),
-    cap = AP.cap();
-  const got = r1(Math.min(back, Math.max(0, cap - m.ap)));
-  m.ap = r1(Math.min(cap, m.ap + back));
+  const { got, half } = AP.add(turnRefund());
   const from = PLACE[m.to].n;
   m.to = '';
   m.prog = 0;
   m.off = 0;
   m.route = []; // turning back ends the route
   selPlace = '';
-  toast(`You turned back from the road to ${from}. +${apf(got)} AP back${got < back ? ' (pool full)' : ''}`);
+  toast(`You turned back from the road to ${from}. +${apf(got)} AP back${half ? ' (pool full)' : ''}`);
   save();
   render();
 }
@@ -314,7 +322,7 @@ function arrive(join) {
     len = roadLen(m.at, m.to),
     p = PLACE[m.to];
   const pre = join ? toastTxt : '';
-  m.ap = r1(Math.min(AP.cap(), m.ap + Math.max(0, m.prog - len)));
+  AP.add(m.prog - len);
   m.at = m.to;
   m.to = '';
   m.prog = 0;
@@ -779,8 +787,7 @@ function apMeter(have, need) {
 function apCard() {
   const m = state.map,
     d = AP.today(),
-    cap = AP.cap(),
-    left = AP.questLeft();
+    cap = AP.cap();
   const src = [
     ['steps', 'Steps'],
     ['quest', 'Quests'],
@@ -794,8 +801,8 @@ function apCard() {
   <div class="bar ap"><i style="width:${Math.min(100, (100 * m.ap) / cap)}%"></i></div>
   <p class="sub" style="margin-top:6px">${m.to ? 'You are on the road, so new AP go straight into the journey.' : m.keep === m.at && m.keep ? 'You are gathering here, so new AP go into it.' : 'Roads cost AP. Setting out spends what you have, and AP you earn after that keep you moving.'}</p>
   <p class="sub">Earned today: ${src || 'nothing yet'}.</p>
-  <ul class="aphow"><li><b>Steps:</b> 1 AP per ${AP.steps().toLocaleString()}</li><li><b>Quests:</b> 1 AP per ${AP.min()} minutes, +${AP.boss} for a boss, reading 1 per ${AP.pages} pages (${apf(left)} of ${AP.day()} left today)</li><li><b>Road quest:</b> ${apf(AP.road())} AP a day</li>${fxSum('ap') ? `<li><b>Gear and spells:</b> +${fxSum('ap')}% on all AP</li>` : ''}</ul>
-  <p class="sub">Your pool holds ${apf(cap)} AP (20, plus 0.5 for each Strength point above 1).</p></div></div>`;
+  <ul class="aphow"><li><b>Steps:</b> 1 AP per ${AP.steps().toLocaleString()}</li><li><b>Quests:</b> 1 AP per ${AP.min()} minutes, +${AP.boss} for a boss, reading 1 per ${AP.pages} pages</li><li><b>Road quest:</b> ${apf(AP.road())} AP a day</li>${fxSum('ap') ? `<li><b>Gear and spells:</b> +${fxSum('ap')}% on all AP</li>` : ''}</ul>
+  <p class="sub">Your pool holds ${apf(cap)} AP (20, plus ${apf(AP.str())} for each Strength point above 1).${AP.over() ? ` When it is full, new AP still count, but only ${overTxt()}. Travel or gather to make room.` : ''}</p></div></div>`;
 }
 // The painted world (2 MB, ~40 MB decoded) and its fog layer load only once the Map tab is first opened.
 let mapSeen = false;
@@ -1213,7 +1220,15 @@ export function init() {
   feature('routes', 'Map: plan a route to a far-off place');
   feature('placefog', 'Map: a light mist over open lands that lifts around each place you visit (M7)');
   onReady(takePending);
-  settingDefaults({ apSteps: 1000, apMin: 10, apDay: 10, roadAP: 5, qmXp: QM_CAP.xp, qmGold: QM_CAP.gold });
+  settingDefaults({
+    apSteps: 1000,
+    apMin: 10,
+    apOver: 50,
+    apStr: 1,
+    roadAP: 5,
+    qmXp: QM_CAP.xp,
+    qmGold: QM_CAP.gold,
+  });
   labCard(
     'Map quest markers',
     `<p class="sub">A marker pays at most ${QM_CAP.xp} XP and ${QM_CAP.gold} gold (settings <b>qmXp</b>, <b>qmGold</b>) and can point at a real quest. Drop a test marker where you stand, linked to the first open offer or board quest, then tap it on the map.</p>

@@ -6,9 +6,11 @@
 //   type   'daily' (once a day, on the dailies list) or 'repeat' (as often as it comes up)
 //   how hard  'e' easy, 'm' medium, 'h' hard, relative to the skill of the hero it's for (questkit-rules diffPresets)
 //   options  days: weekdays it shows on (0 Sunday to 6 Saturday; leave out for every day)
+//            st: the stats it builds when not its skill's own, 'STR' or 'STR,FLX' (builds-rules.js, switch `builds`)
 //            kid: 1 when a 6 to 9 year old can do it alone
 export const CATS = [
   { id: 'health', n: 'Health and self-care', e: '🦷' },
+  { id: 'moves', n: 'Gentle strength and calm', e: '🧘' }, // only with the switch `builds` on
   { id: 'trash', n: 'Trash and recycling', e: '🗑️' },
   { id: 'kitchen', n: 'Kitchen and dishes', e: '🍽️' },
   { id: 'laundry', n: 'Laundry', e: '🧺' },
@@ -27,6 +29,9 @@ export const CATS = [
 
 const L = (cat, rows) => rows.map(([id, n, prof, type, min, d, o]) => ({ id, cat, n, prof, type, min, d, ...o }));
 const K = { kid: 1 };
+const STR = { st: 'STR' };
+const YOGA = { st: 'STR,FLX' };
+const HEAVY = { st: 'STR,END' }; // lifting, pushing and hauling around the house
 const WED = { days: [3] };
 const THU = { days: [4] };
 
@@ -39,12 +44,28 @@ export const LIB = [
     ['vitamins', 'Take vitamins or medicine', 'hearth', 'daily', 5, 'e'],
     ['skin', 'Skincare routine', 'hearth', 'daily', 5, 'e'],
     ['shower', 'Shower or bath', 'hearth', 'daily', 15, 'e', K],
-    ['stretch', 'Stretch for 10 minutes', 'hearth', 'repeat', 10, 'e', K],
+    ['stretch', 'Stretch for 10 minutes', 'hearth', 'repeat', 10, 'e', { ...K, st: 'FLX' }],
     ['walk', 'Go for a 20 minute walk', 'hearth', 'repeat', 20, 'e', K],
     ['veg', 'Eat a fruit or vegetable with a meal', 'hearth', 'repeat', 5, 'e', K],
     ['bedtime', 'In bed on time', 'hearth', 'daily', 5, 'm', K],
     ['screens', 'Screens off an hour before bed', 'hearth', 'daily', 5, 'm'],
     ['hands', 'Wash hands before eating', 'hearth', 'repeat', 5, 'e', K],
+  ]),
+  // ways to build Strength without strength training (plan 72)
+  ...L('moves', [
+    ['yoga', 'Yoga for 10 minutes', 'hearth', 'repeat', 10, 'e', { ...K, ...YOGA }],
+    ['yoga20', 'Yoga for 20 minutes', 'hearth', 'repeat', 20, 'm', YOGA],
+    ['chair-yoga', 'Chair yoga for 10 minutes', 'hearth', 'repeat', 10, 'e', YOGA],
+    ['taichi', 'Tai chi for 15 minutes', 'hearth', 'repeat', 15, 'e', YOGA],
+    ['meditate', 'Meditate for 10 minutes', 'hearth', 'repeat', 10, 'e', STR],
+    ['belly', 'Slow belly breathing for 5 minutes', 'hearth', 'repeat', 5, 'e', { ...K, ...STR }],
+    ['still', 'Lie still and listen for 5 minutes', 'hearth', 'repeat', 5, 'e', { ...K, ...STR }],
+    ['balance', 'Balance on one foot, 5 times each side', 'hearth', 'repeat', 5, 'e', { ...K, ...STR }],
+    ['animals', 'Animal walks: bear, crab and frog', 'hearth', 'repeat', 10, 'e', { ...K, ...STR }],
+    ['wall', '10 wall push-ups and 10 chair stands', 'hearth', 'repeat', 5, 'e', { ...K, ...STR }],
+    ['dance', 'Dance to 4 songs', 'hearth', 'repeat', 15, 'e', { ...K, ...YOGA }],
+    ['climb', 'Climb and swing at the playground', 'hearth', 'repeat', 20, 'e', STR],
+    ['swim', 'Swim or play in the pool', 'hearth', 'repeat', 30, 'e', HEAVY],
   ]),
   ...L('trash', [
     ['curb', 'Put garbage and recycling out for pickup', 'hearth', 'daily', 10, 'e', WED],
@@ -123,10 +144,10 @@ export const LIB = [
   ]),
   ...L('yard', [
     ['plants', 'Water the plants', 'hearth', 'repeat', 5, 'e', K],
-    ['mow', 'Mow the lawn', 'hearth', 'repeat', 45, 'h'],
-    ['weed', 'Weed one garden bed', 'hearth', 'repeat', 20, 'm', K],
-    ['rake', 'Rake leaves', 'hearth', 'repeat', 30, 'm', K],
-    ['shovel', 'Shovel the walk and driveway', 'hearth', 'repeat', 30, 'h'],
+    ['mow', 'Mow the lawn', 'hearth', 'repeat', 45, 'h', HEAVY],
+    ['weed', 'Weed one garden bed', 'hearth', 'repeat', 20, 'm', { ...K, ...HEAVY }],
+    ['rake', 'Rake leaves', 'hearth', 'repeat', 30, 'm', { ...K, ...HEAVY }],
+    ['shovel', 'Shovel the walk and driveway', 'hearth', 'repeat', 30, 'h', HEAVY],
     ['porch', 'Sweep the porch or deck', 'hearth', 'repeat', 10, 'e', K],
     ['mail', 'Bring in the mail and packages', 'hearth', 'repeat', 5, 'e', K],
     ['garden', 'Water the garden', 'hearth', 'repeat', 15, 'e', K],
@@ -151,6 +172,7 @@ export const LIB = [
   ]),
   ...L('errands', [
     ['groceries', 'Do the grocery shopping', 'cook', 'repeat', 45, 'm'],
+    ['carry', 'Carry the groceries in', 'hearth', 'repeat', 5, 'e', { ...K, ...HEAVY }],
     ['menu', 'Plan the week’s meals', 'cook', 'repeat', 20, 'm'],
     ['bills', 'Pay the bills', 'hearth', 'repeat', 20, 'm'],
     ['sort-mail', 'Sort the mail and paperwork', 'hearth', 'repeat', 10, 'e'],

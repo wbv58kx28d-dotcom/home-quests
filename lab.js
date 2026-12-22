@@ -178,7 +178,7 @@ function renderLab() {
   {
     const d = AP.today();
     $('labAP').textContent =
-      `Pool ${apf(state.map.ap)} / ${apf(AP.cap())} AP · today: steps ${apf(d.steps || 0)}, quests ${apf(d.quest || 0)} of ${AP.day()}, road ${apf(d.road || 0)}, lab ${apf(d.lab || 0)}`;
+      `Pool ${apf(state.map.ap)} / ${apf(AP.cap())} AP · today: steps ${apf(d.steps || 0)}, quests ${apf(d.quest || 0)}, road ${apf(d.road || 0)}, lab ${apf(d.lab || 0)}`;
   }
   if (document.activeElement?.id !== 'labMonAt') $('labMonAt').value = here;
   const t = encTarget();

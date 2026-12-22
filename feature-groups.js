@@ -30,6 +30,7 @@ export const FEATURE_GROUPS = [
       'questedit',
       'questkit',
       'chorelib',
+      'builds',
       'questboards',
       'questtypes',
       'lean',

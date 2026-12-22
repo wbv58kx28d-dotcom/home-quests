@@ -516,12 +516,12 @@ function eat(k) {
     m = state.map;
   if (!M?.ap || !m || have(k) < 1) return;
   const cap = AP.cap();
-  if ((+m.ap || 0) >= cap) return toast('Your AP pool is full. Save it for later.');
+  if ((+m.ap || 0) >= cap) return toast('Your AP pool is full, so it would only count half. Save it for later.');
   state.mats[k] = have(k) - 1;
   if (!state.mats[k]) delete state.mats[k];
   because(`Ate a ${matN(k)}`);
   const before = m.ap;
-  m.ap = r1(Math.min(cap, (+m.ap || 0) + M.ap));
+  AP.add(M.ap);
   toast(`Ate a ${matN(k)}: +${apf(m.ap - before)} AP`);
   save();
   render();
