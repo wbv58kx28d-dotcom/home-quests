@@ -3,6 +3,8 @@
 // these; tests/home.test.js checks them. "Gold builds it, real life fills it" (Josh, 2026-12-17): nothing here
 // costs or pays Stars.
 
+import { bossWins } from './raid-rules.js';
+
 // ---------- the catalogue ----------
 // k: which spots take it (floor, rug, wall, top, garden, pond). sz: a floor or garden piece's footprint.
 // w, h: the picture's size in art/home/. gold: bought at the Land office. garden: a floor piece that may also
@@ -95,6 +97,8 @@ export const PIECES = {
   deco_ash: P('Obsidian brazier', 'floor', 48, 48, { sz: 'small', ks: 'story' }),
   deco_peaks: P('Star globe', 'top', 48, 48, { ks: 'story' }),
   trophy_cup: P('Trophy cup', 'top', 32, 32, { ks: 'battle' }),
+  // one for each different family raid boss beaten (plan 52, R4): the trophy plaque with that boss on it
+  boss_plaque: P('Boss trophy', 'wall', 48, 48, { ks: 'raid', art: 'plaque' }),
   // keepsakes from real life (H4): never bought, never crafted. ks: the switch that has to be on.
   books_1: P('My bookshelf', 'floor', 48, 48, { sz: 'small', ks: 'library' }),
   books_2: P('My bookshelf', 'floor', 48, 48, { sz: 'small', ks: 'library' }),
@@ -282,7 +286,8 @@ export function takeAway(h, spotId, force) {
   return gone;
 }
 // Put a piece on a spot she has, swapping out what was there. False if it doesn't fit or none is free.
-export function place(h, spotId, id) {
+// bosses: the raid bosses she has beaten, for a boss trophy.
+export function place(h, spotId, id, bosses = []) {
   const spot = spotOf(h, spotId);
   if (!spot || !fits(id, spot)) return false;
   const was = base(h.put[spotId]);
@@ -297,8 +302,9 @@ export function place(h, spotId, id) {
   // a holder swapped for another holder keeps what was on top of it
   const top = isHolder(was) && isHolder(id) ? h.put[spotId + '.t'] : undefined;
   takeAway(h, spotId);
-  const fr = id === 'reward_frame' ? nextFrame(h) : -1;
-  h.put[spotId] = fr >= 0 ? `${id}:${fr}` : id;
+  const fr = id === 'reward_frame' ? nextFrame(h) : -1,
+    x = id === 'boss_plaque' ? nextBoss(h, bosses) : fr >= 0 ? fr : '';
+  h.put[spotId] = x === '' ? id : `${id}:${x}`;
   if (top !== undefined) h.put[spotId + '.t'] = top;
   return true;
 }
@@ -587,6 +593,10 @@ export function keepsakes(s, h, on = () => true, c = {}, x = {}) {
   }
   if ((+n.star || 0) >= +C.homeStarShelf) out.star_shelf = 1;
   if ((+n.win || 0) >= +C.homeCupWins) out.trophy_cup = 1;
+  if (on('raid')) {
+    const b = Object.keys(bossWins(s)).length;
+    if (b) out.boss_plaque = b;
+  }
   if (on('story')) for (const r of s?.map?.story?.done || []) if (PIECES['deco_' + r]) out['deco_' + r] = 1;
   if (on('lessons')) {
     const m = Object.values(x.rungs || {}).filter(i => (+i || 0) >= +C.homeMedalRungs).length;
@@ -625,7 +635,8 @@ export function earn(h, got) {
   return fresh;
 }
 export const isKeepsake = id => !!PIECES[id]?.ks;
-// what a placed piece shows on top: 'plaque:<monster>', 'armour_stand:<region>', 'reward_frame:<i>'
+// what a placed piece shows on top: 'plaque:<monster>', 'armour_stand:<region>', 'reward_frame:<i>',
+// 'boss_plaque:<raid boss>'
 export const extraOf = v => String(v || '').split(':')[1] || '';
 // the reward frame a newly placed one shows: the first reward not already in a placed frame
 export function nextFrame(h) {
@@ -636,4 +647,13 @@ export function nextFrame(h) {
   );
   for (let i = 0; i < (h.fr || []).length; i++) if (!used.has(String(i))) return i;
   return -1;
+}
+// the boss a newly hung trophy shows: the first one beaten that isn't on a wall yet
+export function nextBoss(h, bosses) {
+  const used = new Set(
+    Object.values(h.put)
+      .filter(v => base(v) === 'boss_plaque')
+      .map(extraOf),
+  );
+  return (bosses || []).find(id => !used.has(id)) || '';
 }

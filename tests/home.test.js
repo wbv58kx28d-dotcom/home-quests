@@ -359,6 +359,20 @@ test('reward frames each show their own reward; plaques and stands carry their p
   assert.equal(tidy(h), 0, 'a plaque with its trophy is kept');
 });
 
+test('boss trophies: one for each different raid boss, each showing another until she picks', () => {
+  const s = { raid: { won: { vale: 3, coast: 1 } } },
+    h = owned(1);
+  assert.equal(keepsakes(s, h, f => f !== 'raid').boss_plaque, undefined);
+  assert.equal(keepsakes({}, h).boss_plaque, undefined);
+  earn(h, keepsakes(s, h));
+  assert.equal(freeCount(h, 'boss_plaque'), 2);
+  assert.ok(place(h, 'm.w1', 'boss_plaque', ['vale', 'coast']));
+  assert.ok(place(h, 'm.w2', 'boss_plaque', ['vale', 'coast']));
+  assert.deepEqual([h.put['m.w1'], h.put['m.w2']], ['boss_plaque:vale', 'boss_plaque:coast']);
+  assert.equal(place(h, 'm.w3', 'boss_plaque', ['vale', 'coast']), false, 'only two were earned');
+  assert.equal(tidy(h), 0);
+});
+
 test('the companion is on its basket, or by the main room’s door without one', () => {
   const h = HOME_DEFAULTS();
   h.t = 3;

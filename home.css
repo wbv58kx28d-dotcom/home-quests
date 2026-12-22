@@ -251,6 +251,23 @@
   image-rendering: pixelated;
   pointer-events: none;
 }
+.hroom .hboss .rdboss,
+.hroom .hboss img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* a whole boss on a small board: smoothed, or it turns to specks */
+.hroom .hboss img {
+  image-rendering: auto;
+  filter: drop-shadow(0 0 1px #1b1a1e);
+}
+.hroom .hboss .rdcrown {
+  width: 27%;
+}
+.hpick .rdboss {
+  display: block;
+}
 .hroom .hframe {
   display: flex;
   align-items: center;

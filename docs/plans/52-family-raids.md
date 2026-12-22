@@ -1,6 +1,6 @@
 # 52. Family boss raids (roadmap 3.1, switch `raid`)
 
-**State: R1 (the shared bar, 2026-12-21) and R2 (the finishing battle, 2026-12-22) are built behind `raid`; and R3 (the family pot, 2026-12-22) behind `pot`; see "R1 as built", "R2 as built" and "R3 as built" for what the builds changed. R4 is planned. This plan was numbered 34 until 2026-12-21; 34 is grown-up Treasure.** Lines marked _proposed_ are starting picks to tune after play.
+**State: R1 (the shared bar, 2026-12-21) and R2 (the finishing battle, 2026-12-22) are built behind `raid`; and R3 (the family pot, 2026-12-22) behind `pot`; see "R1 as built" to "R4 as built" for what the builds changed. R4 (the trophy and titles, 2026-12-22) is built too; only the bosses' own pictures are still to come. This plan was numbered 34 until 2026-12-21; 34 is grown-up Treasure.** Lines marked _proposed_ are starting picks to tune after play.
 
 ## What it is
 
@@ -44,6 +44,12 @@ It is the shared version of something the game already does for one hero: a fini
 - **Full:** celebrated once for each hero. It waits on the grown-ups' "Waiting on you" card and in the Treasure inbox until one of them taps Handed over, twice.
 - **Where it shows:** a card on the Family tab and in the Treasure Shop, for everyone. The jar pictures of the savings goal stand in for `starpot.png`.
 - The Star record names each gift, and a gift is spending, so the daily cap doesn't touch it.
+
+## R4 as built (2026-12-22)
+
+- **The trophy is its own keepsake**, `boss_plaque` (`PIECES`, `ks: 'raid'`), not one more choice on the crafted plaque: beating the boss is what earns it, so it needs no crafting and uses up no monster part. One for each different boss beaten, seven in all. A new one shows a boss that isn't on a wall yet; tapping it lets the hero pick another they have beaten.
+- **Titles**, on the Me tab with the others: 5 bosses is "Boss Buster", 20 is "Shield of Hearthstead". The win's celebration names a new one.
+- **`state.raid.won`** (`{ vale: 2 }`) counts each hero's wins for good, since `got` only keeps the last 12 weeks. No `STATE_V` change: older versions keep the key as it is. Wins from R2, before the count, are read from the bestiary (`bossWins()`).
 
 ## Why it is worth building
 
@@ -148,7 +154,7 @@ One shared reward the whole family saves for, such as a movie night or a park da
 | R1 (built) | The shared bar: collection, rules, hits from real-life quests with the rules above, the Family card, her board line, the offline queue. Loot is gold only |
 | R2 (built) | The finishing battle, elements, full loot, bestiary page, feed lines, weekly summary line |
 | R3 (built) | The family pot (`pot`) and the raid's Stars into it |
-| R4 | The home trophy, titles, boss pictures when delivered |
+| R4 (built) | The home trophy and titles. Boss pictures go in when delivered: a `pic` for each row of `BOSSES` |
 
 ## Checks
 

@@ -6,6 +6,10 @@ import {
   BOSSES,
   RAID_DEFAULTS,
   RAID_STATE,
+  RAID_TITLES,
+  bossTotal,
+  bossWins,
+  titleAt,
   beaten,
   bossMax,
   bossOf,
@@ -221,4 +225,19 @@ test('the bestiary keeps a page for each boss, apart from the kinds she can find
   const rows = bossRows(b, BOSSES);
   assert.equal(rows.length, 7);
   assert.deepEqual([rows[0].n, rows[0].wins, rows[1].n], ['The Bramble King', 2, '???']);
+});
+
+test('boss wins are kept for good, and the 5th and 20th bring a title', () => {
+  assert.deepEqual(bossWins({}), {});
+  // a win from before the count was kept is read from the bestiary, and never counted twice
+  const s = { raid: { won: { vale: 2, coast: 1 } }, bestiary: { raid_vale: 1, raid_wood: 1, boar: 9 } };
+  assert.deepEqual(bossWins(s), { vale: 2, wood: 1, coast: 1 });
+  assert.equal(bossTotal(s), 4);
+  const next = raidHit({ ...RAID_STATE(), wk: MON, won: { vale: 2 } }, { today: '2026-12-28', xp: 10 }).rec;
+  assert.deepEqual(next.won, { vale: 2 }, 'a new week keeps them');
+  assert.deepEqual([4, 5, 6, 20].map(titleAt), ['', 'Boss Buster', '', 'Shield of Hearthstead']);
+  assert.deepEqual(
+    RAID_TITLES.map(t => t[0]),
+    [5, 20],
+  );
 });

@@ -150,6 +150,7 @@ For trophies and armour the game draws an icon it already has on top, so leave t
 | ✓ | File | Canvas | Kind | What |
 |---|---|---|---|---|
 | ✓ | `plaque.png` | 48×48 | Wall | A wooden shield-shaped trophy plaque on the left wall, **bare** in the middle: a clear patch of plain wood about 24 px wide and 24 px tall, slanted with the wall. The game slants a monster icon to match |
+|  | `boss_plaque.png` | 48×48 | Wall | **Asked 2026-12-22.** A grander `plaque.png` for a family raid boss (plan 52): the same slant, a darker board with a gold rim and a small gold crown carved at the top, **bare** in the middle, about 32 px wide and 30 px tall. `plaque.png` stands in |
 | ✓ | `armour_stand.png` | 48×80 | Floor | A bare wooden armour stand: a post, a crossbar for shoulders and a round head block. The game draws a chest piece on it |
 | ✓ | `trophy_cup.png` | 32×32 | Top | **Keep.** A small gold cup with two handles |
 
