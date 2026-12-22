@@ -39,9 +39,11 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
-@media (max-width: 520px) {
-  .q.mon .mbtn {
-    flex-direction: column;
+@media (max-width: 600px) {
+  /* two columns here (lab.css), so the buttons go under the words, not under the picture, which would widen its column */
+  .q.mon > .mbtn {
+    grid-column: 2;
+    justify-content: flex-start;
   }
 }
 #worldMap .monmk {

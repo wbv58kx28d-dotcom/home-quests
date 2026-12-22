@@ -2395,9 +2395,33 @@ details.fgroup[open] {
   padding: 8px 0;
   box-shadow: 0 -6px 12px #0006;
 }
+/* phones: the bar sits right under the hero and both stick to the top together, so it never covers the hero */
 @media (max-width: 600px) {
+  .card[data-mepane='look'] > .body {
+    display: flex;
+    flex-direction: column;
+  }
+  #v-character .lookgrid {
+    display: contents;
+  }
+  #v-character .lprev {
+    top: var(--purse, 0px);
+    box-sizing: border-box;
+    height: 172px;
+    box-shadow: none;
+  }
   .lkbar {
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    order: 1;
+    top: calc(var(--purse, 0px) + 172px);
+    bottom: auto;
+    box-shadow: 0 6px 12px #0008;
+  }
+  #lkOpts {
+    order: 2;
+    margin-top: 10px;
+  }
+  #lkNext {
+    order: 3;
   }
 }
 .festbadge {
