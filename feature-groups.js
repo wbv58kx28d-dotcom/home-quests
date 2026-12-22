@@ -13,6 +13,7 @@ export const FEATURE_GROUPS = [
       'installable',
       'levels',
       'purse',
+      'onemenu',
       'herostart',
       'tour',
       'kid',

@@ -127,6 +127,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 |---|---|---|---|
 | `recipes` | Firestore collection, `recipes.js` | H | The real family cook book |
 | `state.craft` | State key | E | Crafting: `known` (earned crafting recipes; `ECONOMY.md` calls this `state.recipes`, use `state.craft.known` instead), anything else crafting saves |
+| `menu-rules.js`, `menu.js`, `menu.css`, switch `onemenu`, `.menurow`, `.mtiles`, `.mn` | Modules, switch, classes | B | The menu (plan 74): a new screen needs a line in `ROWS` or `MORE` |
 | `CRAFT` | Data in `shop.js` | E | Crafting recipe list with workshop type (`ECONOMY.md`'s generalised `FORGE`) |
 | `state.mats` | State key (exists) | D | The pack: gathered materials, monster drops and (G2) refined goods. G1 kept this key rather than add `state.pack`; the limit comes from the worn bag (`equip.pack`) and Strength |
 | `q` (on a quest marker), `qmXp`, `qmGold` | `world.js` field, settings | D | The real quest a marker points at (a quest id), and the caps on a marker's arrival bonus |

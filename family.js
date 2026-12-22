@@ -89,6 +89,7 @@ function renderFamily() {
   if (!loaded) return;
   renderBanner();
   if (!document.querySelector('[data-famtab].on')) setFamTab(famTab);
+  if (famTab === 'log' && flag('onemenu')) setFamTab('feed'); // it is Me > Log then
   renderFeed(lastFeed);
   const list = Object.entries(chars).sort((a, b) => (b[1].xp || 0) - (a[1].xp || 0));
   $('party').innerHTML =

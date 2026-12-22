@@ -84,6 +84,9 @@ import {
 
 const on_ = () => flag('home');
 const H = () => homeOf(state);
+// for the menu's row (menu.js): is there a home, and how many things wait to be placed
+export const homeOwned = () => on_() && !!H().t;
+export const homeNews = () => (homeOwned() ? Object.keys(PIECES).filter(id => freeCount(H(), id) > 0).length : 0);
 const level = () => lvlFrom(state.xp).l; // the hero level she sees: steps are written in those
 const num = k => {
   const v = Math.round(+settings[k]);

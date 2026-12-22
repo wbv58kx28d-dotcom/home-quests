@@ -46,6 +46,7 @@
 <link rel="stylesheet" href="pal.css">
 <link rel="stylesheet" href="cheer.css">
 <link rel="stylesheet" href="purse.css">
+<link rel="stylesheet" href="menu.css">
 <link rel="icon" type="image/png" sizes="32x32" href="art/app/favicon-32.png">
 <link rel="apple-touch-icon" href="art/app/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
@@ -86,6 +87,7 @@
  <a href="#board">Quests</a><a href="#map">Map</a><a href="#family">Family</a><a href="#professions">Professions</a><a href="#character">Me</a><a href="#treasure" id="navTreasure">Treasure</a><a href="#creator">Quest Creator</a><a href="#log">Log</a><a href="#admin" id="navAdmin" hidden>Admin</a><a href="#lab" id="navLab" hidden>Test lab</a><a href="#mapedit" id="navEdit" hidden>Map editor</a>
 </div></nav>
 <main class="band"><div class="wrap">
+ <div class="menurow" id="menuRow" role="navigation" aria-label="On this tab" hidden></div>
  <h1 class="pghead" id="pgTitle" hidden></h1>
  <section class="view" id="v-board">
   <div class="card waitcard" id="waitCard" hidden><header><h2>Waiting on you</h2></header><div class="body" id="waitList"></div></div>
@@ -289,7 +291,7 @@
  <section class="view" id="v-professions"><div class="profs" id="profs"></div></section>
  <section class="view" id="v-character">
   <div class="metop" id="meTop"></div>
-  <div class="segtabs" role="tablist" aria-label="Your hero" id="meTabs"><button type="button" role="tab" data-metab="bars">Bars</button><button type="button" role="tab" data-metab="radar">Radar</button><button type="button" role="tab" data-metab="look">Look</button><button type="button" role="tab" data-metab="gear">Gear</button><button type="button" role="tab" data-metab="titles">Titles</button><button type="button" role="tab" data-metab="profile">Profile</button></div>
+  <div class="segtabs" role="tablist" aria-label="Your hero" id="meTabs"><button type="button" role="tab" data-metab="bars">Bars</button><button type="button" role="tab" data-metab="radar">Radar</button><button type="button" role="tab" data-metab="look">Look</button><button type="button" role="tab" data-metab="gear">Gear</button><button type="button" role="tab" data-metab="titles">Titles</button><button type="button" role="tab" data-metab="record">Record</button><button type="button" role="tab" data-metab="profile">Profile</button></div>
   <div class="grid megrid">
    <div style="display:grid;gap:20px;align-content:start">
     <div class="card" data-mepane="bars"><header><h2>Stats</h2></header><div class="body"><div id="statBars"></div></div></div>
@@ -301,11 +303,11 @@
     </div></div>
     <div id="gearArm" data-mepane="gear" hidden></div>
     <div class="card" data-mepane="titles" hidden><header><h2>Titles</h2></header><div class="body"><div class="titles" id="titles"></div><div id="bestiaryBox"></div></div></div>
-    <div class="mestack" data-mepane="profile" hidden>
-    <div class="card"><header><h2>Level rewards</h2></header><div class="body">
+    <div class="card" data-mepane="levels" hidden><header><h2>Level rewards</h2></header><div class="body">
      <div id="rewards"></div>
      <form id="rwForm" class="row" style="margin-top:12px"><label>At level<input id="rwLvl" type="number" min="2" max="99" value="5"></label><label style="flex:3 1 200px">Reward<input id="rwTxt" placeholder="New running shoes"></label><button class="go">Add</button></form>
     </div></div>
+    <div class="mestack" data-mepane="profile" hidden>
     <div class="card"><header><h2>Profile</h2></header><div class="body">
      <form id="profForm" style="display:grid;gap:12px">
       <label>Character name<input id="pfName" maxlength="30" required></label>
@@ -392,7 +394,7 @@
  <a href="#family" id="tbFamily"><img class="pix" src="art/icons/mugs.png" alt="" width="32" height="32">Family</a>
  <a href="#treasure" id="tbTreasure" hidden><img class="pix" src="art/icons/star.png" alt="" width="32" height="32">Treasure</a>
  <a href="#character"><img class="pix" src="art/icons/shield.png" alt="" width="32" height="32">Me</a>
- <button type="button" id="tbMore" aria-expanded="false" aria-controls="moreSheet"><img class="pix" src="art/icons/pouch.png" alt="" width="32" height="32">More</button>
+ <button type="button" id="tbMore" aria-expanded="false" aria-controls="moreSheet"><img class="pix" src="art/icons/pouch.png" alt="" width="32" height="32">More<i class="mn" id="tbMoreN" hidden></i></button>
 </nav>
 <div id="moreSheet" hidden></div>
 <div id="ov"><div id="mo"></div></div>
