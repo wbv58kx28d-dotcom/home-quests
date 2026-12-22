@@ -65,8 +65,18 @@ export class Robot {
       return at;
     }, sel);
   }
+  // a reward chest opens over whatever is on the screen (plan 65): open it, then put it away
+  async chest() {
+    for (let i = 0; i < 8 && (await this.first(['#chest3d .go'])); i++) {
+      if (!i) this.count('chests');
+      const at = await this.aim('#chest3d .go');
+      if (at?.free) await this.page.mouse.click(at.x, at.y);
+      await this.fam.wait(1500);
+    }
+  }
   // tap the first one showing; false when there is none
   async tap(sel, ms = 700, waits = 0) {
+    await this.chest();
     const at = await this.aim(sel);
     if (!at) return false;
     if (at.free) {

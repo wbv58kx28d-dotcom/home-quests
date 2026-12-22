@@ -1,0 +1,126 @@
+/* Family boss raids (raid.js, plan 52): the card on the Family tab and the slim line on the boards */
+.rdcard {
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.rdscene {
+  position: relative;
+  height: 150px;
+  background: url(art/town/hearth.png) center 80% / cover;
+  image-rendering: pixelated;
+}
+.rdscene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0000 30%, #1b1a1e99);
+}
+.rdscene .rdboss {
+  position: absolute;
+  z-index: 1;
+  right: 12%;
+  bottom: 6px;
+  filter: drop-shadow(0 4px 0 #0007);
+}
+.rdleft {
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  top: 12px;
+}
+.rdboss {
+  position: relative;
+  flex: none;
+  width: var(--px);
+  height: var(--px);
+}
+.rdboss img {
+  display: block;
+}
+.rdcrown {
+  position: absolute;
+  width: calc(var(--px) * 0.27);
+  transform: translateX(-50%);
+}
+.rdscene.down .rdboss,
+.rdline.down .rdboss {
+  opacity: 0.45;
+}
+.rdname {
+  margin: 0;
+  font:
+    700 24px 'Pixelify Sans',
+    monospace;
+  color: var(--gold);
+}
+.rdhp {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 12px;
+}
+.rdhp b {
+  flex: none;
+  font:
+    400 22px 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+}
+.rdbar {
+  display: block;
+  flex: 1;
+  height: 16px;
+  background: #141317;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rdbar i {
+  display: block;
+  height: 100%;
+  background: #e05656;
+  transition: width 0.5s;
+}
+.rdfaces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.rdfaces li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rdfaces .rest .favatar {
+  opacity: 0.45;
+}
+.rdwho {
+  display: grid;
+  min-width: 0;
+}
+.rdwho .fname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rdline .rdbar {
+  height: 12px;
+}
+.rdline.down > b {
+  color: var(--d-gr);
+}
+#raidRow:not(:empty) {
+  margin-bottom: 14px;
+}
+/* her board has the line in its own place */
+body.kid:not(.kidfull) #raidRow {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rdbar i {
+    transition: none;
+  }
+}

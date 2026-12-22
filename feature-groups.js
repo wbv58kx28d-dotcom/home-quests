@@ -56,7 +56,18 @@ export const FEATURE_GROUPS = [
   {
     key: 'family',
     label: 'Family',
-    flags: ['thanks', 'reactions', 'weeksum', 'lifestats', 'rewards', 'storybook', 'activedays', 'printables', 'cards'],
+    flags: [
+      'thanks',
+      'reactions',
+      'weeksum',
+      'lifestats',
+      'rewards',
+      'storybook',
+      'activedays',
+      'printables',
+      'cards',
+      'raid',
+    ],
   },
   {
     key: 'cooking',

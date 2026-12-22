@@ -57,7 +57,7 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 | # | What | Plan | Notes |
 |---|---|---|---|
 | F0 | ~~The home, H5, and the Star follow-ups~~ | `docs/plans/23-home.md`, `docs/plans/49-star-cap.md` | **Done (2026-12-21).** The pet at home and visits from the Family list (PR 206). A finished book and a doubled chore pay their Stars once, and a kid sees when the cap has turned a Star into XP and gold (plan 49, "Paid once") |
-| F1 | **Raids, R1: the shared bar** | `docs/plans/52-family-raids.md` | Damage rules corrected on 2026-12-21: what counts as a hit, quests done together, and hits that arrive late (see the plan, "What hits it"). Expected to take `STATE_V` 26 |
+| F1 | ~~Raids, R1: the shared bar~~ | `docs/plans/52-family-raids.md` | **Built**, behind `raid` (`STATE_V` 26, new `raids` rule). What the build changed is in the plan, "R1 as built" |
 | F2 | **One shared celebration** | to write, number 62 | Finishing a quest and levelling up are silent today; sound exists only in battle mini-games and the cook timer. One celebration, sized to the moment (quest, Star, level, raid win), with sound, a mute and a calm version when the device asks for less motion. Built before R2 so the raid's finish reuses it |
 | F3 | **Raids, R2 to R4, and the family pot** | `docs/plans/52-family-raids.md` | The finishing battle, the pot (5 Stars per hero who won), the trophy |
 | F4 | **Chore monsters (3.9)** | to write | Reuses `raid-rules.js`: the same bar for one job and one hero. Made from Quest boards, not the Test lab. Pays Stars outside the daily cap, one live monster per hero, Stars set by the grown-up who makes it (Josh, 2026-12-21). **A weekly limit is open** (see "Decisions, Open") |
@@ -203,7 +203,8 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `checkProfs` | Key in `meta/settings` | A | The skills whose Stars wait for a grown-up's check for a kid hero (`needsCheck()` in `rules.js`); every skill when unset |
 | `questkit`, `pace`, `kidsplit`, `stylist`, `weeksum`, `cookmode`, `shoplist`, `offline`, `installable`, `levelgifts`, `dailyoff`, `templates`, `nextquest`, `tour`, `houseboard` | Switches | plans 27, 30, 18 to 20, 22, L1, L2 and the kid board | What each does is in `docs/PLAYTEST.md` |
 | `state.book`, `state.fest`, `state.home`; switches `storybook`, `livemap`, `seasons`, `home` | State keys (v15, v16, v17), switches | plans B1, 31, 23 | The storybook's chapters; festivals `{ [festival id + year]: { done, kept } }`; the home (steps bought, furniture owned and where it stands) |
-| `raid`, `pot` (switches), `raids`, `pot` (collections), `state.raid`, `raid-rules.js`, `raid.js`, `raid.css`, `pot-rules.js` | Reserved | F (plan 52) | Family boss raids and the family pot. Not built |
+| `raid` (switch), `raids` (collection), `state.raid` (v26), `raid-rules.js`, `raid.js`, `raid.css`, `raidLine()`, `.rd*`; `joined` on `award()` | Built | F (plan 52) | Family boss raids, step R1. `joined` marks the pay for a quest someone else finished |
+| `pot` (switch), `pot` (collection), `pot-rules.js` | Reserved | F (plan 52) | The family pot, step R3. Not built. Its picture is `art/icons/starpot.png`; `pot.png` is the kitchen's cooking pot |
 
 ## Ground rules
 
@@ -434,7 +435,7 @@ Why this order: the robots come first because every later step leans on them. He
 **Rules between the lanes**
 
 - **Plan numbers are reserved before the work starts**, in the "Reserved" rows of `docs/plans/README.md`. A thread that needs a new number adds its row in its first commit and opens its draft PR straight away. Taken now: 61 the robots, 62 the celebration, 63 G4.
-- **Save versions follow merge order.** `main` is at 25 and raids expect 26. Write the expected number in the draft PR, then check `rules.js` on `main` again just before merging: if another PR took it, move up by one.
+- **Save versions follow merge order.** Raids R1 took 26. Write the expected number in the draft PR, then check `rules.js` on `main` again just before merging: if another PR took it, move up by one.
 - **`combat.js` has one holder at a time.** R1 has no battle, so the game lane does G4's monster part first; then R2 goes in.
 - **`core.js`, `board.js`, `kid.js`, `rules.js` and `feature-groups.js` are shared.** Keep changes there to a few lines, name them in the PR, and merge `main` in before asking for the merge. If both lanes need a real change to one of them, the PR opened first goes first.
 - **High-risk PRs keep the robots green** with every switch on. High risk is payouts (Stars, XP, gold), the save, and what happens on a new day or week; the `play` job works it out by itself ([plan 61](plans/61-robot-players.md)). For anything else you are unsure about, or a big change to a screen, add the label `simulate`.

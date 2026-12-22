@@ -7,7 +7,7 @@ import { mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ROOT, openFamily } from './family.mjs';
 import { DAD, MIA, Robot } from './robot.mjs';
-import { Ledger, problemsIn } from './checks.mjs';
+import { Ledger, problemsIn, raidsIn } from './checks.mjs';
 
 const arg = (n, d) => {
   const i = process.argv.indexOf('--' + n);
@@ -58,6 +58,7 @@ const robots = [new Robot(fam, MIA), new Robot(fam, DAD)],
   ledger = new Ledger(),
   bad = [],
   t0 = Date.now();
+let raids = [];
 const say = (day, who, list) => {
   for (const p of [...new Set(list)]) {
     bad.push(`day ${day}, ${who}: ${p}`);
@@ -119,6 +120,11 @@ play: for (let day = 1; day <= DAYS; day++) {
   await fam.load();
   await fam.wait(3000);
   const store = await fam.store();
+  raids = raidsIn(store);
+  if (raids.length) {
+    const r = raids[raids.length - 1];
+    console.log(`       family raid ${r.wk}: ${Math.max(0, r.left)} of ${r.max} left, ${JSON.stringify(r.dmg)}`);
+  }
   if (SHOTS) writeFileSync(join(SHOTS, 'store.json'), JSON.stringify(store));
   say(day, 'everyone', [...fam.problems.splice(0), ...problemsIn(store), ...ledger.check(store)]);
   if (bad.length > 25) {
@@ -129,6 +135,8 @@ play: for (let day = 1; day <= DAYS; day++) {
 if (DAYS >= MUST_BY && !bad.some(b => /robot stopped/.test(b)))
   for (const r of robots)
     for (const k of MUST[r.id]) if (!r.did[k]) say(DAYS, r.kid ? 'Mia' : 'Robo Dad', [`never once: ${k}`]);
+if (DAYS >= MUST_BY && fam.flags.includes('raid') && !raids.some(r => r.left <= 0))
+  say(DAYS, 'everyone', ['never beat a family raid boss']);
 for (const r of robots) console.log(r.kid ? 'Mia     ' : 'Robo Dad', JSON.stringify(r.did));
 await fam.close();
 const end = bad.length ? `${bad.length} problems in ${DAYS} days of play` : `${DAYS} days of play, nothing wrong`;
