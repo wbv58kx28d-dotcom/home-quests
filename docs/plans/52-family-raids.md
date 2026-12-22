@@ -1,12 +1,25 @@
 # 52. Family boss raids (roadmap 3.1, switch `raid`)
 
-**State: plan, 2026-12-19, Josh's calls made; re-fitted on 2026-12-21 to what was built since (see "Fit with what was built since"). Not built. R1 is first in the family lane after the home's H5; the shared celebration comes between R1 and R2. This plan was numbered 34 until 2026-12-21; 34 is grown-up Treasure.** Lines marked _proposed_ are starting picks to tune after play.
+**State: R1 (the shared bar) is built behind `raid`, 2026-12-21; see "R1 as built" for what the build changed. R2 to R4 are planned, with Josh's calls made. The shared celebration (plan 62) comes before R2, and R2 also waits for plan 64 to let go of `combat.js`. This plan was numbered 34 until 2026-12-21; 34 is grown-up Treasure.** Lines marked _proposed_ are starting picks to tune after play.
 
 ## What it is
 
 Once a week a big monster comes to Hearthstead and the whole family fights it together. Nobody fights it by tapping. It is worn down by what the family does in real life that week: every finished real-life quest by any hero takes a bite out of one shared health bar. When the bar is empty the boss is staggered and each hero gets one finishing battle of their own, and their share of the loot.
 
 It is the shared version of something the game already does for one hero: a finished quest hits the monster she is targeting (`encHit` in `combat.js`).
+
+## R1 as built (2026-12-21)
+
+`raid-rules.js` (pure), `raid.js`, `raid.css`, the `raids` rule, `STATE_V` 26. The checks below that belong to R1 are in `tests/plan52.test.js` and `tests/rules/raids.mjs`. Where this section and the older text differ, this section is what the code does.
+
+- **A running total, not a queue.** `state.raid` is `{ wk, n, day, dn, in, got }`: this week's damage in all, today's, whether the hero took part, and the weeks whose gold was taken. Each game sends its hero's total and the shared record keeps the higher number, so a hit sent twice, or late from a phone with no signal, can't count twice. A queue of hits (`pend`) could.
+- **`ctx.solo` was the wrong mark for a helper.** Tick lists set it too, since each hero has their own, so every routine would have stopped hitting. A helper's pay now says `joined`, the game day the quest was finished (`together.js`, `kitchenhelp.js`), and only that marks without hitting.
+- **What counts as real life** is a quest with a skill (`raidHits`). The Good Day bonus, steps and map quests don't hit. The ticks of a list that pay a second skill quietly do.
+- **A boss that arrives late is smaller**: health is `raidPer` for each hero who played last week, times the share of the week that is left. It covers the day the switch is turned on, and a week that nobody opened until Thursday.
+- **After the bar is empty**, a real-life quest later that week still counts as taking part.
+- **Gold only** (`raidGold` 100, before difficulty), to each hero who took part, once, the next time they are played. It is still paid for a boss beaten up to five weeks ago. R2 moves it to the finishing battle.
+- **Where it shows:** a card on the Family tab, a slim line under "Do this next" on her board, and the same line on top of a grown-up's Quests tab. The Test lab has its own boss and never touches the family's.
+- **Numbers:** `raidPer` 500, `raidDay` 120 and `raidGold` 100, all in Admin > Family raid. The robots reach `raidDay` every day, with `lean` on and off, so the daily limit sets the pace: a full-size boss falls on the fifth day (Friday) when every hero does that. They are busier than a real family, so watch the first real weeks and lower `raidPer` if bosses keep getting away.
 
 ## Why it is worth building
 
@@ -25,7 +38,7 @@ It is the shared version of something the game already does for one hero: a fini
 
 - **What hits it:** real-life quest awards only (`ctx.real` or a quest with a profession, the same test the pets use), never battles, travel, gathering or landmark games, and never a thank-you (`nohit`).
 - **How hard a quest hits** (corrected 2026-12-21): the quest's own worth, `ctx.plain`, which `award()` has carried since PR 192. It is the XP before anything of the hero's own: difficulty, potions, gear, region bonus, Second Wind, rested and party bonuses. So a kid on Easy and a grown-up on Hard hit the same for the same chore, and gold can't buy damage. **Not `ctx.baseXp`**, as this plan first said: `award()` adds the Star cap's extra XP and the hero's bonuses before setting it. `ctx.plain` is also from before the daily pace cut; `raidDay` below is the limit on a long day instead.
-- **A quest done together hits once** (corrected 2026-12-21, _proposed_): with `together` on, each helper's own game pays them later through `award()`. Only the finisher's award hits, up to the finisher's `raidDay`. A helper's payout (`ctx.solo`) does not hit, but it marks the helper as having joined in, so their face shows under the bar and they get their finishing battle. The kitchen helper's payout works the same way and needs `solo: true` added in `kitchenhelp.js`.
+- **A quest done together hits once** (corrected 2026-12-21, _proposed_): with `together` on, each helper's own game pays them later through `award()`. Only the finisher's award hits, up to the finisher's `raidDay`. A helper's payout (`ctx.joined`) does not hit, but it marks the helper as having joined in, so their face shows under the bar and they get their finishing battle. The kitchen helper's payout works the same way.
 - **A hit belongs to the week the quest was finished** (corrected 2026-12-21): every hit carries its week. A hit or a helper's mark that arrives after its week has ended (an offline phone, a helper who opens the game on Monday) is dropped, never moved to the new boss. For a helper that means the note's own day (`gday`), so `together.js` passes it on to `award()`.
 - **Undo:** a hit is sent once the Undo window has passed, the way `together` sends its notes, so an undone quest never hits.
 - **The grown-up check** works as it does now: XP lands at once, so the hit does too.
@@ -44,7 +57,7 @@ Seven to start, one per region, in turn: the region's top monster, drawn bigger 
 
 - **`raids/{week}`**, a new Firestore collection, one document a week (the Monday's date as its id): `{ boss, max, dmg: { heroId: n }, at: { heroId: time }, fin: { heroId: true } }`. Health left is `max` minus the sum of `dmg`. A key in `at` means the hero took part, with or without damage of their own. Each hero writes only their own key, inside a transaction, so two phones never overwrite each other.
 - **Rules** (added, nothing tightened): read if `allowed()`; create if `allowed()`; update if `allowed()` and only `dmg`, `at` and `fin` change; delete by the owner.
-- **`state.raid`** (new save key, `STATE_V` up by one): `{ wk, pend, got }`: the week, hits not yet sent (each with its week), and whether this week's loot was taken. `pend` is what makes it work with `offline`: a hit made with no signal waits in the save and is sent when the phone is back, if its week is still running.
+- **`state.raid`** (save key, `STATE_V` 26): the hero's own totals for the week; see "R1 as built". A hit made with no signal waits in the save and is sent when the phone is back, if its week is still running.
 - **Modules:** `raid-rules.js` (pure: boss of the week, size, daily cap, share, loot; tested), `raid.js` (the listener, a card on the Family tab, the board line, the finishing battle through `combat.js`'s existing start), `raid.css`.
 - **Hooks used:** `afterAward` for the hit, `onTick` for the Monday roll-over, `feedExtra` for the milestone lines, `battleWin` for the finish. A few lines in `kid.js` for her board line and in `week.js` for the summary.
 - **Settings:** `raidPer`, `raidDay`, `raidGold`, `raidMats` in `settingDefaults()`; a Test lab control to set the bar and jump to Sunday.
@@ -108,7 +121,7 @@ One shared reward the whole family saves for, such as a movie night or a park da
 
 | Phase | What |
 |---|---|
-| R1 | The shared bar: collection, rules, hits from real-life quests with the rules above, the Family card, her board line, the offline queue. Loot is gold only |
+| R1 (built) | The shared bar: collection, rules, hits from real-life quests with the rules above, the Family card, her board line, the offline queue. Loot is gold only |
 | R2 | After the shared celebration (plan 62). The finishing battle, elements, full loot, bestiary page, feed lines, weekly summary line |
 | R3 | The family pot (`pot`) and the raid's Stars into it |
 | R4 | The home trophy, titles, boss pictures when delivered |

@@ -36,11 +36,13 @@ import {
   save,
   starTaken,
   sameAs,
+  shift,
   starredToday,
   state,
   toast,
   withRecap,
 } from './core.js';
+import { dkey } from './util.js';
 import { dailyList } from './board.js';
 import { earnAP } from './travel.js';
 import { PAID_KEEP, andList, heroesIn, notePay, questNote, questsDue } from './together-rules.js';
@@ -109,6 +111,7 @@ function payAll(due) {
       stars: repStars(h, p.stars),
       nofeed: true, // the finisher's line is already in the family feed
       solo: true, // paid by a note: it must not send notes of its own
+      joined: h.gday || dkey(new Date(h.ts - shift())), // the finisher's quest already hit the family's raid boss
     });
     said.push(`You did ${p.n} with ${by}! ${msg}`);
     toast(said.join(' '));

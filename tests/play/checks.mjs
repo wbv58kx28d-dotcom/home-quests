@@ -39,8 +39,19 @@ export class Ledger {
   }
 }
 
+// the family's raid bosses (plan 52), oldest first: what is left of each, and what each hero did
+export const raidsIn = store =>
+  Object.keys(store)
+    .filter(k => k.startsWith('raids/'))
+    .sort()
+    .map(k => ({ ...store[k], left: store[k].max - Object.values(store[k].dmg).reduce((a, b) => a + b, 0) }));
+const RAID_WEEK = 7 * 120; // the most one hero can do to a boss in a week
+
 export function problemsIn(store) {
   const out = [];
+  for (const r of raidsIn(store))
+    for (const [h, n] of Object.entries(r.dmg))
+      if (!Number.isInteger(n) || n < 0 || n > RAID_WEEK) out.push(`${h} hit the boss of ${r.wk} for ${n}`);
   for (const k of HEROES(store)) {
     const c = store[k],
       s = c.state,

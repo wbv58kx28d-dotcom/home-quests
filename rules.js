@@ -287,7 +287,9 @@ export function applyEdit(stored, rows) {
 // 24: state.asked and state.bought: requests settled and rewards bought, kept for good. Plan 57.
 // 25: state.cards (card table gold): { day, n, done }, paid family games today and the tables settled. Plan 51.
 //     In no reset group, like thanked: a finished table must not pay a second time.
-export const STATE_V = 25;
+// 26: state.raid (family raids): { wk, n, day, dn, in, got }, this hero's part in the week's boss. Plan 52.
+//     In no reset group either: a beaten boss must not pay a second time.
+export const STATE_V = 26;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};

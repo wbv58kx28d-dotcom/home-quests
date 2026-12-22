@@ -85,7 +85,7 @@ The battle atlas (`art-src/hero`, `BATTLE_ART` in `look.js`) has the 8-frame idl
 
 ## 7. Family raid bosses and the family pot (plan 52, asked 2026-12-21)
 
-For `docs/plans/52-family-raids.md` (switches `raid`, `pot`). Not built yet; the build uses the region's top monster with a crown and a plain jar as stand-ins, so nothing waits on these. Wanted before the raid is switched on for the family.
+For `docs/plans/52-family-raids.md` (switches `raid`, `pot`). The raid's first step is built and uses each region's monster with a drawn crown as a stand-in; the pot comes later, so nothing waits on these. **Changed 2026-12-21:** the pot's pictures are `starpot.png` and `starpot_full.png`; `pot.png` is already the kitchen's cooking pot and must not be replaced. Wanted before the raid is switched on for the family.
 
 Each boss is a bigger, grander cousin of a monster already in `art/mon/`, so it reads as "the king of those". Same view and light as `art/mon/*.png`, transparent background, 96×96 (twice the usual monster), facing left. Friendly-scary, for a seven-year-old: big and proud, never gory. Names can change in the build; the file names stay.
 
@@ -102,7 +102,7 @@ Each boss is a bigger, grander cousin of a monster already in `art/mon/`, so it 
 | File | What | Size | Look |
 |---|---|---|---|
 | `art/town/raid_banner.png` | The banner across the raid card | 320×96, opaque | Hearthstead's square at dusk from the front, lanterns lit, a big shadow falling across the cobbles from the right; room on the right third for the boss picture to be drawn over it |
-| `art/icons/pot.png` | The family pot | 48×48 | A round clay jar with a cork lid and a painted gold star, a few Stars peeking out of the top |
-| `art/icons/pot_full.png` | The pot when full | 48×48 | The same jar brimming over with glowing Stars, lid off beside it |
+| `art/icons/starpot.png` | The family pot | 48×48 | A round clay jar with a cork lid and a painted gold star, a few Stars peeking out of the top |
+| `art/icons/starpot_full.png` | The pot when full | 48×48 | The same jar brimming over with glowing Stars, lid off beside it |
 | `art/icons/raid.png` | The raid's icon (board line, feed) | 48×48 | A crowned monster silhouette over two crossed wooden swords |
 
