@@ -250,6 +250,67 @@ body.kid:not(.kidfull) #qtWrap {
 .qtpane > header .qthead {
   flex: 1;
 }
+.qtpane > .body > .qtmean {
+  margin-bottom: 6px;
+}
+/* phones: the status sits beside the title and the pay line has the whole width under both */
+@media (max-width: 600px) {
+  .qtpane > header {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 2px 10px;
+  }
+  .qtpane > header > img {
+    grid-row: 1 / span 2;
+  }
+  .qtpane > header .qthead {
+    display: contents;
+  }
+  .qtpane > header .qtpays {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    gap: 4px;
+  }
+  .qtpane .qtfreq {
+    padding: 1px 6px;
+  }
+  .qtside .qtpane .q {
+    column-gap: 8px;
+  }
+  .qtside .qtpane .q > .qb.ghost {
+    padding-inline: 10px;
+  }
+  /* kid rows beside the rail: smaller picture and button, so the words get the room */
+  .qtside .qtpane .krow {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 8px;
+    padding: 10px 8px;
+  }
+  .qtside .qtpane .krow .kidpic {
+    width: 44px;
+    height: 44px;
+    font-size: 36px;
+  }
+  .qtside .qtpane .krow .kidpic > :is(img, svg) {
+    max-width: 100%;
+    height: auto;
+  }
+  .qtside .qtpane .krow .kbtn {
+    width: 44px;
+    height: 44px;
+  }
+  .qtside .qtpane .kpips {
+    gap: 3px;
+  }
+  .qtside .qtpane .kpips > span {
+    width: 22px;
+    height: 22px;
+    border-width: 1px;
+  }
+  .qtside .qtpane .krow .kn {
+    font-size: 17px;
+  }
+}
 .qtpane > header h2 {
   font-size: 21px;
 }
@@ -343,7 +404,7 @@ body.kid:not(.kidfull) #qtWrap {
 /* side: a rail down the right edge, in thumb reach on a big phone */
 .qtside .qtgrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 70px;
+  grid-template-columns: minmax(0, 1fr) 74px;
   gap: 8px;
   align-items: start;
 }
@@ -353,7 +414,7 @@ body.kid:not(.kidfull) #qtWrap {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding: 5px;
+  padding: 5px 3px;
   background: var(--pan);
   border: 2px solid var(--line);
   border-radius: var(--rad);
@@ -373,6 +434,7 @@ body.kid:not(.kidfull) #qtWrap {
   background: none;
   color: var(--dim);
   font-size: 11px;
+  letter-spacing: -0.2px;
   line-height: 1.15;
   text-align: center;
 }

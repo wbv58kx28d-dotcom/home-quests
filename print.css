@@ -386,3 +386,25 @@
   height: 40px;
   flex: none;
 }
+.pgo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.pgo .go {
+  flex: none;
+}
+/* the card on a phone screen (the printed sheet keeps its size): a long quest name wrapped to ten lines */
+@media screen and (max-width: 600px) {
+  .phead {
+    gap: 10px;
+  }
+  .phead h2 {
+    font-size: 22px;
+  }
+  .phead .pscroll {
+    width: 44px;
+    height: auto;
+  }
+}

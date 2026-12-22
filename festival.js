@@ -76,7 +76,7 @@ export function festKid() {
   return `<div class="festkid"><div class="festhead">${badge(f.id, 28)} <b>${esc(f.n)}</b> <span>${progLine(f)}</span></div>${open
     .map(
       q =>
-        `<button type="button" class="krow" data-fest="${q[0]}"><span class="kidpic" aria-hidden="true">${badge(f.id, 48)}</span><span class="kt"><span class="kn">${esc(q[1])}</span><span class="km">${stars('fest')} ★${checkFor(q[2]) ? ' after a check' : ''} · festival quest</span></span><span class="kbtn" aria-hidden="true">✓</span></button>`,
+        `<button type="button" class="krow" data-fest="${q[0]}"><span class="kidpic" aria-hidden="true">${badge(f.id, 48)}</span><span class="kt"><span class="kn">${esc(q[1])}</span><span class="km">${stars('fest')} ★${checkFor(q[2]) ? ' after a check' : ''}</span></span><span class="kbtn" aria-hidden="true">✓</span></button>`,
     )
     .join('')}</div>`;
 }

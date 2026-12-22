@@ -433,7 +433,7 @@ const paceNow = () => {
 };
 const starTag = (k, prof) => {
   const n = stars(k);
-  return n ? ` · ${n} ★${checkFor(prof) ? ' after a check' : ''}` : '';
+  return n ? ` · ${n}\u00a0★${checkFor(prof) ? ' after a check' : ''}` : '';
 };
 // questList(fn): a feature narrows or orders the board's quest lists; fn(list) returns the new list
 // (the chore library hides a chore on a day it isn't for, and puts favourites first)

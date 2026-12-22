@@ -146,7 +146,7 @@ function renderPrint(force) {
   view.innerHTML = `<div class="card noprint"><header><h2>Printables</h2><span class="badge">For the fridge</span></header><div class="body">
   <div class="ptabs" role="tablist">${SHEETS.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === ui.sheet}" class="${k === ui.sheet ? 'on' : ''}" data-printsheet="${k}">${n}</button>`).join('')}</div>
   <div class="row pctl">${ctl}</div>
-  <button type="button" class="go" data-printgo>Print</button> <span class="sub">Opens your browser's print box. "Save as PDF" works too.</span></div></div>
+  <div class="pgo"><button type="button" class="go" data-printgo>Print</button><span class="sub">Opens your browser's print box. "Save as PDF" works too.</span></div></div></div>
   <div id="printSheet" class="psheet psheet-${ui.sheet}">${sheet}</div>`;
 }
 

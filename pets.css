@@ -197,7 +197,7 @@ body[data-view='pets'] #hero {
 }
 .pbanner .pbubble {
   position: absolute;
-  top: 56px;
+  top: 80px;
   left: calc(6% + 150px);
   right: 12px;
   max-width: 300px;
@@ -208,6 +208,10 @@ body[data-view='pets'] #hero {
   font-size: 17px;
   font-weight: 900;
   line-height: 1.3;
+}
+/* the tail points at the pet, so the shared bubble's own tail is off here */
+.pbanner .pbubble::after {
+  display: none;
 }
 .pbanner .pbubble::before {
   content: '';
@@ -234,7 +238,7 @@ body[data-view='pets'] #hero {
 @media (max-width: 520px) {
   .pbanner .pbubble {
     left: auto;
-    top: 64px;
+    top: 80px;
     max-width: 52%;
   }
   .pbanner .pbubble::before {
@@ -433,7 +437,9 @@ button.big {
   flex-direction: column;
   align-items: center;
   gap: 4px;
+  max-width: 110px;
   font-size: 14px;
+  text-align: center;
 }
 /* kid mode: bigger, fewer numbers */
 .kidpets .phearts i {
@@ -452,6 +458,11 @@ a.petline {
   text-decoration: none;
 }
 a.petline .body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+a.petline.qtpet {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -647,6 +658,12 @@ button.ppal.on {
 }
 
 /* ---------- P3: the stable ---------- */
+#v-pets > .card + .card {
+  margin-top: 20px;
+}
+.pstable + .sub {
+  margin-top: 10px;
+}
 .pstablecard header {
   display: flex;
   align-items: center;
@@ -709,7 +726,11 @@ button.ppal.on {
   display: flex;
   flex-direction: column;
 }
+.parow > img {
+  flex: none;
+}
 .parow .paic {
+  flex: none;
   width: 28px;
   text-align: center;
   color: var(--gold);

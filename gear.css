@@ -281,7 +281,7 @@ a.abtn:hover {
 /* the stat sheet under the paper doll */
 .gstats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
   gap: 8px;
   margin: 12px 0 8px;
 }

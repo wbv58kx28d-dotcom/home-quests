@@ -20,6 +20,8 @@ body.kid:not(.kidfull) #palRow {
   min-height: 44px;
 }
 .palgo {
+  max-width: 110px;
+  line-height: 1.2;
   padding: 8px 14px;
   background: var(--acc);
   border: 0;

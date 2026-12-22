@@ -59,6 +59,11 @@ Picked: **A, "Scene strip"** (2026-12-16).
   buttons (`.menurow`: 32px icon, 14px label, 2px border, orange when open). More is picture tiles in two groups.
   Tablets use the tab bar too. A screen lives in one place only, and Me has five tabs.
 
+- **Close-up rules** (2026-12-22): an outline around a row sits outside the row's edge, so nothing inside moves or
+  touches it (6px clear). Words get the width first: on a phone, tags, XP, prices and buttons go under a name before the
+  name wraps past three lines. Pixel art never shrinks to fit (`img.pix` has `flex-shrink: 0`). A number stays with its
+  star (`★ 35` never splits over two lines). Cards on one screen are 20px apart. Check folds open as well as closed.
+
 ## Pets
 
 Picked: **D, "Outdoor scene, hearts + paw prints"** (2026-12-16), after a second round built from Josh's notes on A-C.

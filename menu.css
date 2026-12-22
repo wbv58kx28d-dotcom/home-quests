@@ -126,6 +126,7 @@ body.onemenu #moreSheet .mtiles a.on {
 #tabbar a,
 #tabbar button {
   position: relative;
+  font-family: 'HQ Digits', 'Pixelify Sans', monospace;
 }
 /* tablets and computers: the tab bar itself is in kid.css, shared with kid mode; More opens over it */
 @media (min-width: 601px) {

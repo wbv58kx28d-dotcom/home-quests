@@ -67,7 +67,7 @@ function render() {
   h += `<div class="sect">Steps, last two weeks</div>${bars(S.last14, {
     val: x => x.n,
     on: x => x.d === today,
-    label: x => (x.d === today ? 'Today' : WD[dateOf(x.d).getUTCDay()].slice(0, 2)),
+    label: x => WD[dateOf(x.d).getUTCDay()].slice(0, 2),
     aria: x => `${x.d === today ? 'Today' : `${WD[dateOf(x.d).getUTCDay()]} ${short(x.d)}`}: ${n0(x.n)} steps`,
   })}<p class="sub lfnote">${[
     S.avg ? `About ${n0(S.avg)} a day lately` : '',

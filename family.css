@@ -194,6 +194,11 @@ body[data-view='family'] #pgTitle {
   gap: 8px;
   margin-top: 4px;
 }
+@media (max-width: 600px) {
+  .bestg {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .bestm {
   display: grid;
   justify-items: center;
