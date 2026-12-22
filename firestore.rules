@@ -124,6 +124,12 @@ service cloud.firestore {
       allow update: if isOwner() || (allowed() && resource.data.done == false
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['got', 'raid']));
     }
+    // chore monsters (plan 67): a monster tied to a hero's real job, one document for each hero. A grown-up makes it
+    // and sends it away; the hero's hits on it are in their own save
+    match /chmons/{id} {
+      allow read: if allowed();
+      allow write: if isOwner();
+    }
     // family feed: add your own lines only
     match /feed/{id} {
       allow read: if allowed();

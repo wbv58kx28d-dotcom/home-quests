@@ -210,6 +210,17 @@ const TOWNS = {
       stable: 'Stonehoof Stables',
     },
   },
+  frostgate: {
+    tier: 3,
+    scene: '../scene/frostgate',
+    keep: {
+      smith: 'The Frozen Anvil',
+      outfit: 'Snowdrift Outfitters',
+      mage: 'The Aurora Tower',
+      trainer: 'Captain Sigrun',
+      stable: 'The Icicle Mews',
+    },
+  },
   cinder: {
     tier: 3,
     keep: {
@@ -289,6 +300,20 @@ const WORKSHOP_AT = {
   anvil: ['forge'],
   cinder: ['glassworks'],
 };
+// Villages (plan 69, switch `villages`, villages.js): camps and landmarks with the workshop for what is gathered nearby.
+// place: its workshops. An id that isn't on the map is simply never asked for.
+const VILLAGES = {
+  mill: ['kitchen'], // grain
+  bramble: ['herbalist'], // herbs
+  glimmercov: ['glassworks'], // crystal, from Moonwell Ruins one trail away
+  timberholl: ['sawmill'], // wood
+  gullwingsa: ['kitchen'], // fish
+  windmillro: ['kitchen'], // grain
+  wayfarersr: ['tannery'], // hide, from the beasts on the road
+  giantsstai: ['forge'], // ore, from Deepvein Mine one trail away
+  cinderford: ['forge'], // obsidian, from Glasswalk
+  stargazers: ['glassworks'], // star shards
+};
 // Each workshop's scene (art/town/<name>.png, docs/ART-REQUESTS-CRAFT.md section 2). The Workshops sheet shows the
 // town's first workshop over the sheet (the market where the market is) and each workshop's scene over its list.
 const WORKSHOP_SCENE = {
@@ -305,7 +330,8 @@ SHOPS.workshop = {
   n: 'Workshops',
   sub: 'Craft gear and meals',
   ic: 'gear',
-  scene: town => (town === MARKET_AT ? 'ws_market' : WORKSHOP_SCENE[(WORKSHOP_AT[town] || [])[0]] || 'smithy'),
+  scene: (town, village) =>
+    town === MARKET_AT ? 'ws_market' : WORKSHOP_SCENE[(village || WORKSHOP_AT[town] || [])[0]] || 'smithy',
   kind: 'craft',
   flag: 'craft',
 };

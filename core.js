@@ -103,6 +103,8 @@ let settings = {
 //                                real: a quiet award that is real life all the same (the kitchen helper's).
 //                                award({nofeed}) writes no feed line (a thank-you: the giver's line said it).
 //                                Each note is added to the reward toast, or a line under the rewards table.
+//   afterPay(fn)                 from inside an afterAward hook: fn() runs once this award is paid and shown, still
+//                                within its Undo and its rewards table (a chore monster's own Stars, chmon.js)
 //   addView(id, label, {owner})  a new tab: its <section id="v-id">, nav link and route; returns the section
 //   adminCard(id, title, fn)     a card on the Admin tab; fn(body) draws it on every render (owner only)
 //   labCard(title, html)         a card of buttons on the Test lab tab (pair with labAct)
@@ -218,6 +220,8 @@ const beforeHooks = [],
   afterHooks = [];
 export const beforeAward = fn => beforeHooks.push(fn);
 export const afterAward = fn => afterHooks.push(fn);
+let payNext = [];
+export const afterPay = fn => payNext.push(fn);
 // onLeave(fn): fn runs when the player leaves the screen they were on (another tab, the Back button) or the
 // hero changes. Full-screen layers (town, battle, dialogs) close themselves there, so none is left over a
 // screen it doesn't belong to.
@@ -1383,6 +1387,9 @@ function award({
   }
   if (!quiet) toast(msg);
   if (after > before) emit('levelUp', { from: before, to: after });
+  const next = payNext;
+  payNext = [];
+  next.forEach(f => f());
   save();
   render();
   return msg;

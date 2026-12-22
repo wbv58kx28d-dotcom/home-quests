@@ -6,6 +6,8 @@ import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { MIST, readLand } from '../map3d-land.js';
 import { buildRegion } from '../map3d-models.js';
+import { KEEP } from '../map3d-places.js';
+import { SHOP_SIZE, TOWN_SHOPS } from '../map3d-shops.js';
 import { createMap } from '../map3d.js';
 import { loadSite } from './load.js';
 
@@ -52,7 +54,7 @@ const region = id => {
   assert.equal(pic.width, (D.w + 1) * 3);
   assert.equal(pic.height, D.h + 1);
   const land = readLand(pic.data, pic.width, D);
-  return { D, land, B: buildRegion(structuredClone(D), land.height, land.waterAt) };
+  return { D, land, B: buildRegion(structuredClone(D), land.height, land.waterAt, land.woodAt) };
 };
 
 test('there is at least one region, and each is on the map', () => {
@@ -69,7 +71,7 @@ for (const id of REGIONS_3D) {
       assert.ok(land.waterAt(q.x, q.y) > 0, `${p.id} is in the water`);
       assert.ok(land.mistAt(q.x, q.y) < MIST, `${p.id} is under the mist`);
     }
-    const modelled = ['hearth', 'mill', 'bramble'];
+    const modelled = ['hearth', 'mill', 'bramble', ...Object.keys(KEEP)];
     for (const q of D.places) assert.ok(D.spr[q.id] || modelled.includes(q.id), q.id);
   });
   test(`${id}: every trail of its places is there, with a bridge wherever it crosses water`, () => {
@@ -94,6 +96,25 @@ for (const id of REGIONS_3D) {
     B.solid.forEach((a, i) => {
       for (const b of B.solid.slice(0, i)) assert.ok(!B.touch(a, b), `${a} touches ${b}`);
     });
+  });
+  test(`${id}: no hill comes up through a building's floor`, () => {
+    for (const q of B.solid.filter(q => q.walls)) assert.ok(B.rise(q) <= 0.9, `${q} is cut by the slope`);
+  });
+  test(`${id}: each town has a building for every shop it has, clear of the trails`, () => {
+    for (const q of D.places.filter(q => g('TOWNS')[q.id] && TOWN_SHOPS[q.id])) {
+      // the market and the one Workshops sign aren't buildings of these towns; the workshops each have their own, all seven in
+      // every main town (plan 69)
+      const want = Object.entries(g('SHOPS'))
+        .filter(([k, S]) => k !== 'workshop' && (!S.at || S.at.includes(q.id) || g('WORKSHOPS')[k.slice(3)]))
+        .map(([k]) => k);
+      const built = B.shops.filter(s => s.town === q.id);
+      assert.deepEqual(built.map(s => s.k).sort(), want.sort(), q.id);
+      for (const s of built) {
+        assert.ok(SHOP_SIZE[s.k], s.k);
+        assert.ok(land.waterAt(s.x, s.z) > 1, `${s.k} is in the water`);
+        assert.ok(Math.hypot(s.x - q.x, s.z - q.y) < 44, `${s.k} is too far out`);
+      }
+    }
   });
   test(`${id}: every shape is made of whole numbers the drawing can use`, () => {
     assert.equal(B.build.length % 33, 0);

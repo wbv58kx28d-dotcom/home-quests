@@ -1,6 +1,8 @@
 // The 3D map's trees, buildings and bridges (docs/plans/66-map-3d.md): turns a region's file (art/map3d/<region>.json,
 // from art-src/build3d.py) into shapes standing on its land. No browser needed: tests/plan66.test.js checks the layout.
 import { Mesh, PAT, R, mk, rng } from './map3d-shapes.js';
+import { KEEP, placesKit } from './map3d-places.js';
+import { SHOP_SIZE, TOWN_SHOPS, shopBuilding } from './map3d-shops.js';
 
 // trees, one unit tall
 export const leafTree = mk(m => {
@@ -11,6 +13,13 @@ export const leafTree = mk(m => {
   m.blob(0.23, 0.48, 0.05, 0.23, 0.2, 0.23, R.leaf, PAT.leaf, 0);
   m.blob(0.02, 0.46, -0.22, 0.23, 0.2, 0.22, R.leaf, PAT.leaf, 0);
   m.blob(0.05, 0.82, 0.05, 0.21, 0.18, 0.2, R.leaf, PAT.leaf, 0);
+});
+// the same crown with far fewer sides, for trees deep in a forest where only the top shows
+export const deepTree = mk(m => {
+  m.part = 4;
+  m.blob(0, 0.62, 0, 0.38, 0.36, 0.38, R.leaf, PAT.leaf, 0);
+  m.blob(-0.18, 0.46, 0.14, 0.27, 0.23, 0.27, R.leaf, PAT.leaf, 0);
+  m.blob(0.2, 0.48, -0.08, 0.27, 0.23, 0.27, R.leaf, PAT.leaf, 0);
 });
 export const pineTree = mk(m => {
   m.drum(0, 0, 0.2, 0, 0.06, 0.05, 5, R.timber, PAT.planks);
@@ -124,25 +133,30 @@ export const gull = mk(m => {
 });
 
 // D: the region's file. height(x, z) and waterAt(x, z): the land under it, waterAt below 0 in water.
-export function buildRegion(D, height, waterAt) {
+const DEEP = -7; // this far into a forest a tree is drawn with fewer sides
+const FIELD_GAP = 32; // map units from a town's middle to the nearest big field
+// woodAt(x, z): how far a spot is from the edge of the forest, below 0 inside it.
+export function buildRegion(D, height, waterAt, woodAt = () => 9) {
   const { w: W, h: HH } = D,
     rnd = rng(11);
-  const inst = { leaf: [], pine: [], bush: [], rock: [] };
+  const inst = { leaf: [], deep: [], pine: [], bush: [], rock: [] };
   const put = (k, x, z, s, kind = 0, y = height(x, z)) =>
     inst[k].push(x, y - 0.15, z, s, rnd() * 6.283, 3 + (((inst[k].length * 7 + rnd() * 9) | 0) % 240), kind, rnd());
+  // a big field right under a town's walls crowds it, so those are left out
+  const byTown = (x, z) => D.places.some(p => p.k === 'town' && Math.hypot(p.x - x, p.y - z + 6) < FIELD_GAP);
   const homes = [],
     spots = []; // buildings: kept from today's map, one for one
   for (const [k, x, z, hh] of D.props) {
     const y = z - 0.6;
     if (['leaf', 'pine', 'tree1', 'tree2', 'tree3', 'bush'].includes(k) && waterAt(x, y) < 0.8) continue;
-    if (k === 'leaf') put('leaf', x, y, hh * 0.92 + 1);
+    if (k === 'leaf') put(woodAt(x, y) < DEEP ? 'deep' : 'leaf', x, y, hh * 0.92 + 1);
     else if (k === 'pine') put('pine', x, y, hh * 1.05 + 1.5);
     else if (k === 'tree1') put('leaf', x, y, hh * 1.05);
     else if (k === 'tree2') put('pine', x, y, hh * 1.2);
     else if (k === 'tree3') put('leaf', x, y, hh * 1.1, 1);
     else if (k === 'bush') put('bush', x, y, 4);
     else if (k === 'rock') put('rock', x, y, 4.6);
-    else spots.push([k, x, z]);
+    else if (k !== 'field' || !byTown(x, z)) spots.push([k, x, z]);
   }
   // ---------- buildings ----------
   const B = new Mesh(),
@@ -202,8 +216,11 @@ export function buildRegion(D, height, waterAt) {
         B.box(-a, 2.6, s * b - 0.1, a, 2.9, s * b + 0.1, R.timber);
       }
     const win = (x, y, z, side) => {
-      const e = 0.62,
-        q = 0.17;
+      const e = 0.7,
+        q = 0.17,
+        g = e + 0.26; // the frame
+      if (side) B.box(x - 0.13, y - g, z - g, x + 0.13, y + g, z + g, R.timber);
+      else B.box(x - g, y - g, z - 0.13, x + g, y + g, z + 0.13, R.timber);
       if (side) {
         const f = side * q;
         B.quad(
@@ -239,6 +256,7 @@ export function buildRegion(D, height, waterAt) {
       win(a * s, hh + 1.3, 0, s);
     }
     if (door) {
+      B.box(-1.2, 0, b, 1.2, 3.45, b + 0.14, R.timber);
       B.box(-0.85, 0, b, 0.85, 3.1, b + 0.22, R.timber, PAT.planks);
       B.box(-1.3, 0, b, 1.3, 0.45, b + 1.1, R.rock, PAT.stones);
       const l = pt(0, 2.5, b + 2.2);
@@ -287,7 +305,26 @@ export function buildRegion(D, height, waterAt) {
         R.timber,
       );
   };
+  // Fields lie on the slope instead of cutting into it: every corner drawn after this is set down on the land
+  const drape = () => {
+    const m = B.m,
+      size = m([0, 1, 0])[1] - m([0, 0, 0])[1];
+    B.m = ([a, b, d]) => {
+      const [x, , z] = m([a, 0, d]);
+      return [x, height(x, z) + b * size, z];
+    };
+  };
+  // a box in short lengths, so a long one can bend with the land
+  const strip = (x0, y0, z0, x1, y1, z1, row, pat) => {
+    const nx = Math.ceil((x1 - x0) / 2.4),
+      nz = Math.ceil((z1 - z0) / 2.4),
+      at = (a, b, i, n) => a + ((b - a) * i) / n;
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < nz; j++)
+        B.box(at(x0, x1, i, nx), y0, at(z0, z1, j, nz), at(x0, x1, i + 1, nx), y1, at(z0, z1, j + 1, nz), row, pat);
+  };
   function field(w, d) {
+    drape();
     next();
     rail(-w, -d, w, -d);
     rail(-w, d, -2, d);
@@ -295,30 +332,88 @@ export function buildRegion(D, height, waterAt) {
     rail(-w, -d, -w, d);
     rail(w, -d, w, d);
     next();
-    B.box(-w + 0.6, -1, -d + 0.6, w - 0.6, 0.25, d - 0.6, R.soil, PAT.planks);
+    strip(-w + 0.6, -1, -d + 0.6, w - 0.6, 0.25, d - 0.6, R.soil, PAT.planks);
     const rows = [R.snow, R.leaf, R.thatch, R.roof, R.leaf];
     for (let i = 0; i < 5; i++) {
       next();
       const x = -w + 1.6 + (i * (2 * w - 3.2)) / 4;
-      B.box(x - 0.5, 0.2, -d + 1.3, x + 0.5, i === 2 ? 1.7 : 1.15, d - 1.3, rows[i], PAT.crop);
+      strip(x - 0.5, 0.2, -d + 1.3, x + 0.5, i === 2 ? 1.7 : 1.15, d - 1.3, rows[i], PAT.crop);
     }
   }
   const place = (x, z, rot = 0, s = 1, y = height(x, z)) => B.at(x, y, z, rot, s);
   const PLC = Object.fromEntries(D.places.map(p => [p.id, p]));
-  if (PLC.hearth) {
-    // Hearthstead: five homes round a well, as on today's map
-    const { x, y: z } = PLC.hearth;
-    for (const [dx, dz, r, s, c] of [
-      [0, -13, 0, 1.18, 1],
-      [-13.5, -3, 1.1, 1, -1],
-      [13.5, -3, -1.1, 1, 1],
-      [-10, 12, 2.5, 1, 1],
-      [10, 12, -2.5, 1, -1],
-    ]) {
-      place(x + dx, z + dz, r, s);
-      house({ chimney: c });
-      homes.push([x + dx, z + dz, 5.4 * s, 4.65 * s, r]);
+  const corners = (f, g = 0) =>
+    [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].map(([a, b]) => {
+      const c = Math.cos(f[4]),
+        s = Math.sin(f[4]),
+        u = a * (f[2] + g),
+        v = b * (f[3] + g);
+      return [f[0] + u * c + v * s, f[1] - u * s + v * c];
+    });
+  const touch = (f, g, gap = 0) => {
+    const A1 = corners(f, gap),
+      B1 = corners(g);
+    for (const r of [f[4], f[4] + Math.PI / 2, g[4], g[4] + Math.PI / 2]) {
+      const d = [Math.cos(r), -Math.sin(r)],
+        a = A1.map(q => q[0] * d[0] + q[1] * d[1]),
+        b = B1.map(q => q[0] * d[0] + q[1] * d[1]);
+      if (Math.max(...a) <= Math.min(...b) || Math.max(...b) <= Math.min(...a)) return false;
     }
+    return true;
+  };
+  // how far the land climbs above the middle of a piece of ground
+  const rise = ([x, z, a, b, turn]) => {
+    const c = Math.cos(turn),
+      s = Math.sin(turn);
+    let top = -99;
+    for (let u = -1; u <= 1; u += 0.25)
+      for (let v = -1; v <= 1; v += 0.25)
+        top = Math.max(top, height(x + u * a * c + v * b * s, z - u * a * s + v * b * c));
+    return top - height(x, z);
+  };
+  // A town's shops stand in rings round its square, doors to the middle, each on the nearest dry ground that is free
+  function townOf(id) {
+    const { x, y: z, k: kind } = PLC[id];
+    if (kind === 'town') towns.push([x, z]);
+    const ways = Object.entries(D.roads)
+      .filter(([k]) => k.split('|').includes(id))
+      .flatMap(([, p]) => p);
+    TOWN_SHOPS[id].forEach((k, n) => {
+      const [a, b, top] = SHOP_SIZE[k];
+      for (let r = ({ town: 11, camp: 12 }[kind] ?? 7) + b; r < 46; r += 0.5)
+        for (let i = 0; i < 48; i++) {
+          // start each one a golden angle on from the last, so the rings fill evenly
+          const t = n * 2.4 + i * 0.1309,
+            px = x + Math.cos(t) * r,
+            pz = z + Math.sin(t) * r,
+            f = [px, pz, a, b, Math.atan2(x - px, z - pz)];
+          if (homes.some(q => touch(f, q, 2.8)) || corners(f, 1.5).some(c => waterAt(...c) < 1.5)) continue;
+          if (kind !== 'town' && rise(f) > 0.9) continue;
+          if (ways.some(p => touch([p[0], p[1], 1.2, 1.2, 0], f))) continue;
+          homes.push(f);
+          yards.push([...f]);
+          place(px, pz, f[4], 1, height(px, pz) + Math.min(0.7, rise(f) * 0.8));
+          shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, chim });
+          shops.push({ town: id, k, x: px, z: pz, top: height(px, pz) + top });
+          return;
+        }
+    });
+  }
+  const { make, crystals, logs, stump } = placesKit({ B, next, pt, place, put, post, lamps, fires, height });
+  for (const id in KEEP)
+    if (PLC[id]) for (const [dx, dz, ...f] of KEEP[id]) homes.push([PLC[id].x + dx, PLC[id].y + dz, ...f]);
+  const shops = [], // where each town's shops stand, for their signs
+    yards = [], // and the ground they take: middle, half width, half depth, turn
+    towns = [];
+  if (PLC.hearth) {
+    // Hearthstead: its shops round a well
+    const { x, y: z } = PLC.hearth;
+    townOf('hearth');
     place(x, z);
     next();
     B.drum(0, -0.5, 1.5, 0, 1.7, 1.7, 9, R.rock, PAT.stones);
@@ -374,6 +469,8 @@ export function buildRegion(D, height, waterAt) {
       lamps.push([x + s * 5, height(x + s * 5, z + 3.5) + 4, z + 3.5, 17]);
     }
   }
+  if (PLC.moss) townOf('moss');
+  for (const id in make) if (PLC[id]) make[id](PLC[id].x, PLC[id].y);
   if (PLC.mill) {
     // The Old Mill: thatched house, turning wheel, pond
     const { x, y: z } = PLC.mill,
@@ -462,45 +559,26 @@ export function buildRegion(D, height, waterAt) {
     cottage2: [0, 0, 4.8, 4.4, 0.5],
     gather_field: [0, -2, 6.4, 4.6, 0],
     windmill: [0, 0, 4.4, 4.4, 0.5],
+    lodge: [0, 0, 5, 4.4, 0.3],
+    gather_grove: [0, 0, 7, 5, 0],
+    gather_crystal: [0, 0, 5, 4.4, 0],
     chapel: [1.6, 0, 8, 5, -0.35],
     wheat: [0, 0, 5.4, 4, 0.2],
-  };
-  const corners = (f, g = 0) =>
-    [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ].map(([a, b]) => {
-      const c = Math.cos(f[4]),
-        s = Math.sin(f[4]),
-        u = a * (f[2] + g),
-        v = b * (f[3] + g);
-      return [f[0] + u * c + v * s, f[1] - u * s + v * c];
-    });
-  const touch = (f, g, gap = 0) => {
-    const A1 = corners(f, gap),
-      B1 = corners(g);
-    for (const r of [f[4], f[4] + Math.PI / 2, g[4], g[4] + Math.PI / 2]) {
-      const d = [Math.cos(r), -Math.sin(r)],
-        a = A1.map(q => q[0] * d[0] + q[1] * d[1]),
-        b = B1.map(q => q[0] * d[0] + q[1] * d[1]);
-      if (Math.max(...a) <= Math.min(...b) || Math.max(...b) <= Math.min(...a)) return false;
-    }
-    return true;
   };
   // Hearthstead's homes are taller than the hero, so its trails end at the edge of the village
   const far = p => Math.hypot(p[0] - PLC.hearth.x, p[1] - PLC.hearth.y) > 21;
   if (PLC.hearth) for (const k in D.roads) if (k.split('|').includes('hearth')) D.roads[k] = D.roads[k].filter(far);
+  if (PLC.mill) homes.push([PLC.mill.x + 1, PLC.mill.y - 2, 9.5, 6.5, -0.12]);
+  for (const p of D.places) if (p.k !== 'town' && TOWN_SHOPS[p.id]) townOf(p.id); // villages
   const solid = homes.map(f => [...f]),
     trail = Object.values(D.roads).flat(),
     moved = [];
-  if (PLC.mill) solid.push([PLC.mill.x + 1, PLC.mill.y - 2, 9.5, 6.5, -0.12]);
   for (const s of spots) {
     const [k, x, z0] = s,
       f = FOOT[k];
     if (!f) continue;
     let best = null;
+    const walls = !['field', 'gather_field', 'wheat', 'gather_grove', 'gather_crystal'].includes(k); // walls need level ground, or the hill comes in
     for (let r = 0; r <= 26 && !best; r += 0.5)
       for (let i = 0; i < (r ? 24 : 1); i++) {
         const dx = Math.cos(i * 0.2618) * r,
@@ -509,26 +587,30 @@ export function buildRegion(D, height, waterAt) {
         if (
           solid.some(q => touch(g, q, 0.9)) ||
           corners(g, 1).some(c => c[0] < 2 || c[1] < 2 || c[0] > W - 2 || c[1] > HH - 2 || waterAt(...c) < 1) ||
-          trail.some(t => touch([t[0], t[1], 0.9, 0.9, 0], g))
+          trail.some(t => touch([t[0], t[1], 0.9, 0.9, 0], g)) ||
+          (walls && rise(g) > 0.9)
         )
           continue;
         best = [dx, dz, g];
         break;
       }
     if (!best) continue;
-    solid.push(best[2]);
+    solid.push(Object.assign(best[2], { walls }));
     if (best[0] || best[1]) {
       moved.push([k, Math.round(x), Math.round(z0), +Math.hypot(best[0], best[1]).toFixed(1)]);
       s[3] = best[0];
       s[4] = best[1];
     }
   }
-  for (const k of ['leaf', 'pine', 'bush', 'rock']) {
+  // forest trees stand back from a settlement, so they don't hide it whichever way the map is turned
+  const room = D.places.filter(p => KEEP[p.id]).map(p => [p.x, p.y, { town: 44, mark: 20 }[p.k] ?? 25]);
+  const crowds = (x, z, size) => size > 9 && room.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
+  for (const k of Object.keys(inst)) {
     const keep = [];
     for (let i = 0; i < inst[k].length; i += 8) {
       const v = inst[k].slice(i, i + 8),
         g = k === 'bush' ? 1.2 : 1.6;
-      if (!solid.some(q => touch([v[0], v[2], g, g, 0], q))) keep.push(...v);
+      if (!crowds(v[0], v[2], v[3]) && !solid.some(q => touch([v[0], v[2], g, g, 0], q))) keep.push(...v);
     }
     inst[k] = keep;
   }
@@ -548,6 +630,29 @@ export function buildRegion(D, height, waterAt) {
     if (k === 'cottage2') {
       place(x, z, 0.5, 0.88);
       house({ w: 8, roof: R.thatch, tiles: PAT.thatch });
+    }
+    if (k === 'lodge') {
+      place(x, z, 0.3, 0.9);
+      house({ w: 9, roof: R.thatch, tiles: PAT.thatch, wall: R.timber, beams: false });
+    }
+    if (k === 'gather_crystal') {
+      place(x, z);
+      crystals(0, 0, 1.5, 8);
+    }
+    if (k === 'gather_grove') {
+      // felled ground: stumps, a stack of logs, three trees still up
+      place(x, z);
+      stump(-1, 3);
+      stump(2.6, 1.6);
+      stump(-4, 1);
+      place(x + 3, z - 2, 0.4, 0.8);
+      logs(0, 0, 2);
+      for (const [dx, dz] of [
+        [-5.5, -3],
+        [-1, -5],
+        [6.5, 3],
+      ])
+        put('leaf', x + dx, z + dz, 11);
     }
     if (k === 'field') {
       place(x, z - 2);
@@ -617,8 +722,9 @@ export function buildRegion(D, height, waterAt) {
     }
   }
   function wheat(w, d, n, clear = 0) {
+    drape();
     next();
-    B.box(-w, -1, -d, w, 0.15, d, R.soil, PAT.planks);
+    strip(-w, -1, -d, w, 0.15, d, R.soil, PAT.planks);
     for (let i = 0; i < n; i++) {
       next();
       const a = -w + 0.6 + rnd() * (2 * w - 1.2 - clear),
@@ -800,5 +906,22 @@ export function buildRegion(D, height, waterAt) {
       bridges.push({ mid, len, rot, arch });
     }
 
-  return { inst, build: B.v, sails, wheels, lamps, fires, chim, bridges, solid, moved, touch, corners };
+  return {
+    inst,
+    build: B.v,
+    sails,
+    wheels,
+    lamps,
+    fires,
+    chim,
+    bridges,
+    shops,
+    yards,
+    towns,
+    rise,
+    solid,
+    moved,
+    touch,
+    corners,
+  };
 }

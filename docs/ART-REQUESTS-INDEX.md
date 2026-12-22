@@ -23,6 +23,9 @@ Everything else is made. Delivered on 2026-12-20 (twelfth pass): the 24 hero sce
 - **Family raid bosses and the family pot** (2026-12-21): 7 boss pictures at 96×96, a 320×96 card banner, 3 icons. Full request: `docs/ART-REQUESTS-COMBAT.md` section 7. For plan 52, built; stand-ins cover them.
 - **The boss trophy** (2026-12-22): one 48×48 home piece, `art/home/boss_plaque.png`. Full request: `docs/ART-REQUESTS-HOME.md` section 3. For plan 52 step R4, built; the plain trophy plaque stands in.
 - **The regions' Elites** (2026-12-21): 7 monster pictures, the size of `art/mon/*.png`. Full request: `docs/ART-REQUESTS-COMBAT.md` section 8. For plan 64, built; the region's monster with the Elite badge stands in.
+- **Chore monsters** (2026-12-22): 6 funny monster pictures at 96×96, `art/mon/chore_*.png`. Full request: `docs/ART-REQUESTS-COMBAT.md` section 9. For plan 67, built; ordinary monsters stand in.
+
+- **Towns and villages** (2026-12-22): 3 map pictures and 3 scenes for Timber Hollow, Glimmer Cove and Frostgate. Full request: `docs/ART-REQUESTS.md` "Towns and villages". For plan 69, on the map; stand-ins cover them.
 
 - **The ferry** (2026-12-22): one 48×48 icon, `art/icons/ferry.png`. Full request: `docs/ART-REQUESTS-CRAFT.md` section 4. For plan 68, built; the map's rowing boat stands in.
 

@@ -41,6 +41,7 @@ export const FEATURE_GROUPS = [
       'goodday',
       'houseboard',
       'together',
+      'chmon',
     ],
   },
   {
@@ -107,6 +108,7 @@ export const FEATURE_GROUPS = [
       'craft',
       'gems',
       'shopsigns',
+      'villages',
       'matuse',
       'stylist',
       'home',

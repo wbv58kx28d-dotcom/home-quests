@@ -54,7 +54,8 @@ import { qRow } from './board.js';
 import { setDraft } from './creator.js';
 import { siteUrl } from './admin.js';
 import { pendingSteps, setPendingSteps } from './nav.js';
-import { ico, openTown } from './town.js';
+import { ico, openTown, shopSign } from './town.js';
+import { villageAt } from './villages.js';
 import {
   eliteCard,
   eliteLine,
@@ -400,17 +401,40 @@ function youTag(x, tip, w, name, inv) {
 }
 // Where the overlay's things land. Flat: the overlay is laid out in map units. 3D: in CSS px, on the turned land.
 // k = overlay units a map unit, inv = overlay units a CSS px, dy = how much shorter up-and-down ground looks.
-const FLAT = { at: (x, y) => [x, y], box: placeBox, shows: () => true, k: 1, dy: 1 };
+const FLAT = {
+  at: (x, y) => [x, y],
+  box: placeBox,
+  feet(p) {
+    const [x0, , x1, y1] = placeBox(p);
+    return [(x0 + x1) / 2, y1];
+  },
+  shows: () => true,
+  k: 1,
+  dy: 1,
+};
 const REACH = { town: 24, mark: 11, camp: 9 }; // how far a place's 3D ground reaches from its middle, in map units
+const SIGNS_FROM = 3; // the zoom (CSS px a map unit) shop signs show from
 function solidMap(v) {
   const s = cam.s,
-    at = (x, y) => v.plane(x, y).map(n => n * s);
+    at = (x, y) => v.plane(x, y).map(n => n * s),
+    reach = {};
+  for (const b of v.shops) {
+    const P = PLACE[b.town];
+    if (P.k !== 'town') continue;
+    reach[P.id] = Math.max(reach[P.id] || 0, Math.hypot(b.x - P.x, b.y - P.y) + 5);
+  }
   return {
     at,
     box(p) {
       const [x, y] = at(p.x, p.y),
-        r = (REACH[p.k] || 11) * s;
+        r = (reach[p.id] || REACH[p.k] || 11) * s;
       return [x - r, y - r * v.tilt - 6 * s, x + r, y + r * v.tilt];
+    },
+    // where heroes stand at a place: in a built town that is its square, not the edge of it
+    feet(p) {
+      if (reach[p.id]) return at(p.x, p.y + 4);
+      const [x0, , x1, y1] = this.box(p);
+      return [(x0 + x1) / 2, y1];
     },
     shows: (x, y) => v.inside(x, y),
     k: s,
@@ -444,28 +468,78 @@ function signs(v3, V, lv) {
       if (PLACE[here].r !== v3.region || T.r === v3.region) continue;
       const pts = roadPoints(here, there),
         i = pts.findIndex(p => !V.shows(...p)),
-        at = pts[Math.max(0, (i < 0 ? pts.length : i) - 2)];
+        out0 = Math.max(0, (i < 0 ? pts.length : i) - 2),
+        at = pts[out0],
+        // on from there, for a place so near the edge that its post would stand on it
+        on = pts.slice(out0).filter(p => Math.hypot(p[0] - at[0], p[1] - at[1]) < 75);
       // two trails out by the same gap share a post
       const near = Object.values(out).find(o => o.r === T.r && Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < 26);
       if (near) near.n.push(T.n);
-      else out[there] = { r: T.r, at, n: [T.n] };
+      else out[there] = { r: T.r, at, on, n: [T.n] };
     }
-  const boards = [];
+  const boards = [],
+    boxes = PLACES.filter(p => V.shows(p.x, p.y)).map(p => V.box(p));
   return Object.values(out)
     .map(o => {
       const shut = lv < REGION[o.r].lv,
         name = REGION[o.r].n + (shut ? ` · level ${showLv(REGION[o.r].lv)}` : ' ›');
-      return { ...o, shut, name, p: V.at(...o.at), w: name.length * 7 + 18 };
+      const w = name.length * 7 + 18,
+        // clear of every place, the name under it and the hero's over it
+        clear = ([x, y]) =>
+          boxes.every(
+            ([x0, y0, x1, y1]) => x + w / 2 < x0 - 12 || x - w / 2 > x1 + 12 || y - 18 < y0 - 24 || y - 41 > y1 + 26,
+          );
+      const spots = o.on.map(q => V.at(...q)),
+        ok = spots.filter(clear);
+      return { ...o, shut, name, ok, p: ok[0] || spots[0], w };
     })
     .sort((a, b) => b.p[1] - a.p[1])
-    .map(({ r, n, shut, name, p: [x, y], w }) => {
-      // a board that would cover another stands on a taller post
+    .map(({ r, n, shut, name, ok, p, w }) => {
+      const over = (x, top) => boards.some(b => Math.abs(b.x - x) < (b.w + w) / 2 + 4 && Math.abs(b.top - top) < 27);
+      // a board that would cover another stands farther along its trail, or on a taller post
+      const [x, y] = ok.find(q => !over(q[0], q[1] - 41)) || p;
       let top = y - 41;
-      while (boards.some(b => Math.abs(b.x - x) < (b.w + w) / 2 + 4 && Math.abs(b.top - top) < 27)) top -= 6;
+      while (over(x, top)) top -= 6;
       boards.push({ x, w, top });
       return `<g class="exit${shut ? ' locked' : ''}" data-region="${r}"><title>To ${esc(n.join(' and '))}</title><rect x="${x - w / 2 - 6}" y="${top - 5}" width="${w + 12}" height="${shut ? 33 : y - top + 10}" fill="transparent"/><path d="M${x - 2},${y} V${top + 20} h4 V${y} z" fill="#6a4732" stroke="#2a1a08"/><rect x="${x - w / 2}" y="${top}" width="${w}" height="23" rx="5" fill="#8a6140" stroke="#2a1a08" stroke-width="1.5"/><text x="${x}" y="${top + 16}" text-anchor="middle">${esc(name)}</text></g>`;
     })
     .reverse() // taller posts stand behind the boards in front
+    .join('');
+}
+// each shop building's sign: the shop's icon, once the map is close enough to tell the buildings apart. Signs
+// are only to look at: a tap on them is a tap on the town.
+function shopSigns(v3, hero) {
+  const s = cam.s,
+    w = Math.max(20, Math.min(34, s * 5.5)),
+    put = [...hero], // what is taken: middle, half width, half height
+    free = (x, y) => !put.some(p => Math.abs(p[0] - x) < p[2] + w / 2 + 1 && Math.abs(p[1] - y) < p[3] + w / 2 + 1);
+  if (s < SIGNS_FROM) return '';
+  return v3.shops
+    .map(b => ({ S: shopSign(b.town, b.k), foot: v3.plane(b.x, b.y), tip: v3.plane(b.x, b.y, b.top) }))
+    .filter(o => o.S)
+    .sort((a, b) => b.foot[1] - a.foot[1])
+    .map(({ S, tip }) => {
+      const mx = tip[0] * s,
+        my = tip[1] * s - w * 0.4;
+      // a sign that would cover another, or the hero, moves to the nearest free spot
+      let x = mx,
+        y = my;
+      for (let d = 2; d < 3 * w && !free(x, y); d += 2)
+        for (const [a, b] of [
+          [0, -1],
+          [-0.8, -0.6],
+          [0.8, -0.6],
+          [-1, 0],
+          [1, 0],
+        ]) {
+          x = mx + a * d;
+          y = my + b * d;
+          if (free(x, y)) break;
+        }
+      put.push([x, y, w / 2, w / 2]);
+      return `<g class="shopmk"><path d="M${x - w * 0.2},${y + w * 0.4} h${w * 0.4} L${mx},${my + w * 0.75} z" fill="#2a1a08"/><rect x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" rx="${w * 0.22}" fill="#f6e7c1" stroke="#2a1a08" stroke-width="1.5"/><image href="art/icons/${S.ic}.png" x="${x - w * 0.4}" y="${y - w * 0.4}" width="${w * 0.8}" height="${w * 0.8}"/></g>`;
+    })
+    .reverse()
     .join('');
 }
 function mapLayer(art, cstyle) {
@@ -569,6 +643,21 @@ function mapLayer(art, cstyle) {
       pad = Math.max(3, 14 * inv - (x1 - x0) / 2);
     s += `<g data-place="${p.id}" class="place${selPlace === p.id ? ' sel' : ''}${p.id === m.at ? ' here' : ''}${canEnter(p.id) ? '' : ' locked'}"><rect x="${x0 - pad}" y="${y0 - pad}" width="${x1 - x0 + 2 * pad}" height="${y1 - y0 + 2 * pad}" rx="6" fill="transparent" stroke="${selPlace === p.id ? '#f4c34f' : 'none'}" stroke-width="${2 * inv}"/><text x="${(x0 + x1) / 2}" y="${y1 + pad + 13 * inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen ? '' : ' ?'}</text></g>`;
   });
+  if (v3) {
+    // the hero standing in a town's square, and her name: signs keep clear of both
+    const [x, y] = V.feet(here),
+      w = 12 * hk,
+      fs = Math.max(w * 0.52, 13 * inv); // youTag's own size
+    s += shopSigns(
+      v3,
+      to
+        ? []
+        : [
+            [x + w * 0.6, y - w * 0.8, w * 0.4, w * 0.8],
+            [x + w * 0.6, y - w * 1.3 - fs * 1.1, ((profile.name || 'You').length * 0.31 + 0.45) * fs, fs * 0.75],
+          ],
+    );
+  }
   // monsters waiting near places
   // overworld scale (Josh's pick B): small figures with a soft ground shadow, big invisible tap areas
   const shd = (cx, cy, w) =>
@@ -630,9 +719,9 @@ function mapLayer(art, cstyle) {
     const at = c.state?.map?.at;
     if (!PLACE[at] || !V.shows(PLACE[at].x, PLACE[at].y)) return;
     const k = (spots[at] = (spots[at] || 0) + 1);
-    const [x0, , x1, y1] = V.box(PLACE[at]),
+    const [mx, y1] = V.feet(PLACE[at]),
       hw = 12 * hk,
-      cx = (x0 + x1) / 2 - k * hw * 0.6;
+      cx = mx - k * hw * 0.6;
     // their companion sits at their feet, smaller than yours and drawn after every hero so none hides it
     const fw = hw * 0.7,
       fp = mapActors(fw, id);
@@ -650,8 +739,8 @@ function mapLayer(art, cstyle) {
   }
   const hw = 12 * hk;
   if (!to) {
-    const [x0, , x1, y1] = V.box(here);
-    yx = (x0 + x1) / 2 + hw * 0.6;
+    const [mx, y1] = V.feet(here);
+    yx = mx + hw * 0.6;
     yy = y1 + 2 * V.k;
   } else yy += (v3 ? 1 : 6) * V.k;
   // the companion (pets) at the hero's side, feet on the same ground line. Family members stand to the left
@@ -673,6 +762,12 @@ function mapLayer(art, cstyle) {
   }
   $('worldMap').innerHTML = s;
 }
+const villageLine = id =>
+  villageAt(id)
+    ? `<p class="sub">A village with a <b>${villageAt(id)
+        .map(w => esc(WORKSHOPS[w].n))
+        .join(' and ')}</b>, for the basics.</p>`
+    : '';
 const setOutBtn = (id, len) =>
   `<button class="big" data-setout="${id}">${apAtLeast(state.map.ap, len) ? 'Travel now' : 'Set out now'} · ${apf(len)} AP</button>`;
 // the trip card's AP meter: one light-blue block per AP the trip costs (docs/UI-STYLE.md "Map")
@@ -753,7 +848,7 @@ function renderMap() {
     const len = roadLen(m.at, m.to);
     h += `<div class="card tripcard"><div class="body"><div class="triplabel">On the road</div><h2 class="tripname">${esc(here.n)} to ${esc(to.n)}</h2>${apMeter(m.prog, len)}<p class="sub">${apf(m.prog)} of ${apf(len)} AP · ${apf(len - m.prog)} more to go. Every Action Point you earn moves you along.</p>${routeLine()}${turnBtn()}</div></div>`;
   } else
-    h += `<div class="card herecard"><div class="body"><div class="hererow">${spr(here.k, 28, '#ff8a2a')}<div><div class="triplabel">You're in</div><b class="hname">${esc(here.n)}</b></div>${here.k === 'town' ? `<button class="qb" data-town="${here.id}">Enter town</button>` : ''}</div><p class="sub">${esc(here.d)} ${esc(reg.n)}: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP here.</p>${routeLine()}</div></div>`;
+    h += `<div class="card herecard"><div class="body"><div class="hererow">${spr(here.k, 28, '#ff8a2a')}<div><div class="triplabel">You're in</div><b class="hname">${esc(here.n)}</b></div>${here.k === 'town' || villageAt(here.id) ? `<button class="qb" data-town="${here.id}">Enter ${here.k === 'town' ? 'town' : 'village'}</button>` : ''}</div><p class="sub">${esc(here.d)} ${esc(reg.n)}: <b>${esc(PROF[reg.bonus].n)}</b> quests earn 10% more XP here.</p>${routeLine()}</div></div>`;
   h += storyCard();
   // with the Battle screen on (plan 35), fights have their own place: the Map keeps one big button to it
   h += hubOn()
@@ -793,14 +888,14 @@ function renderMap() {
         `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">Route</div><h2 class="tripname">${esc(here.n)} to ${esc(sel.n)}</h2>
   ${apMeter(m.ap, far.ap)}<p class="sub">${apf(Math.min(m.ap, far.ap))} of ${apf(far.ap)} AP${apAtLeast(m.ap, far.ap) ? ' · ready to go' : ` · ${apf(far.ap - m.ap)} more to go`}</p>
   <p class="sub routeline">By ${routeNames(stops)} · ${stops.length} stop${stops.length > 1 ? 's' : ''}${len ? ` · saves ${apf(len - far.ap)} AP on the road` : ''}.${fresh ? ` You'll discover ${fresh} new place${fresh > 1 ? 's' : ''}.` : ''}${stops.some(id => !m.visited.includes(id)) ? ' Your route waits at each new stop so you can look around.' : ''}</p>
-  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}${ferryLine(sel.id)}
+  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${villageLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}${ferryLine(sel.id)}
   <div class="tripbtns">${routeBtn(sel.id)}${go ? `<button class="qb ghost" data-setout="${sel.id}">Road · ${apf(len)} AP</button>` : ''}<button class="qb ghost" data-selclear>Change</button></div></div></div>` +
         hh;
     } else
       h =
         `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">${go ? 'Next trip' : { town: 'Settlement', mark: 'Landmark', camp: 'Waypoint' }[sel.k]}</div><h2 class="tripname">${go ? `${esc(here.n)} to ${esc(sel.n)}` : esc(sel.n)}</h2>
   ${go ? `${apMeter(m.ap, len)}<p class="sub">${apf(Math.min(m.ap, len))} of ${apf(len)} AP${apAtLeast(m.ap, len) ? ' · ready to go' : ` · ${apf(len - m.ap)} more to go`}</p>` : ''}
-  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}${ferryLine(sel.id)}
+  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${villageLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}${ferryLine(sel.id)}
   ${!len ? `<p class="sub">${flag('routes') && canEnter(sel.id) && !m.to ? esc(wayTxt(sel.id).replace(/\.$/, '')) + '.' : m.to && flag('routes') ? 'Finish your current journey first.' : 'No road from where you are. Travel through a neighbouring place.'}</p>` : !canEnter(sel.id) ? (levelOk(sel.id) ? '' : `<p class="sub">Opens at level ${showLv(lvOf(sel.id))}.</p>`) : m.to ? '<p class="sub">Finish your current journey first.</p>' : ''}
   ${needHtml(placeNeed(sel.id))}<div class="tripbtns">${go ? setOutBtn(sel.id, len) : ''}<button class="qb ghost" data-selclear>${go ? 'Change' : 'Close'}</button></div></div></div>` +
         hh;

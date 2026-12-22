@@ -476,6 +476,9 @@ body.mapfull .maptop {
 #worldMap .exit {
   cursor: pointer;
 }
+#worldMap .shopmk {
+  pointer-events: none;
+}
 #mapView #worldMap .region .rlabel {
   font-size: calc(14px * var(--inv, 1));
 }

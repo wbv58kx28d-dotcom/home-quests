@@ -105,7 +105,7 @@ Seven to start, one per region, in turn: the region's top monster, drawn bigger 
 | `bestiary` | A boss page per boss beaten |
 | `weeksum` | "This week the family beat the Bramble King" and who hit hardest |
 | The home (H4) | The boss trophy goes on the plaque |
-| Chore monsters (3.9) | Same idea for one job and one hero. Plan it after this and reuse `raid-rules.js` |
+| Chore monsters (3.9) | Same idea for one job and one hero, counted in hits: [plan 67](67-chore-monsters.md) |
 | Family pot (2.17) | Built with the raid: a win pays into it |
 
 ## Fit with what was built since (2026-12-21)

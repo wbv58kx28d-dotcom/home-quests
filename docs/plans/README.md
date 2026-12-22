@@ -107,7 +107,7 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | Family boss raids (3.1) with the family pot (2.17) | [52-family-raids.md](52-family-raids.md) (was 34; that number is grown-up Treasure's) | Built, R1 to R4 (switches `raid`, `pot`); the bosses' own pictures to come |
 | Armour drawn on the hero | `docs/ART-REQUESTS-GEAR.md` section 4 | Style settled (today's heroes stay; Josh, 2026-12-21); waits for the first 12 pictures |
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
-| Chore monsters (3.9) | to write | Family lane, after raids: reuse the raid's rules and pay Stars outside the daily cap, one live monster per hero (Josh, 2026-12-21). A weekly limit is open |
+| Chore monsters (3.9) | [67-chore-monsters.md](67-chore-monsters.md) | Built (switch `chmon`); its own pictures to come |
 | "Quest together" prompt: same town, one tap, one joint feed line | none needed | Small add-on, last in the family lane; the main part shipped as plan 53 |
 | Art pipeline in one command (3.7) with the canvas map styles retired (3.8) | to write | Tidy lane, one small build |
 | Slim the character document (1.13) | none | Parked by Josh |

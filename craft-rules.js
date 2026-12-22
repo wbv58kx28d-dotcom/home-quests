@@ -39,6 +39,9 @@ export function workshopsIn(town, at, basic = 'hearth') {
   return out;
 }
 
+// A place's workshops plus the ones that make only the basics (tier 1) there. What it already has keeps its tier.
+export const withBasics = (own, basics) => ({ ...Object.fromEntries(basics.map(w => [w, 1])), ...own });
+
 // Does the hero know this recipe? Starting recipes are always known.
 export const knows = (r, known) => !!r && (r.how === 'start' || (known || []).includes(r.id));
 

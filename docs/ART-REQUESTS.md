@@ -154,3 +154,18 @@ A route to a far-off place is planned in words on the place card (`docs/plans/04
 |---|---|---|---|
 | [x] | `moon_3.png` | 96×96 | Moonwell Ruins with a silhouette that reads at thumbnail size: a bright round pool inside tall broken arches. |
 | [x] | `rift_3.png` | 96×96 | The Ember Rift, same aim: one long glowing crack with tall dark rocks either side. |
+
+## Towns and villages (plan 69)
+
+Asked for 2026-12-22. The places are on the map with stand-ins, so none of these blocks anything. Map pictures are like the others in `art-src/sprites/`: from above at a slant, transparent, readable at half size. Scenes are like `art/scene/*.png`: 256×144, opaque, with dry ground along the bottom for the hero to stand on.
+
+| Done | File | Size | What |
+|---|---|---|---|
+| [ ] | `art-src/sprites/timber_1.png` | 96×96 | Timber Hollow: a loggers' camp, one long open sawmill shed with a big round saw, stacks of logs, stumps, a tent |
+| [ ] | `art-src/sprites/glimmer_1.png` | 96×96 | Glimmer Cove: a hollow with blue crystals in the rock and a small glassblower's hut, its furnace glowing orange |
+| [ ] | `art-src/sprites/frostgate_2.png` | 128×128 | Frostgate as a town: the same arch of blue ice, now with snowy timber houses round its foot and warm windows |
+| [ ] | `art/scene/timberholl.png` | 256×144 | Timber Hollow from the ground: the shed and its saw, log stacks, tall dark forest behind |
+| [ ] | `art/scene/glimmercov.png` | 256×144 | Glimmer Cove from the ground: crystals glowing among roots, the hut and its furnace |
+| [ ] | `art/town/frostgate.png` | 256×144 | Frostgate's main street, like the other `art/town/` pictures: snowy roofs, lanterns, the ice arch at the far end |
+
+To wire: the map pictures in `NAME_ART` (`editor-rules.js`) and in each place's art picker, the scenes in `PLACE_ART` (`scene-rules.js`), and Frostgate's `scene` line in `TOWNS` (`shop.js`) goes away.

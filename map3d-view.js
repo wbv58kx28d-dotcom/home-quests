@@ -6,7 +6,7 @@ import { feature, flag, labAct, labCard } from './core.js';
 import { MIST } from './map3d-land.js';
 import { todaySky } from './livemap.js';
 
-export const REGIONS_3D = ['vale']; // the regions art-src/build3d.py has made
+export const REGIONS_3D = ['vale', 'wood']; // the regions art-src/build3d.py has made
 export const CLOSE_3D = 3.6; // how close it opens, in CSS px a map unit
 const STRIP = 30, // how much of the neighbours shows past the border, in map units (build3d.py)
   HOUR = { dawn: 'dusk', day: 'day', dusk: 'dusk', night: 'night' },
@@ -197,6 +197,8 @@ function start(region, canvas, map, axes, redraw) {
     inside: (x, y) => x > D.x && y > D.y && x < D.x + D.w && y < D.y + D.h && land.mistAt(x - D.x, y - D.y) < MIST,
     plane,
     spot,
+    // a town's shop buildings: which shop, where on the map, and how high its sign goes
+    shops: map.shops.map(s => ({ ...s, x: s.x + D.x, y: s.z + D.y })),
     sky,
     // the camera moved: keeps it over the region, then moves the picture and the overlay together
     place(cam) {
@@ -283,7 +285,7 @@ function meterOn() {
 export function init(redraw) {
   feature(
     'map3d',
-    'The map in 3D: Emberhollow Vale drawn as real land you can turn. Other regions stay painted for now',
+    'The map in 3D: Emberhollow Vale and Whisperwood drawn as real land you can turn. Other regions stay painted for now',
   );
   // Leaving the tab gives the drawing back after a while: iPhones allow only a few at once.
   addEventListener('hashchange', () => {
@@ -304,7 +306,7 @@ export function init(redraw) {
   });
   labCard(
     'Map in 3D (plan 66)',
-    `<p class="sub">Turn on "The map in 3D" under Features in this tab, then open the Map while the hero is in Emberhollow Vale.</p>
+    `<p class="sub">Turn on "The map in 3D" under Features in this tab, then open the Map while the hero is in Emberhollow Vale or Whisperwood.</p>
      <div class="row"><button data-labact="m3-fps">Show or hide frames a second</button></div>`,
   );
   labAct('m3-fps', () => {
