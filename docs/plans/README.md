@@ -69,6 +69,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 64 | Monster ranks (Normal, Tough, Elite) in every fight and on the map, one Elite per region whose trophy counts for Epic (switch `ranks`), and Legendary gear opened by a year-sized real-life feat a grown-up picks per hero (switch `legendary`) | [64-ranks-legendary.md](64-ranks-legendary.md) | Built |
 | 65 | Reward chests open in 3D: tower chests, rare drops from fights and the Good Week chest (switch `chest3d`) | [65-chest-3d.md](65-chest-3d.md) | Built |
 | 70 | The Quest together button: when another hero is in the same town, one tap picks them for the next quest, and the family feed gets one line for both (switch `questpal`, needs `together`) | [70-quest-together.md](70-quest-together.md) | Built |
+| 71 | The purse bar: gold, AP and Stars along the top of every screen, towns, shops, fights and dialogs included (switch `purse`) | [71-purse-bar.md](71-purse-bar.md) | Built |
 
 **Taking a number:** add a "Reserved" row here in your first commit and open the draft PR straight away. The next free number is 66.
 

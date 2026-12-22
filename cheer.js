@@ -100,7 +100,7 @@ function confetti(n, ms) {
 }
 // each Star flies to the count at the top; with that out of sight, it just goes up
 function flyStars(n) {
-  const pill = document.querySelector('#chips .s'),
+  const pill = document.querySelector('#purse:not([hidden]) .s') || document.querySelector('#chips .s'),
     r = pill?.getBoundingClientRect(),
     seen = r && r.width && r.bottom > 0 && r.top < innerHeight;
   const x0 = innerWidth / 2,

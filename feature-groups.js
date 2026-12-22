@@ -12,6 +12,7 @@ export const FEATURE_GROUPS = [
       'offline',
       'installable',
       'levels',
+      'purse',
       'herostart',
       'tour',
       'kid',

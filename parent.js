@@ -166,7 +166,7 @@ function spotEl(spot) {
     spot === 'more'
       ? ['#tbMore', '#nav']
       : spot === 'stars'
-        ? ['#chips .s']
+        ? ['#purse .s', '#chips .s']
         : spot === 'first'
           ? isKid()
             ? ['#kidBoard button.krow', '#kidBoard .krow']
