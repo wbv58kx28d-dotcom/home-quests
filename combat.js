@@ -337,7 +337,7 @@ function payFight() {
 let bt = null;
 // the monster a fight is about: the map encounter, or the lead of a hunt's pack (which is not on the map)
 const btEnc = () =>
-  bt ? (bt.hunt || bt.tower || bt.elite ? bt.foes[0] : (state.enc || []).find(x => x.id === bt.id)) : null;
+  bt ? (bt.hunt || bt.tower || bt.elite || bt.raid ? bt.foes[0] : (state.enc || []).find(x => x.id === bt.id)) : null;
 function openBattle(id) {
   const e = (state.enc || []).find(x => x.id === id);
   if (!e) return;
@@ -349,7 +349,7 @@ function openBattle(id) {
   startFight({ id, paid, foes: [e] });
 }
 // the map encounter, or a hunt's pack ({m, at, n} in `hunt`): the fight starts here
-function startFight({ id, paid, foes, hunt = null, tower = null, elite = null }) {
+function startFight({ id, paid, foes, hunt = null, tower = null, elite = null, raid = null }) {
   save();
   closeTown();
   // with the classes switch on, the weapon in hand is the class and the fight is turn by turn (class battles below)
@@ -361,6 +361,7 @@ function startFight({ id, paid, foes, hunt = null, tower = null, elite = null })
     hunt,
     tower,
     elite, // {r, n, at}: a region's Elite (plan 64)
+    raid, // {n, wk, pic, win}: the family raid's finishing battle (plan 52)
     hp: hmax,
     max: hmax,
     streak: 0,
@@ -370,6 +371,7 @@ function startFight({ id, paid, foes, hunt = null, tower = null, elite = null })
     help: petBattleHelp(),
     used: {},
   };
+  if (raid) bt.foes = foes; // not on the map, so the fight without classes needs it too
   if (cls) {
     const lv = myClassLv(cls);
     bt.cls = { c: cls, lv, pow: classPower(cls), pips: 0, turn: 0, tgt: 0, el: '', tier: 1, phase: '' };
@@ -419,8 +421,8 @@ function renderBattle() {
   <div class="tbar"><button class="tback" data-bflee>‹ Run away</button><div class="bdiff segtabs" role="radiogroup" aria-label="Challenge">${['easy', 'medium', 'hard'].map(k => `<button type="button" role="radio" data-bdiff="${k}" class="${diff === k ? 'on' : ''}" aria-checked="${diff === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
   ${pet ? `<div class="ftr bpet">${pet}</div>` : ''}<p class="bubble bcheer" id="bCheer">${pet ? "Let's do this!" : ''}</p><span class="pill num bstreak" id="bStreak" hidden></span>
   <div class="ftr hero"><div class="fsp" id="bHero">${battleHero()}</div></div>
-  ${bt.cls ? clsFoesHtml() : `<div class="ftr foe"><div class="fsp" id="bFoe"><img class="pix" src="art/mon/${M.id}.png" alt="${esc(M.n)}" width="112" height="112"></div></div>`}</div>
-  <div class="bvs"><div class="fhp hero"><b>${esc(profile.name || 'You')}</b><div class="hp"><i id="bHeroHp"></i></div><span id="bHeroTxt"></span></div><span class="vs">VS</span><div class="fhp foe"><b id="bFoeName">${esc(M.n)}</b><div class="hp"><i id="bFoeHp"></i></div><span id="bFoeTxt"></span></div></div>
+  ${bt.cls ? clsFoesHtml() : `<div class="ftr foe"><div class="fsp" id="bFoe">${bt.raid ? bt.raid.pic : `<img class="pix" src="art/mon/${M.id}.png" alt="${esc(M.n)}" width="112" height="112">`}</div></div>`}</div>
+  <div class="bvs"><div class="fhp hero"><b>${esc(profile.name || 'You')}</b><div class="hp"><i id="bHeroHp"></i></div><span id="bHeroTxt"></span></div><span class="vs">VS</span><div class="fhp foe"><b id="bFoeName">${esc(e.n || M.n)}</b><div class="hp"><i id="bFoeHp"></i></div><span id="bFoeTxt"></span></div></div>
   <div class="bchips">${bt.cls ? `<span id="bElem"></span>` : `<span class="bweak">Weak to ${WEAK_TXT[M.weak]}</span>`}${stewBtn()}${bt.cls ? `<span class="brounds">Focus <span class="bpips" id="bPips"></span></span>` : `<span class="brounds">Rounds <span id="bDots"></span></span>`}</div>
   <div class="bassist" id="bAssist" ${bt.help ? '' : 'hidden'}></div>
   <div class="bbody"><div class="mg" id="mgBox"></div><p class="sub bhint">${esc(R.n)}. ${bt.cls ? clsHintTxt() : 'Win a round to strike. Lose one and it strikes you.'}</p></div></div>`;
@@ -532,7 +534,7 @@ function useAssist(kind) {
     bars();
     if (e.hp <= 0) {
       // the pet lands the last blow: the game on screen stops and the fight is won
-      const t = victory(e.id, 'battle');
+      const t = roundWon(e);
       assistBar();
       return battleEnd(true, t);
     }
@@ -633,8 +635,10 @@ function nextRound() {
     }
   }
 }
+// the last round of a fight without classes is won
+const roundWon = e => (bt.raid ? raidWin() : victory(e.id, 'battle'));
 function roundEnd(win, info) {
-  const e = state.enc.find(x => x.id === bt.id);
+  const e = btEnc();
   if (!e) return closeBattle();
   mgBoost.hint = null;
   assistBar();
@@ -667,8 +671,7 @@ function roundEnd(win, info) {
     pop('foe', `−${d}`, weak || steady ? 'crit' : '');
     bars();
     if (e.hp <= 0) {
-      const t = victory(e.id, 'battle');
-      return battleEnd(true, t);
+      return battleEnd(true, roundWon(e));
     }
     save();
   } else if (canAssist(bt.help, bt.used, 'guard')) {
@@ -680,9 +683,10 @@ function roundEnd(win, info) {
     bars();
     assistBar();
   } else {
+    const atk = e.atk || M.atk;
     bt.streak = 0;
-    bt.hp = Math.max(0, bt.hp - M.atk);
-    pop('hero', `−${M.atk}`);
+    bt.hp = Math.max(0, bt.hp - atk);
+    pop('hero', `−${atk}`);
     bars();
     if (bt.hp <= 0) return battleEnd(false, '');
   }
@@ -697,11 +701,13 @@ function battleEnd(win, t, more = '') {
     ? `<div class="bres win"><h3>Victory!</h3><p>${esc(t)}</p>${bt.chest && !bt.tower ? chestBox(bt.chest) : ''}${more}<button class="go" data-bclose>Back</button></div>`
     : bt.tower
       ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">Floor ${bt.tower.n} holds this time. A strong element, better gear or a higher ${esc(CLASSES[bt.cls.c].n)} level can turn it. Trying again is free.</p><div class="row"><button class="go" data-tower="${bt.tower.n}">Try floor ${bt.tower.n} again</button><button data-bclose>Back</button></div></div>`
-      : bt.elite
-        ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">${esc(bt.elite.n)} holds its ground and heals. Better gear, a higher ${esc(CLASSES[bt.cls.c].n)} level or a second strong element can turn it.</p><div class="row"><button class="go" data-elite="${bt.elite.r}">${fightCost(settings) ? `Try again · ${apf(fightCost(settings))} AP` : 'Try again'}</button><button data-bclose>Back</button></div></div>`
-        : bt.hunt
-          ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The hunt got away this time. A smaller pack or a stronger element can turn it.</p><div class="row"><button class="go" data-hunt="${bt.hunt.m}" data-hn="${bt.hunt.n}">${fightCost(settings) ? `Hunt again · ${apf(fightCost(settings))} AP` : 'Hunt again'}</button><button data-bclose>Back</button></div></div>`
-          : `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The ${esc(M.n)} keeps its wounds (${e.hp}/${e.max} HP). Your quests and steps keep wearing it down.</p><div class="row"><button class="go" data-fight="${id}">${fightCost(settings) ? `Fight again · ${apf(fightCost(settings))} AP` : 'Fight again'}</button><button data-bclose>Back</button></div></div>`;
+      : bt.raid
+        ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">${esc(bt.raid.n)} is still staggered. Trying again is free, as often as you like.</p><div class="row"><button class="go" data-raidfight="${bt.raid.wk}">Try again</button><button data-bclose>Back</button></div></div>`
+        : bt.elite
+          ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">${esc(bt.elite.n)} holds its ground and heals. Better gear, a higher ${esc(CLASSES[bt.cls.c].n)} level or a second strong element can turn it.</p><div class="row"><button class="go" data-elite="${bt.elite.r}">${fightCost(settings) ? `Try again · ${apf(fightCost(settings))} AP` : 'Try again'}</button><button data-bclose>Back</button></div></div>`
+          : bt.hunt
+            ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The hunt got away this time. A smaller pack or a stronger element can turn it.</p><div class="row"><button class="go" data-hunt="${bt.hunt.m}" data-hn="${bt.hunt.n}">${fightCost(settings) ? `Hunt again · ${apf(fightCost(settings))} AP` : 'Hunt again'}</button><button data-bclose>Back</button></div></div>`
+            : `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The ${esc(M.n)} keeps its wounds (${e.hp}/${e.max} HP). Your quests and steps keep wearing it down.</p><div class="row"><button class="go" data-fight="${id}">${fightCost(settings) ? `Fight again · ${apf(fightCost(settings))} AP` : 'Fight again'}</button><button data-bclose>Back</button></div></div>`;
   if (win) $('bFoe')?.classList.add('gone');
   save();
 }
@@ -760,7 +766,7 @@ function clsFoesHtml() {
   return `<div class="ftr foe pack n${bt.foes.length}">${bt.foes
     .map((f, i) => {
       const M = MONSTERS[f.m];
-      return `<button type="button" class="fsp foeb" id="${foeId(i)}" data-btgt="${i}" aria-label="${esc(M.n)}"><img class="pix" src="art/mon/${M.id}.png" alt="" width="${sz}" height="${sz}"><span class="hp fmini"><i></i></span></button>`;
+      return `<button type="button" class="fsp foeb" id="${foeId(i)}" data-btgt="${i}" aria-label="${esc(f.n || M.n)}">${bt.raid ? bt.raid.pic : `<img class="pix" src="art/mon/${M.id}.png" alt="" width="${sz}" height="${sz}">`}<span class="hp fmini"><i></i></span></button>`;
     })
     .join('')}</div>`;
 }
@@ -916,6 +922,8 @@ function wxLine() {
 }
 // "The Gray Wolf", or an Elite's own name
 const theFoe = f => f.n || `The ${MONSTERS[f.m].n}`;
+// the same inside a sentence: "hits the Bramble King"
+const midFoe = f => theFoe(f).replace(/^The /, 'the ');
 const TIER_TXT = { 1: 'One monster. Earns Focus.', 2: 'One monster, twice as hard.', 3: 'Every monster.' };
 const rankLine = r => (r ? `<p class="sub">${RANK_NAME[r]}: ${RANK_SAYS[r]}</p>` : '');
 function clsDraw() {
@@ -1038,7 +1046,7 @@ function clsHit(g) {
   if (mv) clsFx('mv_' + mv, foeId(hits[0]), { from: mv === 'slash' ? null : 'bHero', tint: ELEMENTS[c.el].c });
   hits.forEach((i, k) => clsFx('fx_' + c.el, foeId(i), { delay: (mv === 'slash' ? 250 : 450) + k * 80 }));
   const f0 = bt.foes[hits[0]],
-    who = hits.length > 1 ? 'every monster' : f0.n || `the ${MONSTERS[f0.m].n}`;
+    who = hits.length > 1 ? 'every monster' : midFoe(f0);
   clsNote(
     g,
     GRADE_TXT[g],
@@ -1125,29 +1133,22 @@ function clsFoes() {
   const lead = live[0],
     mul = mgBoost.mul;
   mgBoost.mul = mul * 0.6; // a block is quick
-  clsPlay(
-    ELEMENTS[foeEl(lead)]?.game || 'mgDuel',
-    'easy',
-    `Block ${lead.n || `the ${MONSTERS[lead.m].n}`}'s big hit!`,
-    win => {
-      mgBoost.mul = mul;
-      const g = clsGrade(win);
-      if (g === CRIT) c.pips = Math.min(PIP_MAX, c.pips + 1);
-      clsNote(
-        g,
-        ['It lands!', 'Half blocked', 'Blocked!'][g],
-        [
-          `${theFoe(lead)}'s big hit gets through.`,
-          'You turn half of it aside.',
-          'Not a scratch, and you gain 1 Focus.',
-        ][g],
-      );
-      clsTake(monsterHit(atkOf(lead), c.c, true, g), lead);
-      bars();
-      if (bt.hp <= 0) return battleEnd(false, '');
-      setTimeout(() => rest(live.slice(1)), 700);
-    },
-  );
+  clsPlay(ELEMENTS[foeEl(lead)]?.game || 'mgDuel', 'easy', `Block ${midFoe(lead)}'s big hit!`, win => {
+    mgBoost.mul = mul;
+    const g = clsGrade(win);
+    if (g === CRIT) c.pips = Math.min(PIP_MAX, c.pips + 1);
+    clsNote(
+      g,
+      ['It lands!', 'Half blocked', 'Blocked!'][g],
+      [`${theFoe(lead)}'s big hit gets through.`, 'You turn half of it aside.', 'Not a scratch, and you gain 1 Focus.'][
+        g
+      ],
+    );
+    clsTake(monsterHit(atkOf(lead), c.c, true, g), lead);
+    bars();
+    if (bt.hp <= 0) return battleEnd(false, '');
+    setTimeout(() => rest(live.slice(1)), 700);
+  });
 }
 // a pet's Ember in a class battle: one free solid tier 1 hit with no element. It can land the last blow.
 function clsFreeHit() {
@@ -1195,7 +1196,7 @@ function clsWin() {
   if (tw) xp = towerXp(xp, tw.paid, tw.first ? 100 : towerSet(settings, 'towerXpPct'));
   const rb = rankBonus(xp);
   xp = rb.xp;
-  const b = tw ? null : bounty(),
+  const b = tw || bt.raid ? null : bounty(),
     claimed = !!b && !b.done && bt.foes.some(f => f.m === b.m);
   if (claimed) {
     xp *= 2;
@@ -1226,7 +1227,7 @@ function clsWin() {
     const r = towerWin(mul, tw);
     return battleEnd(true, r.t, more + r.more);
   }
-  const t = bt.elite ? eliteWin(mul) : bt.hunt ? huntWin(mul) : victory(bt.id, 'battle');
+  const t = bt.raid ? raidWin() : bt.elite ? eliteWin(mul) : bt.hunt ? huntWin(mul) : victory(bt.id, 'battle');
   battleEnd(true, t, more);
 }
 // Gear the switches allow: an item with `sw` is sold, found and crafted only while that switch is on.
@@ -1513,6 +1514,24 @@ function eliteWin(mul) {
     `${gold} gold`,
   ];
   return `${n} is beaten! Loot: ${loot.join(', ')}`;
+}
+
+// ---------- the family raid's finishing battle (switch `raid`, docs/plans/52-family-raids.md) ----------
+// raid.js says when a hero has one, builds the boss and pays the win; here it is one more fight: free, at full
+// health every time, in the hero's own game. pic is the boss's picture as HTML, win() pays and returns {got, gold}.
+export function openRaid({ foe, wk, pic, win }) {
+  if (bt && !bt.over) return;
+  startFight({ id: foe.id, paid: 0, foes: [foe], raid: { n: foe.n, wk, pic, win } });
+}
+function raidWin() {
+  const { n, win } = bt.raid,
+    { got, gold } = win();
+  const loot = chestLootOf({ got, gold });
+  if (chestOn() && loot.length) {
+    bt.chest = { gold: true, head: 'Your share of the loot!', bg: MONSTERS[bt.foes[0].m].r, loot, lost: '' };
+    return `${n} is beaten! Your share is in this chest.`;
+  }
+  return `${n} is beaten!${loot.length ? ` Loot: ${loot.map(l => `${l.n} ${l.t}`).join(', ')}` : ''}`;
 }
 
 // side effects (event listeners, first draw), run by app.js in the original order
@@ -1870,9 +1889,11 @@ export function init() {
             ? 'You step back out of the tower.'
             : bt.elite
               ? `You step back. ${bt.elite.n} stays where it is.`
-              : bt.hunt
-                ? 'You slip away from the hunt.'
-                : `You slip away. The ${MONSTERS[x.m].n} keeps its wounds.`,
+              : bt.raid
+                ? `You step back. ${bt.raid.n} is still staggered, so finish the fight any time.`
+                : bt.hunt
+                  ? 'You slip away from the hunt.'
+                  : `You slip away. The ${MONSTERS[x.m].n} keeps its wounds.`,
         );
       return closeBattle();
     }

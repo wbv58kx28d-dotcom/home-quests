@@ -1,6 +1,6 @@
 # 52. Family boss raids (roadmap 3.1, switch `raid`)
 
-**State: R1 (the shared bar) is built behind `raid`, 2026-12-21; see "R1 as built" for what the build changed. R2 to R4 are planned, with Josh's calls made. The shared celebration (plan 62) comes before R2, and R2 also waits for plan 64 to let go of `combat.js`. This plan was numbered 34 until 2026-12-21; 34 is grown-up Treasure.** Lines marked _proposed_ are starting picks to tune after play.
+**State: R1 (the shared bar, 2026-12-21) and R2 (the finishing battle, 2026-12-22) are built behind `raid`; see "R1 as built" and "R2 as built" for what the builds changed. R3 and R4 are planned, with Josh's calls made. This plan was numbered 34 until 2026-12-21; 34 is grown-up Treasure.** Lines marked _proposed_ are starting picks to tune after play.
 
 ## What it is
 
@@ -20,6 +20,18 @@ It is the shared version of something the game already does for one hero: a fini
 - **Gold only** (`raidGold` 100, before difficulty), to each hero who took part, once, the next time they are played. It is still paid for a boss beaten up to five weeks ago. R2 moves it to the finishing battle.
 - **Where it shows:** a card on the Family tab, a slim line under "Do this next" on her board, and the same line on top of a grown-up's Quests tab. The Test lab has its own boss and never touches the family's.
 - **Numbers:** `raidPer` 500, `raidDay` 120 and `raidGold` 100, all in Admin > Family raid. The robots reach `raidDay` every day, with `lean` on and off, so the daily limit sets the pace: a full-size boss falls on the fifth day (Friday) when every hero does that. They are busier than a real family, so watch the first real weeks and lower `raidPer` if bosses keep getting away.
+
+## R2 as built (2026-12-22)
+
+- **The battle** is one more fight in `combat.js` (`openRaid()`), free and at full health every time, in the hero's own game. It also works with `classes` off. `raid.js` says who has one, builds the boss and pays the win.
+- **The boss is at the hero's own level**, so whoever helped can win it: `raidFoe()` puts it a tenth above a plain monster of that level, as an Elite. In the tests a hero in plain gear who gets 7 in 10 right wins at least 70% of tries at every level, in every class, against every boss; and a lost try costs nothing.
+- **Loot:** `raidGold` 100 (before difficulty), `raidMats` 3 of the region's own material, and two of the monster's part with `classes` on. A full pack never costs a hero their share. With `chest3d` on it comes in a gilded chest. It pays class XP like any win, no hero XP and no Stars, and it doesn't claim the day's bounty.
+- **R1's automatic gold is gone.** A boss beaten before this build and already paid stays paid (`got`); one that wasn't gives a battle. A battle waits while its week is among the last five.
+- **Where it shows:** a gold line with a Fight button on both boards and on top of the Battle screen, and a button on the Family card. An empty bar is celebrated once for each hero (`state.raid.hail`), a win gets the biggest celebration.
+- **Feed lines** at three quarters, half, a quarter and empty come from inside the transaction that lands the hit, so there is only ever one of each. A won battle writes `fin.{hero}` and one line, also when it was won with no signal.
+- **Our week** says that the family beat the boss, and each hero's row says what they hit it for. It doesn't name who hit hardest: that screen never ranks heroes. A boss that got away is not mentioned.
+- **Bestiary:** seven boss pages under "Family raid bosses", kept in `state.bestiary` as `raid_vale` and so on. They don't count towards the Monster Scholar title.
+- No new save key (`STATE_V` stays 26) and no change to the rules: `fin` was already allowed.
 
 ## Why it is worth building
 
@@ -122,7 +134,7 @@ One shared reward the whole family saves for, such as a movie night or a park da
 | Phase | What |
 |---|---|
 | R1 (built) | The shared bar: collection, rules, hits from real-life quests with the rules above, the Family card, her board line, the offline queue. Loot is gold only |
-| R2 | After the shared celebration (plan 62). The finishing battle, elements, full loot, bestiary page, feed lines, weekly summary line |
+| R2 (built) | The finishing battle, elements, full loot, bestiary page, feed lines, weekly summary line |
 | R3 | The family pot (`pot`) and the raid's Stars into it |
 | R4 | The home trophy, titles, boss pictures when delivered |
 

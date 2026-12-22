@@ -1,17 +1,20 @@
 // Home Quests: family boss raids (docs/plans/52-family-raids.md, switch `raid`). Pure rules: no DOM, no Firebase.
 // One boss a week with one health bar for the whole family, worn down only by real-life quests. The week's record is
-// raids/{the Monday}: { wk, boss, max, dmg: { hero: total }, at: { hero: when they last took part } }.
+// raids/{the Monday}: { wk, boss, max, dmg: { hero: total }, at: { hero: when they last took part }, fin: { hero: true
+// once they won their finishing battle } }.
 import { dayAdd, weekOf } from './rules.js';
 
 export const RAID_DEFAULTS = {
   raidPer: 500, // the boss's health for each hero who played last week
   raidDay: 120, // the most one hero's quests can hit for in a day, so one long session can't finish it alone
-  raidGold: 100, // gold for each hero who took part, before their difficulty
+  raidGold: 100, // gold for a hero who wins the finishing battle, before their difficulty
+  raidMats: 3, // and materials from the boss's region
 };
 export const RAID_FIELDS = [
   ['raidPer', 'Boss health for each hero who played last week', 50, 5000, 50],
   ['raidDay', 'The most one hero can hit for in a day', 10, 1000, 10],
-  ['raidGold', 'Gold for each hero who took part, when the boss is beaten', 0, 1000, 5],
+  ['raidGold', 'Gold for each hero who wins the finishing battle', 0, 1000, 5],
+  ['raidMats', 'Materials from the boss’s region for each hero who wins it', 0, 20, 1],
 ];
 export const raidSet = (settings, k) => {
   const v = settings?.[k];
@@ -91,10 +94,10 @@ export const daysLeft = today => {
 };
 
 // ---------- a hero's own part, kept in the save ----------
-// state.raid = { wk, n, day, dn, in, got }: this week's damage in all, today's, whether the hero took part, and the
-// weeks whose gold was taken. The total (not each hit) is what goes to the shared record, so sending it twice, or a
+// state.raid = { wk, n, day, dn, in, got, hail }: this week's damage in all, today's, whether the hero took part, the
+// weeks whose loot was won, and the last week whose empty bar was celebrated. The total (not each hit) is what goes to the shared record, so sending it twice, or a
 // day late from a phone with no signal, can never count a quest twice.
-export const RAID_STATE = () => ({ wk: '', n: 0, day: '', dn: 0, in: false, got: [] });
+export const RAID_STATE = () => ({ wk: '', n: 0, day: '', dn: 0, in: false, got: [], hail: '' });
 export const GOT_KEEP = 12;
 
 // Real life only: a quest with a skill. Game play is paid quietly, and thank-yous and steps say `nohit`. A tick list
@@ -141,8 +144,45 @@ export const hpLeft = raid =>
 export const beaten = raid => !!raid && num(raid.max) > 0 && hpLeft(raid) === 0;
 export const tookPart = (raid, id) => !!raid?.at?.[id];
 
-// the beaten bosses a hero took part in and hasn't been paid for, oldest first
+// the staggered bosses this hero helped with and still has to finish, oldest first
 export const raidsDue = (raids, id, rec) =>
   Object.values(raids || {})
     .filter(r => beaten(r) && tookPart(r, id) && !(rec?.got || []).includes(r.wk))
     .sort((a, b) => (a.wk < b.wk ? -1 : 1));
+// finished by this hero, and the shared record hasn't heard it
+export const finUnsent = (raids, id, rec) =>
+  Object.values(raids || {}).find(
+    r => beaten(r) && tookPart(r, id) && !r.fin?.[id] && (rec?.got || []).includes(r.wk),
+  ) || null;
+
+// ---------- the finishing battle ----------
+// The boss at the hero's own level, so whoever helped can win it: tougher than a plain monster of that level (the
+// line the map's monsters sit on, as in tower-rules.js) and an Elite, but it is already staggered. lv: the class's
+// level, or the hero's without classes. tests/plan52.test.js plays it in all three classes.
+const FIN_HP = 1.1;
+export function raidFoe(raid, lv) {
+  const b = bossOf(raid.boss),
+    l = Math.max(1, Math.min(30, Math.round(num(lv)) || 1)),
+    hp = Math.round((50 + 10.5 * l) * FIN_HP);
+  return { id: 'raid0', m: b.mon, n: b.n, lv: l, hp, max: hp, atk: Math.round(9.5 + 0.9 * l), rank: 'elite' };
+}
+// what a win holds besides gold. mat: the region's own material, part: the monster's (class battles)
+export const raidLoot = (mat, part, settings) => {
+  const n = raidSet(settings, 'raidMats');
+  return { ...(mat && n > 0 ? { [mat]: n } : {}), ...(part ? { [part]: 2 } : {}) };
+};
+
+// ---------- the feed ----------
+// The mark a hit took the bar past: 'three quarters', 'half', 'a quarter', 'none' when it is empty, or ''. Only the
+// lowest one counts, so one big hit writes one line.
+export function markPast(max, before, after) {
+  const past = f => before > max * f && after <= max * f;
+  if (past(0)) return 'none';
+  return past(0.25) ? 'a quarter' : past(0.5) ? 'half' : past(0.75) ? 'three quarters' : '';
+}
+export const markLine = (raid, mark) => {
+  const n = inLine(bossOf(raid.boss).n);
+  return mark === 'none'
+    ? `landed the hit that staggered ${n}! Everyone who helped can finish it`
+    : `hit ${n}: ${mark} of its health is left`;
+};

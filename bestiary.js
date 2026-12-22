@@ -3,7 +3,18 @@
 import { stateDefaults } from './rules.js';
 import { $, esc } from './util.js';
 import { feature, flag, labAct, labCard, loaded, on, onRender, save, state } from './core.js';
-import { bestiaryDone, bestiaryFound, bestiaryRows, countWins, weakLine } from './bestiary-rules.js';
+import {
+  bestiaryDone,
+  bestiaryFound,
+  bestiaryRows,
+  bossKey,
+  bossRows,
+  countWin,
+  countWins,
+  weakLine,
+} from './bestiary-rules.js';
+import { BOSSES } from './raid-rules.js';
+import { bossPic } from './raid.js';
 import { ELEMENTS, MONSTER_ELEMENT, strongAgainst } from './class-rules.js';
 
 const on_ = () => flag('bestiary');
@@ -18,6 +29,17 @@ const weakOf = m =>
     weak: WEAK_TXT[m.weak] || m.weak,
   });
 
+// the family raid's bosses (plan 52), under the regions; they don't count towards the title
+function bossPages(b) {
+  const rows = bossRows(b, BOSSES);
+  if (!flag('raid') && !rows.some(m => m.seen)) return '';
+  return `<div class="bestr"><div class="sub">Family raid bosses</div><div class="bestg">${rows
+    .map(
+      m =>
+        `<div class="bestm${m.seen ? '' : ' unseen'}">${bossPic(m.boss, 48)}<b>${esc(m.n)}</b><span class="sub">${m.seen ? `Beaten ${m.wins}× · ${esc(weakOf(MONSTERS[m.boss.mon]))}` : 'Not beaten yet'}</span></div>`,
+    )
+    .join('')}</div></div>`;
+}
 function renderBook() {
   const box = $('bestiaryBox');
   if (!box || !loaded) return;
@@ -40,7 +62,7 @@ function renderBook() {
           )
           .join('')}</div></div>`,
     )
-    .join('')}`;
+    .join('')}${bossPages(b)}`;
   // the title for the whole book sits with the other titles (hero.js redraws that list on every render)
   const t = $('titles');
   if (t && !t.querySelector('[data-besttitle]')) {
@@ -58,6 +80,11 @@ export function init() {
   feature('bestiary', 'Bestiary: a book of the monsters you have beaten');
   on('battleWin', ev => {
     if (!on_() || !MONSTERS[ev?.monster]) return;
+    // the family raid's boss has a page of its own
+    if (ev.raid) {
+      state.bestiary = countWin(B(), bossKey(ev.raid));
+      return save();
+    }
     // a hunted pack: every monster in it goes in the book, not only the one that led it
     state.bestiary = countWins(B(), Array.isArray(ev.pack) ? ev.pack : [ev.monster], MONSTERS);
     save();

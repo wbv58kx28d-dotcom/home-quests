@@ -112,6 +112,49 @@
 .rdline.down > b {
   color: var(--d-gr);
 }
+/* the finishing battle that waits: a line that is a button */
+.rdfin {
+  width: 100%;
+  border-color: var(--gold);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rdgo {
+  flex: none;
+  padding: 8px 14px;
+  background: var(--gold);
+  border-radius: 8px;
+  color: #1b1a1e;
+}
+/* in a fight it stands as big as the screen allows, and its crown stays on its head */
+.fsp .rdboss {
+  --px: 112px;
+  display: block;
+}
+#battle .fsp .rdboss img {
+  width: 100%;
+  height: 100%;
+}
+@media (min-width: 700px) {
+  .fsp .rdboss {
+    --px: 144px;
+  }
+}
+.rdfight {
+  width: 100%;
+  margin-bottom: 10px;
+}
+.bhwrap > .rdfin {
+  margin-bottom: 14px;
+}
+.bestm .rdboss {
+  display: block;
+  margin: 0 auto;
+}
+.bestm.unseen .rdcrown {
+  filter: brightness(0);
+}
 #raidRow:not(:empty) {
   margin-bottom: 14px;
 }
