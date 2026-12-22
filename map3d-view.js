@@ -63,7 +63,7 @@ function giveUp(redraw) {
   p.id = 'map3dNote';
   p.setAttribute('role', 'status');
   p.textContent = "The 3D map can't open on this device, so here is the painted one.";
-  $('mapView').append(p);
+  $('mapTop').append(p);
   setTimeout(() => p.remove(), 9000);
   redraw(true);
 }
@@ -276,7 +276,7 @@ function meterOn() {
   const p = document.createElement('p');
   p.id = 'map3dFps';
   p.textContent = 'Counting…';
-  $('mapView').append(p);
+  $('mapTop').append(p);
 }
 
 // redraw: draws the Map tab again

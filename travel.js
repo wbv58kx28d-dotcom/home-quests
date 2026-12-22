@@ -416,6 +416,57 @@ function solidMap(v) {
     dy: v.tilt,
   };
 }
+// the whole map's regions: the land is the button, its name says which level opens it
+function overTags(lv, inv) {
+  const mine = heroRegion(),
+    side = 70 * inv, // half a name, so none runs off the edge or under the buttons on the right
+    foot = heroXY()[1] + 28 * inv;
+  return REGIONS.map(r => {
+    const ps = PLACES.filter(p => p.r === r.id),
+      cx = Math.min(1000 - side - 50 * inv, Math.max(side, ps.reduce((a, p) => a + p.x, 0) / ps.length)),
+      // under the hero in her own region, clear of her name
+      cy = r.id === mine ? foot : ps.reduce((a, p) => a + p.y, 0) / ps.length - 12 * inv,
+      shut = lv < r.lv,
+      sub = shut ? `Opens at level ${showLv(r.lv)}` : 'Tap to go in';
+    return `<g class="region${shut ? ' locked' : ''}" data-region="${r.id}"><title>${esc(r.n)}: ${sub}</title><path d="${r.shape}" fill="transparent"/><text x="${cx}" y="${cy}" text-anchor="middle" class="rlabel">${esc(r.n)}</text><text x="${cx}" y="${cy + 14 * inv}" text-anchor="middle" class="rlv">${shut ? sub : 'Level ' + showLv(r.lv) + (r.max < 99 ? '–' + showLvTop(r.max) : '+')}</text></g>`;
+  }).join('');
+}
+// a signpost where a trail leaves the 3D region, naming the place it goes to: a tap looks at that region
+function signs(v3, V, lv) {
+  const out = {};
+  for (const [a, b] of ROADS)
+    for (const [here, there] of [
+      [a, b],
+      [b, a],
+    ]) {
+      const T = PLACE[there];
+      if (PLACE[here].r !== v3.region || T.r === v3.region) continue;
+      const pts = roadPoints(here, there),
+        i = pts.findIndex(p => !V.shows(...p)),
+        at = pts[Math.max(0, (i < 0 ? pts.length : i) - 2)];
+      // two trails out by the same gap share a post
+      const near = Object.values(out).find(o => o.r === T.r && Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < 26);
+      if (near) near.n.push(T.n);
+      else out[there] = { r: T.r, at, n: [T.n] };
+    }
+  const boards = [];
+  return Object.values(out)
+    .map(o => {
+      const shut = lv < REGION[o.r].lv,
+        name = REGION[o.r].n + (shut ? ` · level ${showLv(REGION[o.r].lv)}` : ' ›');
+      return { ...o, shut, name, p: V.at(...o.at), w: name.length * 7 + 18 };
+    })
+    .sort((a, b) => b.p[1] - a.p[1])
+    .map(({ r, n, shut, name, p: [x, y], w }) => {
+      // a board that would cover another stands on a taller post
+      let top = y - 41;
+      while (boards.some(b => Math.abs(b.x - x) < (b.w + w) / 2 + 4 && Math.abs(b.top - top) < 27)) top -= 6;
+      boards.push({ x, w, top });
+      return `<g class="exit${shut ? ' locked' : ''}" data-region="${r}"><title>To ${esc(n.join(' and '))}</title><rect x="${x - w / 2 - 6}" y="${top - 5}" width="${w + 12}" height="${shut ? 33 : y - top + 10}" fill="transparent"/><path d="M${x - 2},${y} V${top + 20} h4 V${y} z" fill="#6a4732" stroke="#2a1a08"/><rect x="${x - w / 2}" y="${top}" width="${w}" height="23" rx="5" fill="#8a6140" stroke="#2a1a08" stroke-width="1.5"/><text x="${x}" y="${top + 16}" text-anchor="middle">${esc(name)}</text></g>`;
+    })
+    .reverse() // taller posts stand behind the boards in front
+    .join('');
+}
 function mapLayer(art, cstyle) {
   if (!loaded) return;
   if (art === undefined) {
@@ -497,14 +548,17 @@ function mapLayer(art, cstyle) {
       at = id;
     }
   }
-  (v3 ? [] : REGIONS).forEach(r => {
+  // the whole map, seen from far off, is a picture of the regions: a tap on one goes in
+  const over = !v3 && flag('map3d') && !flatStyle() && cam.s <= camFit() * 1.15;
+  if (over) s += overTags(lv, inv);
+  (v3 || over ? [] : REGIONS).forEach(r => {
     const ps = PLACES.filter(p => p.r === r.id);
     const cx = Math.min(900, Math.max(100, ps.reduce((a, p) => a + p.x, 0) / ps.length)),
       cy = Math.min(...ps.map(p => p.y)) - 52;
     s += `<text x="${cx}" y="${cy}" text-anchor="middle" class="rlabel">${esc(r.n)}</text><text x="${cx}" y="${cy + 18}" text-anchor="middle" class="rlv">Level ${showLv(r.lv)}${r.max < 99 ? '–' + showLvTop(r.max) : '+'}${lv < r.lv ? ' · locked' : ''}</text>`;
   });
   PLACES.forEach(p => {
-    if (!V.shows(p.x, p.y)) return;
+    if (over || !V.shows(p.x, p.y)) return;
     const seen = m.visited.includes(p.id);
     const [x0, y0, x1, y1] = V.box(p),
       pad = Math.max(3, 14 * inv - (x1 - x0) / 2);
@@ -518,7 +572,7 @@ function mapLayer(art, cstyle) {
   const encAt = {};
   (state.enc || []).forEach(e => {
     const P = PLACE[e.at];
-    if (!P || !V.shows(P.x, P.y)) return;
+    if (over || !P || !V.shows(P.x, P.y)) return;
     const sp = SPOT[e.spot];
     const k = sp ? 1 : (encAt[e.at] = (encAt[e.at] || 0) + 1);
     const [, y0, x1] = V.box(P),
@@ -532,7 +586,7 @@ function mapLayer(art, cstyle) {
   // the regions' Elites (plan 64) on the left of their place, a little bigger, with the rank badge. A tap picks the place.
   eliteList().forEach(e => {
     const P = PLACE[e.at];
-    if (e.back || !P || !V.shows(P.x, P.y)) return;
+    if (over || e.back || !P || !V.shows(P.x, P.y)) return;
     const [x0, y0] = V.box(P),
       w = 22 * hk,
       cx = x0 - w * 0.2,
@@ -549,6 +603,7 @@ function mapLayer(art, cstyle) {
       hit = Math.max(w, 30 * inv);
     s += `<g class="qmk${selQM === q.id ? ' sel' : ''}" data-qm="${q.id}"><title>${esc(q.n)}</title><rect x="${x - hit / 2}" y="${y - w - hit / 2 + w / 2}" width="${hit}" height="${hit}" fill="transparent"/>${shd(x, y, w)}<path d="M${x},${y} l${-w * 0.42},${-w * 0.72} a${w * 0.48},${w * 0.48} 0 1,1 ${w * 0.84},0 z" fill="${selQM === q.id ? '#ffe08a' : '#f4c34f'}" stroke="#2a1a08" stroke-width="${w * 0.07}"/><text x="${x}" y="${y - w * 0.8}" text-anchor="middle" class="qbang" style="font-size:${w * 0.66}px">!</text></g>`;
   });
+  if (v3) s += signs(v3, V, lv);
   // a planned route (2.8): a waystone on each stop, the flag where it ends, the tent where it waits for her
   const rt = routeLeft();
   const rmk = (P, pic) => {
@@ -560,7 +615,8 @@ function mapLayer(art, cstyle) {
     (id, i) =>
       PLACE[id] && V.shows(PLACE[id].x, PLACE[id].y) && (s += rmk(PLACE[id], i === rt.length - 1 ? 'flag' : 'stop')),
   );
-  if (rt.length && !to) s += rmk(here, 'wait');
+  const away = v3 && v3.region !== heroRegion(); // looking at a region she isn't in
+  if (rt.length && !to && !away) s += rmk(here, 'wait');
   // family members
   let famPets = '';
   const spots = {};
@@ -598,10 +654,18 @@ function mapLayer(art, cstyle) {
   const pw = hw * 1.15,
     px = yx + hw * 0.95,
     pal = mapActors(pw);
-  if (pal) s += shd(px, yy, pw * 0.8) + pxg(pal, px - pw / 2, yy - pw * 0.97);
-  s += shd(yx, yy, hw) + pxg(heroSvg(profile.look, hw, false), yx - hw / 2, yy - (hw * 76) / 48);
-  // her name in a gold tag over her head so she can find herself at any zoom (never smaller than ~13 px text)
-  s += youTag(yx, yy - (hw * 76) / 48 + hw * 0.3 - 3 * inv, Math.max(hw * 0.95, 22 * inv), profile.name || 'You', inv);
+  if (pal && !away) s += shd(px, yy, pw * 0.8) + pxg(pal, px - pw / 2, yy - pw * 0.97);
+  if (!away) {
+    s += shd(yx, yy, hw) + pxg(heroSvg(profile.look, hw, false), yx - hw / 2, yy - (hw * 76) / 48);
+    // her name in a gold tag over her head so she can find herself at any zoom (never smaller than ~13 px text)
+    s += youTag(
+      yx,
+      yy - (hw * 76) / 48 + hw * 0.3 - 3 * inv,
+      Math.max(hw * 0.95, 22 * inv),
+      profile.name || 'You',
+      inv,
+    );
+  }
   $('worldMap').innerHTML = s;
 }
 const setOutBtn = (id, len) =>
@@ -643,8 +707,9 @@ function renderMap() {
     to = PLACE[m.to];
   if (!mapSeen && $('v-map').classList.contains('on')) mapSeen = true;
   // the 3D map, where it is on and this region has been made; "Whole map" is still the painted one
-  const solid = mapSeen && mapZoom() !== 'fit' && !flatStyle() && can3(heroRegion());
-  if ($('v-map').classList.contains('on') || !solid) show3(solid ? heroRegion() : '', open3);
+  if (look3 && lookFrom !== heroRegion()) look3 = ''; // she walked into another region: follow her
+  const solid = mapSeen && mapZoom() !== 'fit' && !flatStyle() && can3(shownRegion());
+  if ($('v-map').classList.contains('on') || !solid) show3(solid ? shownRegion() : '', open3);
   if (!solid && cam.solid) cam.ready = false; // the camera was last over the 3D map
   if (solid) {
     if (view3()) {
@@ -776,10 +841,45 @@ const flatStyle = () => {
   } catch (e) {}
   return (own || settings.mapStyle || 'pixel') !== 'pixel';
 };
-// the region the hero is in; on a trail between two, the one she is nearer to
+// The region the hero is in. On a trail between two: the one whose land she is on, and off both, the nearer end's.
+// It goes by her spot alone, so the view never flips back and forth at a border.
+const lands = {};
+let landPen = null;
+function inRegion(id, x, y) {
+  landPen ||= document.createElement('canvas').getContext('2d');
+  return landPen.isPointInPath((lands[id] ||= new Path2D(REGION[id].shape)), x, y);
+}
 function heroRegion() {
-  const m = state.map;
-  return PLACE[m.to && m.prog / roadLen(m.at, m.to) >= 0.5 ? m.to : m.at].r;
+  const m = state.map,
+    a = PLACE[m.at].r,
+    b = m.to ? PLACE[m.to].r : a;
+  if (a === b) return a;
+  const at = heroXY(),
+    ends = m.prog / roadLen(m.at, m.to) >= 0.5 ? [b, a] : [a, b];
+  return ends.find(id => inRegion(id, ...at)) || ends[0];
+}
+// the region she tapped on the whole map or went to by a signpost, until the hero moves on or "Me" is tapped
+let look3 = '',
+  lookFrom = '';
+const shownRegion = () => look3 || heroRegion();
+function lookAt(id) {
+  const R = REGION[id];
+  if (!R) return;
+  if (myLevel() < R.lv) return toast(`${R.n} opens at level ${showLv(R.lv)}`);
+  lookFrom = heroRegion();
+  look3 = id === lookFrom ? '' : id;
+  setMapZoom('close');
+  selPlace = '';
+  cam.ready = false;
+  renderMap();
+}
+// where the map opens: on the hero, or on the place nearest to her in the region being looked at
+function homeXY() {
+  const [x, y] = heroXY();
+  if (!look3) return [x, y];
+  const off = p => Math.hypot(p.x - x, p.y - y),
+    p = PLACES.filter(p => p.r === look3).reduce((a, b) => (off(b) < off(a) ? b : a));
+  return [p.x, p.y];
 }
 // the 3D map has opened, or could not: start the camera again for the map now in use
 function open3() {
@@ -796,6 +896,11 @@ const mapZoom = () => {
   } catch (e) {
     return 'close';
   }
+};
+const setMapZoom = k => {
+  try {
+    localStorage.setItem('hq-mapzoom', k);
+  } catch (_) {}
 };
 const WORLD_S = 4,
   CLOSE = WORLD_S,
@@ -924,7 +1029,7 @@ function camInit() {
     cam.s = 0;
     camApply();
   } else {
-    const [x, y] = heroXY();
+    const [x, y] = homeXY();
     camCenter(x, y, close());
     if (view3()) mapLayer();
   }
@@ -1066,24 +1171,27 @@ export function init() {
     const v = $('mapView');
     let k = z.dataset.mapzoom;
     // from the painted whole map, "Me" goes back into the 3D region
-    if (k === 'me' && !view3() && !flatStyle() && can3(heroRegion())) k = 'close';
+    const away = !!look3;
+    if (k === 'me') look3 = '';
+    if (k === 'me' && !flatStyle() && can3(heroRegion()) && (away || !view3())) k = 'close';
     if (k === 'in') camZoomAt(1.6, v.clientWidth / 2, v.clientHeight / 2);
     else if (k === 'out') camZoomAt(1 / 1.6, v.clientWidth / 2, v.clientHeight / 2);
     else if (k === 'me') centerOnHero();
     else if (k === 'full') mapFull(!document.body.classList.contains('mapfull'));
     else {
-      try {
-        localStorage.setItem('hq-mapzoom', k);
-      } catch (_) {}
+      setMapZoom(k);
       // between the painted whole map and the 3D region
-      if (flag('map3d') && !!view3() !== (k !== 'fit' && !flatStyle() && can3(heroRegion()))) {
+      if (
+        flag('map3d') &&
+        (view3()?.region || '') !== (k !== 'fit' && !flatStyle() && can3(shownRegion()) ? shownRegion() : '')
+      ) {
         cam.ready = false;
         renderMap();
       } else if (k === 'fit') {
         cam.s = 0;
         camApply();
       } else {
-        const [x, y] = heroXY();
+        const [x, y] = homeXY();
         camCenter(x, y, close());
       }
     }
@@ -1131,7 +1239,7 @@ export function init() {
       }
     };
     v.addEventListener('pointerdown', e => {
-      if (e.target.closest('.mapctl')) return;
+      if (e.target.closest('.mapctl, .skytag button')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (e.pointerType !== 'mouse') lastTouch = Date.now();
       if (e.isPrimary) ptr.clear(); // a new touch sequence: forget anything stale
@@ -1196,6 +1304,8 @@ export function init() {
             pickQM(qm.dataset.qm);
             return;
           }
+          const rg = hit?.closest('[data-region]');
+          if (rg) return lookAt(rg.dataset.region);
           const el = hit?.closest('[data-place]');
           if (el) pickPlace(el.dataset.place);
         }
@@ -1203,7 +1313,7 @@ export function init() {
     };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => v.addEventListener(t, end));
     v.addEventListener('dblclick', e => {
-      if (Date.now() - lastTouch < 1000 || e.target.closest('.mapctl')) return;
+      if (Date.now() - lastTouch < 1000 || e.target.closest('.mapctl, .skytag button')) return;
       const p = pos(e);
       camZoomAt(2, p.x, p.y);
     });

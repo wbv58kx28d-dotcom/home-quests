@@ -240,6 +240,7 @@ export class Robot {
     } else {
       await this.page.evaluate('typeof mgBoost !== "undefined" && mgBoost.hint && mgBoost.hint()');
       await this.tap('.mgopts button:not([disabled])', 100);
+      await this.tap('.mgcalm .orb', 100); // Calm focus waits for the first press
     }
     // the rest are left to run out
     for (let i = 0; i < 12; i++) {

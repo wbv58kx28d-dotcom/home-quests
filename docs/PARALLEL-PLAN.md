@@ -211,7 +211,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `cheer` (switch, event), `cheer.js`, `cheer-rules.js`, `cheer.css`, `#cheer`, `.ch*` | Built | F (plan 62) | The shared celebration. `hq-mgsound` (localStorage) is the one sound switch for the device |
 | `pot` (switch), `pot` (collection), `state.pot` (v27), `pot-rules.js`, `pot.js`, `pot.css`, `potWin()`, `potWaits()`, `.pot*` | Built | F (plan 52) | The family pot, step R3. Its picture is `art/icons/starpot.png`; `pot.png` is the kitchen's cooking pot |
 | `chmon` (switch), `chmons` (collection), `state.chmon` (v28), `chmonWeek`, `chmonWeeks` (settings), `chmon-rules.js`, `chmon.js`, `chmon.css`, `chmonLine()`, `chmonCard()`, `.cm*`; `afterPay()` in `core.js` | Built | F (plan 67) | Chore monsters |
-| `map3d` (switch), `map3d.js`, `map3d-*.js`, `art/map3d/`, `art-src/build3d.py`, `hq-map3dfps` (device key) | Built | D | The map in 3D (plan 66), step M1: Emberhollow Vale |
+| `map3d` (switch), `map3d.js`, `map3d-*.js`, `art/map3d/`, `art-src/build3d.py`, `hq-map3dfps` (device key) | Built | D | The map in 3D (plan 66), steps M1 and M2: Emberhollow Vale, the whole map's regions, signposts |
 
 ## Ground rules
 
