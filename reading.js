@@ -71,6 +71,7 @@ function readQuest(pick, quest) {
         boss: done,
         day: true,
         stars: got.stars + fin,
+        ...(quest ? { src: { kind: 'read', id: quest.id } } : {}),
       });
       if (quest) emit('questDone', { id: quest.id, kind: 'rep' });
       if (!got.stars) toast(readLine());

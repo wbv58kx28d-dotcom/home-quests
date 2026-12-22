@@ -218,6 +218,8 @@ function partsDone(d, before, r) {
       stars: all && last ? stars(d.id) : 0,
       quiet: !last,
       solo: true,
+      // the last tick is the whole list done: a chore monster may be waiting for that
+      ...(all && last ? { src: { kind: 'daily', id: d.id, prof: d.prof } } : {}),
     });
     n0 += ids.length;
   });
@@ -1078,6 +1080,7 @@ export function init() {
             capped: true,
             stars: stars('d-road'),
             solo: true,
+            src: { kind: 'daily', id: 'd-road' },
           });
           earnAP(AP.road(), 'road', true);
         },

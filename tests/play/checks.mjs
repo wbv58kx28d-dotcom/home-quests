@@ -82,6 +82,9 @@ export function problemsIn(store) {
   const raidIn = potsIn(store).reduce((n, p) => n + Object.values(p.raid).reduce((a, b) => a + b, 0), 0),
     raidWon = 5 * HEROES(store).reduce((n, k) => n + (store[k].state.raid?.got || []).length, 0);
   if (raidIn > raidWon) out.push(`the family pots hold ${raidIn} raid Stars, but only ${raidWon} were won`);
+  // chore monsters (plan 67): never more Stars in a week than the hero's number, which the robots leave at 15
+  for (const k of Object.keys(store).filter(k => k.startsWith('chmons/')))
+    if (!(store[k].spent >= 0 && store[k].spent <= 15)) out.push(`${k} gave out ${store[k].spent} Stars in a week`);
   for (const k of HEROES(store)) {
     const c = store[k],
       s = c.state,

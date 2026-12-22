@@ -51,6 +51,7 @@ const MUST = {
     'gifts',
     'pots',
     'pots handed over',
+    'monsters made',
     'inbox',
   ],
 };
@@ -62,7 +63,8 @@ const robots = [new Robot(fam, MIA), new Robot(fam, DAD)],
   ledger = new Ledger(),
   bad = [],
   t0 = Date.now();
-let raids = [];
+let raids = [],
+  monsters = {}; // chore monsters each hero has beaten
 const say = (day, who, list) => {
   for (const p of [...new Set(list)]) {
     bad.push(`day ${day}, ${who}: ${p}`);
@@ -125,6 +127,8 @@ play: for (let day = 1; day <= DAYS; day++) {
   await fam.wait(3000);
   const store = await fam.store();
   raids = raidsIn(store);
+  monsters = Object.fromEntries([MIA, DAD].map(id => [id, store['chars/' + id].state.chmon?.wins || 0]));
+  if (monsters[MIA] + monsters[DAD]) console.log(`       chore monsters beaten: ${JSON.stringify(monsters)}`);
   if (raids.length) {
     const r = raids[raids.length - 1];
     console.log(`       family raid ${r.wk}: ${Math.max(0, r.left)} of ${r.max} left, ${JSON.stringify(r.dmg)}`);
@@ -145,6 +149,8 @@ if (DAYS >= MUST_BY && fam.flags.includes('raid') && !raids.some(r => r.left <= 
   say(DAYS, 'everyone', ['never beat a family raid boss']);
 else if (DAYS >= MUST_BY && fam.flags.includes('raid') && !raids.some(r => Object.keys(r.fin || {}).length > 1))
   say(DAYS, 'everyone', ['never both won a raid’s finishing battle']);
+if (DAYS >= MUST_BY && fam.flags.includes('chmon') && !(monsters[MIA] > 0))
+  say(DAYS, 'Mia', ['never beat a chore monster']);
 for (const r of robots) console.log(r.kid ? 'Mia     ' : 'Robo Dad', JSON.stringify(r.did));
 await fam.close();
 const end = bad.length ? `${bad.length} problems in ${DAYS} days of play` : `${DAYS} days of play, nothing wrong`;

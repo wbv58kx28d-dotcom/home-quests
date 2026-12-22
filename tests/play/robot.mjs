@@ -355,6 +355,16 @@ export class Robot {
     for (let i = 0; i < 60 && (await this.tap('[data-askgive]', 300)); i++);
     this.count('inbox');
   }
+  // a chore monster for a hero who has none: three hits, any of the first jobs on their board
+  async choreMonster(id) {
+    await this.go('boards');
+    if (!(await this.tap(`[data-qbhero="${id}"]`))) return;
+    await this.tap('#cmCard:not([open]) summary', 300);
+    if (!(await this.tap('#cmCard [data-cmmake]:not([disabled])', 300))) return;
+    for (let i = 0; i < 4; i++) await this.tap('#cmCard [data-cmjob]:not(:checked)', 100);
+    await this.find('#cmCard [name="hits"]').fill('3');
+    if (await this.tap('#cmCard form .go')) this.count('monsters made');
+  }
   async look() {
     for (const v of ['family', 'character', 'treasure', ...(this.kid ? [] : ['boards', 'creator', 'admin'])])
       await this.go(v);
@@ -370,6 +380,7 @@ export class Robot {
       });
       if (started) this.count('pots');
       await this.fam.wait(500);
+      for (const id of [MIA, DAD]) await this.choreMonster(id);
     }
   }
 }

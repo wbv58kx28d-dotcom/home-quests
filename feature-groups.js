@@ -41,6 +41,7 @@ export const FEATURE_GROUPS = [
       'goodday',
       'houseboard',
       'together',
+      'chmon',
     ],
   },
   {
