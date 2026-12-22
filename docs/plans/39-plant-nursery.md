@@ -159,7 +159,7 @@ A plant in bloom gives one unit every 7 watered days. With all 19 places full an
 
 **How long the book takes**
 
-The 23 kinds need about 630 pot-days in all (7 × 7, 9 × 21, 5 × 42, 2 × 90). With 3 pots from week 2, 6 from week 9, 9 from week 15 and more after, she has about 2,500 pot-days in the first year, so pots are never the limit: seeds and regions are. The seven common kinds can be done by about week 8, the nine uncommon by about week 20, the market plants whenever she saves for them, the two far rare ones (their spots open with their regions) across the middle of the year, and the two showpieces in its second half. The plant book is finished at about the year, with the rest of the game.
+The 23 kinds need about 630 pot-days in all (7 × 7, 9 × 21, 5 × 42, 2 × 90). With 3 pots from week 2, 6 from week 5, 9 from week 11 and more after, she has about 2,500 pot-days in the first year, so pots are never the limit: seeds and regions are. The seven common kinds can be done by about week 8, the nine uncommon by about week 20, the market plants whenever she saves for them, the two far rare ones (their spots open with their regions) across the middle of the year, and the two showpieces in its second half. The plant book is finished at about the year, with the rest of the game.
 
 The cottage opens at level 10, about two weeks in, so planting starts in week 2 or 3.
 

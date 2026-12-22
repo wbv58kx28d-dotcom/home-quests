@@ -28,7 +28,7 @@ Asked for by Josh on 2026-12-17: "the ability to buy a house and add furniture, 
 | When | **Build now that the view is picked**, in phases, switch off by default, so it can be on for the playtest if Josh wants. |
 | When she can buy it | **Level 20**, not right away. The first weeks are for the rest of the game, and art that is needed sooner comes first. |
 
-**Opens at level 10 (Josh, 2026-12-22).** Levels are slower now (plans 41 and 43), so the cottage moved from level 20 to **level 10**, about two weeks in for a regular kid instead of about six, and the "for sale" card from level 18 to level 8. The plant shelf comes with it. The other rooms, and every price, are unchanged. By level 10 a hero has earned roughly 800 gold from quests, so the 150 is in reach. The two Admin numbers were renamed `cottageLv` and `cottageTeaseLv`: Admin saves every setting at once, so the old names hold the old levels in a family's saved settings.
+**Opens at level 10 (Josh, 2026-12-22).** Levels are slower now (plans 41 and 43), so the cottage moved from level 20 to **level 10**, about two weeks in for a regular kid instead of about six, and the "for sale" card from level 18 to level 8. The plant shelf comes with it. The later rooms are re-spaced to follow it: **18, 28, 36, 44 and 54** (they were 28, 36, 42, 48 and 54), so the kitchen is about three weeks after the cottage and not nine. Every price is unchanged. By level 10 a hero has earned roughly 800 gold from quests, so the 150 is in reach. The Admin level numbers were renamed `roomLv1` to `roomLv6` and `cottageTeaseLv`: Admin saves every setting at once, so the old names hold the old levels in a family's saved settings.
 
 ## A name first: `home`, not `house`
 
@@ -160,10 +160,10 @@ Six steps over the year, bought in order at the Land office. The levels are **he
 | Step | What she gets | Level | Gold | Picture from outside | About when |
 |---|---|---|---|---|---|
 | 1 | The cottage: `room_main` | 10 | 150 | `home_1` | Week 2 |
-| 2 | The kitchen: `room_kitchen` | 28 | 200 | `home_2` | Week 9 |
-| 3 | The bedroom upstairs: `room_bed` | 36 | 300 | `home_3` | Week 15 |
-| 4 | The garden: `garden` | 42 | 200 | `home_3` | Week 22 |
-| 5 | The study: `room_study` | 48 | 400 | `home_3` | Week 31 |
+| 2 | The kitchen: `room_kitchen` | 18 | 200 | `home_2` | Week 5 |
+| 3 | The bedroom upstairs: `room_bed` | 28 | 300 | `home_3` | Week 11 |
+| 4 | The garden: `garden` | 36 | 200 | `home_3` | Week 18 |
+| 5 | The study: `room_study` | 44 | 400 | `home_3` | Week 26 |
 | 6 | The tower room: `room_tower` | 54 | 600 | `home_4` | Week 41 |
 
 - The card on the Me tab appears two levels before step 1 (`cottageTeaseLv`, 8).
