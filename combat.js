@@ -1496,6 +1496,17 @@ function eliteWin(mul) {
   state.map.elite = { ...state.map.elite, [r]: gameDay() };
   state.log.unshift({ t: `Beat ${n}, the Elite of ${REGION[r].n}`, xp: 0, prof: null, ts: Date.now(), gold });
   emit('battleWin', { monster: f.m, region: r, at, how: 'battle', gold, elite: r });
+  // always a gilded chest (switch `chest3d`, docs/plans/65-chest-3d.md)
+  if (chestOn()) {
+    bt.chest = {
+      gold: true,
+      head: `${n} dropped a chest!`,
+      bg: r,
+      loot: chestLootOf({ got, left, gold }),
+      lost: lostLine(left),
+    };
+    return `${n} is beaten!`;
+  }
   const loot = [
     ...Object.entries(got).map(
       ([k, v]) => `${v - (left[k] || 0)} ${MATS[k]}${left[k] ? ` (${left[k]} left behind: pack full)` : ''}`,
