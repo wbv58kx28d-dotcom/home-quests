@@ -81,7 +81,6 @@ import {
   tierOf,
   weaponClassLv,
   weaponType,
-  windsUp,
   weaponMul,
   armourMul,
 } from './class-rules.js';
@@ -134,7 +133,20 @@ import { monsterReq } from './req-rules.js';
 import { todaySky } from './livemap.js';
 import { WEATHER_NAME, weatherElement, weatherMul } from './sky-rules.js';
 import { DISTRACT_MS, QUICK_MUL, canAssist, freeHit } from './pets-rules.js';
-import { GAMES_NAME, RUNE_DEFAULTS, fightStyle, rollRank, runeSet } from './rune-rules.js';
+import { GAMES_NAME, RANK_NAME, RUNE_DEFAULTS, fightStyle, rankAtk, rollRank, runeSet } from './rune-rules.js';
+import {
+  ELITES,
+  RANK_DEFAULTS,
+  RANK_SAYS,
+  eliteBack,
+  eliteFoe,
+  eliteLoot,
+  elitePlace,
+  eliteReq,
+  guardMul,
+  rankSet,
+  rankWindsUp,
+} from './rank-rules.js';
 import { runeDraw, runePower, runeResult, runeStart, runeTurn } from './runes.js';
 
 // ---------- monsters and battles ----------
@@ -297,7 +309,7 @@ function monRows() {
           left = ENC_DAYS - encAge(e),
           on = t && t.id === e.id,
           nd = monNeed(e.m, e.spot);
-        return `<div class="q mon${on ? ' tgt' : ''}"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${on ? ' <span class="badge tg">Target</span>' : ''}</div><div class="hp"><i style="width:${(100 * e.hp) / e.max}%"></i></div><div class="mt">${e.hp}/${e.max} HP · near ${esc(P.n)} · weak to ${WEAK_TXT[M.weak]} · ${left > 1 ? `leaves in ${left} days` : 'leaves after today'}</div>${nd.ok ? '' : `<div class="mt">Your quests can beat it now. To fight it yourself:</div>${needHtml(nd)}`}</div><div class="mbtn">${on ? '' : `<button class="qb ghost" data-etarget="${e.id}">Target</button>`}${nd.ok ? `<button class="qb" data-fight="${e.id}">${fightLabel()}</button>` : ''}</div></div>`;
+        return `<div class="q mon${on ? ' tgt' : ''}"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${rankTag(encRank(e))}${on ? ' <span class="badge tg">Target</span>' : ''}</div><div class="hp"><i style="width:${(100 * e.hp) / e.max}%"></i></div><div class="mt">${e.hp}/${e.max} HP · near ${esc(P.n)} · weak to ${WEAK_TXT[M.weak]} · ${left > 1 ? `leaves in ${left} days` : 'leaves after today'}</div>${nd.ok ? '' : `<div class="mt">Your quests can beat it now. To fight it yourself:</div>${needHtml(nd)}`}</div><div class="mbtn">${on ? '' : `<button class="qb ghost" data-etarget="${e.id}">Target</button>`}${nd.ok ? `<button class="qb" data-fight="${e.id}">${fightLabel()}</button>` : ''}</div></div>`;
       })
       .join('') || '<p class="empty">No monsters nearby. New ones wander in each day.</p>')
   );
@@ -324,7 +336,8 @@ function payFight() {
 }
 let bt = null;
 // the monster a fight is about: the map encounter, or the lead of a hunt's pack (which is not on the map)
-const btEnc = () => (bt ? (bt.hunt || bt.tower ? bt.foes[0] : (state.enc || []).find(x => x.id === bt.id)) : null);
+const btEnc = () =>
+  bt ? (bt.hunt || bt.tower || bt.elite ? bt.foes[0] : (state.enc || []).find(x => x.id === bt.id)) : null;
 function openBattle(id) {
   const e = (state.enc || []).find(x => x.id === id);
   if (!e) return;
@@ -336,7 +349,7 @@ function openBattle(id) {
   startFight({ id, paid, foes: [e] });
 }
 // the map encounter, or a hunt's pack ({m, at, n} in `hunt`): the fight starts here
-function startFight({ id, paid, foes, hunt = null, tower = null }) {
+function startFight({ id, paid, foes, hunt = null, tower = null, elite = null }) {
   save();
   closeTown();
   // with the classes switch on, the weapon in hand is the class and the fight is turn by turn (class battles below)
@@ -347,6 +360,7 @@ function startFight({ id, paid, foes, hunt = null, tower = null }) {
     id,
     hunt,
     tower,
+    elite, // {r, n, at}: a region's Elite (plan 64)
     hp: hmax,
     max: hmax,
     streak: 0,
@@ -360,6 +374,7 @@ function startFight({ id, paid, foes, hunt = null, tower = null }) {
     const lv = myClassLv(cls);
     bt.cls = { c: cls, lv, pow: classPower(cls), pips: 0, turn: 0, tgt: 0, el: '', tier: 1, phase: '' };
     bt.foes = foes;
+    bt.rank = foes.map(foeRank);
     // the rune board (plan 50): Admin picks each hero's games; a hero with both picks at the start of the fight
     const style = fightStyle(chars[active], flag('runes'));
     if (style === 'runes') runeStart(bt, runeApi());
@@ -369,6 +384,7 @@ function startFight({ id, paid, foes, hunt = null, tower = null }) {
   mgBoost.add = 0;
   mgBoost.hint = null;
   renderBattle();
+  rankTags();
   const b = $('battle');
   b.hidden = false;
   b.scrollTop = 0;
@@ -681,9 +697,11 @@ function battleEnd(win, t, more = '') {
     ? `<div class="bres win"><h3>Victory!</h3><p>${esc(t)}</p>${bt.chest && !bt.tower ? chestBox(bt.chest) : ''}${more}<button class="go" data-bclose>Back</button></div>`
     : bt.tower
       ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">Floor ${bt.tower.n} holds this time. A strong element, better gear or a higher ${esc(CLASSES[bt.cls.c].n)} level can turn it. Trying again is free.</p><div class="row"><button class="go" data-tower="${bt.tower.n}">Try floor ${bt.tower.n} again</button><button data-bclose>Back</button></div></div>`
-      : bt.hunt
-        ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The hunt got away this time. A smaller pack or a stronger element can turn it.</p><div class="row"><button class="go" data-hunt="${bt.hunt.m}" data-hn="${bt.hunt.n}">${fightCost(settings) ? `Hunt again · ${apf(fightCost(settings))} AP` : 'Hunt again'}</button><button data-bclose>Back</button></div></div>`
-        : `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The ${esc(M.n)} keeps its wounds (${e.hp}/${e.max} HP). Your quests and steps keep wearing it down.</p><div class="row"><button class="go" data-fight="${id}">${fightCost(settings) ? `Fight again · ${apf(fightCost(settings))} AP` : 'Fight again'}</button><button data-bclose>Back</button></div></div>`;
+      : bt.elite
+        ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">${esc(bt.elite.n)} holds its ground and heals. Better gear, a higher ${esc(CLASSES[bt.cls.c].n)} level or a second strong element can turn it.</p><div class="row"><button class="go" data-elite="${bt.elite.r}">${fightCost(settings) ? `Try again · ${apf(fightCost(settings))} AP` : 'Try again'}</button><button data-bclose>Back</button></div></div>`
+        : bt.hunt
+          ? `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The hunt got away this time. A smaller pack or a stronger element can turn it.</p><div class="row"><button class="go" data-hunt="${bt.hunt.m}" data-hn="${bt.hunt.n}">${fightCost(settings) ? `Hunt again · ${apf(fightCost(settings))} AP` : 'Hunt again'}</button><button data-bclose>Back</button></div></div>`
+          : `<div class="bres"><h3>You fall back to rest</h3><p class="sub">The ${esc(M.n)} keeps its wounds (${e.hp}/${e.max} HP). Your quests and steps keep wearing it down.</p><div class="row"><button class="go" data-fight="${id}">${fightCost(settings) ? `Fight again · ${apf(fightCost(settings))} AP` : 'Fight again'}</button><button data-bclose>Back</button></div></div>`;
   if (win) $('bFoe')?.classList.add('gone');
   save();
 }
@@ -751,7 +769,7 @@ function clsBars() {
     t = bt.foes[c.tgt] || bt.foes[0],
     M = MONSTERS[t.m],
     el = foeEl(t);
-  $('bFoeName').textContent = M.n;
+  $('bFoeName').textContent = t.n || M.n;
   $('bFoeHp').style.width = (100 * Math.max(0, t.hp)) / t.max + '%';
   $('bFoeTxt').textContent = `${Math.max(0, t.hp)}/${t.max}`;
   bt.foes.forEach((f, i) => {
@@ -809,23 +827,51 @@ function pickStyle(k) {
   }
   clsTurn();
 }
-// A monster's rank in a rune fight: a tower Guardian is an Elite, and any other monster rolls for Tough. The
-// roll sticks to the monster (the map encounter, the day's hunt, the tower floor), so running away changes nothing.
-function runeRank(f, i) {
-  if (bt.tower && isGuardian(bt.tower.n) && i === 0) return 'elite';
-  const seed = bt.tower ? `t${bt.tower.n}:${i}` : bt.hunt ? `${gameDay()}:${f.m}:${i}` : f.id;
-  return rollRank(seed, runeSet(settings, 'runeToughPct'));
+// ---------- monster ranks (switch `ranks`, docs/plans/64-ranks-legendary.md) ----------
+// A tower Guardian and a region's Elite are Elites, and any other monster rolls for Tough. The roll sticks to the
+// monster (the map encounter, the day's hunt, the tower floor), so running away changes nothing. Rune fights have had
+// ranks since plan 50; with the switch on mini-game fights have them too, except in the tower, whose floors are
+// tuned on their own numbers (tower-rules.js).
+const ranksOn = () => flag('ranks') && flag('classes');
+const roll = seed => rollRank(seed, runeSet(settings, 'runeToughPct'));
+const huntSeed = (m, i) => `${gameDay()}:${m}:${i}`;
+function foeRank(f, i) {
+  if (f.rank) return f.rank;
+  if (bt.tower) return isGuardian(bt.tower.n) && i === 0 ? 'elite' : roll(`t${bt.tower.n}:${i}`);
+  return roll(bt.hunt ? huntSeed(f.m, i) : f.id);
+}
+// the ranks that count in the fight on screen: the rune board's own, or a mini-game fight's with the switch on
+const rankOf = i => (bt.rune ? bt.rune.rank[i] : ranksOn() && !bt.tower ? bt.rank?.[i] : '') || '';
+const rankOfFoe = f => rankOf(bt.foes.indexOf(f));
+// the rank a monster on a list will have, for its row
+const encRank = e => (ranksOn() ? roll(e.id) : '');
+const rankTag = r =>
+  r
+    ? ` <span class="badge rkb ${r}"><img class="pix" src="art/icons/rank_${r}.png" alt="" width="16" height="16">${RANK_NAME[r]}</span>`
+    : '';
+// a Tough or Elite tag over its monster in the scene (a rune fight draws its own, in runes.js)
+function rankTags() {
+  if (!bt?.cls || bt.rune) return;
+  bt.foes.forEach((f, i) => {
+    const b = $(foeId(i)),
+      r = rankOf(i);
+    if (b && r && !b.querySelector('.rntag'))
+      b.insertAdjacentHTML(
+        'beforeend',
+        `<span class="rntag ${r}"><img class="pix" src="art/icons/rank_${r}.png" alt="">${RANK_NAME[r]}</span>`,
+      );
+  });
 }
 // what runes.js may use of the battle screen
 const runeApi = () => ({
   challenge: () => state.prefs.math || 'medium',
-  rankOf: runeRank,
+  rankOf: foeRank,
   live: () => bt,
   foeEl,
   foeLv,
   foeAtk,
   foeId,
-  monName: f => MONSTERS[f.m].n,
+  monName: f => f.n || MONSTERS[f.m].n,
   wxMul,
   pop,
   fx: clsFx,
@@ -868,7 +914,10 @@ function wxLine() {
   const s = todaySky();
   return `<p class="sub wxline">${WEATHER_NAME[s.weather]}${s.weather === 'clear' ? (s.night ? ' night' : ' sky') : ''}: ${ELEMENTS[el].n} hits a little harder today.</p>`;
 }
+// "The Gray Wolf", or an Elite's own name
+const theFoe = f => f.n || `The ${MONSTERS[f.m].n}`;
 const TIER_TXT = { 1: 'One monster. Earns Focus.', 2: 'One monster, twice as hard.', 3: 'Every monster.' };
+const rankLine = r => (r ? `<p class="sub">${RANK_NAME[r]}: ${RANK_SAYS[r]}</p>` : '');
 function clsDraw() {
   const c = bt.cls,
     t = bt.foes[c.tgt],
@@ -876,8 +925,8 @@ function clsDraw() {
     box = $('mgBox');
   if (!box || !t) return;
   const lead = clsLive()[0];
-  const warn = windsUp(c.turn + 1)
-    ? `<p class="clswarn"><img class="pix" src="art/icons/windup.png" alt="" width="32" height="32">The ${esc(MONSTERS[lead.m].n)} is winding up a big hit! Get ready to block.</p>`
+  const warn = rankWindsUp(rankOfFoe(lead), c.turn + 1)
+    ? `<p class="clswarn"><img class="pix" src="art/icons/windup.png" alt="" width="32" height="32">${esc(theFoe(lead))} is winding up a big hit! Get ready to block.</p>`
     : '';
   if (c.el) {
     const top = tierOf(c.el, c.lv);
@@ -897,12 +946,13 @@ function clsDraw() {
     k => {
       const E = ELEMENTS[k],
         has = tierOf(k, c.lv) > 0,
-        mu = matchUp(k, mel);
-      return `<button type="button" class="clsel${mu > 0 ? ' up' : mu < 0 ? ' down' : ''}" style="--ec:${E.c}" data-bel="${k}" ${has ? '' : 'disabled'}>${elIc(k)}<b>${E.n}${wxEl() === k ? ' ✦' : ''}</b><span>${has ? E.does : `Level ${tierAt(k, 1)}`}</span>${has && mu ? `<em>${matchArrow(mu > 0, 12)}${mu > 0 ? 'Strong' : 'Resisted'}</em>` : ''}</button>`;
+        mu = matchUp(k, mel),
+        ready = guardMul(rankOf(c.tgt), k, c.last) < 1; // an Elite is on guard against the element used last
+      return `<button type="button" class="clsel${mu > 0 ? ' up' : mu < 0 ? ' down' : ''}" style="--ec:${E.c}" data-bel="${k}" ${has ? '' : 'disabled'}>${elIc(k)}<b>${E.n}${wxEl() === k ? ' ✦' : ''}</b><span>${has ? E.does : `Level ${tierAt(k, 1)}`}</span>${has && mu ? `<em>${matchArrow(mu > 0, 12)}${mu > 0 ? 'Strong' : 'Resisted'}</em>` : ''}${has && ready ? '<em class="onguard">On guard</em>' : ''}</button>`;
     },
   ).join(
     '',
-  )}</div>${wxLine()}<div class="row">${c.mended ? '' : `<button type="button" class="ghost" data-bmend ${bt.hp < bt.max ? '' : 'disabled'}>${elIc('mend', 24)}Mend: heal instead</button>`}</div>`;
+  )}</div>${rankLine(rankOf(c.tgt))}${wxLine()}<div class="row">${c.mended ? '' : `<button type="button" class="ghost" data-bmend ${bt.hp < bt.max ? '' : 'disabled'}>${elIc('mend', 24)}Mend: heal instead</button>`}</div>`;
 }
 function clsPick(el) {
   const c = bt?.cls;
@@ -970,7 +1020,8 @@ function clsHit(g) {
     const d = landed(
       Math.round(
         damage({ pow: c.pow, tier: c.tier, g, cls: c.c, att: c.el, monEl: foeEl(f), lv: c.lv, monLv: foeLv(f) }) *
-          wxMul(c.el),
+          wxMul(c.el) *
+          guardMul(rankOf(i), c.el, c.last),
       ),
       f.hp,
       g,
@@ -981,14 +1032,17 @@ function clsHit(g) {
     mu = mu || matchUp(c.el, foeEl(f));
     pop(foeId(i), `−${d}`, g === CRIT || matchUp(c.el, foeEl(f)) > 0 ? 'crit' : '');
   }
+  const guarded = hits.some(i => guardMul(rankOf(i), c.el, c.last) < 1);
+  c.last = c.el;
   const mv = MOVE[c.c];
   if (mv) clsFx('mv_' + mv, foeId(hits[0]), { from: mv === 'slash' ? null : 'bHero', tint: ELEMENTS[c.el].c });
   hits.forEach((i, k) => clsFx('fx_' + c.el, foeId(i), { delay: (mv === 'slash' ? 250 : 450) + k * 80 }));
-  const who = hits.length > 1 ? 'every monster' : `the ${MONSTERS[bt.foes[hits[0]].m].n}`;
+  const f0 = bt.foes[hits[0]],
+    who = hits.length > 1 ? 'every monster' : f0.n || `the ${MONSTERS[f0.m].n}`;
   clsNote(
     g,
     GRADE_TXT[g],
-    `${name} hits ${who} for ${hits.length > 1 ? `${total} in all` : total}.${mu > 0 ? ' Strong!' : mu < 0 ? ' It shrugs it off.' : ''}${g === GLANCE ? ' A right answer hits much harder.' : ''}`,
+    `${name} hits ${who} for ${hits.length > 1 ? `${total} in all` : total}.${mu > 0 ? ' Strong!' : mu < 0 ? ' It shrugs it off.' : ''}${guarded ? ' It was ready for that. Try another element.' : ''}${g === GLANCE ? ' A right answer hits much harder.' : ''}`,
   );
   cheer(g > GLANCE);
   bars();
@@ -1047,7 +1101,8 @@ function clsFoes() {
   const c = bt.cls,
     tok = bt,
     live = clsLive(),
-    big = windsUp(++c.turn);
+    big = rankWindsUp(rankOfFoe(live[0]), ++c.turn),
+    atkOf = f => rankAtk(foeAtk(f), rankOfFoe(f));
   c.phase = 'foes';
   const rest = list => {
     if (bt !== tok || bt.over) return;
@@ -1058,37 +1113,41 @@ function clsFoes() {
       save();
       return setTimeout(() => bt === tok && !bt.over && clsTurn(), 700);
     }
-    clsTake(monsterHit(foeAtk(f), c.c, false), f);
+    clsTake(monsterHit(atkOf(f), c.c, false), f);
     bars();
     if (bt.hp <= 0) return battleEnd(false, '');
     setTimeout(() => rest(list.slice(1)), 450);
   };
   if (!big) {
-    clsNote(
-      1,
-      'Their turn',
-      live.length > 1 ? 'The monsters strike back.' : `The ${MONSTERS[live[0].m].n} strikes back.`,
-    );
+    clsNote(1, 'Their turn', live.length > 1 ? 'The monsters strike back.' : `${theFoe(live[0])} strikes back.`);
     return setTimeout(() => rest(live), 350);
   }
   const lead = live[0],
-    M = MONSTERS[lead.m],
     mul = mgBoost.mul;
   mgBoost.mul = mul * 0.6; // a block is quick
-  clsPlay(ELEMENTS[foeEl(lead)]?.game || 'mgDuel', 'easy', `Block the ${M.n}'s big hit!`, win => {
-    mgBoost.mul = mul;
-    const g = clsGrade(win);
-    if (g === CRIT) c.pips = Math.min(PIP_MAX, c.pips + 1);
-    clsNote(
-      g,
-      ['It lands!', 'Half blocked', 'Blocked!'][g],
-      [`The ${M.n}'s big hit gets through.`, 'You turn half of it aside.', 'Not a scratch, and you gain 1 Focus.'][g],
-    );
-    clsTake(monsterHit(foeAtk(lead), c.c, true, g), lead);
-    bars();
-    if (bt.hp <= 0) return battleEnd(false, '');
-    setTimeout(() => rest(live.slice(1)), 700);
-  });
+  clsPlay(
+    ELEMENTS[foeEl(lead)]?.game || 'mgDuel',
+    'easy',
+    `Block ${lead.n || `the ${MONSTERS[lead.m].n}`}'s big hit!`,
+    win => {
+      mgBoost.mul = mul;
+      const g = clsGrade(win);
+      if (g === CRIT) c.pips = Math.min(PIP_MAX, c.pips + 1);
+      clsNote(
+        g,
+        ['It lands!', 'Half blocked', 'Blocked!'][g],
+        [
+          `${theFoe(lead)}'s big hit gets through.`,
+          'You turn half of it aside.',
+          'Not a scratch, and you gain 1 Focus.',
+        ][g],
+      );
+      clsTake(monsterHit(atkOf(lead), c.c, true, g), lead);
+      bars();
+      if (bt.hp <= 0) return battleEnd(false, '');
+      setTimeout(() => rest(live.slice(1)), 700);
+    },
+  );
 }
 // a pet's Ember in a class battle: one free solid tier 1 hit with no element. It can land the last blow.
 function clsFreeHit() {
@@ -1105,19 +1164,22 @@ function clsFreeHit() {
   if (!(bt.foes[c.tgt]?.hp > 0)) clsTarget(bt.foes.findIndex(x => x.hp > 0));
   save();
 }
-// a rune fight's extras on the class XP: half as much again for each Tough or Elite monster, and a quarter more
-// for a win in par turns or fewer (Admin numbers)
-function runeBonus(xp) {
+// a fight's extras on the class XP: half as much again for each Tough or Elite monster, and on the rune board a
+// quarter more for a win in par turns or fewer (Admin numbers)
+function rankBonus(xp) {
   const r = runeResult(bt);
-  if (!r || !xp) return { xp, more: '' };
-  const tough = r.ranked ? Math.round((xp * runeSet(settings, 'runeToughXp') * r.ranked) / 100 / bt.foes.length) : 0,
-    quick = r.quick ? Math.round((xp * runeSet(settings, 'runeParXp')) / 100) : 0;
+  if (!xp) return { xp, more: '' };
+  const ranked = bt.foes.filter((f, i) => rankOf(i)).length,
+    tough = ranked ? Math.round((xp * runeSet(settings, 'runeToughXp') * ranked) / 100 / bt.foes.length) : 0,
+    quick = r?.quick ? Math.round((xp * runeSet(settings, 'runeParXp')) / 100) : 0;
   return {
     xp: xp + tough + quick,
     more:
-      (r.quick
-        ? `<p class="clsup"><b>Quick win!</b> ${r.turns} turn${r.turns === 1 ? '' : 's'} against a par of ${r.par}${quick ? `: +${quick} ${esc(CLASSES[bt.cls.c].n)} XP` : ''}.</p>`
-        : `<p class="sub">${r.turns} turns. Win in ${r.par} or fewer for a quick win bonus.</p>`) +
+      (!r
+        ? ''
+        : r.quick
+          ? `<p class="clsup"><b>Quick win!</b> ${r.turns} turn${r.turns === 1 ? '' : 's'} against a par of ${r.par}${quick ? `: +${quick} ${esc(CLASSES[bt.cls.c].n)} XP` : ''}.</p>`
+          : `<p class="sub">${r.turns} turns. Win in ${r.par} or fewer for a quick win bonus.</p>`) +
       (tough ? `<p class="clsup"><b>Tougher than most.</b> +${tough} ${esc(CLASSES[bt.cls.c].n)} XP.</p>` : ''),
   };
 }
@@ -1131,7 +1193,7 @@ function clsWin() {
   // a tower win pays class XP only while the day's tower rewards last, and the bounty is not claimed there
   const tw = bt.tower ? winKind(bt.tower.n, state.tower, gameDay(), towerSet(settings, 'towerDaily')) : null;
   if (tw) xp = towerXp(xp, tw.paid, tw.first ? 100 : towerSet(settings, 'towerXpPct'));
-  const rb = runeBonus(xp);
+  const rb = rankBonus(xp);
   xp = rb.xp;
   const b = tw ? null : bounty(),
     claimed = !!b && !b.done && bt.foes.some(f => f.m === b.m);
@@ -1164,7 +1226,7 @@ function clsWin() {
     const r = towerWin(mul, tw);
     return battleEnd(true, r.t, more + r.more);
   }
-  const t = bt.hunt ? huntWin(mul) : victory(bt.id, 'battle');
+  const t = bt.elite ? eliteWin(mul) : bt.hunt ? huntWin(mul) : victory(bt.id, 'battle');
   battleEnd(true, t, more);
 }
 // Gear the switches allow: an item with `sw` is sold, found and crafted only while that switch is on.
@@ -1280,7 +1342,7 @@ function huntCard() {
             `<button class="qb${n > 1 ? ' ghost' : ''}" data-hunt="${M.id}" data-hn="${n}">${n === 1 ? `Hunt${cost ? ` · ${apf(cost)} AP` : ''}` : `Pack of ${n}`}</button>`,
         )
         .join('');
-      return `<div class="q mon"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${bn ? ' <span class="badge tg"><img class="pix" src="art/icons/bounty.png" alt="" width="16" height="16">Bounty</span>' : ''}</div><div class="mt">${weakChips(MONSTER_ELEMENT[M.id])}</div>${needHtml(nd)}</div><div class="mbtn">${nd.ok ? btns : ''}</div></div>`;
+      return `<div class="q mon"><img class="pix" src="art/mon/${M.id}.png" alt="" width="48" height="48"><div><div class="nm">${esc(M.n)}${ranksOn() ? rankTag(roll(huntSeed(M.id, 0))) : ''}${bn ? ' <span class="badge tg"><img class="pix" src="art/icons/bounty.png" alt="" width="16" height="16">Bounty</span>' : ''}</div><div class="mt">${weakChips(MONSTER_ELEMENT[M.id])}</div>${needHtml(nd)}</div><div class="mbtn">${nd.ok ? btns : ''}</div></div>`;
     })
     .join('');
   if (!rows) return '';
@@ -1344,6 +1406,102 @@ function huntWin(mul) {
   const beaten = bt.foes.length > 1 ? `The pack of ${bt.foes.length} is beaten` : `Defeated ${lead.n}`;
   if (rareChest(lead, { got, left, gold })) return `${beaten}! It dropped a chest!`;
   return `${beaten}! Loot: ${loot.join(', ')}`;
+}
+
+// ---------- the regions' Elites (switch `ranks`, docs/plans/64-ranks-legendary.md) ----------
+// One stands at a place in every region. She travels there and fights it for the usual AP, at full health every time.
+// A win pays class XP, gold, its part and a Guardian trophy (the Epic step of improving armour), and it comes back a
+// week later. The day of each win is state.map.elite {region: day}, inside the map, so older code keeps it.
+const eliteDay = r => eliteBack(r, state.map?.elite, gameDay(), rankSet(settings, 'eliteDays'));
+// the Elites of the regions she may enter: [{r, n, m, at, back, here, nd}]
+export function eliteList() {
+  if (!ranksOn() || !state.map) return [];
+  const m = state.map;
+  return REGIONS.filter(R => ELITES[R.id] && R.lv <= myLevel())
+    .map(R => {
+      const at = elitePlace(R.id, PLACES),
+        E = ELITES[R.id];
+      return {
+        r: R.id,
+        n: E.n,
+        m: E.m,
+        at,
+        back: eliteDay(R.id),
+        here: !m.to && m.at === at,
+        nd: needCheck(eliteReq(R.id)),
+      };
+    })
+    .filter(e => PLACE[e.at] && MONSTERS[e.m]);
+}
+const backTxt = n => (n === 1 ? 'Beaten. It is back tomorrow.' : `Beaten. It is back in ${n} days.`);
+const trophyTxt = () => {
+  const n = rankSet(settings, 'eliteTrophies');
+  return n ? `${n > 1 ? n + ' × ' : ''}${MATS[TROPHY]}` : '';
+};
+function eliteRow(e) {
+  const cost = fightCost(settings),
+    P = PLACE[e.at],
+    carries = [trophyTxt(), MATS[MONSTER_PART[e.m]], 'gold'].filter(Boolean).join(', ');
+  const where = e.here ? '' : `At ${P.n}, ${REGION[e.r].n}. `;
+  const btn = e.back
+    ? ''
+    : !e.here
+      ? `<a class="qb ghost qtlink" href="#map" data-elitemap="${P.id}">Show on the map</a>`
+      : e.nd.ok
+        ? `<button class="qb" data-elite="${e.r}">Fight${cost ? ` · ${apf(cost)} AP` : ''}</button>`
+        : '';
+  return `<div class="q mon elrow${e.back ? ' done' : ''}"><img class="pix" src="art/mon/${e.m}.png" alt="" width="56" height="56"><div><div class="nm">${esc(e.n)}${rankTag('elite')}</div><div class="mt">${esc(where)}${e.back ? backTxt(e.back) : `Carries ${esc(carries)}.`}</div>${e.back ? '' : `<div class="mt">${weakChips(MONSTER_ELEMENT[e.m])}</div>${needHtml(e.nd)}`}</div><div class="mbtn">${btn}</div></div>`;
+}
+// The Elites card. all: every one she can reach (the Battle screen); otherwise only the one where she stands.
+function eliteCard(all = false) {
+  const list = eliteList().filter(e => all || e.here);
+  if (!list.length) return '';
+  // the one she stands beside, then the ones that are there now, the nearest to her level first
+  const order = [...list].reverse().sort((a, b) => b.here - a.here || !!a.back - !!b.back);
+  return `<div class="card elitecard"><header><img class="pix" src="art/icons/rank_elite.png" alt="" width="24" height="24"><h2>${all ? 'Elites' : 'An Elite is here'}</h2></header><div class="body"><p class="sub">One Elite guards each region. Its trophy makes Rare armour Epic.</p>${order.map(eliteRow).join('')}</div></div>`;
+}
+// the line on a place's card on the map
+export function eliteLine(place) {
+  const e = eliteList().find(x => x.at === place);
+  return e
+    ? `<p class="sub elline"><img class="pix" src="art/icons/rank_elite.png" alt="" width="24" height="24"><span><b>${esc(e.n)}</b>, an Elite. ${e.back ? backTxt(e.back) : 'It guards this place.'}</span></p>`
+    : '';
+}
+function openElite(r) {
+  if (bt && !bt.over) return;
+  const e = eliteList().find(x => x.r === r);
+  if (!e) return;
+  if (!e.here) return toast(`${e.n} stands at ${PLACE[e.at].n}. Travel there to fight it.`);
+  if (e.back) return toast(backTxt(e.back));
+  if (!e.nd.ok) return toast(`${e.n}: ${needTxt(e.nd)}`);
+  const paid = payFight();
+  if (paid < 0) return;
+  startFight({ id: 'elite0', paid, foes: [eliteFoe(r, MONSTERS, e.at)], elite: { r, n: e.n, at: e.at } });
+}
+// an Elite's rewards: no hero XP (like a hunt), gold for its bigger health, its part and the trophy
+function eliteWin(mul) {
+  const { r, n, at } = bt.elite,
+    f = bt.foes[0],
+    got = eliteLoot(MONSTER_PART[f.m], TROPHY, rankSet(settings, 'eliteTrophies'));
+  const { left } = lootToPack(got);
+  // it is a week until the next one, so a full pack never costs her the trophy
+  if (left[TROPHY]) {
+    state.mats[TROPHY] = (state.mats[TROPHY] || 0) + left[TROPHY];
+    delete left[TROPHY];
+  }
+  const gold = difEarn(2 * huntGold(f.max, mul));
+  state.gold += gold;
+  state.wins = (state.wins || 0) + 1;
+  state.map.elite = { ...state.map.elite, [r]: gameDay() };
+  state.log.unshift({ t: `Beat ${n}, the Elite of ${REGION[r].n}`, xp: 0, prof: null, ts: Date.now(), gold });
+  emit('battleWin', { monster: f.m, region: r, at, how: 'battle', gold, elite: r });
+  const loot = [
+    ...Object.entries(got).map(
+      ([k, v]) => `${v - (left[k] || 0)} ${MATS[k]}${left[k] ? ` (${left[k]} left behind: pack full)` : ''}`,
+    ),
+    `${gold} gold`,
+  ];
+  return `${n} is beaten! Loot: ${loot.join(', ')}`;
 }
 
 // side effects (event listeners, first draw), run by app.js in the original order
@@ -1538,7 +1696,7 @@ function towerWin(mul, kind) {
 
 export function init() {
   onLeave(() => bt && closeBattle());
-  settingDefaults({ ...BATTLE_DEFAULTS, ...CLASS_DEFAULTS, ...TOWER_DEFAULTS, ...RUNE_DEFAULTS });
+  settingDefaults({ ...BATTLE_DEFAULTS, ...CLASS_DEFAULTS, ...TOWER_DEFAULTS, ...RUNE_DEFAULTS, ...RANK_DEFAULTS });
   feature('classes', 'Battles: classes, elements and abilities (docs/plans/C1-battle-classes.md)');
   feature(
     'tower',
@@ -1547,6 +1705,10 @@ export function init() {
   feature(
     'runes',
     'Rune board: fights on a board of element runes, chains for hits, tougher monsters spoil it (needs classes; plan 50)',
+  );
+  feature(
+    'ranks',
+    'Monster ranks: Tough monsters in every fight and an Elite in every region that carries a Guardian trophy (needs classes; plan 64)',
   );
   // the tower: the highest floor cleared and the day's paid wins (STATE_V 21)
   stateDefaults({ tower: freshTower() });
@@ -1589,6 +1751,26 @@ export function init() {
       state.mats = state.mats || {};
       for (const k of Object.values(MONSTER_PART)) state.mats[k] = (state.mats[k] || 0) + 3;
     }, '3 of every monster part (the pack may be over full)'),
+  );
+  labCard(
+    'Elites',
+    `<p class="sub">Needs the classes and ranks switches. Each Elite stands at a place on the map; move there with the travel buttons above.</p>
+    <div class="row"><button class="ghost" data-labact="elBack">Bring every Elite back</button><button class="ghost" data-labact="elGo">Go to the hardest Elite I can reach</button></div>`,
+  );
+  labAct('elBack', labDo =>
+    labDo(() => {
+      state.map.elite = {};
+    }, 'Every Elite is at its place'),
+  );
+  labAct('elGo', labDo =>
+    labDo(
+      () => {
+        const e = eliteList().pop();
+        if (e)
+          Object.assign(state.map, { at: e.at, to: '', prog: 0, visited: [...new Set([...state.map.visited, e.at])] });
+      },
+      () => (eliteList().length ? `You are at ${PLACE[state.map.at].n}` : 'No Elite: turn the ranks switch on'),
+    ),
   );
   labCard(
     TOWER_NAME,
@@ -1675,9 +1857,11 @@ export function init() {
         toast(
           bt.tower
             ? 'You step back out of the tower.'
-            : bt.hunt
-              ? 'You slip away from the hunt.'
-              : `You slip away. The ${MONSTERS[x.m].n} keeps its wounds.`,
+            : bt.elite
+              ? `You step back. ${bt.elite.n} stays where it is.`
+              : bt.hunt
+                ? 'You slip away from the hunt.'
+                : `You slip away. The ${MONSTERS[x.m].n} keeps its wounds.`,
         );
       return closeBattle();
     }
@@ -1685,6 +1869,7 @@ export function init() {
     const ab = e.target.closest('[data-bassist]');
     if (ab) return useAssist(ab.dataset.bassist);
     if (e.target.closest('[data-bstew]')) return eatStew();
+    if ((b = e.target.closest('[data-elite]'))) return openElite(b.dataset.elite);
     if ((b = e.target.closest('[data-hunt]'))) return openHunt(b.dataset.hunt, +b.dataset.hn || 1);
     if ((b = e.target.closest('[data-twchest]'))) {
       if (bt?.chest) showChest(bt.chest); // opens over this screen, which then has the list ready under it
@@ -1776,20 +1961,24 @@ const ADMIN_FIELDS = [
   ['towerGoldPct', 'Tower: gold from chests and wins (%)', 0, 300, 5],
   ['towerRecipePct', 'Tower: chance a cleared floor teaches a crafting recipe (%)', 0, 100, 1],
   // the rune board (switch `runes`)
-  ['runeToughPct', 'Rune board: chance a monster is Tough (%)', 0, 100, 5],
+  ['runeToughPct', 'Chance a monster is Tough (%)', 0, 100, 5],
   ['needPct', 'Places, spots and monsters: how much of a stat they ask for (%, 0 asks for nothing)', 0, 300, 10],
-  ['runeToughXp', 'Rune board: extra class XP for a Tough or Elite monster (%)', 0, 200, 5],
+  ['runeToughXp', 'Extra class XP for a Tough or Elite monster (%)', 0, 200, 5],
+  ['eliteDays', 'Elites on the map: days until a beaten one is back', 1, 60, 1],
+  ['eliteTrophies', 'Elites on the map: Guardian trophies from a win', 0, 10, 1],
   ['runeParXp', 'Rune board: extra class XP for a quick win, in par turns or fewer (%)', 0, 200, 5],
 ];
 function renderAdmin(body) {
   const val = k =>
-    k in RUNE_DEFAULTS
-      ? runeSet(settings, k)
-      : k in TOWER_DEFAULTS
-        ? towerSet(settings, k)
-        : k in CLASS_DEFAULTS
-          ? classSet(settings, k)
-          : setting(settings, k);
+    k in RANK_DEFAULTS
+      ? rankSet(settings, k)
+      : k in RUNE_DEFAULTS
+        ? runeSet(settings, k)
+        : k in TOWER_DEFAULTS
+          ? towerSet(settings, k)
+          : k in CLASS_DEFAULTS
+            ? classSet(settings, k)
+            : setting(settings, k);
   if (body.dataset.drawn) {
     ADMIN_FIELDS.forEach(([k]) => {
       const i = body.querySelector(`[data-batset="${k}"]`);
@@ -1807,6 +1996,7 @@ export {
   closeBattle,
   wearLock,
   huntCard,
+  eliteCard,
   towerCard,
   myClass,
   myClassLv,

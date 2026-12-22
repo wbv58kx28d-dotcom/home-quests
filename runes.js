@@ -81,14 +81,13 @@ export function runeStart(bt, api) {
     busy: false,
   };
 }
-// the bonus lines of a rune win, for combat.js: was it a quick win, and how many ranked monsters fell
+// the bonus lines of a rune win, for combat.js: was it a quick win
 export const runeResult = bt =>
   bt?.rune
     ? {
         quick: bt.rune.turns > 0 && bt.rune.turns <= bt.rune.par,
         turns: bt.rune.turns,
         par: bt.rune.par,
-        ranked: bt.rune.rank.filter(Boolean).length,
       }
     : null;
 
