@@ -96,6 +96,9 @@ for (const id of REGIONS_3D) {
       for (const b of B.solid.slice(0, i)) assert.ok(!B.touch(a, b), `${a} touches ${b}`);
     });
   });
+  test(`${id}: no hill comes up through a building's floor`, () => {
+    for (const q of B.solid.filter(q => q.walls)) assert.ok(B.rise(q) <= 0.9, `${q} is cut by the slope`);
+  });
   test(`${id}: each town has a building for every shop it has, clear of the trails`, () => {
     for (const q of D.places.filter(q => g('TOWNS')[q.id] && TOWN_SHOPS[q.id])) {
       // the market and the one Workshops sign aren't buildings of these towns; the workshops each have their own
