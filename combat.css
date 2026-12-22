@@ -852,7 +852,7 @@
 }
 .mgcalm .cue {
   font:
-    700 22px 'HQ Digits',
+    700 28px 'HQ Digits',
     'Pixelify Sans',
     monospace;
   color: #bfe3ff;
@@ -861,6 +861,39 @@
 .mgcalm .sub {
   margin: 0;
   text-align: center;
+}
+.mgcalm .calmsay {
+  font-size: 16px;
+  color: var(--ink);
+}
+.mgcalm .calmtip {
+  min-height: 1.4em;
+}
+/* the finger is doing the opposite of the word */
+.mgcalm .orb.off .ring {
+  border-color: var(--gold);
+  background: radial-gradient(circle, rgba(240, 190, 90, 0.3), rgba(240, 190, 90, 0.06) 65%, transparent 70%);
+  box-shadow: none;
+}
+.mgcalm .calmsay.off {
+  color: var(--gold);
+}
+/* before the first press */
+.mgcalm .orb.wait .ring {
+  animation: calmwait 1.6s ease-in-out infinite alternate;
+}
+@keyframes calmwait {
+  from {
+    transform: scale(0.45);
+  }
+  to {
+    transform: scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mgcalm .orb.wait .ring {
+    animation: none;
+  }
 }
 /* Lore riddle */
 .mgriddle {

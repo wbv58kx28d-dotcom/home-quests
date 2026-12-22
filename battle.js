@@ -900,6 +900,8 @@ function mgRhythm(el, lv, done) {
 }
 
 // Calm focus: hold while the circle grows, let go while it shrinks. A win heals and steadies your next strike.
+// The clock waits for the first press, the big word is always what the finger should do, and the circle turns
+// gold with a nudge while the finger is doing the opposite.
 function mgCalm(el, lv, done) {
   const cfg = {
       easy: { n: 3, half: 4, need: 0.6 },
@@ -908,39 +910,47 @@ function mgCalm(el, lv, done) {
     }[lv],
     total = cfg.n * cfg.half * 2,
     grace = 0.6;
-  el.innerHTML = `${mgHead('lotus', 'Calm focus', 'Breathe with the circle')}<div class="mgtime"><i></i></div><div class="mgcalm"><button class="orb" aria-label="Hold while breathing in"><span class="ring"></span><span class="core">${mgArt('lotus', 48)}</span></button><p class="cue">Get ready…</p><p class="sub calmtip">Press and hold while the circle grows. Let go as it shrinks.</p></div>`;
+  el.innerHTML = `${mgHead('lotus', 'Calm focus', 'Hold, then let go')}<div class="mgtime"><i></i></div><div class="mgcalm"><button class="orb wait" aria-label="Hold while breathing in, let go while breathing out"><span class="ring"></span><span class="core">${mgArt('lotus', 48)}</span></button><p class="cue">Press and hold</p><p class="sub calmsay">Put your finger on the circle to start.</p><p class="sub calmtip">Hold while it grows. Let go while it shrinks.</p></div>`;
   const orb = el.querySelector('.orb'),
     ring = el.querySelector('.ring'),
     cue = el.querySelector('.cue'),
+    say = el.querySelector('.calmsay'),
+    tip = el.querySelector('.calmtip'),
     bar = el.querySelector('.mgtime i');
   let held = false,
     good = 0,
     count = 0,
-    t0 = performance.now() + 1500,
+    t0 = 0,
     over = false,
-    last = 0,
-    raf = 0;
-  const down = e => {
-      e.preventDefault();
+    last = 0;
+  const put = (p, s) => p.textContent !== s && (p.textContent = s);
+  const hold = () => {
+      if (over) return;
       held = true;
       orb.classList.add('held');
-      try {
-        orb.setPointerCapture(e.pointerId);
-      } catch (x) {}
+      if (t0) return;
+      t0 = last = performance.now();
+      orb.classList.remove('wait');
+      requestAnimationFrame(frame);
     },
     up = () => {
       held = false;
       orb.classList.remove('held');
     };
-  orb.addEventListener('pointerdown', down);
+  orb.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    try {
+      orb.setPointerCapture(e.pointerId);
+    } catch (x) {}
+    hold();
+  });
   orb.addEventListener('pointerup', up);
   orb.addEventListener('pointercancel', up);
   orb.addEventListener('contextmenu', e => e.preventDefault());
   orb.addEventListener('keydown', e => {
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
-      held = true;
-      orb.classList.add('held');
+      hold();
     }
   });
   orb.addEventListener('keyup', up);
@@ -950,44 +960,54 @@ function mgCalm(el, lv, done) {
       over = true;
       return;
     }
-    const t = (nowMs - t0) / 1000;
-    if (t < 0) {
-      raf = requestAnimationFrame(frame);
-      return;
-    }
+    const t = Math.max(0, (nowMs - t0) / 1000);
+    if (t >= total) return finish();
     const ph = t % (cfg.half * 2),
       inhale = ph < cfg.half,
       f = inhale ? ph / cfg.half : 1 - (ph - cfg.half) / cfg.half,
       ease = 0.5 - 0.5 * Math.cos(Math.PI * f);
     ring.style.transform = `scale(${0.45 + 0.55 * ease})`;
-    const breath = Math.min(cfg.n, Math.floor(t / (cfg.half * 2)) + 1),
-      left = Math.ceil(cfg.half - (ph % cfg.half));
-    cue.textContent = `${inhale ? 'Breathe in' : 'Breathe out'} · ${left}`;
+    const breath = Math.floor(t / (cfg.half * 2)) + 1,
+      left = Math.ceil(cfg.half - (ph % cfg.half)),
+      judged = ph % cfg.half > grace,
+      off = judged && held !== inhale;
+    put(cue, inhale ? 'Hold' : 'Let go');
+    put(
+      say,
+      off
+        ? inhale
+          ? 'Press the circle and keep holding'
+          : 'Lift your finger off the circle'
+        : `${inhale ? 'Breathe in' : 'Breathe out'} · ${left}`,
+    );
     orb.classList.toggle('inhale', inhale);
-    if (ph % cfg.half > grace) {
-      const dt = Math.min(0.1, (nowMs - last) / 1000);
+    orb.classList.toggle('off', off);
+    say.classList.toggle('off', off);
+    if (judged) {
+      const dt = Math.max(0, Math.min(0.1, (nowMs - last) / 1000));
       count += dt;
-      if (held === inhale) good += dt;
+      if (!off) good += dt;
     }
     last = nowMs;
     if (bar) bar.style.width = Math.max(0, 100 * (1 - t / total)) + '%';
-    el.querySelector('.calmtip').textContent = `Breath ${breath} of ${cfg.n}`;
-    if (t >= total) return finish();
-    raf = requestAnimationFrame(frame);
+    put(tip, `Breath ${breath} of ${cfg.n}`);
+    requestAnimationFrame(frame);
   }
   function finish() {
     over = true;
-    cancelAnimationFrame(raf);
     const s = count ? good / count : 0,
-      win = s >= cfg.need;
+      win = s >= cfg.need,
+      // rounded down, so a near miss never reads as the number it needed
+      pct = Math.floor(s * 100);
     orb.disabled = true;
-    cue.textContent = win
-      ? `Calm (${Math.round(s * 100)}% in step)`
-      : `Your mind wandered (${Math.round(s * 100)}% in step)`;
-    setTimeout(() => done(win, { calm: true }), 1000);
+    orb.classList.remove('off');
+    say.classList.remove('off');
+    if (bar) bar.style.width = '0%';
+    put(cue, win ? 'Calm' : 'Your mind wandered');
+    put(say, win ? `${pct}% in step` : `${pct}% in step, you need ${Math.round(cfg.need * 100)}%`);
+    put(tip, win ? '' : 'Hold while it grows. Let go while it shrinks.');
+    setTimeout(() => done(win, { calm: true }), win ? 1000 : 2000);
   }
-  last = performance.now();
-  raf = requestAnimationFrame(frame);
 }
 
 // Lore riddle: riddles and fantasy trivia, four answers each.
