@@ -197,6 +197,8 @@ function start(region, canvas, map, axes, redraw) {
     inside: (x, y) => x > D.x && y > D.y && x < D.x + D.w && y < D.y + D.h && land.mistAt(x - D.x, y - D.y) < MIST,
     plane,
     spot,
+    // a town's shop buildings: which shop, where on the map, and how high its sign goes
+    shops: map.shops.map(s => ({ ...s, x: s.x + D.x, y: s.z + D.y })),
     sky,
     // the camera moved: keeps it over the region, then moves the picture and the overlay together
     place(cam) {
