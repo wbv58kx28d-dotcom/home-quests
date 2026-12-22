@@ -65,7 +65,16 @@ Josh, 2026-12-21: gold for family games with a daily cap. Never Stars, and pract
 - Each device pays only its own hero, once a table: `state.cards` = `{ day, n, done }` (`STATE_V` 25, in no reset group, so a finished table can't pay twice). A hero who was away at the end is paid the next time they play.
 - A finished table stays in Firestore until everyone owed has settled it, then any device clears it. Any table untouched for a week is cleared too.
 
+## Movement
+
+Josh, 2026-12-22: plays well but stiff, and the screen jumping when cards move is disorienting.
+
+- The table's frame is built once and patched in place (`cards-motion.js`). Every part has a fixed height: the hand always has room for four cards, Knock waits greyed in its own row, scores and lives lost sit beside the name.
+- `cardPlan(prev, t, me)` in `cards-rules.js` says which cards changed place and which turn over; `glide()` flies each one from where it was seen. The deal goes round the table one card at a time, hands turn over after the last card lands, and a lost heart shrinks away.
+- Draws, discards and knocks show at once and reach Firestore behind the scenes; a move Firestore refuses is taken back. Shuffles wait for Firestore.
+- With the device's Reduce Motion setting on, cards change place without gliding.
+
 ## Not in this pass (open calls)
 
 - More games on the same table: the deck, cards, seats and sync are game-agnostic, so a second game (Crazy Eights-style, Go Fish-style, or one of our own) mostly needs its own rules file.
-- Sound, card-flip animation, chat or emotes.
+- Sound, chat or emotes.

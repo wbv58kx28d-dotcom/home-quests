@@ -41,6 +41,7 @@ import {
   toast,
 } from './core.js';
 import { stateDefaults } from './rules.js';
+import { before, clearMotion, fadeIn, glide, patch } from './cards-motion.js';
 import { townExtra } from './town.js';
 import { sunTimes } from './sky-rules.js';
 import {
@@ -116,6 +117,8 @@ const BOT_LOOKS = [
 let tables = {}, // id -> table, the town tables from Firestore
   sub = null, // the Firestore listener while the switch is on
   subErr = '',
+  server = {}, // the same tables exactly as Firestore last sent them
+  ahead = new Set(), // tables showing a move of ours that Firestore hasn't confirmed yet
   open = '', // the table on screen: a Firestore id, or 'practice'
   practice = null, // the practice table (local only)
   busy = false,
@@ -137,8 +140,16 @@ function watch() {
     collection(fs, 'tables'),
     s => {
       const was = tables[open];
+      const mine = tables;
       tables = {};
-      s.docs.forEach(d => (tables[d.id] = { ...d.data(), id: d.id }));
+      server = {};
+      s.docs.forEach(d => {
+        const t = (server[d.id] = { ...d.data(), id: d.id });
+        // our own move is already on screen: don't step back to the table from before it
+        const wait = ahead.has(d.id) && (mine[d.id]?.rev || 0) > (t.rev || 0);
+        if (!wait) ahead.delete(d.id);
+        tables[d.id] = wait ? mine[d.id] : t;
+      });
       // a finished game stays on this screen even when another device has cleared the table away
       if (was?.status === 'over') tables[open] ??= was;
       noticeTurns();
@@ -171,7 +182,7 @@ function payDue() {
     won = false,
     settled = false;
   for (const [id, t] of Object.entries(tables)) {
-    if (!cardDue(t, id, active, state.cards)) continue;
+    if (ahead.has(id) || !cardDue(t, id, active, state.cards)) continue;
     const p = cardPay(t, id, active, state.cards, gameDay(), settings);
     const g = difEarn(p.gold);
     state.cards = p.rec;
@@ -211,18 +222,48 @@ function payLine(id, t) {
   return p.gold ? `+${p.gold} gold for ${p.won ? 'winning' : 'playing'}` : '';
 }
 
+// Moves whose outcome is certain are shown at once and sent to Firestore behind them, so a tap never waits for the
+// network; shuffles (a new round, an empty deck) wait for the table's own answer.
+const certain = (t, m) =>
+  m.move === 'discard' || m.move === 'knock' || (m.move === 'draw' && (m.from === 'pile' || t.deck.length > 0));
+let line = Promise.resolve(); // moves reach Firestore one at a time, in the order they were made
 // run one move on a table: a transaction on Firestore, or straight on the practice table
 async function move(id, cid, m) {
-  if (busy && !isBot(cid)) return;
-  busy = true;
+  if (id === 'practice') {
+    if (!practice) return;
+    const r = applyMove(practice, cid, m);
+    if (r.err) toast(r.err);
+    else practice = r.t;
+    draw();
+    runBots();
+    return r;
+  }
+  const t = tables[id];
+  if (t && certain(t, m)) {
+    const r = applyMove(t, cid, m);
+    if (r.err) return toast(r.err);
+    ahead.add(id);
+    tables[id] = { ...r.t, id, rev: (t.rev || 0) + 1 };
+    draw();
+  } else {
+    if (busy && !isBot(cid)) return;
+    busy = true;
+  }
+  const done = line.then(() => sendMove(id, cid, m));
+  line = done;
+  const r = await done;
+  busy = false;
+  draw();
+  runBots();
+  return r;
+}
+async function sendMove(id, cid, m) {
+  // back to the table as Firestore has it
+  const undo = () => {
+    if (ahead.delete(id) && server[id]) tables[id] = server[id];
+  };
+  const ref = doc(fs, 'tables', id);
   try {
-    if (id === 'practice') {
-      const r = applyMove(practice, cid, m);
-      if (r.err) toast(r.err);
-      else practice = r.t;
-      return r;
-    }
-    const ref = doc(fs, 'tables', id);
     const r = await runTransaction(fs, async tx => {
       const cur = await tx.get(ref);
       if (!cur.exists()) return { err: 'That table was put away.' };
@@ -231,15 +272,16 @@ async function move(id, cid, m) {
       tx.set(ref, { ...out.t, at: Date.now(), rev: (cur.data().rev || 0) + 1 });
       return out;
     });
-    if (r.err) toast(r.err);
+    if (r.err) {
+      undo();
+      // two people pressing Next round together is fine: the first press dealt
+      if (m.move !== 'next') toast(r.err);
+    }
     return r;
   } catch (e) {
     console.error(e);
+    undo();
     toast('That move did not go through. Try again.');
-  } finally {
-    busy = false;
-    draw();
-    runBots();
   }
 }
 async function startTable(town, bots) {
@@ -336,7 +378,7 @@ function runBots() {
       if (!cur || cur.status !== 'play' || whoseTurn(cur) !== cid) return;
       move(id, cid, botMove(cur, cid));
     },
-    t.drawn ? 700 : 900,
+    t.drawn ? 900 : 1200,
   );
 }
 // "Your turn" when a move elsewhere hands you the turn and the table isn't on screen
@@ -393,31 +435,40 @@ function openTable(id) {
 function close() {
   open = '';
   $('c31').hidden = true;
+  clearMotion();
   $('c31').innerHTML = '';
+  drawn = null;
   document.body.classList.remove('c31open');
 }
-const hearts = (t, cid) =>
-  Array.from(
+const hearts = (t, cid) => {
+  const left = t.lives[cid] || 0,
+    // a life just lost cracks as the hands are shown
+    lost = isShown(t) ? t.show?.lost?.[cid] || 0 : 0;
+  return Array.from(
     { length: LIVES },
     (_, i) =>
-      `<img class="pix" src="art/icons/${i < (t.lives[cid] || 0) ? 'heart_full' : 'heart_empty'}.png" alt="" width="18" height="18">`,
+      `<img class="pix ${i >= left && i < left + lost ? 'c31hurt' : ''}" src="art/icons/${i < left ? 'heart_full' : 'heart_empty'}.png" alt="" width="18" height="18">`,
   ).join('');
+};
+const isShown = t => t.status === 'show' || t.status === 'over';
+// still holding cards: in the game, or knocked out by the hands on show now
+const holds = (t, cid) => alive(t, cid) || (isShown(t) && t.show?.scores?.[cid] !== undefined);
 const avatar = (t, s, px) =>
   s.bot ? heroSvg(BOT_LOOKS[+s.cid.slice(3)] || BOT_LOOKS[0], px) : heroSvg(lookOf(s.cid, chars[s.cid]?.look), px);
 
 function seatHtml(t, s) {
-  const out = !alive(t, s.cid),
+  const out = !holds(t, s.cid),
     turn = t.status === 'play' && whoseTurn(t) === s.cid,
     h = t.hands?.[s.cid] || [],
-    show = t.status === 'show' || t.status === 'over';
+    show = isShown(t) && !out;
   const lost = t.show?.lost?.[s.cid];
   const cards = out
     ? '<span class="c31out">Out</span>'
     : show
       ? h.map(c => cardHtml(c, { cls: 'c31xs', on: bestSuit(h) === '' || c[0] === bestSuit(h) })).join('')
       : h.map(() => backHtml({ cls: 'c31xs' })).join('');
-  return `<div class="c31seat ${turn ? 'turn' : ''} ${out ? 'gone' : ''}"><div class="c31who">${avatar(t, s, 40)}<div><b>${esc(s.name)}</b>${t.knock === s.cid ? '<i class="c31knocked">Knocked</i>' : ''}<span class="c31hearts">${hearts(t, s.cid)}</span></div></div>
-  <div class="c31cards">${cards}</div>${show && !out ? `<div class="c31score">${t.show?.scores?.[s.cid] ?? handScore(h)}${lost ? ` <em>−${lost} ${lost > 1 ? 'lives' : 'life'}</em>` : ''}</div>` : ''}</div>`;
+  return `<div class="c31seat ${turn ? 'turn' : ''} ${out ? 'gone' : ''}"><div class="c31who">${avatar(t, s, 40)}<div><b>${esc(s.name)}</b><span class="c31hearts">${hearts(t, s.cid)}</span></div>${show ? `<div class="c31score">${t.show?.scores?.[s.cid] ?? handScore(h)}<em>${lost ? `−${lost} ${lost > 1 ? 'lives' : 'life'}` : ''}</em></div>` : ''}</div>
+  <div class="c31cards" data-hand="${esc(s.cid)}">${cards}</div>${t.knock === s.cid ? '<i class="c31knocked">Knocked</i>' : ''}</div>`;
 }
 function statusLine(t, mine, myTurn) {
   if (t.status === 'open')
@@ -427,12 +478,32 @@ function statusLine(t, mine, myTurn) {
   if (t.status === 'show') return esc(t.log[t.log.length - 1] || 'Round over.');
   if (!alive(t, me())) return `You're out. ${esc(nameOf(t, whoseTurn(t)))} is playing.`;
   if (!myTurn) return `${esc(nameOf(t, whoseTurn(t)))}'s turn${t.knock ? ' (last turn: someone knocked)' : ''}…`;
-  if (t.drawn) return t.took ? 'Tap a card to let it go (not the one you just took).' : 'Tap a card to let it go.';
+  if (t.drawn) return t.took ? 'Let a card go (not the one you just took).' : 'Tap a card to let it go.';
   const top = t.pile[t.pile.length - 1];
   return `Your turn: draw from the deck${top ? `, or take the ${cardName(top)}` : ''}${canKnock(t) ? ', or knock' : ''}.`;
 }
 const nameOf = (t, cid) => t.seats.find(s => s.cid === cid)?.name || 'Someone';
 
+// The table's frame is built once; each part has its own fixed place and is patched only when it changes
+// (cards-motion.js), so nothing jumps when a card moves and the campfire burns on undisturbed.
+const FRAME = `<div class="c31wrap lk-camp"><div class="c31bar"><button class="tback" data-c31close>‹ Town</button><b data-p="title"></b><button data-c31leave class="c31leave" data-p="leave"></button></div>
+  <div class="c31seats" data-p="seats"></div><div data-p="mid"></div><div class="c31status" data-p="status" aria-live="polite"></div><div data-p="hand"></div><div class="c31btns c31act" data-p="act"></div>
+  <ul class="c31log" data-p="log"></ul>
+  <details class="c31rules"><summary>How to play</summary><p>Everyone has 3 cards and 3 lives. Your score is your best suit added up: Ace 11, Ranger, Mage and Knight 10, the rest their number. Three of a kind is 30.</p><p>On your turn take the deck's top card or the pile's, then let one card go onto the pile. When you think you're winning, knock instead of drawing: everyone else gets one more turn, then hands are shown. Lowest hand loses a life (a knocker who's lowest loses two). Hit 31 and everyone else loses a life at once. Last hero with a life wins.</p></details></div>`;
+let drawn = null; // { id, t, me }: the table as last drawn, to see which cards moved
+
+function pileHtml(t, canDraw) {
+  const [under, top] = [t.pile[t.pile.length - 2], t.pile[t.pile.length - 1]];
+  // the card below stays in sight while the next one is on its way
+  return `<div class="c31pilebox"><div class="c31 c31empty"></div>${under ? cardHtml(under, { btn: true }) : ''}${
+    top
+      ? cardHtml(top, { btn: true, pick: canDraw, cls: canDraw ? 'c31top' : '' }).replace(
+          'data-c31card',
+          'data-c31pile',
+        )
+      : ''
+  }</div>`;
+}
 function draw() {
   const box = $('c31');
   const t = open && tableOf(open);
@@ -442,60 +513,79 @@ function draw() {
   }
   const mine = t.hands?.[me()] || [],
     myTurn = t.status === 'play' && whoseTurn(t) === me() && alive(t, me()),
+    canDraw = myTurn && !t.drawn,
     others = t.seats.filter(s => s.cid !== me()),
-    meSeat = t.seats.find(s => s.cid === me());
-  const top = t.pile?.[t.pile.length - 1];
-  const bs = mine.length === 3 ? bestSuit(mine) : '';
+    meSeat = t.seats.find(s => s.cid === me()),
+    playing = t.status !== 'open';
+  const bs = bestSuit(mine);
   const score = mine.length === 3 ? handScore(mine) : null;
-  let mid = '';
-  if (t.status === 'open') {
-    mid = `<div class="c31lobby">${t.seats.map(s => `<div class="c31who">${avatar(t, s, 56)}<b>${esc(s.name)}</b></div>`).join('')}${Array.from({ length: MAX_SEATS - t.seats.length }, () => '<div class="c31who empty"><span>Open seat</span></div>').join('')}</div>
-    ${t.host === me() ? `<div class="c31btns"><button class="primary" data-c31start ${t.seats.length >= 2 ? '' : 'disabled'}>Deal the cards</button>${t.seats.length < MAX_SEATS ? '<button data-c31bot>Add a bot</button>' : ''}</div>` : ''}`;
-  } else {
-    mid = `<div class="c31felt"><div class="c31pile">${backHtml({ pick: myTurn && !t.drawn, cls: 'c31deck', label: 'Draw from the deck' })}<span>Deck · ${t.deck.length}</span></div>
-    <div class="c31pile">${top ? (myTurn && !t.drawn ? cardHtml(top, { pick: true, cls: 'c31top' }).replace('data-c31card', 'data-c31pile') : cardHtml(top)) : '<div class="c31 c31empty"></div>'}<span>Pile</span></div></div>`;
-  }
-  const handHtml =
-    t.status === 'open' || !meSeat
+  if (!box.querySelector('.c31wrap')) box.innerHTML = sceneBg() + FRAME;
+  const prev = drawn?.id === open && drawn.me === me() ? drawn.t : null;
+  const was = before(box, prev);
+  const part = (k, html) => patch(box.querySelector(`[data-p="${k}"]`), html);
+
+  part('title', `Thirty-One${t.round ? ` · Round ${t.round}` : ''}`);
+  part('leave', t.status === 'over' ? 'Done' : 'Leave');
+  part('seats', playing ? others.map(s => seatHtml(t, s)).join('') : '');
+  part(
+    'mid',
+    playing
+      ? `<div class="c31felt"><div class="c31pile">${backHtml({ btn: true, pick: canDraw, cls: 'c31deck', label: 'Draw from the deck' })}<span>Deck · ${t.deck.length}</span></div><div class="c31pile">${pileHtml(t, canDraw)}<span>Pile</span></div></div>`
+      : `<div class="c31lobby">${t.seats.map(s => `<div class="c31who">${avatar(t, s, 56)}<b>${esc(s.name)}</b></div>`).join('')}${Array.from({ length: MAX_SEATS - t.seats.length }, () => '<div class="c31who empty"><span>Open seat</span></div>').join('')}</div>`,
+  );
+  const pay = t.status === 'over' ? payLine(open, t) : '';
+  const words = part(
+    'status',
+    `<span class="${myTurn ? 'mine' : ''}">${statusLine(t, mine, myTurn)}</span>${pay ? `<span class="c31pay">${paid[open]?.gold ? '<img class="pix" src="art/icons/coin.png" alt="" width="20" height="20">' : ''}${pay}</span>` : ''}`,
+  );
+  part(
+    'hand',
+    !playing || !meSeat
       ? ''
-      : !alive(t, me())
-        ? '<p class="c31msg">You are out of lives. Watch the rest, or leave the table.</p>'
-        : `<div class="c31hand ${t.drawn && myTurn ? 'pickone' : ''}">${mine
-            .map(c =>
-              cardHtml(c, {
-                big: true,
-                pick: myTurn && t.drawn,
-                on: mine.length === 3 && (bs === '' || c[0] === bs),
-                cls: c === t.took ? 'took' : t.drawn && myTurn && c === mine[mine.length - 1] && !t.took ? 'fresh' : '',
-              }),
-            )
-            .join('')}</div>
-      <div class="c31me">${avatar(t, meSeat, 40)}<span class="c31hearts">${hearts(t, me())}</span>${score !== null ? `<b class="c31tot">${score}<small>${bs ? SUITS[bs].n : 'three of a kind'}</small></b>` : '<b class="c31tot">…<small>pick one to let go</small></b>'}
-      ${myTurn && canKnock(t) ? '<button class="c31knock" data-c31knock>Knock</button>' : ''}</div>`;
-  const foot =
-    t.status === 'show'
-      ? '<button class="primary" data-c31next>Next round</button>'
-      : t.status === 'over'
-        ? `${open === 'practice' ? '<button class="primary" data-c31again>Play again</button>' : ''}<button data-c31leave>Leave the table</button>`
-        : '';
-  box.innerHTML = `${sceneBg()}<div class="c31wrap lk-camp"><div class="c31bar"><button class="tback" data-c31close>‹ Town</button><b>Thirty-One${t.round ? ` · Round ${t.round}` : ''}</b><button data-c31leave class="c31leave">${t.status === 'over' ? 'Done' : 'Leave'}</button></div>
-  ${t.status === 'open' ? '' : `<div class="c31seats">${others.map(s => seatHtml(t, s)).join('')}</div>`}
-  ${mid}
-  <p class="c31status ${myTurn ? 'mine' : ''}">${statusLine(t, mine, myTurn)}</p>
-  ${t.status === 'over' && payLine(open, t) ? `<p class="c31pay">${paid[open]?.gold ? '<img class="pix" src="art/icons/coin.png" alt="" width="24" height="24">' : ''}${payLine(open, t)}</p>` : ''}
-  ${handHtml}
-  ${foot ? `<div class="c31btns">${foot}</div>` : ''}
-  <details class="c31rules"><summary>How to play</summary><p>Everyone has 3 cards and 3 lives. Your score is your best suit added up: Ace 11, Ranger, Mage and Knight 10, the rest their number. Three of a kind is 30.</p><p>On your turn take the deck's top card or the pile's, then let one card go onto the pile. When you think you're winning, knock instead of drawing: everyone else gets one more turn, then hands are shown. Lowest hand loses a life (a knocker who's lowest loses two). Hit 31 and everyone else loses a life at once. Last hero with a life wins.</p></details>
-  ${
-    t.log?.length
-      ? `<ul class="c31log">${t.log
-          .slice(-3)
-          .map(l => `<li>${esc(l)}</li>`)
-          .join('')}</ul>`
-      : ''
-  }</div>`;
+      : `<div class="c31hand" data-hand="${esc(me())}">${
+          holds(t, me())
+            ? mine
+                .map(c =>
+                  cardHtml(c, {
+                    big: true,
+                    btn: true,
+                    pick: myTurn && t.drawn && c !== t.took,
+                    on: bs === '' || c[0] === bs,
+                    cls: c === t.took ? 'took' : '',
+                  }),
+                )
+                .join('')
+            : '<p class="c31msg">You are out of lives. Watch the rest, or leave the table.</p>'
+        }</div>
+      <div class="c31me">${avatar(t, meSeat, 40)}<span class="c31hearts">${hearts(t, me())}</span><b class="c31tot">${holds(t, me()) ? `${score ?? '…'}<small>${score === null ? 'let one go' : bs ? SUITS[bs].n : 'three of a kind'}</small>` : ''}</b></div>`,
+  );
+  // the row for buttons is always there; Knock waits in it, greyed until it can be used
+  part(
+    'act',
+    t.status === 'open'
+      ? t.host === me()
+        ? `<button class="primary" data-c31start ${t.seats.length >= 2 ? '' : 'disabled'}>Deal the cards</button>${t.seats.length < MAX_SEATS ? '<button data-c31bot>Add a bot</button>' : ''}`
+        : ''
+      : t.status === 'show'
+        ? '<button class="primary" data-c31next>Next round</button>'
+        : t.status === 'over'
+          ? `${open === 'practice' ? '<button class="primary" data-c31again>Play again</button>' : ''}<button data-c31leave>Leave the table</button>`
+          : alive(t, me())
+            ? `<button class="c31knock" data-c31knock ${myTurn && canKnock(t) ? '' : 'disabled'}>Knock</button>`
+            : '',
+  );
+  part(
+    'log',
+    (t.log || [])
+      .slice(-3)
+      .map(l => `<li>${esc(l)}</li>`)
+      .join(''),
+  );
   box.hidden = false;
   document.body.classList.add('c31open');
+  glide(box, was, prev, t, me());
+  if (words && prev) fadeIn(box.querySelector('[data-p="status"]'), isShown(t) && !isShown(prev) ? 500 : 0);
+  drawn = { id: open, t, me: me() };
 }
 
 // ---------- Admin ----------
