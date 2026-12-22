@@ -71,13 +71,14 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 | G-2 | **Ranks everywhere, then Legendary** | to write | Was "Elites, then Epic and Legendary". See finding 2 below: Epic is already live, and Tough and Elite exist only on the rune board. What is left is one rank rule for every kind of fight and for the map, one Elite per region on the map whose trophy also opens Epic (Josh, 2026-12-21), and Legendary, which asks for a year-sized real-life feat a grown-up picks in Admin (Josh, 2026-12-21). Needs G4 (an elite asks for an average item level) |
 | G-3 | **G5 tools, the ferry, stat gems** | `ECONOMY.md`; build plan to write | Icons delivered. After G4 |
 | G-4 | **The plant shelf, N3** | `docs/plans/39-plant-nursery.md` | Plant book rewards, a bloomed plant in the home, planters, the Heartwood tree. Any time; touches only the nursery and home files |
+| G-5 | **The map in 3D** | [plan 66](plans/66-map-3d.md) | Josh, 2026-12-21, after a 3D test of the home valley: 3D land first, then 3D places, one region at a time, with a still overworld picture. Behind `map3d`. Starts with Emberhollow Vale (M1) |
 
 ### Tidy lane: fills a gap when a lane is waiting on Josh
 
 | # | What | Notes |
 |---|---|---|
 | T1 | **Art pipeline in one command (3.7), with the canvas map styles retired (3.8)** | One small build. `mapart.js` and Admin's map style picker still carry the three old palettes; the art scripts have grown to about a dozen (`atlas.py`, `sets.py`, `droop.py` and more), each run by hand |
-| T2 | **Map V8 to V10 and the editor's publish preview** | V8 changes what a road is (cobble texture is delivered); V10 wants town sprites one and a half times larger; the reef needs more tiles first |
+| T2 | ~~Map V8 to V10 and the editor's publish preview~~ | **On hold** (Josh, 2026-12-21): the Map editor and the painted map wait while the map goes 3D (G-5, plan 66) |
 | T3 | **Armour drawn on the hero** | The style is settled: the heroes stay as they are (Josh, 2026-12-21, after seeing three lo-fi samples). 216 armour layers are asked for in `docs/ART-REQUESTS-GEAR.md` section 4, a first batch of 12 to check before the rest. Code follows the art |
 
 ### Parked
@@ -204,6 +205,7 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `questkit`, `pace`, `kidsplit`, `stylist`, `weeksum`, `cookmode`, `shoplist`, `offline`, `installable`, `levelgifts`, `dailyoff`, `templates`, `nextquest`, `tour`, `houseboard` | Switches | plans 27, 30, 18 to 20, 22, L1, L2 and the kid board | What each does is in `docs/PLAYTEST.md` |
 | `state.book`, `state.fest`, `state.home`; switches `storybook`, `livemap`, `seasons`, `home` | State keys (v15, v16, v17), switches | plans B1, 31, 23 | The storybook's chapters; festivals `{ [festival id + year]: { done, kept } }`; the home (steps bought, furniture owned and where it stands) |
 | `raid`, `pot` (switches), `raids`, `pot` (collections), `state.raid`, `raid-rules.js`, `raid.js`, `raid.css`, `pot-rules.js` | Reserved | F (plan 52) | Family boss raids and the family pot. Not built |
+| `map3d`, `map3d*.js`, `art/map3d/`, `art-src/build3d.py` | Switch, modules, files | D | The map in 3D (plan 66). Not built yet |
 
 ## Ground rules
 
