@@ -59,12 +59,14 @@ import { init as firstweapon } from './firstweapon.js';
 import { init as herostart } from './herostart.js';
 import { init as scene } from './scene.js';
 import { init as together } from './together.js';
+import { init as raid } from './raid.js';
 import { init as rewards } from './rewards.js';
 import { init as recap } from './recap.js';
 import { init as life } from './life.js';
 import { init as questboards } from './questboards.js';
 import { init as cards } from './cards.js';
 import { init as chest } from './chest.js';
+import { init as cheer } from './cheer.js';
 
 core();
 board();
@@ -122,11 +124,13 @@ herostart();
 scene();
 life();
 feats();
+raid();
 rewards();
 recap();
 firstweapon();
 cards();
 chest();
+cheer();
 kid();
 kidnext();
 // last: it hides the cards and links other modules draw (the Quest Creator's, Admin's, the kid lock's)

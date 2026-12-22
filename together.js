@@ -35,11 +35,14 @@ import {
   rested,
   save,
   starTaken,
+  sameAs,
+  shift,
   starredToday,
   state,
   toast,
   withRecap,
 } from './core.js';
+import { dkey } from './util.js';
 import { dailyList } from './board.js';
 import { earnAP } from './travel.js';
 import { PAID_KEEP, andList, heroesIn, notePay, questNote, questsDue } from './together-rules.js';
@@ -65,14 +68,16 @@ function alreadyMine(h) {
   }
   return false;
 }
-// a chore anyone can repeat: count it for the helper too. A short one pays its Stars once a day, as on their board
+// a chore anyone can repeat: count it for the helper too. A short one pays its Stars once a day, as on their board,
+// and so does one that doubles something of theirs (a daily too)
 function repStars(h, stars) {
-  if (h.src?.kind !== 'rep') return stars;
+  const daily = h.src?.kind === 'daily';
+  if (h.src?.kind !== 'rep' && !daily) return stars;
   const q = [...myQuests(), ...houseQuests()].find(x => x.id === h.src.id);
   if (!q) return stars;
-  state.reps[q.id] = (state.reps[q.id] || 0) + 1;
+  if (!daily) state.reps[q.id] = (state.reps[q.id] || 0) + 1;
   if (h.gday !== gameDay()) return stars;
-  if (oncePerDay(q) && starredToday(q.id)) return 0;
+  if ((oncePerDay(q) && starredToday(q.id)) || sameAs(q)) return 0;
   starTaken(q);
   return stars;
 }
@@ -106,6 +111,7 @@ function payAll(due) {
       stars: repStars(h, p.stars),
       nofeed: true, // the finisher's line is already in the family feed
       solo: true, // paid by a note: it must not send notes of its own
+      joined: h.gday || dkey(new Date(h.ts - shift())), // the finisher's quest already hit the family's raid boss
     });
     said.push(`You did ${p.n} with ${by}! ${msg}`);
     toast(said.join(' '));

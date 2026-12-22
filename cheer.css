@@ -1,0 +1,95 @@
+/* The shared celebration (cheer.js, plan 62). It lies over everything and never takes a tap. */
+#cheer {
+  position: fixed;
+  inset: 0;
+  z-index: 91;
+  overflow: hidden;
+  pointer-events: none;
+}
+.chpaper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.chstar {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  opacity: 0;
+  animation: chfly 0.9s cubic-bezier(0.5, -0.3, 0.7, 1) forwards;
+}
+@keyframes chfly {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-14px) scale(1.6);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.8);
+  }
+}
+.chsparks {
+  position: absolute;
+  left: 50%;
+  bottom: 150px;
+}
+.chsparks i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  animation: chspark 0.6s ease-out forwards;
+}
+@keyframes chspark {
+  to {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+.chwin {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(14, 13, 18, 0.6);
+  animation: chfade 4.2s linear forwards;
+}
+.chwin > div {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 88%;
+  padding: 34px 28px 24px;
+  background: #2b2618;
+  border: 3px solid var(--gold);
+  border-radius: 18px;
+  text-align: center;
+}
+.chwin b {
+  font:
+    700 30px 'Pixelify Sans',
+    monospace;
+  color: var(--gold);
+}
+.chwin span {
+  font-size: 19px;
+  font-weight: 800;
+}
+@keyframes chfade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  6%,
+  90% {
+    opacity: 1;
+  }
+}

@@ -287,7 +287,9 @@ export function applyEdit(stored, rows) {
 // 24: state.asked and state.bought: requests settled and rewards bought, kept for good. Plan 57.
 // 25: state.cards (card table gold): { day, n, done }, paid family games today and the tables settled. Plan 51.
 //     In no reset group, like thanked: a finished table must not pay a second time.
-export const STATE_V = 25;
+// 26: state.raid (family raids): { wk, n, day, dn, in, got }, this hero's part in the week's boss. Plan 52.
+//     In no reset group either: a beaten boss must not pay a second time.
+export const STATE_V = 26;
 export const tooNew = s => !!s && (+s.v || 1) > STATE_V;
 // a feature adds its own keys to a fresh save from its module: stateDefaults({ craft: { known: [] } })
 const extraState = {};
@@ -907,6 +909,20 @@ export function capAward(stars, used, cfg) {
   const pay = Math.min(n, Math.max(0, cfg.cap - Math.max(0, +used || 0)));
   const over = n - pay;
   return { stars: pay, over, xp: over * cfg.xp, gold: over * cfg.gold };
+}
+// What a daily or repeatable pays right now, in words, when it isn't simply its Stars; '' when it is.
+// p: core.js payNow(): {stars, same: why its Stars are paid elsewhere, over: Stars past the cap, xp, gold}
+export function payWords(p) {
+  if (p?.same) return `★ ${p.same}`;
+  if (!p?.over) return '';
+  const got = `+${p.xp} XP, +${p.gold} gold`;
+  return p.stars ? `★ ${p.stars}, ${got}` : `★ full: ${got}`;
+}
+// the same for "Read to me", as a sentence
+export function paySay(p) {
+  if (p?.same) return `Its Stars are ${p.same}`;
+  if (!p?.over) return '';
+  return `You get ${p.stars ? `${p.stars} Star${p.stars > 1 ? 's' : ''}, ` : ''}${p.xp} XP and ${p.gold} gold`;
 }
 // what today's counted quests were worth so far, before any cut: log entries marked d, on or after `since` (ms).
 // dx / ds = the XP and Stars the quest was worth (the entry's own xp and stars are what was paid, and Stars

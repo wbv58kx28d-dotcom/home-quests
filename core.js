@@ -65,7 +65,8 @@ import {
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { $, dkey, esc, makeBus } from './util.js';
-import { ROUTINES, routineIds, setCustom } from './routines-rules.js';
+import { ROUTINES, routineIds, routinesFor, setCustom } from './routines-rules.js';
+import { starDouble, starMark } from './questboards-rules.js';
 import { plainXP } from './together-rules.js';
 import { recapHear, recapStart } from './recap-rules.js';
 import { offlineError, outboxEntry, outboxKey, outboxPick, sameState } from './offline-rules.js';
@@ -130,6 +131,8 @@ let settings = {
 //                                questAP {ap} from board.js, after a quest paid out: the AP it was worth (together.js)
 //                                steps {days: [{day, prev, total}]} from travel.js, after steps are counted (each
 //                                day's new steps are total - prev; real-life stats, plan 44)
+//                                cheer {size: 'win', head, sub, pic} a big win to celebrate (cheer.js, plan 62): from
+//                                raid.js when the family's boss is beaten. pic is HTML
 //                                Add a new event the same way, and list it here.
 //   sceneActor(fn)               fn(size, id) returns HTML for a sprite that stands beside the hero in the scene
 //                                strip and the kid board's banner (the pet), or ''
@@ -368,9 +371,37 @@ const capNow = () => {
 };
 const starredToday = id => state.daily?.day === gameDay() && (state.daily.star || []).includes(id);
 const oncePerDay = q => flag('starsize') && starOnce(q);
-const starsNow = q => (oncePerDay(q) && starredToday(q.id) ? 0 : stars(q.id));
+// the same real thing in two places (teeth in a routine and as a library daily) pays its Stars in one of them:
+// why this one pays none, or ''. What paid today is kept in state.daily.same.
+const sameAs = q =>
+  starDouble(
+    q,
+    routinesFor(chars[active], f => flag(f)).filter(r => stars(r.id) > 0),
+    state.daily?.day === gameDay() ? state.daily.same : [],
+  );
+const starsNow = q => ((oncePerDay(q) && starredToday(q.id)) || sameAs(q) ? 0 : stars(q.id));
+// what a daily or repeatable pays right now with the daily cap in it, for the boards (rules.js payWords)
+const payNow = q => {
+  const same = stars(q.id) ? sameAs(q) : '',
+    n = same ? 0 : starsNow(q),
+    cap = capNow(),
+    over = cap ? Math.max(0, n - cap.left) : 0;
+  return {
+    stars: n - over,
+    same,
+    over,
+    ...(over ? { xp: difEarn(over * cap.xp), gold: difEarn(over * cap.gold) } : {}),
+  };
+};
 const starTaken = q => {
-  if (!oncePerDay(q) || starredToday(q.id) || !stars(q.id)) return;
+  if (!stars(q.id) || sameAs(q)) return;
+  const mark = starMark(q),
+    marked = state.daily?.day === gameDay() && (state.daily.same || []).includes(mark);
+  if (mark && !marked) {
+    if (state.daily.day !== gameDay()) state.daily = { day: gameDay(), done: [] };
+    state.daily.same = [...(state.daily.same || []), mark];
+  }
+  if (!oncePerDay(q) || starredToday(q.id)) return;
   if (state.daily.day !== gameDay()) state.daily = { day: gameDay(), done: [] };
   state.daily.star = [...(state.daily.star || []), q.id];
 };
@@ -1024,7 +1055,7 @@ export function rankBadge(l, px = 64) {
 // A level gained: the new badge for a moment, with the star burst behind it (not when she asked for less motion;
 // the CSS hides it). The toast says the same in words, so this takes no focus and isn't read out twice.
 let lvlUpT = 0;
-function levelUpShow(l) {
+export function levelUpShow(l) {
   if (!flag('levels')) return;
   let el = $('lvlUp');
   if (!el) {
@@ -1186,6 +1217,7 @@ const quoteShow = (min, o = {}) => difAmt(quote(min, o), difNow());
 // day: a daily quest (daily, routine, repeatable chore, lesson, reading): it counts toward a kid's daily pace
 // solo: a party quest that pays only this hero (a tick list, which each hero has their own of); src {kind, id, step}:
 // the quest it came from. Both are for quests done together (together.js)
+// joined: the pay for a quest this hero helped someone else finish, as the game day it was finished ('2026-12-21')
 function award({
   xp,
   prof,
@@ -1202,17 +1234,20 @@ function award({
   day,
   capped,
   solo,
+  joined,
   src,
+  why: said,
+  worth,
   stars: sr,
 }) {
   // the quest's worth before this hero's own bonuses, for the heroes who joined in
   const plain = plainXP(xp, { partyMul: party ? partyMul() : 1, rested: rested() }),
-    rawStars = Math.max(0, Math.round(+sr || 0));
+    rawStars = Math.max(0, Math.round(+(worth ?? sr) || 0)); // worth: when this hero's own Stars were cut for a double
   const reg = REGION[PLACE[state.map.at]?.r];
-  let rb = '';
+  let rb = said ? ` · ${said}` : ''; // why: a quest's own word on what it paid
   if (reg && prof && reg.bonus === prof && xp > 0) {
     xp = Math.round(xp * 1.1);
-    rb = ' · region bonus';
+    rb += ' · region bonus';
   }
   if (xp > 0) {
     const pct = fxSum('all') + (prof ? fxSum(prof) : 0) + (boss ? fxSum('boss') : 0);
@@ -1247,7 +1282,10 @@ function award({
     if (cut.over) {
       xp += cut.xp; // after the pace cut, so the bonus is paid in full
       capGold = cut.gold;
-      rb += ` · Star cap reached: +${difAmt(cut.xp, difNow())} XP and +${difAmt(cut.gold, difNow())} gold instead`;
+      const got = `+${difAmt(cut.xp, difNow())} XP and +${difAmt(cut.gold, difNow())} gold`;
+      rb += isKid()
+        ? ` · Today’s ${capCfg(settings).cap} Stars are full, so you got ${got}`
+        : ` · Star cap reached: ${got} instead`;
     }
   }
   const ctx = {
@@ -1266,6 +1304,7 @@ function award({
     day: !!day,
     capped: !!capped,
     solo: !!solo,
+    joined: joined || '',
     src,
     plain,
     rawStars,
@@ -1313,6 +1352,7 @@ function award({
     ...(sr ? { stars: sr } : {}),
     ...(day && !boss ? { d: 1, dx: Math.max(0, dayXP), ...(dayStars ? { ds: dayStars } : {}) } : {}),
     ...(cut && dayStars ? { cs: dayStars } : {}), // counted toward the daily Star cap, at the quest's worth
+    ...(cut?.over ? { cx: cut.over } : {}), // of those, the Stars that became XP and gold
   });
   state.log = state.log.slice(0, 300);
   state.days[gameDay()] = (state.days[gameDay()] || 0) + 1;
@@ -1325,7 +1365,7 @@ function award({
     const rw = state.rewards.filter(r => r.lvl > before && r.lvl <= after).map(r => r.t);
     msg = `Level ${after}!` + (rw.length ? ` Reward earned: ${rw.join(', ')}` : '');
     feed(`reached level ${after}`, 0);
-    levelUpShow(after);
+    if (!flag('cheer')) levelUpShow(after); // the celebration shows it (cheer.js)
   }
   ctx.notes.forEach(n => (msg += ' · ' + n));
   if (rec) {
@@ -1477,6 +1517,7 @@ export {
   myEmail,
   myQuests,
   now,
+  dayStart,
   offers,
   others,
   ownCid,
@@ -1508,6 +1549,8 @@ export {
   starsNow,
   capNow,
   starTaken,
+  payNow,
+  sameAs,
   oncePerDay,
   starredToday,
   stepStars,

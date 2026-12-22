@@ -3,9 +3,7 @@
 import { DAD, MIA } from './family.mjs';
 
 const GO_ON = ['#hsDone', '[data-fwpick="ranger"]', '[data-tour="next"]', '[data-tour="done"]'];
-const CHEST = '#chest3d .go'; // the 3D chest: the same button opens it and then puts it away
 const CLOSERS = [
-  CHEST,
   '#rcOk',
   '[data-bclose]',
   '#petNameForm button[type="submit"], #petNameForm button:not([type])',
@@ -67,8 +65,18 @@ export class Robot {
       return at;
     }, sel);
   }
+  // a reward chest opens over whatever is on the screen (plan 65): open it, then put it away
+  async chest() {
+    for (let i = 0; i < 8 && (await this.first(['#chest3d .go'])); i++) {
+      if (!i) this.count('chests');
+      const at = await this.aim('#chest3d .go');
+      if (at?.free) await this.page.mouse.click(at.x, at.y);
+      await this.fam.wait(1500);
+    }
+  }
   // tap the first one showing; false when there is none
   async tap(sel, ms = 700, waits = 0) {
+    await this.chest();
     const at = await this.aim(sel);
     if (!at) return false;
     if (at.free) {
@@ -86,10 +94,6 @@ export class Robot {
       if (by && /id="toast"/.test(by[1]) && waits < 4) {
         this.count('taps under a message');
         await this.fam.wait(8000); // a person waits for the message to go
-        return this.tap(sel, ms, waits + 1);
-      }
-      if (by && /id="chest3d"/.test(by[1]) && waits < 4) {
-        await this.closeAll(); // a chest came up over the screen: a person opens it first
         return this.tap(sel, ms, waits + 1);
       }
       this.stuck.push(`${sel}: ${by ? 'covered by ' + by[1].slice(0, 120) : e.message.split('\n')[0]}`);
@@ -252,7 +256,6 @@ export class Robot {
       was = now;
       if (await this.has('[data-bclose]')) {
         this.count((await this.has('.bres.win')) ? 'wins' : 'losses');
-        if (await this.tap('[data-twchest]')) this.count('chests');
         await this.closeAll();
         return;
       }
