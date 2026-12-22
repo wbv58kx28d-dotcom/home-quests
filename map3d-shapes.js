@@ -58,6 +58,11 @@ export class Mesh {
     this.m = ([a, b, d]) => [x + (a * c + d * n) * s, y + b * s, z + (-a * n + d * c) * s];
     return this;
   }
+  // moves everything drawn after this along the shape's own floor
+  shift(x, z) {
+    const m = this.m;
+    this.m = ([a, b, d]) => m([a + x, b, d + z]);
+  }
   tri(ps, ns, uvs, row, pat, raw) {
     const q = raw ? ps : ps.map(this.m),
       o = this.m([0, 0, 0]);

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { MIST, readLand } from '../map3d-land.js';
 import { buildRegion } from '../map3d-models.js';
+import { SHOP_SIZE, TOWN_SHOPS } from '../map3d-shops.js';
 import { createMap } from '../map3d.js';
 import { loadSite } from './load.js';
 
@@ -94,6 +95,21 @@ for (const id of REGIONS_3D) {
     B.solid.forEach((a, i) => {
       for (const b of B.solid.slice(0, i)) assert.ok(!B.touch(a, b), `${a} touches ${b}`);
     });
+  });
+  test(`${id}: each town has a building for every shop it has, clear of the trails`, () => {
+    for (const q of D.places.filter(q => g('TOWNS')[q.id] && TOWN_SHOPS[q.id])) {
+      // the market and the one Workshops sign aren't buildings of these towns; the workshops each have their own
+      const want = Object.entries(g('SHOPS'))
+        .filter(([k, S]) => k !== 'workshop' && (!S.at || S.at.includes(q.id)))
+        .map(([k]) => k);
+      const built = B.shops.filter(s => s.town === q.id);
+      assert.deepEqual(built.map(s => s.k).sort(), want.sort(), q.id);
+      for (const s of built) {
+        assert.ok(SHOP_SIZE[s.k], s.k);
+        assert.ok(land.waterAt(s.x, s.z) > 1, `${s.k} is in the water`);
+        assert.ok(Math.hypot(s.x - q.x, s.z - q.y) < 44, `${s.k} is too far out`);
+      }
+    }
   });
   test(`${id}: every shape is made of whole numbers the drawing can use`, () => {
     assert.equal(B.build.length % 33, 0);

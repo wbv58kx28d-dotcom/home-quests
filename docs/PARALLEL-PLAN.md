@@ -208,10 +208,10 @@ Two plans reaching for the same name is the commonest quiet conflict. Check here
 | `questkit`, `pace`, `kidsplit`, `stylist`, `weeksum`, `cookmode`, `shoplist`, `offline`, `installable`, `levelgifts`, `dailyoff`, `templates`, `nextquest`, `tour`, `houseboard` | Switches | plans 27, 30, 18 to 20, 22, L1, L2 and the kid board | What each does is in `docs/PLAYTEST.md` |
 | `state.book`, `state.fest`, `state.home`; switches `storybook`, `livemap`, `seasons`, `home` | State keys (v15, v16, v17), switches | plans B1, 31, 23 | The storybook's chapters; festivals `{ [festival id + year]: { done, kept } }`; the home (steps bought, furniture owned and where it stands) |
 | `raid` (switch), `raids` (collection), `state.raid` (v26), `raid-rules.js`, `raid.js`, `raid.css`, `raidLine()`, `.rd*`; `joined` on `award()` | Built | F (plan 52) | Family boss raids, steps R1 and R2 (`openRaid()` in `combat.js`, `data-raidfight`, `raid` on `battleWin`). `joined` marks the pay for a quest someone else finished |
+| `chmon` (switch), `chmons` (collection), `state.chmon` (v28), `chmonWeek`, `chmonWeeks` (settings), `chmon-rules.js`, `chmon.js`, `chmon.css`, `chmonLine()`, `chmonCard()`, `.cm*`; `afterPay()` in `core.js` | Built | F (plan 67) | Chore monsters |
 | `cheer` (switch, event), `cheer.js`, `cheer-rules.js`, `cheer.css`, `#cheer`, `.ch*` | Built | F (plan 62) | The shared celebration. `hq-mgsound` (localStorage) is the one sound switch for the device |
 | `pot` (switch), `pot` (collection), `state.pot` (v27), `pot-rules.js`, `pot.js`, `pot.css`, `potWin()`, `potWaits()`, `.pot*` | Built | F (plan 52) | The family pot, step R3. Its picture is `art/icons/starpot.png`; `pot.png` is the kitchen's cooking pot |
-| `chmon` (switch), `chmons` (collection), `state.chmon` (v28), `chmonWeek`, `chmonWeeks` (settings), `chmon-rules.js`, `chmon.js`, `chmon.css`, `chmonLine()`, `chmonCard()`, `.cm*`; `afterPay()` in `core.js` | Built | F (plan 67) | Chore monsters |
-| `map3d` (switch), `map3d.js`, `map3d-*.js`, `art/map3d/`, `art-src/build3d.py`, `hq-map3dfps` (device key) | Built | D | The map in 3D (plan 66), steps M1 and M2: Emberhollow Vale, the whole map's regions, signposts |
+| `map3d` (switch), `map3d.js`, `map3d-*.js`, `art/map3d/`, `art-src/build3d.py`, `hq-map3dfps` (device key) | Built | D | The map in 3D (plan 66), steps M1 and M2: Emberhollow Vale, the whole map's regions, signposts, Hearthstead's shop buildings |
 
 ## Ground rules
 
