@@ -291,6 +291,11 @@ function goodLine(kid) {
     y = gameDay();
   const run = g.last && (g.last === y || goodDay(g, y).run > 1) ? +g.run || 0 : 0;
   const next = goodToNext(run);
+  // no streak yet: say what starts one instead of "streak: 0"
+  if (!run)
+    return kid
+      ? `<p class="kpace">${next} Good Days in a row earn a bonus ★</p>`
+      : `<div class="note cachenote">${next} Good Days in a row earn a bonus ★. Finish every good-day list to count the day.</div>`;
   return kid
     ? `<p class="kpace">🔥 Good Day streak: ${run}! ${next} more Good Day${next > 1 ? 's' : ''} for a bonus ★</p>`
     : `<div class="note cachenote">Good Day streak: ${run} in a row · ${next} more for a bonus ★. Finish every good-day list to count the day.</div>`;

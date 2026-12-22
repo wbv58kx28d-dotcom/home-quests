@@ -117,6 +117,8 @@ function route() {
   if (v === 'map' && loaded && !mapSeen) renderMap();
   // 1.7: only the screen showing is kept drawn, so draw the one she just opened
   if (loaded && flag('fastdraw') && v !== was) render();
+  // every screen opens at its top, not at the scroll position of the one before it
+  if (v !== was) scrollTo(0, 0);
 }
 
 // other modules change these through setters (an imported binding is read-only)
