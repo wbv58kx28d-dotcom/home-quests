@@ -21,7 +21,7 @@ import {
   withUndo,
 } from './core.js';
 import { RARITY, ownedPieces, wornPieces } from './gear-rules.js';
-import { workshopsIn } from './craft-rules.js';
+import { benches } from './villages.js';
 import { matUses } from './matuse.js';
 import { isRealQuest } from './story-rules.js';
 import {
@@ -132,7 +132,7 @@ const improvable = () => ownedPieces(state, ITEMS).filter(p => improveCost(p, IT
 const mineAt = ws => improvable().filter(p => improveCost(p, ITEMS[p.id]).ws === ws);
 function improveSheet(ws, town) {
   if (!on_()) return '';
-  const tierHere = workshopsIn(town, WORKSHOP_AT)[ws] || 0;
+  const tierHere = benches(town)[ws] || 0;
   const rows = mineAt(ws)
     .map(p => improveRow(p, ws, tierHere))
     .join('');
@@ -166,7 +166,7 @@ function improveUses() {
 }
 function improveReady(ws, town) {
   if (!on_()) return 0;
-  const ctx = ctxFor(ws, workshopsIn(town, WORKSHOP_AT)[ws] || 0);
+  const ctx = ctxFor(ws, benches(town)[ws] || 0);
   return mineAt(ws).filter(p => {
     const cost = improveCost(p, ITEMS[p.id]);
     return cost && !improveCheck(cost, ctx).length;
@@ -174,7 +174,7 @@ function improveReady(ws, town) {
 }
 function sheet({ town }) {
   if (!on_()) return '';
-  const here = workshopsIn(town, WORKSHOP_AT);
+  const here = benches(town);
   const mine = improvable();
   let h = '';
   for (const ws in here) {
@@ -195,7 +195,7 @@ function improve(key) {
     x = p && ITEMS[p.id],
     cost = p && improveCost(p, x);
   if (!cost) return;
-  const tierHere = workshopsIn(town, WORKSHOP_AT)[cost.ws] || 0;
+  const tierHere = benches(town)[cost.ws] || 0;
   const miss = improveCheck(cost, ctxFor(cost.ws, tierHere));
   if (miss.length) return toast(why(cost, miss, cost.ws) || 'Not yet');
   withUndo(() => {

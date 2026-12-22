@@ -368,14 +368,14 @@ export function buildRegion(D, height, waterAt) {
   };
   // A town's shops stand in rings round its square, doors to the middle, each on the nearest dry ground that is free
   function townOf(id) {
-    const { x, y: z } = PLC[id];
-    towns.push([x, z]);
+    const { x, y: z, k: kind } = PLC[id];
+    if (kind === 'town') towns.push([x, z]);
     const ways = Object.entries(D.roads)
       .filter(([k]) => k.split('|').includes(id))
       .flatMap(([, p]) => p);
     TOWN_SHOPS[id].forEach((k, n) => {
       const [a, b, top] = SHOP_SIZE[k];
-      for (let r = 11 + b; r < 46; r += 0.5)
+      for (let r = ({ town: 11, camp: 12 }[kind] ?? 7) + b; r < 46; r += 0.5)
         for (let i = 0; i < 48; i++) {
           // start each one a golden angle on from the last, so the rings fill evenly
           const t = n * 2.4 + i * 0.1309,
@@ -383,6 +383,7 @@ export function buildRegion(D, height, waterAt) {
             pz = z + Math.sin(t) * r,
             f = [px, pz, a, b, Math.atan2(x - px, z - pz)];
           if (homes.some(q => touch(f, q, 2.8)) || corners(f, 1.5).some(c => waterAt(...c) < 1.5)) continue;
+          if (kind !== 'town' && rise(f) > 0.9) continue;
           if (ways.some(p => touch([p[0], p[1], 1.2, 1.2, 0], f))) continue;
           homes.push(f);
           yards.push([...f]);
@@ -549,10 +550,11 @@ export function buildRegion(D, height, waterAt) {
   // Hearthstead's homes are taller than the hero, so its trails end at the edge of the village
   const far = p => Math.hypot(p[0] - PLC.hearth.x, p[1] - PLC.hearth.y) > 21;
   if (PLC.hearth) for (const k in D.roads) if (k.split('|').includes('hearth')) D.roads[k] = D.roads[k].filter(far);
+  if (PLC.mill) homes.push([PLC.mill.x + 1, PLC.mill.y - 2, 9.5, 6.5, -0.12]);
+  for (const p of D.places) if (p.k !== 'town' && TOWN_SHOPS[p.id]) townOf(p.id); // villages
   const solid = homes.map(f => [...f]),
     trail = Object.values(D.roads).flat(),
     moved = [];
-  if (PLC.mill) solid.push([PLC.mill.x + 1, PLC.mill.y - 2, 9.5, 6.5, -0.12]);
   for (const s of spots) {
     const [k, x, z0] = s,
       f = FOOT[k];

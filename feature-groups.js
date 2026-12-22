@@ -99,7 +99,19 @@ export const FEATURE_GROUPS = [
   {
     key: 'gear',
     label: 'Gear, crafting and home',
-    flags: ['gearstats', 'sets', 'legendary', 'gather', 'craft', 'shopsigns', 'matuse', 'stylist', 'home', 'nursery'],
+    flags: [
+      'gearstats',
+      'sets',
+      'legendary',
+      'gather',
+      'craft',
+      'shopsigns',
+      'villages',
+      'matuse',
+      'stylist',
+      'home',
+      'nursery',
+    ],
   },
 ];
 

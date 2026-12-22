@@ -22,7 +22,8 @@ import {
   withUndo,
   because,
 } from './core.js';
-import { craftApply, craftCheck, knows, marketPrice, nextRecipe, recipeShelf, workshopsIn } from './craft-rules.js';
+import { craftApply, craftCheck, knows, marketPrice, nextRecipe, recipeShelf } from './craft-rules.js';
+import { benches, villageAt, villagesOn } from './villages.js';
 import { MAT_TIER } from './gather-rules.js';
 import { RARITY, newPiece } from './gear-rules.js';
 import { wearLock } from './combat.js';
@@ -162,10 +163,10 @@ function recipeRow(r, tierHere, own = false) {
 }
 function sheet({ town }) {
   if (!on_()) return '';
-  const here = workshopsIn(town, WORKSHOP_AT);
+  const here = benches(town);
   let h = `<p class="sub">Crafting costs materials and a little gold, never AP. Better recipes come from real-life quests: finish a boss step to learn one, or buy it here.</p>`;
   const ids = Object.keys(here);
-  const banner = SHOPS.workshop.scene(town);
+  const banner = SHOPS.workshop.scene(town, villageAt(town));
   if (!ids.length) h += `<p class="empty">No workshops in this town. Hearthstead has a small one of each.</p>`;
   for (const ws of ids) {
     const W = WORKSHOPS[ws];
@@ -194,7 +195,7 @@ function sheet({ town }) {
 // this workshop's recipes in its town, by what can be done about them (recipeShelf). Furniture for the home that
 // can't be made yet has a fold of its own, so it doesn't bury the gear.
 function shelves(ws, town) {
-  const tierHere = workshopsIn(town, WORKSHOP_AT)[ws] || 0;
+  const tierHere = benches(town)[ws] || 0;
   const out = { ready: [], need: [], learn: [], away: [], have: [], home: [] };
   for (const r of recipes())
     if (r.ws === ws && (r.kind === 'home' || !r.item || itemOk(r.item)) && (r.how !== 'story' || knows(r, C().known))) {
@@ -253,6 +254,7 @@ const bookOpen = new Set();
 function madeAt(r) {
   const t = specialityTown(r.ws);
   if ((r.at ?? r.tier) > 1) return t ? placeN(t) : '';
+  if (villagesOn()) return 'any town';
   return [WORKSHOP_AT.hearth?.includes(r.ws) && PLACE.hearth ? placeN('hearth') : '', t ? placeN(t) : '']
     .filter(Boolean)
     .join(' or ');
@@ -436,7 +438,7 @@ function make(id) {
   const r = CRAFT[id] && withFee(CRAFT[id]),
     town = state.map?.at;
   if (!r || !on_() || state.map?.to) return;
-  const tierHere = workshopsIn(town, WORKSHOP_AT)[r.ws] || 0;
+  const tierHere = benches(town)[r.ws] || 0;
   const miss = craftCheck(r, {
     known: C().known,
     mats: state.mats,
