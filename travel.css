@@ -387,11 +387,11 @@
 }
 
 /* full-screen map (the corner button in .mapctl): the map card fills the window over everything but popups */
-.mapctl button.full {
+.mapctl button:is(.full, .mapshops):not([hidden]) {
   display: grid;
   place-items: center;
 }
-.mapctl button.full.on {
+.mapctl button:is(.full, .mapshops).on {
   color: #f4c34f;
 }
 body.mapfull {
