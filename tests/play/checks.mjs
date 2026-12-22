@@ -31,13 +31,39 @@ export class Ledger {
       const waiting = mine.filter(a => a.answeredAt > (s.last || 0));
       const checks = mine.filter(a => a.kind === 'check' && a.status === 'given' && !waiting.includes(a)),
         buys = mine.filter(a => a.kind === 'buy' && (a.status !== 'declined' || waiting.includes(a))),
-        want = [...(this.paid[h] || new Map()).values()].reduce((a, b) => a + b, 0) + sum(checks) - sum(buys);
+        want =
+          [...(this.paid[h] || new Map()).values()].reduce((a, b) => a + b, 0) +
+          sum(checks) -
+          sum(buys) -
+          gifts(store, h);
       if (s.stars !== want && s.stars !== want + sum(waiting.filter(a => a.kind === 'check')))
         out.push(`${store[k].name} has ${s.stars} Stars, but earned and spent add up to ${want}`);
     }
     return out;
   }
 }
+
+// Stars this hero gave to family pots (plan 52), with what the save hasn't sent yet
+const gifts = (store, h) => {
+  const mine = store[`chars/${h}`].state.pot || {},
+    pots = Object.keys(store).filter(k => k.startsWith('pot/'));
+  return pots.reduce((n, k) => {
+    const sent = store[k].got[h] || 0;
+    return n + (k === `pot/${mine.id}` ? Math.max(sent, mine.n) : sent);
+  }, 0);
+};
+// what each family pot holds, and Stars the raids should have put in: one lot for each finishing battle won
+export const potsIn = store =>
+  Object.keys(store)
+    .filter(k => k.startsWith('pot/'))
+    .sort()
+    .map(k => ({
+      ...store[k],
+      total: [store[k].start, ...Object.values(store[k].got), ...Object.values(store[k].raid)].reduce(
+        (a, b) => a + b,
+        0,
+      ),
+    }));
 
 // the family's raid bosses (plan 52), oldest first: what is left of each, and what each hero did
 export const raidsIn = store =>
@@ -52,6 +78,10 @@ export function problemsIn(store) {
   for (const r of raidsIn(store))
     for (const [h, n] of Object.entries(r.dmg))
       if (!Number.isInteger(n) || n < 0 || n > RAID_WEEK) out.push(`${h} hit the boss of ${r.wk} for ${n}`);
+  // each finishing battle won puts 5 Stars in a pot, once; they may still be waiting for one to be opened
+  const raidIn = potsIn(store).reduce((n, p) => n + Object.values(p.raid).reduce((a, b) => a + b, 0), 0),
+    raidWon = 5 * HEROES(store).reduce((n, k) => n + (store[k].state.raid?.got || []).length, 0);
+  if (raidIn > raidWon) out.push(`the family pots hold ${raidIn} raid Stars, but only ${raidWon} were won`);
   for (const k of HEROES(store)) {
     const c = store[k],
       s = c.state,

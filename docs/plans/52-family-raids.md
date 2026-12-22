@@ -1,6 +1,6 @@
 # 52. Family boss raids (roadmap 3.1, switch `raid`)
 
-**State: R1 (the shared bar, 2026-12-21) and R2 (the finishing battle, 2026-12-22) are built behind `raid`; see "R1 as built" and "R2 as built" for what the builds changed. R3 and R4 are planned, with Josh's calls made. This plan was numbered 34 until 2026-12-21; 34 is grown-up Treasure.** Lines marked _proposed_ are starting picks to tune after play.
+**State: R1 (the shared bar, 2026-12-21) and R2 (the finishing battle, 2026-12-22) are built behind `raid`; and R3 (the family pot, 2026-12-22) behind `pot`; see "R1 as built", "R2 as built" and "R3 as built" for what the builds changed. R4 is planned. This plan was numbered 34 until 2026-12-21; 34 is grown-up Treasure.** Lines marked _proposed_ are starting picks to tune after play.
 
 ## What it is
 
@@ -32,6 +32,18 @@ It is the shared version of something the game already does for one hero: a fini
 - **Our week** says that the family beat the boss, and each hero's row says what they hit it for. It doesn't name who hit hardest: that screen never ranks heroes. A boss that got away is not mentioned.
 - **Bestiary:** seven boss pages under "Family raid bosses", kept in `state.bestiary` as `raid_vale` and so on. They don't count towards the Monster Scholar title.
 - No new save key (`STATE_V` stays 26) and no change to the rules: `fin` was already allowed.
+
+## R3 as built (2026-12-22)
+
+`pot-rules.js` (pure), `pot.js`, `pot.css`, the `pot` rule, `STATE_V` 27. Tests: `tests/pot.test.js`, `tests/rules/pot.mjs`. Where this section and "The family pot" differ, this section is what the code does.
+
+- **One pot at a time**, `pot/p1`, `pot/p2` and so on: `{ no, name, pic, goal, start, got: { hero: n }, raid: { '{Monday}_{hero}': n }, done }`. A grown-up picks the reward, picture and goal in Admin > Family pot, and can change them while it fills. There is no delete, so nobody's Stars can vanish with a pot.
+- **A won finishing battle** puts `raidPot` 5 in, under a key of its own, so it can never count twice. With no pot open the Stars wait in the hero's save (`state.pot.owe`) and go into the next one. With `pot` off a win adds none.
+- **Gifts:** 1, 3, 5 or 10 Stars, never more than what is missing. A kid can give `potDay` 3 a day. Undo takes a gift back; after that it stays. As in the raid, the save keeps a running total and the pot keeps the higher number.
+- **Stars past the goal** go into the next pot (`start`). A gift that arrives after the pot was handed over (a phone with no signal) goes back to the hero.
+- **Full:** celebrated once for each hero. It waits on the grown-ups' "Waiting on you" card and in the Treasure inbox until one of them taps Handed over, twice.
+- **Where it shows:** a card on the Family tab and in the Treasure Shop, for everyone. The jar pictures of the savings goal stand in for `starpot.png`.
+- The Star record names each gift, and a gift is spending, so the daily cap doesn't touch it.
 
 ## Why it is worth building
 
@@ -135,7 +147,7 @@ One shared reward the whole family saves for, such as a movie night or a park da
 |---|---|
 | R1 (built) | The shared bar: collection, rules, hits from real-life quests with the rules above, the Family card, her board line, the offline queue. Loot is gold only |
 | R2 (built) | The finishing battle, elements, full loot, bestiary page, feed lines, weekly summary line |
-| R3 | The family pot (`pot`) and the raid's Stars into it |
+| R3 (built) | The family pot (`pot`) and the raid's Stars into it |
 | R4 | The home trophy, titles, boss pictures when delivered |
 
 ## Checks

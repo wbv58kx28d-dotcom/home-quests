@@ -7,7 +7,7 @@ import { mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ROOT, openFamily } from './family.mjs';
 import { DAD, MIA, Robot } from './robot.mjs';
-import { Ledger, problemsIn, raidsIn } from './checks.mjs';
+import { Ledger, potsIn, problemsIn, raidsIn } from './checks.mjs';
 
 const arg = (n, d) => {
   const i = process.argv.indexOf('--' + n);
@@ -35,6 +35,7 @@ const MUST = {
     'pet care',
     'meals',
     'treats',
+    'gifts',
   ],
   [DAD]: [
     'routines',
@@ -47,6 +48,9 @@ const MUST = {
     'wins',
     'meals',
     'treats',
+    'gifts',
+    'pots',
+    'pots handed over',
     'inbox',
   ],
 };
@@ -125,6 +129,8 @@ play: for (let day = 1; day <= DAYS; day++) {
     const r = raids[raids.length - 1];
     console.log(`       family raid ${r.wk}: ${Math.max(0, r.left)} of ${r.max} left, ${JSON.stringify(r.dmg)}`);
   }
+  const pot = potsIn(store).at(-1);
+  if (pot) console.log(`       family pot ${pot.no}: ${pot.total} of ${pot.goal}${pot.done ? ', handed over' : ''}`);
   if (SHOTS) writeFileSync(join(SHOTS, 'store.json'), JSON.stringify(store));
   say(day, 'everyone', [...fam.problems.splice(0), ...problemsIn(store), ...ledger.check(store)]);
   if (bad.length > 25) {

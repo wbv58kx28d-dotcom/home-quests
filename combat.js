@@ -1518,15 +1518,19 @@ function eliteWin(mul) {
 
 // ---------- the family raid's finishing battle (switch `raid`, docs/plans/52-family-raids.md) ----------
 // raid.js says when a hero has one, builds the boss and pays the win; here it is one more fight: free, at full
-// health every time, in the hero's own game. pic is the boss's picture as HTML, win() pays and returns {got, gold}.
+// health every time, in the hero's own game. pic is the boss's picture as HTML, win() pays and returns {got, gold,
+// pot: Stars it added to the family pot}.
 export function openRaid({ foe, wk, pic, win }) {
   if (bt && !bt.over) return;
   startFight({ id: foe.id, paid: 0, foes: [foe], raid: { n: foe.n, wk, pic, win } });
 }
 function raidWin() {
   const { n, win } = bt.raid,
-    { got, gold } = win();
-  const loot = chestLootOf({ got, gold });
+    { got, gold, pot } = win();
+  const loot = [
+    ...chestLootOf({ got, gold }),
+    ...(pot ? [{ ic: 'rw_star', n: pot, t: 'Stars for the family pot' }] : []),
+  ];
   if (chestOn() && loot.length) {
     bt.chest = { gold: true, head: 'Your share of the loot!', bg: MONSTERS[bt.foes[0].m].r, loot, lost: '' };
     return `${n} is beaten! Your share is in this chest.`;

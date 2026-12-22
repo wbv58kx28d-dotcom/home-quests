@@ -82,6 +82,7 @@ import { armBtn, dailyList } from './board.js';
 import { armed, setArmed } from './admin.js';
 import { startFromGoal } from './creator.js';
 import { kidLocked } from './kid.js';
+import { potWaits } from './pot.js';
 
 // ---------- Treasure Shop: real rewards bought with Stars (kid reward loop step 2) ----------
 // shop/{id} rewards a grown-up sets; asks/{id} requests. Buying holds the Stars (they leave state.stars at once);
@@ -617,16 +618,21 @@ function renderTreasure() {
           .filter(a => askStatus(a) === 'asked')
           .sort((a, b) => (+a.at || 0) - (+b.at || 0))
       : [];
-  $('navTreasure').textContent = pend.length ? `Treasure (${pend.length})` : 'Treasure';
+  // a full family pot waits for a grown-up too (pot.js)
+  const potRow = potWaits(),
+    pendN = pend.length + (potRow ? 1 : 0);
+  $('navTreasure').textContent = pendN ? `Treasure (${pendN})` : 'Treasure';
   // the grown-up board's "Waiting on you" card: chores to check, with the same buttons as the inbox
   const chores = pend.filter(a => a.kind === 'check');
-  $('waitCard').hidden = $('famWait').hidden = !chores.length;
-  $('waitList').innerHTML = $('famWaitList').innerHTML = chores
-    .map(
-      a =>
-        `<div class="q">${askPic(a)}<div><div class="nm">${esc(a.by || 'Someone')} did ${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} when you approve · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="qbs"><button class="qb" data-askgive="${esc(a.id)}">Approve</button><button class="qb ghost" data-asknot="${esc(a.id)}">Not done</button></div></div>`,
-    )
-    .join('');
+  $('waitCard').hidden = $('famWait').hidden = !chores.length && !potRow;
+  $('waitList').innerHTML = $('famWaitList').innerHTML =
+    potRow +
+    chores
+      .map(
+        a =>
+          `<div class="q">${askPic(a)}<div><div class="nm">${esc(a.by || 'Someone')} did ${esc(a.name)}</div><div class="mt">★ ${+a.stars || 0} when you approve · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="qbs"><button class="qb" data-askgive="${esc(a.id)}">Approve</button><button class="qb ghost" data-asknot="${esc(a.id)}">Not done</button></div></div>`,
+      )
+      .join('');
   $('treasureSum').innerHTML =
     `<div class="tsum"><b>★ ${st.toLocaleString()}</b><span class="sub">${[held.length ? `${heldN} ★ held for ${held.length} request${held.length > 1 ? 's' : ''}` : '', chk.length ? `${chkN} ★ coming after ${chk.length} grown-up check${chk.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Stars to spend on real rewards'}${pend.length ? ` · <b>${pend.length} request${pend.length > 1 ? 's' : ''} for you</b>` : ''}</span></div>${goalBlock(st)}<a class="btnlink" href="#treasure">Open the Treasure Shop</a>`;
   $('shopGoal').innerHTML = goalCard(st);
@@ -666,16 +672,17 @@ function renderTreasure() {
   if (isOwner && !kidLocked())
     setHTML(
       'inbox',
-      pend.length
-        ? pend
-            .map(a =>
-              a.kind === 'goal'
-                ? `<div class="q">${askPic(a)}<div><div class="nm">${esc(a.by || 'Someone')} has a goal: ${esc(a.name)}</div><div class="mt">${esc(PROF[a.prof]?.n || '')} · ${a.size === 'big' ? 'big' : 'small'} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-goalplan="${esc(a.id)}">Make the quest</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not now</button></div></div>`
-                : a.kind === 'wish'
-                  ? `<div class="q">${askPic(a)}<div><div class="nm">${esc(a.by || 'Someone')} wishes for ${esc(a.name)}</div><div class="mt">Set a Star price to put it on their shelf · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><span class="starin">★<input type="number" min="1" max="999" value="20" data-wishcost="${esc(a.id)}" aria-label="Price in Stars"></span><button class="go mini" data-wishadd="${esc(a.id)}">Add</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not this one</button></div></div>`
-                  : `<div class="q">${askPic(a)}<div><div class="nm">${esc(a.by || 'Someone')} ${a.kind === 'check' ? 'did' : 'wants'} ${esc(a.name)}</div><div class="mt">${a.kind === 'release' ? 'A pet from their stable' : `★ ${+a.stars || 0} ${a.kind === 'check' ? 'when you approve' : 'held'}`} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">${a.kind === 'check' ? 'Approve' : a.kind === 'release' ? 'Let go' : 'Given'}</button><button class="ghost mini" data-asknot="${esc(a.id)}">${a.kind === 'check' ? 'Not done' : a.kind === 'release' ? 'Keep' : 'Not now'}</button></div></div>`,
-            )
-            .join('') +
+      pendN
+        ? potRow +
+            pend
+              .map(a =>
+                a.kind === 'goal'
+                  ? `<div class="q">${askPic(a)}<div><div class="nm">${esc(a.by || 'Someone')} has a goal: ${esc(a.name)}</div><div class="mt">${esc(PROF[a.prof]?.n || '')} · ${a.size === 'big' ? 'big' : 'small'} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-goalplan="${esc(a.id)}">Make the quest</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not now</button></div></div>`
+                  : a.kind === 'wish'
+                    ? `<div class="q">${askPic(a)}<div><div class="nm">${esc(a.by || 'Someone')} wishes for ${esc(a.name)}</div><div class="mt">Set a Star price to put it on their shelf · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><span class="starin">★<input type="number" min="1" max="999" value="20" data-wishcost="${esc(a.id)}" aria-label="Price in Stars"></span><button class="go mini" data-wishadd="${esc(a.id)}">Add</button><button class="ghost mini" data-asknot="${esc(a.id)}">Not this one</button></div></div>`
+                    : `<div class="q">${askPic(a)}<div><div class="nm">${esc(a.by || 'Someone')} ${a.kind === 'check' ? 'did' : 'wants'} ${esc(a.name)}</div><div class="mt">${a.kind === 'release' ? 'A pet from their stable' : `★ ${+a.stars || 0} ${a.kind === 'check' ? 'when you approve' : 'held'}`} · ${askAge(a.at)}${labAsks[a.id] ? ' · test mode' : ''}</div></div><div class="row" style="gap:6px"><button class="go mini" data-askgive="${esc(a.id)}">${a.kind === 'check' ? 'Approve' : a.kind === 'release' ? 'Let go' : 'Given'}</button><button class="ghost mini" data-asknot="${esc(a.id)}">${a.kind === 'check' ? 'Not done' : a.kind === 'release' ? 'Keep' : 'Not now'}</button></div></div>`,
+              )
+              .join('') +
             (n =>
               n > 1
                 ? `<div class="row" style="margin-top:8px"><button class="go mini" data-askall>Approve all ${n} checks</button></div>`
