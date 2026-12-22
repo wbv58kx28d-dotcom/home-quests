@@ -203,8 +203,11 @@ export function buildRegion(D, height, waterAt) {
         B.box(-a, 2.6, s * b - 0.1, a, 2.9, s * b + 0.1, R.timber);
       }
     const win = (x, y, z, side) => {
-      const e = 0.62,
-        q = 0.17;
+      const e = 0.7,
+        q = 0.17,
+        g = e + 0.26; // the frame
+      if (side) B.box(x - 0.13, y - g, z - g, x + 0.13, y + g, z + g, R.timber);
+      else B.box(x - g, y - g, z - 0.13, x + g, y + g, z + 0.13, R.timber);
       if (side) {
         const f = side * q;
         B.quad(
@@ -240,6 +243,7 @@ export function buildRegion(D, height, waterAt) {
       win(a * s, hh + 1.3, 0, s);
     }
     if (door) {
+      B.box(-1.2, 0, b, 1.2, 3.45, b + 0.14, R.timber);
       B.box(-0.85, 0, b, 0.85, 3.1, b + 0.22, R.timber, PAT.planks);
       B.box(-1.3, 0, b, 1.3, 0.45, b + 1.1, R.rock, PAT.stones);
       const l = pt(0, 2.5, b + 2.2);
@@ -332,10 +336,11 @@ export function buildRegion(D, height, waterAt) {
   };
   // A town's shops stand in rings round its square, doors to the middle, each on the nearest dry ground that is free
   function townOf(id) {
-    const { x, y: z } = PLC[id],
-      ways = Object.entries(D.roads)
-        .filter(([k]) => k.split('|').includes(id))
-        .flatMap(([, p]) => p);
+    const { x, y: z } = PLC[id];
+    towns.push([x, z]);
+    const ways = Object.entries(D.roads)
+      .filter(([k]) => k.split('|').includes(id))
+      .flatMap(([, p]) => p);
     TOWN_SHOPS[id].forEach((k, n) => {
       const [a, b, top] = SHOP_SIZE[k];
       for (let r = 11 + b; r < 46; r += 0.5)
@@ -348,6 +353,7 @@ export function buildRegion(D, height, waterAt) {
           if (homes.some(q => touch(f, q, 2.8)) || corners(f, 1.5).some(c => waterAt(...c) < 1.5)) continue;
           if (ways.some(p => touch([p[0], p[1], 1.2, 1.2, 0], f))) continue;
           homes.push(f);
+          yards.push([...f]);
           place(px, pz, f[4]);
           shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, chim });
           shops.push({ town: id, k, x: px, z: pz, top: height(px, pz) + top });
@@ -355,7 +361,9 @@ export function buildRegion(D, height, waterAt) {
         }
     });
   }
-  const shops = []; // where each town's shops stand, for their signs
+  const shops = [], // where each town's shops stand, for their signs
+    yards = [], // and the ground they take: middle, half width, half depth, turn
+    towns = [];
   if (PLC.hearth) {
     // Hearthstead: its shops round a well
     const { x, y: z } = PLC.hearth;
@@ -817,5 +825,21 @@ export function buildRegion(D, height, waterAt) {
       bridges.push({ mid, len, rot, arch });
     }
 
-  return { inst, build: B.v, sails, wheels, lamps, fires, chim, bridges, shops, solid, moved, touch, corners };
+  return {
+    inst,
+    build: B.v,
+    sails,
+    wheels,
+    lamps,
+    fires,
+    chim,
+    bridges,
+    shops,
+    yards,
+    towns,
+    solid,
+    moved,
+    touch,
+    corners,
+  };
 }

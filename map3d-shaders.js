@@ -37,7 +37,7 @@ void main(){
 export const FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 in vec3 vw, vn, vo; in vec2 vuv; flat in vec4 vm; flat in vec2 vi;
-uniform sampler2D fA, fH, fM, shadow, spr; uniform mat4 sun; uniform vec3 L, right, up, back; uniform vec2 org, size; uniform float S, time, season, night, flip, low;
+uniform sampler2D fA, fH, fM, fT, shadow, spr; uniform mat4 sun; uniform vec3 L, right, up, back; uniform vec2 org, size; uniform float S, time, season, night, flip, low;
 uniform vec4 lamp[16]; uniform bool toSun;
 out vec4 o;
 ${NOISE}
@@ -94,6 +94,16 @@ void main(){
       vec2 b=abs(q-vec2(0.,1.)); if(b.x+b.y<1.5){ row=r2<.5?${R.snow}.:r2<.75?${R.thatch}.:r2<.88&&season<.5?${R.pink}.:${R.roof}.; t=b.x+b.y<.5?(r2<.5?5.:7.):(r2<.5?6.4:5.); if(q.y==0.) t-=1.6; }
       else if(q==vec2(0.,-1.)) t-=1.4; }
     else if(sand&&r<.1&&!snowy){ if(q.y==0.&&abs(q.x-.5)<1.) { row=${R.snow}.; t=5.; } }
+    vec2 near=texture(fT,uvOf(w)).rg*vec2(8.,85.); // how far it is to a town's nearest building, and to its middle
+    if(near.y<70.){
+      bool paved=(near.y<27.+(n2-.5)*4.&&!sand&&dW>1.5)||near.x<1.6+(n2-.5)*2.2;
+      if(paved&&!(snowy&&n2>.4)){ // cobbles
+        row=${R.cobble}.; vec2 p=vec2(w.x+w.y,w.y-w.x)*.55; float k=floor(p.y); p.x+=mod(k,2.)*.5; vec2 e=fract(p);
+        t=4.7+h2(floor(p)+5.)-.5; if(e.x<.16||e.y<.2) t-=1.;
+      }
+      t-=near.x<.8?1.6:near.x<1.7?.7:0.; // the ground is darker at the foot of a wall
+      if(!paved) t-=.4*smoothstep(70.,40.,near.y);
+    }
     t+=(sh-flatD)*4.2; if(sh==0.) t+=.9; t-=cloud*.9;
     id=1.;
   } else if(pat==15.){ // water
@@ -111,7 +121,9 @@ void main(){
     if(snowy&&fr&&d<2.4+(vno(w*.6)-.5)*1.6){ row=${R.snow}.; t=5.; }
     id=2.;
   } else {
-    t=2.1+sh*3.9+hemi*.7; vec2 q=vuv; vec3 b=vo;
+    // a wall in the sun is much brighter than one in the shade, and of two in the shade the left one is lighter
+    t=1.8+(sh>0.?1.7+sh*3.1:0.)+hemi*.6-dot(N,right)*.35; if(N.y>.35) t-=1.2;
+    vec2 q=vuv; vec3 b=vo;
     float r=h2(vec2(vi.x*37.,5.)); float kind=vm.w;
     if(pat==4.||pat==11.){
       row=pat==4.?${R.leaf}.:${R.pine}.;
@@ -125,20 +137,21 @@ void main(){
       if(snowy&&N.y+(h2(k.xz+k.y*3.)-.5)*.5>.42){ row=${R.snow}.; t=3.+sh*3.+hemi; }
       dith=.2;
     } else if(pat==1.){ float k=floor(q.y/.85); t+=(h2(vec2(k,vi.x+floor(q.x*.35+k*.5)))-.5)*1.1; if(fract(q.y/.85)<.3) t-=1.1; }
-    else if(pat==2.){ float k=floor(q.y/1.15); float c=floor(q.x/1.25+mod(k,2.)*.5); t+=(h2(vec2(c,k))-.5)*1.3; if(fract(q.y/1.15)<.34) t-=1.3; }
+    else if(pat==2.){ float k=floor(q.y/1.15); float c=floor(q.x/1.25+mod(k,2.)*.5); t+=(h2(vec2(c,k))-.5)*1.3; t+=(clamp(q.y/6.,0.,1.)-.45)*1.8; if(fract(q.y/1.15)<.34) t-=1.3; }
     else if(pat==3.){ float k=floor(q.y/1.); float c=floor(q.x/1.5+mod(k,2.)*.5); t+=(h2(vec2(c,k+7.))-.5)*1.8; if(fract(q.y)<.3) t-=.7; }
-    else if(pat==5.){ if(night>.5||low>.5){ row=${R.fire}.; t=5.5+(q.y>.5?.8:0.); warm=.9; } else { row=${R.glass}.; t=3.+(q.x+q.y>1.1?1.8:0.); } }
+    else if(pat==5.){ row=${R.fire}.; t=5.5+(q.y>.5?.8:0.); warm=.9; } // somebody is always home
     else if(pat==6.) t+=(vno(q*1.1+vi.x)-.5)*.9;
     else if(pat==7.){ float c=floor(q.x/.9); t=2.3+sh*4.+(h2(vec2(c,q.y>.5?1.:2.)+vi.x)-.5)*2.4; }
     else if(pat==8.){ float k=floor(q.y/1.6); t+=(h2(vec2(floor(q.x*2.2),k))-.5)*1.5; if(fract(q.y/1.6)<.22) t-=1.1; }
     else if(pat==9.){ t=3.5+vo.y*1.1; warm=1.; }
     else if(pat==10.){ row=${R.smoke}.; t=3.6+sh*2.6+hemi; }
     else if(pat==12.){ t=2.+sh*3.+vo.y*.8+(h2(floor(q*2.2)+vi.x)-.5)*2.; }
-    if(snowy&&N.y>.45&&pat!=9.&&pat!=10.&&pat!=5.){ row=${R.snow}.; t=3.6+sh*2.6+(pat==2.||pat==8.?(fract(q.y/1.15)<.34?-.9:0.):0.); }
+    bool bare=(pat==2.||pat==8.)&&q.y<2.7+(vno(vec2(q.x*.8,q.y*.4+N.x*9.))-.5)*2.6; // snow slides off the foot of a roof, so its colour still shows
+    if(snowy&&!bare&&N.y>.45&&pat!=9.&&pat!=10.&&pat!=5.){ row=${R.snow}.; t=3.6+sh*2.6+(pat==2.||pat==8.?(fract(q.y/1.15)<.34?-.9:0.):0.); }
     t-=cloud*.7*sh;
   }
-  if(night>.01||low>.5) for(int i=0;i<16;i++){ if(lamp[i].w<=0.) continue; vec3 d=lamp[i].xyz-vw; float k=1.-length(d)/lamp[i].w; if(k>0.){ float f=dot(N,normalize(d)); if(f>-.15) warm=max(warm,k*min(1.,.55+f)*(.94+.06*sin(floor(time*7.)*1.7+float(i)*2.))); } }
-  if(pat!=5.&&pat!=9.) warm*=mix(.45,1.,night);
+  for(int i=0;i<16;i++){ if(lamp[i].w<=0.) continue; vec3 d=lamp[i].xyz-vw; float k=1.-length(d)/lamp[i].w; if(k>0.){ float f=dot(N,normalize(d)); if(f>-.15) warm=max(warm,k*min(1.,.55+f)*(.94+.06*sin(floor(time*7.)*1.7+float(i)*2.))); } }
+  if(pat!=5.&&pat!=9.) warm*=low>.5?.7:mix(.45,1.,night);
   if(pat!=10.){ float m=mist(w); if(m>0.){ row=${R.smoke}.; t=4.3+min(m*7.,2.)+(vno(w*.12+40.)-.5)*1.6; warm*=.4; id=1.; } }
   t=clamp(floor(t+.5+by*dith),pat==9.?2.:0.,7.);
   o=vec4(row/255.,t/255.,id/255.,floor(clamp(warm,0.,1.)*7.+.5+by*.8)/7.);
@@ -160,6 +173,7 @@ void main(){
       if(k!=id&&dz>.7&&id>2.5) cut=max(cut,k<2.5||dz>5.?2.:1.);
       else if(id==1.&&k==1.&&dz>4.) cut=1.; }
     t=max(0,t-int(cut));
+    if(id>2.5&&cut>1.5){ o=vec4(mix(texelFetch(pal,ivec2(t,row),0).rgb,vec3(.10,.05,.12),.85)*tint,1.); return; } // an ink line round each building
   }
   vec3 k=texelFetch(pal,ivec2(t,row),0).rgb;
   if(id==2.&&mirror>.5){ // the lake and river mirror what stands beside them

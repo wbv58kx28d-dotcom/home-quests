@@ -75,7 +75,7 @@ export function shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, 
     outfit() {
       // plaster front with a striped awning, washing line at the side
       B.shift(-0.9, -1);
-      house({ w: 7, d: 6, roof: R.pink, chimney: -1 });
+      house({ w: 7, d: 6, roof: R.plum, chimney: -1 });
       for (let i = 0; i < 6; i++) {
         next();
         const x = -3.3 + i * 1.1;
@@ -106,7 +106,7 @@ export function shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, 
       next();
       drum(0, 10.6, 12.8, 0, 3.2, 3.2, 10, R.plaster, PAT.plaster);
       next();
-      drum(0, 12.6, 18.6, 0, 3.9, 0, 10, R.glass, PAT.tiles);
+      drum(0, 12.6, 18.6, 0, 3.9, 0, 10, R.navy, PAT.tiles);
       next();
       B.blob(0, 18.9, 0, 0.6, 0.6, 0.6, R.fire, PAT.fire);
       for (const [y, a] of [
@@ -130,7 +130,7 @@ export function shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, 
     trainer() {
       // a long hall with banners, and dummies to practise on
       B.shift(0, -1.7);
-      house({ w: 11.6, d: 5.6, hh: 4.2, rh: 4.6, roof: R.ember, chimney: 0 });
+      house({ w: 11.6, d: 5.6, hh: 4.2, rh: 4.6, roof: R.brick, chimney: 0 });
       for (const s of [-1, 1]) {
         next();
         box(s * 2.6 - 0.14, 0, 3.4, s * 2.6 + 0.14, 8.4, 3.7, R.timber);
@@ -151,7 +151,7 @@ export function shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, 
         d: 6.4,
         hh: 4.8,
         rh: 4.4,
-        roof: R.thatch,
+        roof: R.gold,
         tiles: PAT.thatch,
         wall: R.timber,
         beams: false,
@@ -173,7 +173,7 @@ export function shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, 
     landoffice() {
       // a small house with a notice board
       B.shift(-0.4, -0.7);
-      house({ w: 5.8, d: 5, hh: 4, rh: 4.2, roof: R.thatch, tiles: PAT.thatch });
+      house({ w: 5.8, d: 5, hh: 4, rh: 4.2, roof: R.sage, tiles: PAT.thatch });
       next();
       box(2.2, -0.5, 3.6, 2.45, 3.4, 3.85, R.timber);
       box(4, -0.5, 3.6, 4.25, 3.4, 3.85, R.timber);
@@ -190,7 +190,7 @@ export function shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, 
       next();
       drum(0, -1.5, 5, -0.6, 3, 2.3, 8, R.rock, PAT.stones);
       next();
-      drum(0, 5, 11, -0.6, 1.4, 1.1, 8, R.roof, PAT.stones);
+      drum(0, 5, 11, -0.6, 1.4, 1.1, 8, R.brick, PAT.stones);
       smoke(0, 11.8, -0.6);
       next();
       box(-1.3, 0, 1.4, 1.3, 2.6, 2.6, R.rock, PAT.stones);
@@ -207,7 +207,7 @@ export function shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, 
     ws_kitchen() {
       // a cook house with a domed oven outside
       B.shift(-1.2, -0.6);
-      house({ w: 6, d: 5.6, hh: 4, rh: 4.2, roof: R.roof, chimney: -1 });
+      house({ w: 6, d: 5.6, hh: 4, rh: 4.2, roof: R.brick, chimney: -1 });
       next();
       box(3.7, -0.5, 0, 6.3, 1, 3, R.rock, PAT.stones);
       B.blob(5, 1, 1.4, 1.35, 1.6, 1.4, R.sand, PAT.plaster);
@@ -260,7 +260,7 @@ export function shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, 
     ws_tannery() {
       // hides stretched on frames
       B.shift(-1.3, -0.6);
-      house({ w: 5.6, d: 5.6, hh: 4, rh: 4, roof: R.timber, wall: R.sand, chimney: 1 });
+      house({ w: 5.6, d: 5.6, hh: 4, rh: 4, roof: R.gold, wall: R.sand, chimney: 1 });
       for (const [x, z, row] of [
         [4.6, 2.8, R.path],
         [4.9, 0, R.thatch],
@@ -275,7 +275,7 @@ export function shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, 
     ws_tailor() {
       // long dyed cloths drying on tall poles
       B.shift(-1.3, -0.6);
-      house({ w: 5.6, d: 5.6, hh: 4, rh: 4.2, roof: R.fresh, chimney: 0 });
+      house({ w: 5.6, d: 5.6, hh: 4, rh: 4.2, roof: R.teal, chimney: 0 });
       next();
       for (const z of [-3, 3]) box(4.6, -0.5, z - 0.16, 4.9, 6.2, z + 0.16, R.timber);
       box(4.62, 5.9, -3, 4.88, 6.15, 3, R.timber);
@@ -300,7 +300,7 @@ export function shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, 
           [3.7 * s, 5.8, 0],
           [-3.7 * s, 5.8, 0],
         ];
-        B.quad(e, R.fresh, PAT.tiles, 7.4, 3.6);
+        B.quad(e, R.teal, PAT.tiles, 7.4, 3.6);
         B.tri(
           [
             [3.4 * s, 3.4, 2.2 * s],
@@ -320,6 +320,12 @@ export function shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, 
           box(x - 0.13, 0.8, s * 2.2 - 0.13, x + 0.13, 3.4, s * 2.2 + 0.13, R.plaster);
       }
       box(-3.8, 5.6, -0.2, 3.8, 6, 0.2, R.plaster);
+      for (const s of [-3.5, 3.5]) {
+        // the frames of its glass ends
+        for (const z of [-2.2, -0.75, 0.75, 2.2]) box(s - 0.1, 0.8, z - 0.13, s + 0.1, 3.5, z + 0.13, R.plaster);
+        box(s - 0.1, 3.3, -2.3, s + 0.1, 3.6, 2.3, R.plaster);
+        box(s - 0.1, 3.4, -0.13, s + 0.1, 5.7, 0.13, R.plaster);
+      }
       [R.pink, R.leaf, R.snow].forEach((row, i) => {
         next();
         const x = -2.9 + i * 2.9;
@@ -330,9 +336,9 @@ export function shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, 
     ws_glassworks() {
       // a bottle-shaped brick kiln, coloured glass on a bench
       next();
-      drum(0, -1.5, 3.4, -0.6, 3.3, 3, 10, R.roof, PAT.stones);
-      drum(0, 3.4, 7.4, -0.6, 3, 1.2, 10, R.roof, PAT.stones);
-      drum(0, 7.4, 10.4, -0.6, 1.2, 0.9, 10, R.roof, PAT.stones);
+      drum(0, -1.5, 3.4, -0.6, 3.3, 3, 10, R.brick, PAT.stones);
+      drum(0, 3.4, 7.4, -0.6, 3, 1.2, 10, R.brick, PAT.stones);
+      drum(0, 7.4, 10.4, -0.6, 1.2, 0.9, 10, R.brick, PAT.stones);
       smoke(0, 11, -0.6);
       next();
       box(-0.8, 0.1, 2, 0.8, 1.8, 2.65, R.fire, PAT.fire);
