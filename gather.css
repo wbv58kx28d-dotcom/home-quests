@@ -24,3 +24,11 @@
 #selCard .sub img.pix {
   vertical-align: middle;
 }
+.gtool {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ferryline {
+  margin: 6px 0;
+}

@@ -29,6 +29,8 @@ import { sceneLightHtml, sceneStyle } from './scene.js';
 import { heroSheet, wearLock } from './combat.js';
 import { CLASSES, weaponMul } from './class-rules.js';
 import { setLines } from './sets.js';
+import { toolBelt, toolsOn } from './tools.js';
+import { gemDot, gemPanel } from './gems.js';
 import {
   GEAR_SLOTS,
   RARITY,
@@ -90,7 +92,8 @@ export function statLineHtml(p) {
     .map(([k, v]) => `<span class="stpt">${statIco(k)}+${v} ${esc(N[k] || k)}</span>`)
     .join(', ');
 }
-export const itemStatHtml = id => statLineHtml(piece(id, ITEMS));
+// (a gathering tool is never worn, so it has no points to show)
+export const itemStatHtml = id => (ITEMS[id]?.tool ? '' : statLineHtml(piece(id, ITEMS)));
 // the stat line of a catalogue item, for shops and crafting
 export const itemStatLine = id => statLine(piece(id, ITEMS));
 // gear points she wears but can't use yet: [{k, n: 'Strength', unused}]
@@ -166,14 +169,26 @@ const DOLL_L = ['head', 'hands', 'weapon'],
   DOLL_LOW = ['offhand', 'pack', 'tool'];
 function slotBtn(sl, w, better) {
   const p = w[sl];
-  return `<button class="aslot${p ? '' : ' empty'}${slotPick === sl ? ' on' : ''}" data-aslot="${sl}" aria-pressed="${slotPick === sl}" aria-label="${esc(SLOT_NAME[sl])}: ${p ? `${esc(p.n)}, ${rar(p).n}` : 'empty'}${better.has(sl) ? ', something better stored' : ''}">${frame(p, 48)}${better.has(sl) ? '<span class="aup" aria-hidden="true">▲</span>' : ''}<span class="an">${esc(SLOT_NAME[sl])}</span></button>`;
+  return `<button class="aslot${p ? '' : ' empty'}${slotPick === sl ? ' on' : ''}" data-aslot="${sl}" aria-pressed="${slotPick === sl}" aria-label="${esc(SLOT_NAME[sl])}: ${p ? `${esc(p.n)}, ${rar(p).n}` : 'empty'}${better.has(sl) ? ', something better stored' : ''}">${frame(p, 48)}${gemDot(p)}${better.has(sl) ? '<span class="aup" aria-hidden="true">▲</span>' : ''}<span class="an">${esc(SLOT_NAME[sl])}</span></button>`;
 }
 function wornGrid(w, better) {
   return `<div class="adoll"><div class="acolx">${DOLL_L.map(sl => slotBtn(sl, w, better)).join('')}</div>
   <div class="ahero" style="${sceneStyle()}">${sceneLightHtml()}${heroSvg(profile.look, 96, false)}</div>
   <div class="acolx">${DOLL_R.map(sl => slotBtn(sl, w, better)).join('')}</div></div>
-  <div class="alow">${DOLL_LOW.map(sl => slotBtn(sl, w, better)).join('')}</div>`;
+  <div class="alow">${DOLL_LOW.filter(sl => sl !== 'tool' || !toolsOn())
+    .map(sl => slotBtn(sl, w, better))
+    .join('')}</div>${beltHtml()}`;
 }
+// her gathering tools (plan 68): the best of each kind. Nothing to put on, so nothing to tap.
+const beltHtml = () =>
+  toolsOn()
+    ? `<h3 class="abelth">Tool belt</h3><div class="abelt">${toolBelt()
+        .map(
+          t =>
+            `<div class="${t.id ? '' : 'empty'}">${frame(t.id && piece(t.id, ITEMS), 40)}<b>${esc(t.n)}</b><span class="sub">${t.id ? esc(t.what) : 'None yet'}</span></div>`,
+        )
+        .join('')}</div>`
+    : '';
 // the pet's tip: one wearable upgrade in plain words (opens its compare card)
 function petTip(stored, w) {
   const up = stored.find(x => !wearLock(x.id, x.need) && compare(x, w[x.slot]).dir === 'up');
@@ -238,7 +253,7 @@ function renderArmoury() {
   if (!flag('gearstats')) return void (sec.innerHTML = '');
   const kid = isKid(),
     w = wornPieces(state, ITEMS),
-    all = ownedPieces(state, ITEMS);
+    all = ownedPieces(state, ITEMS).filter(p => p.slot !== 'tool');
   let stored = sortPieces(
     all.filter(p => !isWorn(state, p.key)),
     sortBy,
@@ -285,7 +300,7 @@ function renderArmoury() {
   ${p ? '' : tip}
   ${p ? compareCard(p, w, kid) : ''}
   <div class="card"><header><h2>${slotPick ? `Stored: ${esc(SLOT_NAME[slotPick])}` : 'Stored'}</h2>${slotPick ? '<button class="ghost mini" data-aall>Show all</button>' : ''}${sorter}</header><div class="body">
-   ${slotPick && w[slotPick] ? `<div class="row aoffrow"><span class="sub">Wearing <b>${esc(w[slotPick].n)}</b>.</span><button class="ghost mini" data-aoff="${slotPick}">Take it off</button></div>` : ''}
+   ${slotPick && w[slotPick] ? `<div class="row aoffrow"><span class="sub">Wearing <b>${esc(w[slotPick].n)}</b>.</span><button class="ghost mini" data-aoff="${slotPick}">Take it off</button></div>${gemPanel(w[slotPick])}` : ''}
    ${rows ? `<div class="alist">${rows}</div>` : `<p class="empty">${slotPick ? 'Nothing else for this slot yet.' : 'Everything you own is worn. Gear you find or buy and don’t wear waits here.'}</p>`}
   </div></div></div>`;
   if (focusKey) sec.querySelector(focusKey)?.focus();

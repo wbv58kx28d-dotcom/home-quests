@@ -29,6 +29,8 @@ import { wearLock } from './combat.js';
 import { needsOn } from './needs.js';
 import { packRoom } from './gather.js';
 import { AP, apf } from './travel.js';
+import { toolWhat } from './tools.js';
+import { gemWhat } from './gems.js';
 import { coin, ico, shopExtra, shopFold, shopGate, shopReady } from './town.js';
 
 const on_ = () => flag('craft');
@@ -49,9 +51,16 @@ const ownedFor = r =>
 // own rarity, which only the Armoury can show and put on: without it the weapon would be made and never seen.
 // Home recipes (kind 'home', plan 23) only while the home is on and she owns the cottage.
 const homeOk = () => flag('home') && +state.home?.t > 0;
+// recipeGate(r => bool): a module keeps some of its recipes off every list for now (tools and gems, plan 68)
+const GATES = [];
+export const recipeGate = fn => GATES.push(fn);
 const recipes = () =>
   Object.values(CRAFT).filter(
-    r => (!r.sw || flag(r.sw)) && (!r.up || flag('gearstats')) && (r.kind !== 'home' || homeOk()),
+    r =>
+      (!r.sw || flag(r.sw)) &&
+      (!r.up || flag('gearstats')) &&
+      (r.kind !== 'home' || homeOk()) &&
+      GATES.every(fn => fn(r)),
   );
 // a home piece: how many she owns, and its picture (art/home/), half size like the shop's
 const HOME_MAX = 4;
@@ -63,7 +72,7 @@ const itemOk = id => {
   const x = ITEMS[id];
   if (!x) return false;
   if (x.sw && !flag(x.sw)) return false;
-  if (x.slot === 'pack') return flag('gather');
+  if (x.slot === 'pack' || x.tool) return flag('gather');
   return !!SLOTS[x.slot] || flag('gearstats');
 };
 const specialityTown = ws =>
@@ -142,7 +151,7 @@ function recipeRow(r, tierHere, own = false) {
     : x
       ? [
           itemStatHtml(x.id),
-          esc(fxText(x.fx) || (x.pack ? `Holds ${x.pack} units` : '')),
+          esc(x.tool ? toolWhat(x) : fxText(x.fx) || (x.pack ? `Holds ${x.pack} units` : '')),
           x.lv > 1 ? `level ${showLv(x.lv)}` : '',
         ]
           .filter(Boolean)
@@ -151,7 +160,9 @@ function recipeRow(r, tierHere, own = false) {
         ? MEALS[r.out].ap
           ? `Eat for +${MEALS[r.out].ap} AP`
           : `+${MEALS[r.out].hp}% HP in your next battle`
-        : `Makes ${r.cnt} ${esc(matN(r.out))}`;
+        : r.gem
+          ? gemWhat(r.gem)
+          : `Makes ${r.cnt} ${esc(matN(r.out))}`;
   const lp = learnPrice(r);
   const btn = !known
     ? `<button class="buy" data-learn="${r.id}" ${state.gold < lp ? 'disabled' : ''}>Learn · ${coin(lp)}</button>`
@@ -223,7 +234,8 @@ function workshopSheet(ws, town) {
 }
 function market() {
   const pr = prices();
-  const sellable = Object.keys(state.mats || {}).filter(k => have(k) > 0 && MATS[k]);
+  // not gems: one is worth far more than the market pays
+  const sellable = Object.keys(state.mats || {}).filter(k => have(k) > 0 && MATS[k] && !/^gem_/.test(k));
   const buyable = Object.keys(MAT_TIER).filter(k => marketPrice(MAT_TIER[k], pr).buy > 0);
   const room = packRoom();
   return `<div class="sect">Market</div><p class="sub">Sell anything from your pack. Tier 1 and 2 materials are for sale too, but gathering them is the better deal.</p>
@@ -292,7 +304,7 @@ function bookRow(r, gap = 0) {
       ? ` <i class="ctier" style="--rc:${RARITY[r.tier - 1 + (r.up || 0)].c}">${RARITY[r.tier - 1 + (r.up || 0)].n}</i>`
       : '';
   const ready = known && !miss.length;
-  return `<div class="srow crow${known ? '' : ' locked'}${ready ? ' cready' : ''}">${home ? homeIco(r.out) : ico(x ? x.ic : matIc(r.out))}<div class="si"><b>${esc(r.n)}${tier}</b>${x ? `<span>${[itemStatHtml(x.id), esc(fxText(x.fx) || '')].filter(Boolean).join(' · ')}</span>` : ''}<span class="cneeds">${needs}<span class="cgold">${coin(r.gold)}</span>${gap ? `<span class="cgap">${gap} to gather</span>` : ''}</span><span class="${ready ? 'cok' : 'cwhy'}">${esc(line)}</span></div></div>`;
+  return `<div class="srow crow${known ? '' : ' locked'}${ready ? ' cready' : ''}">${home ? homeIco(r.out) : ico(x ? x.ic : matIc(r.out))}<div class="si"><b>${esc(r.n)}${tier}</b>${x ? `<span>${[itemStatHtml(x.id), esc(x.tool ? toolWhat(x) : fxText(x.fx) || '')].filter(Boolean).join(' · ')}</span>` : r.gem ? `<span>${gemWhat(r.gem)}</span>` : ''}<span class="cneeds">${needs}<span class="cgold">${coin(r.gold)}</span>${gap ? `<span class="cgap">${gap} to gather</span>` : ''}</span><span class="${ready ? 'cok' : 'cwhy'}">${esc(line)}</span></div></div>`;
 }
 // Every recipe as a line of "what does this material make?" (matuse.js, plan 58), checked as if she stood in the
 // workshop's own town, so only her own gaps show
@@ -335,12 +347,14 @@ const TYPES = [
   ['pack', 'Packs'],
   ['tool', 'Tools'],
   ['gear', 'Other gear'],
+  ['gem', 'Gems'],
   ['meal', 'Meals'],
   ['mat', 'Materials'],
   ['home', 'For your home'],
 ];
 const typeOf = r => {
   if (r.kind === 'home') return 'home';
+  if (r.gem) return 'gem';
   if (MEALS[r.out]) return 'meal';
   const x = r.item && ITEMS[r.item];
   if (!x) return 'mat';
@@ -461,9 +475,11 @@ function make(id) {
     toast(
       out.home
         ? `Made a ${r.n.toLowerCase()}. Place it from My home on the Me tab.`
-        : x
-          ? `Made ${r.up ? r.n : x.n}. ${wearLock(x.id) ? `It ${wearLock(x.id)} to wear. ` : ''}Wear it from ${flag('gearstats') ? 'the Armoury' : 'the Character tab'}.`
-          : `Made ${r.cnt} ${matN(r.out)}`,
+        : x?.tool
+          ? `Made a ${x.n}. Gathering uses it by itself.`
+          : x
+            ? `Made ${r.up ? r.n : x.n}. ${wearLock(x.id) ? `It ${wearLock(x.id)} to wear. ` : ''}Wear it from ${flag('gearstats') ? 'the Armoury' : 'the Character tab'}.`
+            : `Made ${r.cnt} ${matN(r.out)}`,
     );
     save();
     render();

@@ -90,4 +90,4 @@ gather Stargazer's Rest, Mind 48
 
 - Art needs no picking: each of the 14 comes in with its own sprite (`NAME_ART` in `editor-rules.js`). Change one in the place's art picker if you like another better.
 
-Left out on purpose: the Tidewatch to Ember Rift ferry and the second way up from the Caldera. A trail across open sea would be painted as a very long bridge, so those wait for a ferry rule.
+(The ferry is built since, as plan 68: it is not a trail, so the map data does not know it.) Left out on purpose: the Tidewatch to Ember Rift ferry and the second way up from the Caldera. A trail across open sea would be painted as a very long bridge, so those wait for a ferry rule.

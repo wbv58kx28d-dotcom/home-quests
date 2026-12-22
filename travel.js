@@ -71,6 +71,7 @@ import { CLOSE_3D, can3, init as init3, show3, view3 } from './map3d-view.js';
 import { gatherCard, keepEarn, spotLine, stopKeep } from './gather.js';
 import { actLine, placeCard, restUsed, tripRest } from './places.js';
 import { storyCard } from './story.js';
+import { ferryCard, ferryLine, ferryWays } from './ferry.js';
 import { needCheck, needHtml, needShort, needTxt } from './needs.js';
 
 // ---------- world map & travel ----------
@@ -483,6 +484,10 @@ function mapLayer(art, cstyle) {
     const n = Math.max(1, Math.round(f * (pts.length - 1)));
     return pts.slice(0, n + 1);
   };
+  // the ferry's way over the water (plan 68), painted map only
+  if (!v3)
+    for (const way of ferryWays())
+      s += `<polyline class="ferryway" points="${line(way)}" fill="none" stroke="#e8f4ff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 6"/>`;
   if (to) {
     const f = Math.min(1, m.prog / roadLen(m.at, m.to));
     const pts = along(m.at, m.to, f);
@@ -692,7 +697,7 @@ function renderMap() {
       eliteCard() +
       huntCard() +
       towerCard();
-  h += placeCard() + apCard() + gatherCard();
+  h += placeCard() + ferryCard() + apCard() + gatherCard();
   const QM = (WORLD.marks || []).find(q => q.id === selQM);
   if (QM) {
     const P = PLACE[QM.at],
@@ -723,14 +728,14 @@ function renderMap() {
         `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">Route</div><h2 class="tripname">${esc(here.n)} to ${esc(sel.n)}</h2>
   ${apMeter(m.ap, far.ap)}<p class="sub">${apf(Math.min(m.ap, far.ap))} of ${apf(far.ap)} AP${apAtLeast(m.ap, far.ap) ? ' · ready to go' : ` · ${apf(far.ap - m.ap)} more to go`}</p>
   <p class="sub routeline">By ${routeNames(stops)} · ${stops.length} stop${stops.length > 1 ? 's' : ''}${len ? ` · saves ${apf(len - far.ap)} AP on the road` : ''}.${fresh ? ` You'll discover ${fresh} new place${fresh > 1 ? 's' : ''}.` : ''}${stops.some(id => !m.visited.includes(id)) ? ' Your route waits at each new stop so you can look around.' : ''}</p>
-  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}
+  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}${ferryLine(sel.id)}
   <div class="tripbtns">${routeBtn(sel.id)}${go ? `<button class="qb ghost" data-setout="${sel.id}">Road · ${apf(len)} AP</button>` : ''}<button class="qb ghost" data-selclear>Change</button></div></div></div>` +
         hh;
     } else
       h =
         `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">${go ? 'Next trip' : { town: 'Settlement', mark: 'Landmark', camp: 'Waypoint' }[sel.k]}</div><h2 class="tripname">${go ? `${esc(here.n)} to ${esc(sel.n)}` : esc(sel.n)}</h2>
   ${go ? `${apMeter(m.ap, len)}<p class="sub">${apf(Math.min(m.ap, len))} of ${apf(len)} AP${apAtLeast(m.ap, len) ? ' · ready to go' : ` · ${apf(len - m.ap)} more to go`}</p>` : ''}
-  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}
+  <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}${ferryLine(sel.id)}
   ${!len ? `<p class="sub">${flag('routes') && canEnter(sel.id) && !m.to ? esc(wayTxt(sel.id).replace(/\.$/, '')) + '.' : m.to && flag('routes') ? 'Finish your current journey first.' : 'No road from where you are. Travel through a neighbouring place.'}</p>` : !canEnter(sel.id) ? (levelOk(sel.id) ? '' : `<p class="sub">Opens at level ${showLv(lvOf(sel.id))}.</p>`) : m.to ? '<p class="sub">Finish your current journey first.</p>' : ''}
   ${needHtml(placeNeed(sel.id))}<div class="tripbtns">${go ? setOutBtn(sel.id, len) : ''}<button class="qb ghost" data-selclear>${go ? 'Change' : 'Close'}</button></div></div></div>` +
         hh;

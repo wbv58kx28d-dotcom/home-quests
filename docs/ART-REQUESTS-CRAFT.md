@@ -27,7 +27,7 @@ The Workshops sheet uses `art/town/smithy.png` for its banner and `art/icons/gea
 
 ## 3. Later: tool icons (economy G5)
 
-**Delivered 2026-12-18 (seventh Pixel Lab pass, `later7.py`):** all four are in `art/icons/`. Not wired.
+**Delivered 2026-12-18 (seventh Pixel Lab pass, `later7.py`)** and in use since plan 68. `art-src/gear/tools_gems.py` makes the blue (Steel) and purple (Runed) tiers and the twelve stat gems from the delivered icons.
 
 48×48, matching `art/icons/`. One of each; tiers are recoloured by the game. Not wired yet.
 
@@ -37,3 +37,11 @@ The Workshops sheet uses `art/town/smithy.png` for its banner and `art/icons/gea
 | `art/icons/pick.png` | Pickaxe | A wooden-handled pickaxe, iron head, a chip of stone |
 | `art/icons/rod.png` | Fishing rod | A bent wooden rod with a line and a red-and-white float |
 | `art/icons/sickle.png` | Sickle | A curved iron sickle with a wrapped wooden grip |
+
+## 4. The ferry (plan 68)
+
+48×48, matching `art/icons/`. Today it is the map's rowing boat (`art-src/sprites/boat_2.png`), so the game works without it.
+
+| File | What | Look |
+|---|---|---|
+| `art/icons/ferry.png` | The ferry | A small wooden sailing boat seen from the side, one cream sail, a lantern at the bow, a little water at the hull |

@@ -88,7 +88,7 @@ export const FEATURE_GROUPS = [
   {
     key: 'world',
     label: 'Story and map',
-    flags: ['story', 'paths', 'places', 'routes', 'placefog', 'needs', 'livemap', 'map3d', 'seasons'],
+    flags: ['story', 'paths', 'places', 'routes', 'placefog', 'ferry', 'needs', 'livemap', 'map3d', 'seasons'],
   },
   {
     key: 'battles',
@@ -98,7 +98,20 @@ export const FEATURE_GROUPS = [
   {
     key: 'gear',
     label: 'Gear, crafting and home',
-    flags: ['gearstats', 'sets', 'legendary', 'gather', 'craft', 'shopsigns', 'matuse', 'stylist', 'home', 'nursery'],
+    flags: [
+      'gearstats',
+      'sets',
+      'legendary',
+      'gather',
+      'tools',
+      'craft',
+      'gems',
+      'shopsigns',
+      'matuse',
+      'stylist',
+      'home',
+      'nursery',
+    ],
   },
 ];
 

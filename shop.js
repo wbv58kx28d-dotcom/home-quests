@@ -27,7 +27,7 @@ const SLOTS = { weapon: 'Weapon', offhand: 'Shield', chest: 'Chest', trinket: 'T
 // slots that only the Armoury brings (flag 'gearstats'): shops list them under `more`
 const MORE_SLOTS = { head: 'Head', hands: 'Hands' };
 // slots that only gathering brings (flag 'gather', economy G1): shops list them under `gather`. A pack holds `pack` units.
-const GATHER_SLOTS = { pack: 'Pack' };
+const GATHER_SLOTS = { pack: 'Pack', tool: 'Tools' }; // tools: tools.js, only with flag 'tools' on
 // [id, name, slot, icon, price, level, tier, fx]. Gear model (ECONOMY.md G3a): rarity r = tier - 1 (Normal,
 // Uncommon, Rare) and item level = level. Armour also has a type (cloth, leather, metal) and a look id, unused
 // until there is armour art for the hero.
@@ -138,7 +138,7 @@ const SHOPS = {
     kind: 'items',
     slots: ['trinket', 'feet'],
     more: ['head', 'hands'],
-    gather: ['pack'],
+    gather: ['pack', 'tool'],
     looks: true,
   },
   mage: { n: 'Mage Tower', sub: 'Learn spells', ic: 'scroll', scene: 'mage', kind: 'spells' },

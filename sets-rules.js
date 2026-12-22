@@ -205,7 +205,7 @@ export function improveApply(key, p, cost, s, salt) {
     mats[k] = n0(mats[k]) - n;
     if (mats[k] <= 0) delete mats[k];
   }
-  const fresh = newPiece(p.id, cost.to, p.ilvl, salt);
+  const fresh = { ...newPiece(p.id, cost.to, p.ilvl, salt), ...(p.gem ? { gem: p.gem } : {}) }; // its gem stays in
   let done = false;
   const inv = (s.inv || []).map(e => {
     if (done || (typeof e === 'string' ? e : e?.uid) !== key) return e;

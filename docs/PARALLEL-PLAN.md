@@ -27,7 +27,7 @@ Checked against `main` at `09ba09b` on 2026-12-21 (PR 200). `STATE_V` is 25. The
 | 1.13 slim the character document | **Parked by Josh** (2026-12-17). See finding 5 below |
 | Phase 2 | Built, each behind its switch, except **2.17 family pot** (never started). 2.1 was replaced by `ECONOMY.md` |
 | Phase 3 | Built: 3.2 story, 3.3 seasons (plan 31), 3.10 (as the kid Knight path in plan 28), 3.11 thank-yous, 3.12 the home through H4. Not built: 3.1 raids (planned, plan 52), 3.7 art pipeline, 3.8 canvas map styles, 3.9 chore monsters. Parked: 3.4, 3.5 (Cloud Functions). 3.6 closed by the balance pass |
-| Economy (`ECONOMY.md`) | G0 to G3c built (`gather`, `craft`, `gearstats`, `sets`). G4 requirements built (`needs`, plan 63). **G5 tools, ferry, gems not built** |
+| Economy (`ECONOMY.md`) | G0 to G3c built (`gather`, `craft`, `gearstats`, `sets`). G4 requirements built (`needs`, plan 63). G5 built: tools, the ferry, stat gems (`tools`, `ferry`, `gems`, plan 68) |
 | Pets (`PETS.md`) | P0 to P6 all built (`pets`) |
 | Battles | Class battles (plan C1, `classes`) with their art wired. Cloudclimb Tower (plan 40, `tower`): 100 floors, a Guardian every fifth, Guardian trophies open Epic armour. The rune board (plan 50, `runes`): a puzzle fight with Tough and Elite ranks. A Battle screen (`battlehub`). Admin picks each hero's games |
 | Map | 28 places live. Art V1 to V7 and V11, bridges, seed 2, gathering spots on the new places, fog per place (`placefog`), find-my-hero arrow, full-screen toggle, sharp zoom. Open: V8 to V10 |
@@ -69,7 +69,7 @@ The whole remaining list as of 2026-12-21, in Josh's order of that evening: firs
 |---|---|---|---|
 | G-1 | **G4 requirements** | [plan 63](plans/63-requirements.md) | **Done** (switch `needs`). The numbers for places and spots go live with the place list: Actions > Build map > Run workflow, list ticked |
 | G-2 | **Ranks everywhere, then Legendary** | [plan 64](plans/64-ranks-legendary.md) | **Done** (switches `ranks`, `legendary`). One feat opens one armour set (Josh, 2026-12-21) |
-| G-3 | **G5 tools, the ferry, stat gems** | `ECONOMY.md`; build plan to write | Icons delivered. After G4 |
+| G-3 | ~~G5 tools, the ferry, stat gems~~ | [plan 68](plans/68-tools-ferry-gems.md) | **Built** (switches `tools`, `ferry`, `gems`) |
 | G-4 | **The plant shelf, N3** | `docs/plans/39-plant-nursery.md` | Plant book rewards, a bloomed plant in the home, planters, the Heartwood tree. Any time; touches only the nursery and home files |
 | G-5 | **The map in 3D** | [plan 66](plans/66-map-3d.md) | Josh, 2026-12-21, after a 3D test of the home valley: 3D land first, then 3D places, one region at a time, with a still overworld picture. Behind `map3d`. Starts with Emberhollow Vale (M1) |
 
@@ -353,7 +353,7 @@ Each stream lists its next PRs in order. Items marked *Ask Josh* are in "Decisio
   4. Bestiary: **built** behind `bestiary` (plan 17): wins per monster in `state.bestiary`, a book in the Titles pane of the Character tab, a title for all of them.
   5. Family word lists: **built** behind `wordlists` (plan 17): an Admin card, stored in `meta/settings`.
   6. **Economy G3c, armour sets:** **built** behind `sets` (plan 16): all seven regions at Uncommon in three types, taught by the region's story; the step to Rare; a set bonus. Epic and Legendary wait for elites and long real-life achievements. Armour drawn on the hero waits for the Pixel Lab trial.
-  7. **Economy G4, monster and recipe part**, then **G5**: tools and their slot, the ferry (with D), stat gems. **Neither is built.** The tool icons are delivered (`art/icons/`), so G5 waits only on G4 and a build plan.
+  7. **Economy G4, monster and recipe part**, then **G5**: tools and their slot, the ferry (with D), stat gems. **Both built** (plans 63 and 68).
 - **Replaced:** 2.1 crafting as a Forge section in the Blacksmith (now G2). 3.6 stats with effects is mostly covered by G3b and the pets' stat abilities; the rest was closed with the balance pass (see Decisions).
 - **Collides with:** D on `town.js` and `shop.js`; I on the Stable entry in `SHOPS`; C on the Character tab.
 

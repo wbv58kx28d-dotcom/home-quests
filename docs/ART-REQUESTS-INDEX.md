@@ -24,6 +24,8 @@ Everything else is made. Delivered on 2026-12-20 (twelfth pass): the 24 hero sce
 - **The boss trophy** (2026-12-22): one 48×48 home piece, `art/home/boss_plaque.png`. Full request: `docs/ART-REQUESTS-HOME.md` section 3. For plan 52 step R4, built; the plain trophy plaque stands in.
 - **The regions' Elites** (2026-12-21): 7 monster pictures, the size of `art/mon/*.png`. Full request: `docs/ART-REQUESTS-COMBAT.md` section 8. For plan 64, built; the region's monster with the Elite badge stands in.
 
+- **The ferry** (2026-12-22): one 48×48 icon, `art/icons/ferry.png`. Full request: `docs/ART-REQUESTS-CRAFT.md` section 4. For plan 68, built; the map's rowing boat stands in.
+
 Nothing else is open. The rune board's 31 (stones, lit stones, Spark, ash, dull, marks, three trays, rank badges, class powers) were made on 2026-12-21 (fourteenth pass) and are in section 3. The outside of Cloudclimb Tower (62) was made on 2026-12-20 (twelfth pass) and is in section 4. The plant shelf's 87 and Cloudclimb Tower's 10 were made on 2026-12-20 (ninth pass) and are in section 3.
 
 ## 3. Delivered, but not wired into the game yet (code work, no new art)
@@ -42,7 +44,7 @@ The art is in the repo; a coding thread needs to copy or atlas it into `art/` an
 | Cobble ground texture | `art-src/vary/raw/tex_cobble_1.png` | Not used: it is for main roads, which is map pass V8 (a change to what a road is) |
 | Reef tile set | `art-src/tiles/ocean_reef.*` | Wired in `build.py` but off (`REEF=1` to look). The set has one full reef tile, so a patch reads as a slab of the same tile; it wants a few more interior tiles or a reef texture before it goes on the map (`docs/plans/13-map-build-catchup.md`) |
 | The home, isometric: 6 room backdrops, 64 furniture, decoration, keepsake and garden pieces, 3 pet things, 4 outside pictures, the Land office scene and the `home.png` icon (2026-12-18, fifth Pixel Lab pass) | `art/home/`, `art/town/landoffice.png`, `art/icons/home.png` | **In use** (H1 to H4, PRs 133 and 146; the 3 pet things wait for H5). Notes are at the top of `docs/ART-REQUESTS-HOME.md`; check sheet `art-src/home/check-1.png`. The old straight-on set is in `art-src/home/straight/` as a record |
-| Tool icons (axe, pick, rod, sickle) and `meal.png` | `art/icons/` | Economy G5 / G2 not built |
+| Tool icons (axe, pick, rod, sickle) and `meal.png` | `art/icons/` | Tools **in use** (plan 68; tiers 2 and 3 are recoloured by `art-src/gear/tools_gems.py`). `meal.png` is not used |
 | Armour on the hero (trial) | `art-src/battle/armour-trial/` | Trial only: it proved the method. The real layers are asked for in section 1 |
 | Hero battle loop with bow and staff | `art/heroes_battle.png`, `BATTLE_ART` | **In use** when one of the six is equipped |
 

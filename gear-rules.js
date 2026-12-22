@@ -31,6 +31,13 @@ export const SLOT_NAME = Object.fromEntries(GEAR_SLOTS);
 export const ARMOUR_SLOTS = ['head', 'chest', 'hands', 'feet'];
 export const emptyEquip = () => Object.fromEntries(GEAR_SLOTS.map(([k]) => [k, '']));
 
+// A stat gem ('gem_str1', plan 68) and the points it adds to the piece it is set in, by its tier
+export const GEM_PTS = [0, 2, 4];
+export function gemOf(id) {
+  const m = /^gem_(str|end|flx|int|cre|cha)([12])$/.exec(id || '');
+  return m ? { stat: m[1].toUpperCase(), tier: +m[2] } : null;
+}
+
 const rr = r => Math.max(0, Math.min(RARITY.length - 1, Math.round(+r || 0)));
 
 // Bring a saved equip map up to the nine slots: the old 'armor' slot moves to 'chest'.
@@ -62,6 +69,7 @@ export function piece(entry, items) {
     r: rr(own && entry.r !== undefined ? entry.r : base.r),
     ilvl,
     need: ilvl, // the hero's level needed to wear it
+    ...(own && gemOf(entry.gem) ? { gem: entry.gem } : {}),
   };
 }
 
@@ -80,7 +88,14 @@ export const SLOT_STAT = {
 };
 // Stat points on a piece: item level / div x the rarity multiplier, rounded, at least 1. Normal gear has none.
 // Returns {STR: 2, END: 1}: one or two stats, the first getting the odd point. div 0 switches points off.
+// A gem set in the piece adds its own points on top.
 export function piecePoints(p, div = 5) {
+  const out = ownPoints(p, div),
+    g = p && +div > 0 && gemOf(p.gem);
+  if (g) out[g.stat] = (out[g.stat] || 0) + GEM_PTS[g.tier];
+  return out;
+}
+function ownPoints(p, div) {
   const mult = p ? RARITY[rr(p.r)].mult : 0;
   if (!mult || !(+div > 0)) return {};
   const n = Math.max(1, Math.round((p.ilvl / div) * mult));
