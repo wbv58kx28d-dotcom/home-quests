@@ -34,12 +34,13 @@ function calm(lv, play, secs = 60) {
   w.document.body.append(el);
   g('mgCalm')(el, lv, () => {});
   const orb = el.querySelector('.orb'),
+    pad = el.querySelector('.mgcalm'),
     text = s => el.querySelector(s).textContent,
     says = new Set();
   let down = false;
   for (let i = 0; i < secs * 20 && !orb.disabled; i++) {
     const want = play(i / 20, text('.cue'));
-    if (want !== down) orb.dispatchEvent(new w.Event(want ? 'pointerdown' : 'pointerup', { cancelable: true }));
+    if (want !== down) pad.dispatchEvent(new w.Event(want ? 'pointerdown' : 'pointerup', { cancelable: true }));
     down = want;
     ms += 50;
     const f = next;
@@ -67,9 +68,9 @@ for (const lv of ['easy', 'medium', 'hard']) {
   test(`Calm focus (${lv}) says what to do when the finger is wrong`, () => {
     const tapped = calm(lv, t => t < 0.2),
       stuck = calm(lv, () => true);
-    assert.equal(tapped.cue, 'Your mind wandered');
+    assert.equal(tapped.cue, 'Out of time');
     assert.ok(tapped.says.includes('Press the circle and keep holding'));
-    assert.equal(stuck.cue, 'Your mind wandered');
-    assert.ok(stuck.says.includes('Lift your finger off the circle'));
+    assert.equal(stuck.cue, 'Out of time');
+    assert.ok(stuck.says.includes('Lift your finger off the screen'));
   });
 }

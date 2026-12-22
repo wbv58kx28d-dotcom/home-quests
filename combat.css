@@ -812,38 +812,84 @@
 .mini.mgsnd {
   font-size: 13px;
 }
-/* Calm focus */
+/* Calm focus: blue is hold, green is let go, gold is "you are doing the other one" */
 .mgcalm {
+  --calm: #8cbeff;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-}
-.mgcalm .orb {
-  position: relative;
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  padding: 0;
-  background: radial-gradient(circle, #26303d 0%, #1b1f27 70%);
-  border: 1px solid var(--line);
+  cursor: pointer;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+.mgcalm.out {
+  --calm: #7fd6a0;
+}
+.mgcalm.off {
+  --calm: var(--gold);
+}
+.mgcalm .cue {
+  font:
+    700 32px/1.2 'HQ Digits',
+    'Pixelify Sans',
+    monospace;
+  align-self: stretch;
+  margin: 10px 0 0;
+  padding: 8px;
+  border: 2px solid var(--calm);
+  border-radius: 12px;
+  text-align: center;
+  color: var(--calm);
+}
+/* filled while the finger should be down, an empty outline while it should be up */
+.mgcalm:not(.out):not(.end) .cue {
+  background: var(--calm);
+  color: #14181f;
+}
+.mgcalm .sub {
+  margin: 0;
+  text-align: center;
+}
+.mgcalm .calmsay {
+  font-size: 17px;
+  color: var(--ink);
+}
+.mgcalm.off .calmsay {
+  color: var(--gold);
+}
+.mgcalm .calmtip {
+  min-height: 1.4em;
+}
+.mgcalm .orb {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  margin: 6px 0;
+  border-radius: 50%;
+  padding: 0;
+  background: radial-gradient(circle, #26303d 0%, #1b1f27 70%);
+  border: 1px solid var(--line);
+  touch-action: none;
+}
 .mgcalm .ring {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(140, 190, 255, 0.32), rgba(140, 190, 255, 0.06) 65%, transparent 70%);
-  border: 2px solid rgba(160, 205, 255, 0.55);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--calm) 38%, transparent),
+    color-mix(in srgb, var(--calm) 10%, transparent) 65%,
+    transparent 70%
+  );
+  border: 3px solid var(--calm);
   transform: scale(0.45);
   will-change: transform;
 }
-.mgcalm .orb.held .ring {
-  border-color: #bfe3ff;
-  box-shadow: 0 0 24px rgba(160, 205, 255, 0.45);
+.mgcalm.held .ring {
+  box-shadow: 0 0 24px color-mix(in srgb, var(--calm) 50%, transparent);
 }
 .mgcalm .core {
   position: absolute;
@@ -852,48 +898,60 @@
   align-items: center;
   justify-content: center;
 }
-.mgcalm .cue {
-  font:
-    700 28px 'HQ Digits',
-    'Pixelify Sans',
-    monospace;
-  color: #bfe3ff;
-  margin: 8px 0 0;
+/* before the first press: a pretend fingertip presses, the circle grows, it lifts, the circle shrinks */
+.mgcalm .tip {
+  display: none;
 }
-.mgcalm .sub {
-  margin: 0;
-  text-align: center;
+.mgcalm.wait .tip {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 58px;
+  margin: -14px 0 0 -23px;
+  border-radius: 23px 23px 18px 18px;
+  background: #f3d3b8;
+  border: 3px solid #14181f;
+  animation: calmtip 5s ease-in-out infinite;
 }
-.mgcalm .calmsay {
-  font-size: 16px;
-  color: var(--ink);
+.mgcalm.wait .ring {
+  animation: calmring 5s ease-in-out infinite;
 }
-.mgcalm .calmtip {
-  min-height: 1.4em;
+@keyframes calmtip {
+  0%,
+  8% {
+    transform: translate(34px, 44px) scale(1.25);
+    opacity: 0.45;
+  }
+  16%,
+  52% {
+    transform: none;
+    opacity: 1;
+  }
+  60%,
+  100% {
+    transform: translate(34px, 44px) scale(1.25);
+    opacity: 0.45;
+  }
 }
-/* the finger is doing the opposite of the word */
-.mgcalm .orb.off .ring {
-  border-color: var(--gold);
-  background: radial-gradient(circle, rgba(240, 190, 90, 0.3), rgba(240, 190, 90, 0.06) 65%, transparent 70%);
-  box-shadow: none;
-}
-.mgcalm .calmsay.off {
-  color: var(--gold);
-}
-/* before the first press */
-.mgcalm .orb.wait .ring {
-  animation: calmwait 1.6s ease-in-out infinite alternate;
-}
-@keyframes calmwait {
-  from {
+@keyframes calmring {
+  0%,
+  16% {
     transform: scale(0.45);
   }
-  to {
-    transform: scale(0.6);
+  52%,
+  56% {
+    transform: scale(1);
+  }
+  95%,
+  100% {
+    transform: scale(0.45);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mgcalm .orb.wait .ring {
+  .mgcalm.wait .tip,
+  .mgcalm.wait .ring {
     animation: none;
   }
 }
