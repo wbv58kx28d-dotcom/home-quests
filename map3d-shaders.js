@@ -145,7 +145,7 @@ void main(){
     else if(pat==8.){ float k=floor(q.y/1.6); t+=(h2(vec2(floor(q.x*2.2),k))-.5)*1.5; if(fract(q.y/1.6)<.22) t-=1.1; }
     else if(pat==9.){ t=3.5+vo.y*1.1; warm=1.; }
     else if(pat==10.){ row=${R.smoke}.; t=3.6+sh*2.6+hemi; }
-    else if(pat==12.){ t=2.+sh*3.+vo.y*.8+(h2(floor(q*2.2)+vi.x)-.5)*2.; }
+    else if(pat==12.){ t=2.+sh*2.4+q.y*.6+(h2(floor(q*2.2)+vi.x)-.5)*2.; }
     bool bare=(pat==2.||pat==8.)&&q.y<2.7+(vno(vec2(q.x*.8,q.y*.4+N.x*9.))-.5)*2.6; // snow slides off the foot of a roof, so its colour still shows
     if(snowy&&!bare&&N.y>.45&&pat!=9.&&pat!=10.&&pat!=5.){ row=${R.snow}.; t=3.6+sh*2.6+(pat==2.||pat==8.?(fract(q.y/1.15)<.34?-.9:0.):0.); }
     t-=cloud*.7*sh;
