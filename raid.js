@@ -62,6 +62,7 @@ import {
   beaten,
   bossMax,
   bossOf,
+  bossWins,
   bossOfWeek,
   daysLeft,
   finUnsent,
@@ -77,6 +78,7 @@ import {
   raidSet,
   raidsDue,
   roomToday,
+  titleAt,
   tookPart,
   unsent,
   withMine,
@@ -255,7 +257,9 @@ function won(r) {
     n = inLine(b.n),
     got = raidLoot(REGION_MAT[b.id], flag('classes') ? MONSTER_PART[b.mon] : '', settings),
     gold = difEarn(raidSet(settings, 'raidGold'));
-  state.raid = { ...state.raid, got: [...(state.raid.got || []), r.wk].slice(-GOT_KEEP) };
+  const won = bossWins(state);
+  won[b.id] = (won[b.id] || 0) + 1;
+  state.raid = { ...state.raid, got: [...(state.raid.got || []), r.wk].slice(-GOT_KEEP), won };
   // it comes once a week, so a full pack never costs a hero their share
   const { left } = lootToPack(got);
   for (const k in left) if (left[k] > 0) state.mats[k] = (state.mats[k] || 0) + left[k];
@@ -263,11 +267,14 @@ function won(r) {
   const pot = potWin(r.wk); // Stars for the family pot, never for the hero
   state.wins = (state.wins || 0) + 1;
   state.log.unshift({ t: `Finished ${n} with the family`, xp: 0, prof: null, ts: Date.now(), gold });
+  const title = titleAt(Object.values(won).reduce((a, n) => a + n, 0));
   emit('battleWin', { monster: b.mon, region: b.id, at: state.map?.at, how: 'battle', gold, raid: b.id });
   emit('cheer', {
     size: 'win',
     head: `${b.n} is beaten!`,
-    sub: pot ? `+${pot} ★ for the family pot` : 'You landed the last blow!',
+    sub:
+      [title && `New title: ${title}`, pot && `+${pot} ★ for the family pot`].filter(Boolean).join(' · ') ||
+      'You landed the last blow!',
     pic: bossPic(b, 128),
   });
   if (lab) (r.fin ??= {})[active] = true;

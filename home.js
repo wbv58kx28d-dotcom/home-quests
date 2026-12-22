@@ -40,6 +40,8 @@ import {
   withUndo,
   because,
 } from './core.js';
+import { bossOf, bossWins } from './raid-rules.js';
+import { bossPic } from './raid.js';
 import { coin, shopExtra, shopGate } from './town.js';
 import {
   HOME_DEFAULTS,
@@ -174,6 +176,8 @@ function overlay(h, d, s) {
   if (!x) return '';
   if (d.id === 'plaque' && MONSTERS?.[x])
     return `<img class="pix hov" src="art/mon/${x}.png" alt="" style="${box(d.x + 13, d.y + 10, 22, 22)}">`;
+  if (d.id === 'boss_plaque')
+    return `<span class="hov hboss" style="${box(d.x + 8, d.y + 5, 32, 32)}">${bossPic(bossOf(x), 0)}</span>`;
   if (d.id === 'armour_stand') {
     const ic = ITEMS[chestOf(x, s)]?.ic;
     return ic
@@ -195,7 +199,10 @@ const chestOf = (region, s = state) =>
   (s?.inv || [])
     .map(e => (typeof e === 'string' ? e : e?.id))
     .find(id => ITEMS[id]?.set === region && ITEMS[id]?.slot === 'chest') || '';
-const spotLabel = (h, s) => `${s.say}: ${PIECES[String(h.put[s.id] || '').split(':')[0]]?.n || 'empty'}`;
+const spotLabel = (h, s) => {
+  const [id, x] = String(h.put[s.id] || '').split(':');
+  return `${s.say}: ${id === 'boss_plaque' && x ? `${bossOf(x).n} trophy` : PIECES[id]?.n || 'empty'}`;
+};
 
 // ---------- My home ----------
 function renderHome() {
@@ -325,6 +332,15 @@ function pickExtra(h, id, now) {
         : '<p class="sub">Win battles to collect monster parts, then come back to hang a trophy.</p>'
     }`;
   }
+  if (now === 'boss_plaque') {
+    const up = extraOf(h.put[id]);
+    return `<div class="sect">The boss on this trophy</div><div class="hpick">${beatenBosses()
+      .map(
+        b =>
+          `<button type="button" data-homeboss="${b}"${b === up ? ' aria-pressed="true"' : ''}>${bossPic(bossOf(b), 48)}<b>${esc(bossOf(b).n)}</b><span class="sub">${b === up ? 'On it now' : `Beaten ${bossWins(state)[b]}×`}</span></button>`,
+      )
+      .join('')}</div><p class="sub">Every new raid boss you beat brings one more trophy.</p>`;
+  }
   if (now === 'armour_stand') {
     const sets = SET_REGIONS.filter(r => chestOf(r.id));
     return `<div class="sect">Armour for the stand</div>${
@@ -335,6 +351,7 @@ function pickExtra(h, id, now) {
   }
   return '';
 }
+const beatenBosses = () => Object.keys(bossWins(state));
 function setExtra(kind, x) {
   const h = H(),
     v = String(h.put[pick] || '').split(':')[0];
@@ -347,7 +364,7 @@ function setExtra(kind, x) {
     state.mats[k]--;
     because('Changed a plaque at home');
     if (!state.mats[k]) delete state.mats[k];
-  } else if (!chestOf(x)) return;
+  } else if (kind === 'boss_plaque' ? !beatenBosses().includes(x) : !chestOf(x)) return;
   h.put[pick] = `${kind}:${x}`;
   pick = '';
   save();
@@ -360,7 +377,7 @@ const pieceHint = s =>
 
 function putPiece(id) {
   const h = H();
-  if (!pick || !place(h, pick, id))
+  if (!pick || !place(h, pick, id, beatenBosses()))
     return toast(
       PIECES[id]?.per === 'room' && freeCount(h, id) > 0
         ? `One ${PIECES[id].n.toLowerCase()} for each room`
@@ -593,6 +610,8 @@ function labActs() {
       if (!h.fr.length) h.fr.push({ p: 'bake', i: '🧁', n: 'Baking together' });
       const all = {};
       for (const id in PIECES) if (isKeepsake(id)) all[id] = 1;
+      all.boss_plaque = 2;
+      state.raid = { ...state.raid, won: { vale: 1, coast: 1, ...bossWins(state) } };
       all.books_3 = all.sill_plant_4 = all.lesson_medals_3 = 1;
       earn(h, all);
       state.mats.p_wolf = (+state.mats.p_wolf || 0) + 1;
@@ -666,6 +685,7 @@ export function init() {
     }
     if ((b = e.target.closest('[data-homeput]'))) return putPiece(b.dataset.homeput);
     if ((b = e.target.closest('[data-hometake]'))) return takeOff(b.dataset.hometake);
+    if ((b = e.target.closest('[data-homeboss]'))) return setExtra('boss_plaque', b.dataset.homeboss);
     if ((b = e.target.closest('[data-hometrophy]'))) return setExtra('plaque', b.dataset.hometrophy);
     if ((b = e.target.closest('[data-homearmour]'))) return setExtra('armour_stand', b.dataset.homearmour);
     if ((b = e.target.closest('[data-homeroom]'))) {

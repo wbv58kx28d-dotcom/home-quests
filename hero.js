@@ -1,6 +1,7 @@
 // Home Quests: the hero's own views: Professions, Character and My quests.
 import { renderQkMine } from './questkit.js';
 import { levelColour, levelTop, lvlFrom, lvlLine, showLv, color, liveSteps, stepsLeft } from './rules.js';
+import { RAID_TITLES, bossTotal } from './raid-rules.js';
 import { STAT_FROM } from './req-rules.js';
 import { $, esc } from './util.js';
 import {
@@ -202,6 +203,9 @@ function renderChar() {
     ['Visit 5 places', 'Wayfarer', state.map.visited.length >= 5],
     ['Visit every place', 'Cartographer', state.map.visited.length >= PLACES.length],
   ];
+  const bosses = bossTotal(state);
+  if (flag('raid') || bosses)
+    t.push(...RAID_TITLES.map(([n, name]) => [`Beat ${n} family raid bosses`, name, bosses >= n]));
   $('titles').innerHTML = t
     .map(x => `<span class="${x[2] ? 'got' : ''}" title="${esc(x[0])}">${esc(x[1])}</span>`)
     .join('');

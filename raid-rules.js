@@ -94,10 +94,10 @@ export const daysLeft = today => {
 };
 
 // ---------- a hero's own part, kept in the save ----------
-// state.raid = { wk, n, day, dn, in, got, hail }: this week's damage in all, today's, whether the hero took part, the
-// weeks whose loot was won, and the last week whose empty bar was celebrated. The total (not each hit) is what goes to the shared record, so sending it twice, or a
+// state.raid = { wk, n, day, dn, in, got, hail, won }: this week's damage in all, today's, whether the hero took part, the
+// weeks whose loot was won, the last week whose empty bar was celebrated, and how often each boss was beaten. The total (not each hit) is what goes to the shared record, so sending it twice, or a
 // day late from a phone with no signal, can never count a quest twice.
-export const RAID_STATE = () => ({ wk: '', n: 0, day: '', dn: 0, in: false, got: [], hail: '' });
+export const RAID_STATE = () => ({ wk: '', n: 0, day: '', dn: 0, in: false, got: [], hail: '', won: {} });
 export const GOT_KEEP = 12;
 
 // Real life only: a quest with a skill. Game play is paid quietly, and thank-yous and steps say `nohit`. A tick list
@@ -171,6 +171,25 @@ export const raidLoot = (mat, part, settings) => {
   const n = raidSet(settings, 'raidMats');
   return { ...(mat && n > 0 ? { [mat]: n } : {}), ...(part ? { [part]: 2 } : {}) };
 };
+
+// ---------- what a hero keeps (R4) ----------
+// how often this hero beat each boss: { vale: 2 }. `got` only keeps the last weeks; wins from before `won` was
+// kept are read from the bestiary's boss pages.
+export function bossWins(s) {
+  const out = {};
+  for (const { id } of BOSSES) {
+    const n = Math.max(num(s?.raid?.won?.[id]), num(s?.bestiary?.['raid_' + id]));
+    if (n > 0) out[id] = n;
+  }
+  return out;
+}
+export const bossTotal = s => Object.values(bossWins(s)).reduce((a, n) => a + n, 0);
+export const RAID_TITLES = [
+  [5, 'Boss Buster'],
+  [20, 'Shield of Hearthstead'],
+];
+// the title that win number n earns, or ''
+export const titleAt = n => RAID_TITLES.find(t => t[0] === n)?.[1] || '';
 
 // ---------- the feed ----------
 // The mark a hit took the bar past: 'three quarters', 'half', 'a quarter', 'none' when it is empty, or ''. Only the
