@@ -84,7 +84,7 @@ export function init() {
   recipeGate(r => !r.tool || ITEMS[r.item].tt === toolTier(state.inv, r.tool) + 1);
   labCard(
     'Gathering tools',
-    `<p class="sub">Turn on "Gathering tools" and "Gathering and the pack limit" under Features in this tab first.</p>
+    `<p class="sub">Turn on "Gathering tools" and "Gathering" under Features in this tab first.</p>
     <div class="row">${[0, 1, 2, 3].map(t => `<button class="ghost" data-labact="tools${t}">${t ? `Tier ${t} tools` : 'No tools'}</button>`).join('')}</div>`,
   );
   for (const t of [0, 1, 2, 3])

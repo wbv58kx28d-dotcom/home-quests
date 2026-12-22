@@ -48,7 +48,7 @@ export const knows = (r, known) => !!r && (r.how === 'start' || (known || []).in
 // Everything that stands between the hero and making one: [] when it can be made.
 // A recipe may name the town tier it needs (`at`) apart from its rarity tier (armour sets, plan 16).
 // ctx: {known, mats, gold, skill, tierHere (the workshop's tier in this town, 0 when absent), owned (item ids),
-//       itemOk(id) (false for an item whose slot is switched off), room (pack room left),
+//       itemOk(id) (false for an item whose slot is switched off),
 //       homeFull (a home piece she already has as many of as she may own)}
 export function craftCheck(r, ctx) {
   const miss = [];
@@ -63,20 +63,17 @@ export function craftCheck(r, ctx) {
   }
   if (n0(ctx.gold) < r.gold) miss.push({ k: 'gold', need: r.gold, have: n0(ctx.gold) });
   if (r.kind === 'home') {
-    // a piece for the home (plan 23) goes to the home, not the pack: no room needed, but she can own only so many
+    // a piece for the home (plan 23) goes to the home, not the pack, and she can own only so many
     if (ctx.homeFull) miss.push({ k: 'owned' });
   } else if (r.item) {
     if ((ctx.owned || []).includes(r.item)) miss.push({ k: 'owned' });
     if (ctx.itemOk && !ctx.itemOk(r.item)) miss.push({ k: 'off' });
-  } else {
-    const used = Object.values(r.mats).reduce((a, b) => a + b, 0);
-    if (r.cnt - used > n0(ctx.room)) miss.push({ k: 'room' });
   }
   return miss;
 }
 
 // Which part of a workshop's own sheet a recipe goes in (plan 56), from craftCheck's answer: 'ready' to make now,
-// 'need' (materials, gold, skill or room), 'learn', 'away' (known, but this town's workshop is too small) or
+// 'need' (materials, gold or skill), 'learn', 'away' (known, but this town's workshop is too small) or
 // 'have' (she owns one, or as many as she may).
 export function recipeShelf(miss) {
   const has = k => miss.some(m => m.k === k);

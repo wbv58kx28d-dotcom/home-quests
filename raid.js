@@ -260,9 +260,7 @@ function won(r) {
   const won = bossWins(state);
   won[b.id] = (won[b.id] || 0) + 1;
   state.raid = { ...state.raid, got: [...(state.raid.got || []), r.wk].slice(-GOT_KEEP), won };
-  // it comes once a week, so a full pack never costs a hero their share
-  const { left } = lootToPack(got);
-  for (const k in left) if (left[k] > 0) state.mats[k] = (state.mats[k] || 0) + left[k];
+  lootToPack(got);
   state.gold += gold;
   const pot = potWin(r.wk); // Stars for the family pot, never for the hero
   state.wins = (state.wins || 0) + 1;

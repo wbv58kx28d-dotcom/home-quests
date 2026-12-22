@@ -39,7 +39,6 @@ import {
 import { apf } from './travel.js';
 import { coin, shopExtra, shopReady } from './town.js';
 import { spotAt } from './gather-rules.js';
-import { packRoom } from './gather.js';
 import { benches, villagesOn } from './villages.js';
 import { matUses } from './matuse.js';
 import { dailySource } from './board.js';
@@ -804,11 +803,10 @@ function pickIt(slot) {
   const pl = PL(),
     p = pl.at[slot];
   if (!canPick(p)) return;
-  if (packRoom() < 1) return toast('Your pack is full. It will wait for you.');
   const got = pick(pl, slot, Math.random(), cfg());
   if (!got) return;
   because(`Picked from your ${low(PLANTS[p.k].n)}`, 'gather');
-  state.mats[got.mat] = (+state.mats[got.mat] || 0) + Math.min(got.n, packRoom());
+  state.mats[got.mat] = (+state.mats[got.mat] || 0) + got.n;
   save();
   render();
   toast(

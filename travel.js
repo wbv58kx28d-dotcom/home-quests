@@ -103,7 +103,7 @@ const AP = {
   steps: () => Math.max(100, +settings.apSteps || 1000),
   min: () => Math.max(1, +settings.apMin || 10),
   road: () => r1((+settings.roadAP || 5) + 0.1 * (statPts('END') - 1)),
-  // fx 'apcap': more room in the pool (a pet's Long legs)
+  // fx 'apcap': more room in the pool (a pet's Long legs, a worn pack)
   cap: () => r1(poolCap(statPts('STR'), AP.str(), fxSum('apcap'))),
   str: () => Math.max(0, +(settings.apStr ?? 1) || 0),
   // AP earned while the pool is full still count at this percent

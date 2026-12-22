@@ -429,8 +429,7 @@ export function settleRelease(p, ask, treats, slots) {
 const ab = (id, n, from, t, d, o = {}) => ({ id, n, from, t, d, ...o });
 export const ABILITIES = Object.fromEntries(
   [
-    ab('packCarrier', 'Pack carrier', 'stat:STR', 'loot', '+5 room in the pack', {
-      fx: { pack: 5 },
+    ab('packCarrier', 'Pack carrier', 'stat:STR', 'loot', 'A 15% chance of one more of whatever you gather', {
       needs: 'gather',
       live: true,
     }),
@@ -698,7 +697,8 @@ export const hoardGold = (p, gold) =>
 export const findMul = p => (hasAbility(companion(p), 'curious') ? 1.5 : 1);
 
 // ---------- P4b: the rest ----------
-// Gathering with a profession ability out: a 25% chance of one more of its material (or a treat for Welcome party).
+// Gathering with a profession ability out: a 25% chance of one more of its material (or a treat for Welcome party),
+// and with Pack carrier a 15% chance whatever it is.
 // Returns {mat: id or 'treat'} or null. Counts toward the day's material cap (treats don't).
 export function gatherExtra(p, mat, today, rng = Math.random) {
   const pet = companion(p);
@@ -715,6 +715,10 @@ export function gatherExtra(p, mat, today, rng = Math.random) {
       d.mats = (d.mats || 0) + 1;
       return { mat };
     }
+  }
+  if (hasAbility(pet, 'packCarrier') && (d.mats || 0) < MAT_CAP && rng() < 0.15) {
+    d.mats = (d.mats || 0) + 1;
+    return { mat };
   }
   return null;
 }

@@ -150,10 +150,9 @@ function finish(id, a) {
     save();
   } else {
     const mat = spotMat(id);
-    const got = mat ? lootToPack({ [mat]: 1 }) : null;
-    const kept = got && got.kept[mat];
+    if (mat) lootToPack({ [mat]: 1 });
     const msg = award({ xp: xpFor(id), prof: a.prof, txt: `${a.n} at ${PLACE[id].n}`, nohit: true, quiet: true });
-    out = `${a.n}: done! ${msg}${kept ? ` · +1 ${matN(mat)}` : mat ? ' · your pack is full' : ''}`;
+    out = `${a.n}: done! ${msg}${mat ? ` · +1 ${matN(mat)}` : ''}`;
   }
   emit('placeAct', { place: id, rest: !!a.rest });
   return out;

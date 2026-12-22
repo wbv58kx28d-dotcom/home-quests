@@ -73,7 +73,7 @@ test('tools: the recipes fit the Forge, and only Anvilhold makes them', () => {
   for (const r of Object.values(toolRecipes(WORKSHOPS))) {
     assert.equal(r.skill, CRAFT_SKILL[r.tier]);
     for (const m in r.mats) assert.ok(MATS[m], m);
-    const ctx = { known: [], mats: r.mats, gold: 999, skill: { tink: r.skill }, owned: [], room: 0 };
+    const ctx = { known: [], mats: r.mats, gold: 999, skill: { tink: r.skill }, owned: [] };
     assert.deepEqual(craftCheck(r, { ...ctx, tierHere: 3 }), []);
     assert.deepEqual(craftCheck(r, { ...ctx, tierHere: 1 }), [{ k: 'town' }]);
     assert.equal(craftApply(r, r.mats, 999).item, r.item);

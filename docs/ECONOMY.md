@@ -28,9 +28,9 @@ All numbers are starting values and belong in `settingDefaults()`.
 
 ## The loop
 
-1. See something worth making: a sword, a bigger pack, a meal, a pet treat.
+1. See something worth making: a sword, a travel pack, a meal, a pet treat.
 2. Its recipe names the materials and the workshop.
-3. Travel to where each material is found. Spend AP to gather until the pack is full.
+3. Travel to where each material is found. Spend AP to gather.
 4. Carry it to the town with the right workshop. Refine and craft.
 5. The new gear raises a stat, which opens a harder place, spot or quest.
 
@@ -62,7 +62,7 @@ A gathering spot is a property of a place: `gather: {mat, ap, req}` on the place
 
 - Standing at a spot, the place card shows **Gather**: the material, the AP per unit, the room left in the pack.
 - **Gather now** spends AP from the pool, as many units as the player asks for.
-- **Keep gathering** makes new AP flow into gathering as it is earned, the same way AP flows down a road today (`earnAP()` in `travel.js`), until the pack is full or the hero leaves.
+- **Keep gathering** makes new AP flow into gathering as it is earned, the same way AP flows down a road today (`earnAP()` in `travel.js`), until the hero leaves.
 - Cost: 2 AP a unit at tier 1, 3 at tier 2, 4 at tier 3. These are starting points; any cost can be a decimal (see "AP in tenths").
 - Gathering pays no XP and no Stars. It is the in-game half; the AP it spends came from real activity.
 - A better tool gathers faster (see "Tools").
@@ -94,11 +94,9 @@ AP is already fractional inside the game: it is rounded to one decimal (`r1()` i
 
 ## The pack
 
-- Holds **20 units** of materials and refined goods. Gear never counts: worn or stored, it lives in the armoury (see "The gear screen").
-- +1 unit for each Strength point above 1.
-- Bigger packs are gear in a new `pack` slot, sold at the Outfitter and craftable: Satchel (20), Trail pack (30), Explorer's pack (45).
-- When the pack is full, gathering stops and a monster's drop is left behind with a clear message. Nothing already in the pack is ever lost.
-- Heroes who hold more than the limit on the day this ships keep it all; the limit applies only to adding more.
+- Holds **any amount** of materials and refined goods. Gear never counts: worn or stored, it lives in the armoury (see "The gear screen").
+- Until 2026-12-22 it held 20 units, more with Strength and bigger packs, and left the rest behind. The limit is gone from gathering, loot, crafting, the market and the plants.
+- Trail pack and Explorer's pack stay as gear in the `pack` slot, sold at the Outfitter and craftable. They now give room in the AP pool: +3 and +6.
 
 ## Towns
 
@@ -288,7 +286,7 @@ Each phase is one or two PRs behind a flag (`gather`, `craft`, `gearstats`).
 | Phase | What ships | Needs | Effort | Stream |
 |---|---|---|---|---|
 | G0. Groundwork | `req-rules.js` with `meets()` and tests; a level and a `gather` field per place in the Map editor; road lengths to one decimal; `has` per town | Map review M1 | M | B, D, G |
-| G1. Gathering | Spots at the eight existing places, the Gather card, "keep gathering", the pack limit, the three packs, lab controls | G0 | M | D (`gather.js`) |
+| G1. Gathering | Spots at the eight existing places, the Gather card, "keep gathering", the packs, lab controls | G0 | M | D (`gather.js`) |
 | G2. Workshops and crafting | Town specialities, workshop sheets, recipes with workshop and profession, earned recipes, refining, meals, the market; monsters' drops changed | G1 | M to L | E (`craft.js`), D (`town.js`) |
 | G3a. Gear model and screen | Rarity and item level on every piece, the nine slots, the Armoury view with compare, existing items carried over | G0 | M | E (`gear.js`) |
 | G3b. Gear stats | Stat points on gear, total and capped stats, the Character tab | G3a | M | E |

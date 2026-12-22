@@ -125,7 +125,7 @@ The pool is 27 abilities. Three give a Star; the rest are in-game.
 
 | Stat | Ability | What it does |
 |---|---|---|
-| STR | Pack carrier | +5 room in the pack |
+| STR | Pack carrier | A 15% chance of one more of whatever you gather (counts in the 3 a day) |
 | STR | Heavy lifter | 20% chance to keep one ore or wood when forging |
 | END | Trailmate | The first trip of the day costs 1 AP less |
 | END | Long legs | Up to 3 unspent AP carry over the pool limit overnight |

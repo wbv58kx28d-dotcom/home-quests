@@ -1021,14 +1021,11 @@ function battleBonus(e) {
   if (gold) state.gold = (state.gold || 0) + gold;
   const got = {};
   extra.forEach(k => (got[k] = (got[k] || 0) + 1));
-  const { left } = extra.length ? lootToPack(got) : { left: {} };
-  const kept = Object.entries(got)
-    .map(([k, n]) => [k, n - (left?.[k] || 0)])
-    .filter(([, n]) => n > 0);
+  lootToPack(got);
   save();
   const bits = [
     ...(gold ? [`+${gold} gold`] : []),
-    ...kept.map(([k, n]) => `+${n} ${typeof MATS !== 'undefined' ? MATS[k] || k : k}`),
+    ...Object.entries(got).map(([k, n]) => `+${n} ${typeof MATS !== 'undefined' ? MATS[k] || k : k}`),
   ];
   if (bits.length) later_(() => toast(`${petName(pet)} helped: ${bits.join(', ')}`));
 }
@@ -1619,8 +1616,7 @@ export function init() {
       p.treats = (+p.treats || 0) + 1;
       t = `${petName(pet)} found a treat!`;
     } else {
-      const { left } = lootToPack({ [r.mat]: 1 });
-      if (left?.[r.mat]) return;
+      lootToPack({ [r.mat]: 1 });
       t = `${petName(pet)} found 1 more ${typeof MATS !== 'undefined' ? MATS[r.mat] || r.mat : r.mat}!`;
     }
     save();
@@ -1631,8 +1627,7 @@ export function init() {
     const p = P();
     const k = forgeBack(p, e, gameDay());
     if (!k) return;
-    const { left } = lootToPack({ [k]: 1 });
-    if (left?.[k]) return;
+    lootToPack({ [k]: 1 });
     save();
     render();
     later_(() =>

@@ -154,7 +154,7 @@ function shopSheet() {
   // a weapon needs its class's level once class battles are on; everything else the hero's level
   const lock = x => (x.slot ? wearLock(x.id) : x.lv > lv ? `needs level ${showLv(x.lv)}` : '');
   const row = (x, state2, btn) =>
-    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${itemStatHtml(x.id) ? itemStatHtml(x.id) + ' · ' : ''}${esc(x.pack ? `Holds ${x.pack} units of materials` : x.tool ? toolWhat(x) : fxText(x.fx))}${lock(x) ? ` · ${lock(x)}` : ''}${x.slot ? ` · ${SLOTS[x.slot] || MORE_SLOTS[x.slot] || GATHER_SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
+    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${itemStatHtml(x.id) ? itemStatHtml(x.id) + ' · ' : ''}${esc(x.tool ? toolWhat(x) : fxText(x.fx))}${lock(x) ? ` · ${lock(x)}` : ''}${x.slot ? ` · ${SLOTS[x.slot] || MORE_SLOTS[x.slot] || GATHER_SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
   const buyBtn = (x, act) =>
     lock(x)
       ? `<button disabled>${x.slot === 'weapon' && flag('classes') ? 'Locked' : `Lv ${showLv(x.lv)}`}</button>`

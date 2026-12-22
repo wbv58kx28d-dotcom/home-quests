@@ -35,43 +35,18 @@ export function spotAt(place, costs = [2, 3, 4]) {
   return { mat: g.mat, ap: Math.max(0.1, r1(+ap || 2)), tier, own: !!own, ...(g.req ? { req: g.req } : {}) };
 }
 
-// What the pack holds: every unit of material and refined goods (state.mats). Gear never counts.
-export const packUsed = mats => Object.values(mats || {}).reduce((a, n) => a + Math.max(0, Math.floor(+n || 0)), 0);
-
-// The pack's size: the bag's (or the base when no bag is worn), +1 for each Strength point above 1.
-export const packCap = (bag, str, base = 20) =>
-  Math.floor(+bag || +base || 20) + Math.max(0, Math.floor(+str || 1) - 1);
-
-// How many units a pool of AP buys, at most `room`.
-export function unitsFor(ap, cost, room = Infinity) {
+// How many units a pool of AP buys.
+export function unitsFor(ap, cost) {
   const c = tenths(cost);
   if (c <= 0) return 0;
-  return Math.max(0, Math.min(Math.floor(room), Math.floor(tenths(ap) / c)));
+  return Math.max(0, Math.floor(tenths(ap) / c));
 }
 
 // "Keep gathering": newly earned AP flow into the spot. prog is the AP already put toward the next unit.
-// Returns {units, prog, spill, full}: spill is AP left over once the pack is full (back to the pool).
-export function keepStep(prog, earned, cost, room) {
+// Returns {units, prog}: the units gathered and the AP left toward the one after.
+export function keepStep(prog, earned, cost) {
   const total = tenths(prog) + tenths(earned),
     c = Math.max(1, tenths(cost));
-  const units = Math.max(0, Math.min(Math.floor(room), Math.floor(total / c)));
-  const rest = total - units * c;
-  const full = units >= Math.floor(room);
-  return full ? { units, prog: 0, spill: rest / 10, full } : { units, prog: rest / 10, spill: 0, full };
-}
-
-// Put loot into the pack as far as there is room. Returns {kept, left}: both {mat: n}.
-// Nothing already in the pack is ever touched.
-export function packAdd(mats, got, cap) {
-  let room = Math.max(0, Math.floor(cap) - packUsed(mats));
-  const kept = {},
-    left = {};
-  for (const k in got) {
-    const n = Math.max(0, Math.floor(+got[k] || 0)),
-      take = Math.min(n, room);
-    room -= take;
-    if (take) kept[k] = take;
-    if (n - take) left[k] = n - take;
-  }
-  return { kept, left };
+  const units = Math.max(0, Math.floor(total / c));
+  return { units, prog: (total - units * c) / 10 };
 }

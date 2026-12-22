@@ -28,7 +28,6 @@ import { MAT_TIER } from './gather-rules.js';
 import { RARITY, newPiece } from './gear-rules.js';
 import { wearLock } from './combat.js';
 import { needsOn } from './needs.js';
-import { packRoom } from './gather.js';
 import { AP, apf } from './travel.js';
 import { toolWhat } from './tools.js';
 import { gemWhat } from './gems.js';
@@ -109,8 +108,6 @@ function why(r, miss, price = '') {
       return 'Not enough gold';
     case 'owned':
       return r.kind === 'home' ? `You have ${HOME_MAX}, the most you can keep` : 'You have one';
-    case 'room':
-      return 'Your pack is full';
     default:
       return '';
   }
@@ -129,7 +126,6 @@ const missFor = (r, tierHere) =>
     tierHere,
     owned: ownedFor(r),
     itemOk,
-    room: packRoom(),
     homeFull: r.kind === 'home' && homeHas(r.out) >= HOME_MAX,
   });
 function recipeRow(r, tierHere, own = false) {
@@ -150,11 +146,7 @@ function recipeRow(r, tierHere, own = false) {
   const what = home
     ? `For your home${homeHas(r.out) ? ` · you have ${homeHas(r.out)}` : ''}`
     : x
-      ? [
-          itemStatHtml(x.id),
-          esc(x.tool ? toolWhat(x) : fxText(x.fx) || (x.pack ? `Holds ${x.pack} units` : '')),
-          x.lv > 1 ? `level ${showLv(x.lv)}` : '',
-        ]
+      ? [itemStatHtml(x.id), esc(x.tool ? toolWhat(x) : fxText(x.fx)), x.lv > 1 ? `level ${showLv(x.lv)}` : '']
           .filter(Boolean)
           .join(' · ')
       : MEALS[r.out]
@@ -238,7 +230,6 @@ function market() {
   // not gems: one is worth far more than the market pays
   const sellable = Object.keys(state.mats || {}).filter(k => have(k) > 0 && MATS[k] && !/^gem_/.test(k));
   const buyable = Object.keys(MAT_TIER).filter(k => marketPrice(MAT_TIER[k], pr).buy > 0);
-  const room = packRoom();
   return `<div class="sect">Market</div><p class="sub">Sell anything from your pack. Tier 1 and 2 materials are for sale too, but gathering them is the better deal.</p>
   ${
     sellable
@@ -251,7 +242,7 @@ function market() {
   ${buyable
     .map(k => {
       const p = marketPrice(MAT_TIER[k], pr).buy;
-      return `<div class="srow">${ico(k)}<div class="si"><b>${esc(matN(k))}</b><span>Buy one · you have ${have(k)}</span></div><button class="buy" data-mbuy="${k}" ${state.gold < p || room < 1 ? 'disabled' : ''}>${coin(p)}</button></div>`;
+      return `<div class="srow">${ico(k)}<div class="si"><b>${esc(matN(k))}</b><span>Buy one · you have ${have(k)}</span></div><button class="buy" data-mbuy="${k}" ${state.gold < p ? 'disabled' : ''}>${coin(p)}</button></div>`;
     })
     .join('')}`;
 }
@@ -282,7 +273,6 @@ function bookRow(r, gap = 0) {
     tierHere: 3,
     owned: ownedFor(r),
     itemOk,
-    room: packRoom(),
     homeFull: r.kind === 'home' && homeHas(r.out) >= HOME_MAX,
   });
   const known = knows(r, C().known),
@@ -381,7 +371,6 @@ export function craftBook() {
       tierHere: 3,
       owned: ownedFor(r),
       itemOk,
-      room: packRoom(),
       homeFull: r.kind === 'home' && homeHas(r.out) >= HOME_MAX,
     });
     return { r, s: miss.length ? 1 : 0, gap };
@@ -461,7 +450,6 @@ function make(id) {
     tierHere,
     owned: ownedFor(r),
     itemOk,
-    room: packRoom(),
     homeFull: r.kind === 'home' && homeHas(r.out) >= HOME_MAX,
   });
   if (miss.length) return toast(why(r, miss) || 'Not yet');
@@ -502,7 +490,6 @@ function buyMat(k) {
   const p = marketPrice(MAT_TIER[k], prices()).buy;
   if (!on_() || state.map?.at !== MARKET_AT || state.map?.to || !p) return;
   if (state.gold < p) return toast('Not enough gold yet');
-  if (packRoom() < 1) return toast('Your pack is full');
   state.gold -= p;
   because(`Bought ${matN(k)}`);
   state.mats[k] = have(k) + 1;
