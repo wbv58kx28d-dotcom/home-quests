@@ -1,6 +1,7 @@
 // The 3D map's trees, buildings and bridges (docs/plans/66-map-3d.md): turns a region's file (art/map3d/<region>.json,
 // from art-src/build3d.py) into shapes standing on its land. No browser needed: tests/plan66.test.js checks the layout.
 import { Mesh, PAT, R, mk, rng } from './map3d-shapes.js';
+import { SHOP_SIZE, TOWN_SHOPS, shopBuilding } from './map3d-shops.js';
 
 // trees, one unit tall
 export const leafTree = mk(m => {
@@ -305,20 +306,60 @@ export function buildRegion(D, height, waterAt) {
   }
   const place = (x, z, rot = 0, s = 1, y = height(x, z)) => B.at(x, y, z, rot, s);
   const PLC = Object.fromEntries(D.places.map(p => [p.id, p]));
-  if (PLC.hearth) {
-    // Hearthstead: five homes round a well, as on today's map
-    const { x, y: z } = PLC.hearth;
-    for (const [dx, dz, r, s, c] of [
-      [0, -13, 0, 1.18, 1],
-      [-13.5, -3, 1.1, 1, -1],
-      [13.5, -3, -1.1, 1, 1],
-      [-10, 12, 2.5, 1, 1],
-      [10, 12, -2.5, 1, -1],
-    ]) {
-      place(x + dx, z + dz, r, s);
-      house({ chimney: c });
-      homes.push([x + dx, z + dz, 5.4 * s, 4.65 * s, r]);
+  const corners = (f, g = 0) =>
+    [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].map(([a, b]) => {
+      const c = Math.cos(f[4]),
+        s = Math.sin(f[4]),
+        u = a * (f[2] + g),
+        v = b * (f[3] + g);
+      return [f[0] + u * c + v * s, f[1] - u * s + v * c];
+    });
+  const touch = (f, g, gap = 0) => {
+    const A1 = corners(f, gap),
+      B1 = corners(g);
+    for (const r of [f[4], f[4] + Math.PI / 2, g[4], g[4] + Math.PI / 2]) {
+      const d = [Math.cos(r), -Math.sin(r)],
+        a = A1.map(q => q[0] * d[0] + q[1] * d[1]),
+        b = B1.map(q => q[0] * d[0] + q[1] * d[1]);
+      if (Math.max(...a) <= Math.min(...b) || Math.max(...b) <= Math.min(...a)) return false;
     }
+    return true;
+  };
+  // A town's shops stand in rings round its square, doors to the middle, each on the nearest dry ground that is free
+  function townOf(id) {
+    const { x, y: z } = PLC[id],
+      ways = Object.entries(D.roads)
+        .filter(([k]) => k.split('|').includes(id))
+        .flatMap(([, p]) => p);
+    TOWN_SHOPS[id].forEach((k, n) => {
+      const [a, b, top] = SHOP_SIZE[k];
+      for (let r = 11 + b; r < 46; r += 0.5)
+        for (let i = 0; i < 48; i++) {
+          // start each one a golden angle on from the last, so the rings fill evenly
+          const t = n * 2.4 + i * 0.1309,
+            px = x + Math.cos(t) * r,
+            pz = z + Math.sin(t) * r,
+            f = [px, pz, a, b, Math.atan2(x - px, z - pz)];
+          if (homes.some(q => touch(f, q, 2.8)) || corners(f, 1.5).some(c => waterAt(...c) < 1.5)) continue;
+          if (ways.some(p => touch([p[0], p[1], 1.2, 1.2, 0], f))) continue;
+          homes.push(f);
+          place(px, pz, f[4]);
+          shopBuilding(k, { B, next, pt, house, post, rail, lamps, fires, chim });
+          shops.push({ town: id, k, x: px, z: pz, top: height(px, pz) + top });
+          return;
+        }
+    });
+  }
+  const shops = []; // where each town's shops stand, for their signs
+  if (PLC.hearth) {
+    // Hearthstead: its shops round a well
+    const { x, y: z } = PLC.hearth;
+    townOf('hearth');
     place(x, z);
     next();
     B.drum(0, -0.5, 1.5, 0, 1.7, 1.7, 9, R.rock, PAT.stones);
@@ -464,30 +505,6 @@ export function buildRegion(D, height, waterAt) {
     windmill: [0, 0, 4.4, 4.4, 0.5],
     chapel: [1.6, 0, 8, 5, -0.35],
     wheat: [0, 0, 5.4, 4, 0.2],
-  };
-  const corners = (f, g = 0) =>
-    [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ].map(([a, b]) => {
-      const c = Math.cos(f[4]),
-        s = Math.sin(f[4]),
-        u = a * (f[2] + g),
-        v = b * (f[3] + g);
-      return [f[0] + u * c + v * s, f[1] - u * s + v * c];
-    });
-  const touch = (f, g, gap = 0) => {
-    const A1 = corners(f, gap),
-      B1 = corners(g);
-    for (const r of [f[4], f[4] + Math.PI / 2, g[4], g[4] + Math.PI / 2]) {
-      const d = [Math.cos(r), -Math.sin(r)],
-        a = A1.map(q => q[0] * d[0] + q[1] * d[1]),
-        b = B1.map(q => q[0] * d[0] + q[1] * d[1]);
-      if (Math.max(...a) <= Math.min(...b) || Math.max(...b) <= Math.min(...a)) return false;
-    }
-    return true;
   };
   // Hearthstead's homes are taller than the hero, so its trails end at the edge of the village
   const far = p => Math.hypot(p[0] - PLC.hearth.x, p[1] - PLC.hearth.y) > 21;
@@ -800,5 +817,5 @@ export function buildRegion(D, height, waterAt) {
       bridges.push({ mid, len, rot, arch });
     }
 
-  return { inst, build: B.v, sails, wheels, lamps, fires, chim, bridges, solid, moved, touch, corners };
+  return { inst, build: B.v, sails, wheels, lamps, fires, chim, bridges, shops, solid, moved, touch, corners };
 }

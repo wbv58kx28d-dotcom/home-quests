@@ -14,7 +14,7 @@ from world import load_world
 REGIONS3D = ['vale']
 S, STRIP, PAD = 4, 30, 40          # world px a map unit; how much of a neighbour shows; extra land worked out so distances are right at the edge
 MODELS = {'hearth', 'mill', 'bramble'}      # places map3d-models.js builds; every other place stands as its picture
-FLAT = {'town': 20, 'mark': 12, 'camp': 13}     # level ground round a place
+FLAT = {'town': 28, 'mark': 12, 'camp': 13}     # level ground round a place
 D = np.load(sys.argv[1] if len(sys.argv) > 1 else 'land3d.npz')
 WORLD = load_world('../world.js')
 PL = {p['id']: p for p in WORLD['places']}

@@ -54,7 +54,7 @@ import { qRow } from './board.js';
 import { setDraft } from './creator.js';
 import { siteUrl } from './admin.js';
 import { pendingSteps, setPendingSteps } from './nav.js';
-import { ico, openTown } from './town.js';
+import { ico, openTown, shopSign } from './town.js';
 import {
   eliteCard,
   eliteLine,
@@ -399,17 +399,39 @@ function youTag(x, tip, w, name, inv) {
 }
 // Where the overlay's things land. Flat: the overlay is laid out in map units. 3D: in CSS px, on the turned land.
 // k = overlay units a map unit, inv = overlay units a CSS px, dy = how much shorter up-and-down ground looks.
-const FLAT = { at: (x, y) => [x, y], box: placeBox, shows: () => true, k: 1, dy: 1 };
+const FLAT = {
+  at: (x, y) => [x, y],
+  box: placeBox,
+  feet(p) {
+    const [x0, , x1, y1] = placeBox(p);
+    return [(x0 + x1) / 2, y1];
+  },
+  shows: () => true,
+  k: 1,
+  dy: 1,
+};
 const REACH = { town: 24, mark: 11, camp: 9 }; // how far a place's 3D ground reaches from its middle, in map units
+const SIGNS_FROM = 3; // the zoom (CSS px a map unit) shop signs show from
 function solidMap(v) {
   const s = cam.s,
-    at = (x, y) => v.plane(x, y).map(n => n * s);
+    at = (x, y) => v.plane(x, y).map(n => n * s),
+    reach = {};
+  for (const b of v.shops) {
+    const P = PLACE[b.town];
+    reach[P.id] = Math.max(reach[P.id] || 0, Math.hypot(b.x - P.x, b.y - P.y) + 5);
+  }
   return {
     at,
     box(p) {
       const [x, y] = at(p.x, p.y),
-        r = (REACH[p.k] || 11) * s;
+        r = (reach[p.id] || REACH[p.k] || 11) * s;
       return [x - r, y - r * v.tilt - 6 * s, x + r, y + r * v.tilt];
+    },
+    // where heroes stand at a place: in a built town that is its square, not the edge of it
+    feet(p) {
+      if (reach[p.id]) return at(p.x, p.y + 4);
+      const [x0, , x1, y1] = this.box(p);
+      return [(x0 + x1) / 2, y1];
     },
     shows: (x, y) => v.inside(x, y),
     k: s,
@@ -465,6 +487,44 @@ function signs(v3, V, lv) {
       return `<g class="exit${shut ? ' locked' : ''}" data-region="${r}"><title>To ${esc(n.join(' and '))}</title><rect x="${x - w / 2 - 6}" y="${top - 5}" width="${w + 12}" height="${shut ? 33 : y - top + 10}" fill="transparent"/><path d="M${x - 2},${y} V${top + 20} h4 V${y} z" fill="#6a4732" stroke="#2a1a08"/><rect x="${x - w / 2}" y="${top}" width="${w}" height="23" rx="5" fill="#8a6140" stroke="#2a1a08" stroke-width="1.5"/><text x="${x}" y="${top + 16}" text-anchor="middle">${esc(name)}</text></g>`;
     })
     .reverse() // taller posts stand behind the boards in front
+    .join('');
+}
+// each shop building's sign: the shop's icon, once the map is close enough to tell the buildings apart. The building
+// is the button.
+function shopSigns(v3, hero) {
+  const s = cam.s,
+    w = Math.max(20, Math.min(34, s * 5.5)),
+    put = [...hero], // what is taken: middle, half width, half height
+    free = (x, y) => !put.some(p => Math.abs(p[0] - x) < p[2] + w / 2 + 1 && Math.abs(p[1] - y) < p[3] + w / 2 + 1);
+  if (s < SIGNS_FROM) return '';
+  return v3.shops
+    .map(b => ({ b, S: shopSign(b.town, b.k), foot: v3.plane(b.x, b.y), tip: v3.plane(b.x, b.y, b.top) }))
+    .filter(o => o.S)
+    .sort((a, b) => b.foot[1] - a.foot[1])
+    .map(({ b, S, foot, tip }) => {
+      const mx = tip[0] * s,
+        my = tip[1] * s - w * 0.4;
+      // a sign that would cover another, or the hero, moves to the nearest free spot
+      let x = mx,
+        y = my;
+      for (let d = 2; d < 3 * w && !free(x, y); d += 2)
+        for (const [a, b] of [
+          [0, -1],
+          [-0.8, -0.6],
+          [0.8, -0.6],
+          [-1, 0],
+          [1, 0],
+        ]) {
+          x = mx + a * d;
+          y = my + b * d;
+          if (free(x, y)) break;
+        }
+      put.push([x, y, w / 2, w / 2]);
+      const half = Math.max(w / 2, 5.5 * s),
+        low = (foot[1] + 4) * s;
+      return `<g class="shopmk" data-shopat="${b.town}:${S.k}"><title>${esc(S.n)}</title><rect x="${mx - half}" y="${tip[1] * s}" width="${2 * half}" height="${low - tip[1] * s}" fill="transparent"/><path d="M${x - w * 0.2},${y + w * 0.4} h${w * 0.4} L${mx},${my + w * 0.75} z" fill="#2a1a08"/><rect x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" rx="${w * 0.22}" fill="#f6e7c1" stroke="#2a1a08" stroke-width="1.5"/><image href="art/icons/${S.ic}.png" x="${x - w * 0.4}" y="${y - w * 0.4}" width="${w * 0.8}" height="${w * 0.8}"/></g>`;
+    })
+    .reverse()
     .join('');
 }
 function mapLayer(art, cstyle) {
@@ -564,6 +624,21 @@ function mapLayer(art, cstyle) {
       pad = Math.max(3, 14 * inv - (x1 - x0) / 2);
     s += `<g data-place="${p.id}" class="place${selPlace === p.id ? ' sel' : ''}${p.id === m.at ? ' here' : ''}${canEnter(p.id) ? '' : ' locked'}"><rect x="${x0 - pad}" y="${y0 - pad}" width="${x1 - x0 + 2 * pad}" height="${y1 - y0 + 2 * pad}" rx="6" fill="transparent" stroke="${selPlace === p.id ? '#f4c34f' : 'none'}" stroke-width="${2 * inv}"/><text x="${(x0 + x1) / 2}" y="${y1 + pad + 13 * inv}" text-anchor="middle" class="plabel">${esc(p.n)}${seen ? '' : ' ?'}</text></g>`;
   });
+  if (v3) {
+    // the hero standing in a town's square, and her name: signs keep clear of both
+    const [x, y] = V.feet(here),
+      w = 12 * hk,
+      fs = Math.max(w * 0.52, 13 * inv); // youTag's own size
+    s += shopSigns(
+      v3,
+      to
+        ? []
+        : [
+            [x + w * 0.6, y - w * 0.8, w * 0.4, w * 0.8],
+            [x + w * 0.6, y - w * 1.3 - fs * 1.1, ((profile.name || 'You').length * 0.31 + 0.45) * fs, fs * 0.75],
+          ],
+    );
+  }
   // monsters waiting near places
   // overworld scale (Josh's pick B): small figures with a soft ground shadow, big invisible tap areas
   const shd = (cx, cy, w) =>
@@ -625,9 +700,9 @@ function mapLayer(art, cstyle) {
     const at = c.state?.map?.at;
     if (!PLACE[at] || !V.shows(PLACE[at].x, PLACE[at].y)) return;
     const k = (spots[at] = (spots[at] || 0) + 1);
-    const [x0, , x1, y1] = V.box(PLACE[at]),
+    const [mx, y1] = V.feet(PLACE[at]),
       hw = 12 * hk,
-      cx = (x0 + x1) / 2 - k * hw * 0.6;
+      cx = mx - k * hw * 0.6;
     // their companion sits at their feet, smaller than yours and drawn after every hero so none hides it
     const fw = hw * 0.7,
       fp = mapActors(fw, id);
@@ -645,8 +720,8 @@ function mapLayer(art, cstyle) {
   }
   const hw = 12 * hk;
   if (!to) {
-    const [x0, , x1, y1] = V.box(here);
-    yx = (x0 + x1) / 2 + hw * 0.6;
+    const [mx, y1] = V.feet(here);
+    yx = mx + hw * 0.6;
     yy = y1 + 2 * V.k;
   } else yy += (v3 ? 1 : 6) * V.k;
   // the companion (pets) at the hero's side, feet on the same ground line. Family members stand to the left
@@ -1294,7 +1369,7 @@ export function init() {
         if (tap && e.type === 'pointerup') {
           const hit = document.elementFromPoint(e.clientX, e.clientY),
             en = hit?.closest('[data-enc]');
-          if (hit?.closest('[data-enc],[data-qm],[data-place]')) mapFull(false);
+          if (hit?.closest('[data-enc],[data-qm],[data-place],[data-shopat]')) mapFull(false);
           if (en) {
             openBattle(en.dataset.enc);
             return;
@@ -1306,6 +1381,8 @@ export function init() {
           }
           const rg = hit?.closest('[data-region]');
           if (rg) return lookAt(rg.dataset.region);
+          const shop = hit?.closest('[data-shopat]');
+          if (shop) return openTown(...shop.dataset.shopat.split(':'));
           const el = hit?.closest('[data-place]');
           if (el) pickPlace(el.dataset.place);
         }

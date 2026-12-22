@@ -60,7 +60,9 @@ Each step is a PR of its own and leaves the switch usable.
 | **M5. Places in 3D** | Models region by region in the same order, 25 after the valley's three | Each region goes live when its places are done |
 | **M6. Flat map retired** | It stays as the fallback only | One release with `map3d` on and no complaints |
 
-**Towns show their shops** (Josh, 2026-12-21: "we'll want some more variety in the buildings. Perhaps we make so that it is clear what shops are available in each location"). Each kind of shop gets one building shape, used in every town, with a hanging sign carrying the shop's own icon (`SHOPS` in `shop.js`). A town's roofs and walls follow its region, and its size follows its tier (1 to 3). A shop hidden by `shopGate()` has no building.
+**Towns show their shops** (Josh, 2026-12-21: "we'll want some more variety in the buildings. Perhaps we make so that it is clear what shops are available in each location"). Each kind of shop gets one building shape, used in every town, with a hanging sign carrying the shop's own icon (`SHOPS` in `shop.js`). A town's roofs and walls follow its region, and its size follows its tier (1 to 3). A shop hidden by `shopGate()` keeps its building but has no sign.
+
+Built so far: Hearthstead, all 13 shapes but the market (`map3d-shops.js`). The buildings stand in rings round the well, doors to the middle, each on the nearest free dry ground. Signs show from the usual zoom up. Tapping a building opens its shop when the hero is in that town, and the town's page when they are not.
 
 | Building | Told by | Towns |
 |---|---|---|

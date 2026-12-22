@@ -35,10 +35,12 @@ let townId = '',
 const signs_ = () => flag('shopsigns');
 const ico = (ic, sz = 44) => `<img class="pix" src="art/icons/${ic}.png" alt="" width="${sz}" height="${sz}">`;
 const coin = n => `<span class="gold">${ico('coin', 18)}${Number(n).toLocaleString()}</span>`;
-function openTown(id) {
+// shop: open that shop's sheet too (a building on the 3D map), if the hero is there and it is open
+function openTown(id, shop = '') {
   if (!TOWNS[id]) return;
   townId = id;
-  shopKey = '';
+  shopTab = '';
+  shopKey = shop && shopOpen(shop) ? shop : '';
   renderTown();
   const t = $('town');
   t.hidden = false;
@@ -119,6 +121,16 @@ export const shopFold = (key, title, n, body) =>
 // A section of its own under a town's shops: townExtra(({ town, here }) => html) (the card table, plan 51)
 const TOWN_EXTRA = [];
 export const townExtra = fn => TOWN_EXTRA.push(fn);
+// The sign over a shop's building on the 3D map: { k, n, ic }, or null while that town's shop is hidden. A workshop is
+// under the one Workshops sign while `shopsigns` is off.
+export function shopSign(town, key) {
+  const k = key.startsWith('ws_') && !signs_() ? 'workshop' : key,
+    was = townId;
+  townId = town;
+  const S = shopOpen(k) ? SHOPS[k] : null;
+  townId = was;
+  return S && { k, n: S.n, ic: SHOPS[key].ic };
+}
 // shopGate('landoffice', () => bool): a module hides one shop's sign until it is ready (the home's teaser level)
 const SHOP_GATE = {};
 export const shopGate = (key, fn) => (SHOP_GATE[key] ??= []).push(fn);
