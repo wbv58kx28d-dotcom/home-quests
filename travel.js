@@ -1131,7 +1131,7 @@ export function init() {
       }
     };
     v.addEventListener('pointerdown', e => {
-      if (e.target.closest('.mapctl')) return;
+      if (e.target.closest('.mapctl, .skytag button')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (e.pointerType !== 'mouse') lastTouch = Date.now();
       if (e.isPrimary) ptr.clear(); // a new touch sequence: forget anything stale
@@ -1203,7 +1203,7 @@ export function init() {
     };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => v.addEventListener(t, end));
     v.addEventListener('dblclick', e => {
-      if (Date.now() - lastTouch < 1000 || e.target.closest('.mapctl')) return;
+      if (Date.now() - lastTouch < 1000 || e.target.closest('.mapctl, .skytag button')) return;
       const p = pos(e);
       camZoomAt(2, p.x, p.y);
     });
