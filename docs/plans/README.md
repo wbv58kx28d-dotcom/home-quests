@@ -68,6 +68,7 @@ One plan per item, written before the build. Each item goes plan (a docs PR), bu
 | 63 | What places, spots and monsters ask for: a real-life stat before a first visit, before gathering, or before a fight with a region's toughest monster; the card says what raises it (switch `needs`) | [63-requirements.md](63-requirements.md) | Built |
 | 64 | Monster ranks (Normal, Tough, Elite) in every fight and on the map, one Elite per region whose trophy counts for Epic (switch `ranks`), and Legendary gear opened by a year-sized real-life feat a grown-up picks per hero (switch `legendary`) | [64-ranks-legendary.md](64-ranks-legendary.md) | Built |
 | 65 | Reward chests open in 3D: tower chests, rare drops from fights and the Good Week chest (switch `chest3d`) | [65-chest-3d.md](65-chest-3d.md) | Built |
+| 70 | The Quest together button: when another hero is in the same town, one tap picks them for the next quest, and the family feed gets one line for both (switch `questpal`, needs `together`) | [70-quest-together.md](70-quest-together.md) | Built |
 
 **Taking a number:** add a "Reserved" row here in your first commit and open the draft PR straight away. The next free number is 66.
 
@@ -108,7 +109,6 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | Armour drawn on the hero | `docs/ART-REQUESTS-GEAR.md` section 4 | Style settled (today's heroes stay; Josh, 2026-12-21); waits for the first 12 pictures |
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |
 | Chore monsters (3.9) | [67-chore-monsters.md](67-chore-monsters.md) | Built (switch `chmon`); its own pictures to come |
-| "Quest together" prompt: same town, one tap, one joint feed line | none needed | Small add-on, last in the family lane; the main part shipped as plan 53 |
 | Art pipeline in one command (3.7) with the canvas map styles retired (3.8) | to write | Tidy lane, one small build |
 | Slim the character document (1.13) | none | Parked by Josh |
 

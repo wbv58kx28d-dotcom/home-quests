@@ -14,7 +14,7 @@ const lines = new Map(); // feed id -> the line as last drawn
 function row(f) {
   if (!on_() || !f.id) return '';
   lines.set(f.id, f);
-  const own = f.cid === active,
+  const own = f.cid === active || !!f.with?.includes?.(active),
     sum = reactSummary(f.re, active, names());
   if (own && !sum.some(s => s.n)) return '';
   return `<div class="freact">${sum

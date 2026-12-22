@@ -73,6 +73,7 @@ import { jar, kidGoalInfo, rewardPic } from './treasure.js';
 import { colourOf } from './family.js';
 import { raidLine } from './raid.js';
 import { chmonLine } from './chmon.js';
+import { palLine } from './pal.js';
 // a namespace import: petBoardLine() is the pets stream's, and the line stays away until it exists
 import * as pets from './pets.js';
 // the same way for class battles: bountyBoardLine() is the combat stream's
@@ -553,15 +554,16 @@ function savingsHtml() {
  <p class="kidleft">${g.ready ? 'You did it! Go get it' : `${g.left} more ★ to go!`}</p>${coming}</div>${jar(g.pct)}</div></a>`;
 }
 // The top of the board: the savings card, or (switch `dofirst`) her next quest with the savings goal and the
-// streak as slim lines beside it. The family's raid boss (raid.js) and her chore monster (chmon.js) have a line there too.
+// streak as slim lines beside it. The family's raid boss (raid.js) and her chore monster (chmon.js) have a line there too,
+// and a hero in the same town to quest with (pal.js).
 function topHtml(tiles, waiting) {
-  if (!nextOn()) return savingsHtml() + raidLine() + chmonLine();
+  if (!nextOn()) return savingsHtml() + palLine() + raidLine() + chmonLine();
   const rows = tiles.filter(t => !rowState(t, waiting));
   return nextCard({
     rows,
     dailiesLeft: rows.filter(t => t.kind === 'daily').length,
     h: { pic: tilePic, pips: pipsHtml, tiles: tickTiles, ticked: tickedOf },
-    aside: raidLine() + chmonLine() + savingsLine() + goodLine(true),
+    aside: palLine() + raidLine() + chmonLine() + savingsLine() + goodLine(true),
   });
 }
 function savingsLine() {

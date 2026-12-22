@@ -67,7 +67,7 @@ import {
 import { $, dkey, esc, makeBus } from './util.js';
 import { ROUTINES, routineIds, routinesFor, setCustom } from './routines-rules.js';
 import { starDouble, starMark } from './questboards-rules.js';
-import { plainXP } from './together-rules.js';
+import { heroesIn, plainXP } from './together-rules.js';
 import { recapHear, recapStart } from './recap-rules.js';
 import { offlineError, outboxEntry, outboxKey, outboxPick, sameState } from './offline-rules.js';
 import { labResume, labStart, labStore } from './lab.js';
@@ -594,12 +594,13 @@ const dropSave = () => {
   saveCid = null;
 };
 let feedQ = null;
-function feed(t, xp) {
+// others: ids of the heroes who did it too, for one line that names them all
+function feed(t, xp, others) {
   if (feedQ) {
-    feedQ.push([t, xp]);
+    feedQ.push([t, xp, others]);
     return;
   }
-  postFeed(t, xp);
+  postFeed(t, xp, others);
 }
 // render() is guarded: an error shows a banner instead of silently freezing the page
 function render() {
@@ -679,7 +680,7 @@ function later(fn) {
   }
   fn();
 }
-function postFeed(t, xp) {
+function postFeed(t, xp, others) {
   if (lab) return;
   addDoc(collection(fs, 'feed'), {
     uid: me.uid,
@@ -689,6 +690,7 @@ function postFeed(t, xp) {
     t,
     xp,
     ts: Date.now(),
+    ...(others?.length ? { with: others } : {}),
   }).catch(() => {});
 }
 
@@ -1141,7 +1143,7 @@ function flushUndo() {
   const q = undoP.q;
   undoP = null;
   $('rcUndo')?.remove(); // the rewards table may still be open: its Undo is over
-  q.forEach(e => (typeof e === 'function' ? e() : postFeed(e[0], e[1])));
+  q.forEach(e => (typeof e === 'function' ? e() : postFeed(...e)));
 }
 // how: show what was paid as a table (withRecap)
 function withUndo(fn, how) {
@@ -1361,7 +1363,9 @@ function award({
   });
   state.log = state.log.slice(0, 300);
   state.days[gameDay()] = (state.days[gameDay()] || 0) + 1;
-  if (!nofeed) feed(txt, xp); // nofeed: the family feed already has this (the giver's thank-you line)
+  // with the Quest together button on, a quest that pays its helpers too gets one line that names them all
+  const others = party && !solo && flag('together') && flag('questpal') ? heroesIn(party, chars, active) : [];
+  if (!nofeed) feed(txt, xp, others); // nofeed: the family feed already has this (the giver's thank-you line)
   Object.assign(ctx, { xp, baseXp, stars: sr, notes: [] });
   afterHooks.forEach(f => f(ctx));
   const after = lvlFrom(state.xp).l;

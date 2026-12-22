@@ -8,9 +8,9 @@ export const REACTIONS = [
 const KINDS = REACTIONS.map(r => r[0]);
 
 // What tapping `kind` does for hero `who` on a line: 'set', 'clear' (the same one again) or '' (not allowed:
-// an unknown reaction, no hero, or the line is their own).
+// an unknown reaction, no hero, or the line is their own, alone or with others).
 export function reactTap(line, who, kind) {
-  if (!who || !KINDS.includes(kind) || !line || line.cid === who) return '';
+  if (!who || !KINDS.includes(kind) || !line || line.cid === who || line.with?.includes?.(who)) return '';
   return (line.re || {})[who] === kind ? 'clear' : 'set';
 }
 // For drawing: [{k, icon, label, n, who: [names], mine}]. names: heroId -> name; unknown heroes still count.

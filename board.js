@@ -795,21 +795,25 @@ function readHtml(a) {
   <div class="row"><label>Minutes read<input id="moMin" type="number" min="0" max="${READ_MAX}" step="1" value="0" inputmode="numeric"></label><label>Pages read<input id="moPages" type="number" min="0" step="1" value="0" inputmode="numeric"></label></div>
   <p class="sub" id="moReadHint"></p>`;
 }
+// joinPicks(fn): fn() returns the names already picked when the quest box opens (the hero she set out with, pal.js)
+const picks = [];
+export const joinPicks = fn => picks.push(fn);
 // Who joined in: one name in a list, or (switch `together`) everyone who helped. solo: the others earn nothing
 // from it, so the box says where they get theirs
-function joinHtml(party, solo) {
+function joinHtml(party, solo, unpaid) {
   const pct = Math.round((partyMul() - 1) * 100);
   if (!flag('together'))
     return `<label style="margin-top:12px">Who joined you? (${party ? 'party quest' : 'optional'}, +${pct}% XP)<select id="moParty"><option value="">Just me</option>${others()
       .map(([, m]) => `<option>${esc(m.name)}</option>`)
       .join('')}<option ${party ? 'selected' : ''}>Someone else</option></select></label>`;
+  const got = solo || unpaid ? [] : picks.flatMap(f => f() || []);
   const box = (v, on) =>
     `<label class="joinc"><input type="checkbox" value="${esc(v)}"${on ? ' checked' : ''}>${esc(v)}</label>`;
   return `<fieldset class="joins" id="moParty"><legend>Who joined you? (${party ? 'party quest' : 'optional'}, +${pct}% XP)</legend><div>${others()
-    .map(([, m]) => box(m.name))
+    .map(([, m]) => box(m.name, got.includes(m.name)))
     .join(
       '',
-    )}${box('Someone else', party)}</div>${others().length ? `<p class="sub">${solo ? 'Everyone ticks this one on their own board to earn it.' : 'Pick everyone who helped. Each hero earns the full reward.'}</p>` : ''}</fieldset>`;
+    )}${box('Someone else', party && !got.length)}</div>${others().length ? `<p class="sub">${solo ? 'Everyone ticks this one on their own board to earn it.' : 'Pick everyone who helped. Each hero earns the full reward.'}</p>` : ''}</fieldset>`;
 }
 // everyone picked, as one line for the log: '' = just me
 function joined() {
@@ -831,6 +835,7 @@ function openQuest({
   askRead,
   noAP,
   solo, // the heroes who joined get nothing from this one (a tick list, the road quest)
+  unpaid, // helpers aren't paid from this one either (a rank trial): nobody is picked ahead of time
   type, // the quest type, for the XP and AP lean (switch `lean`)
   parts, // a daily with parts: one flag per objective, true = ticked earlier today (shown ticked, locked)
 }) {
@@ -856,7 +861,7 @@ function openQuest({
   ${askMin ? `<label style="margin-top:12px">Minutes (${askMin.lo} to ${askMin.hi})<input id="moMin" type="number" min="${askMin.lo}" max="${askMin.hi}" step="5" value="${askMin.start}"></label>` : ''}
   ${askRead ? readHtml(askRead) : ''}
   ${askPages ? `<label style="margin-top:12px">Pages read this session (${askPages} left)<input id="moPages" type="number" min="1" max="${askPages}" value="${Math.min(20, askPages)}"></label>` : ''}
-  ${joinHtml(party, solo)}
+  ${joinHtml(party, solo, unpaid)}
  </div><div class="foot"><span class="gain" id="moGain"></span><button class="go" id="moDone">Complete quest</button></div>`;
   const upd = () => {
     if (!$('moParty')) return; // the dialog box is shared: ignore typing in a later dialog
@@ -1028,6 +1033,7 @@ export function init() {
         sections: [['Objectives', ch.boss.obj.map(o => [o])]],
         min: ch.boss.min,
         boss: 1,
+        unpaid: true,
         onDone: r => {
           state.iron.ch++;
           state.iron.done = [];
@@ -1219,6 +1225,7 @@ export function init() {
         sections: [['Trial', [[PROF[k].trial[ri]]]]],
         min: 30,
         boss: 1,
+        unpaid: true,
         onDone: r => {
           state.cap[k] += 25;
           award({
