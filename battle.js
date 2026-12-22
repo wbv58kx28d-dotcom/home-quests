@@ -923,7 +923,7 @@ function mgCalm(el, lv, done) {
     p = 0, // seconds into this half of the breath
     n = 0, // breaths finished
     wrong = 0, // seconds the finger has been doing the opposite
-    spent = 0,
+    t0 = 0,
     begun = false,
     over = false,
     last = 0;
@@ -934,7 +934,7 @@ function mgCalm(el, lv, done) {
       pad.classList.add('held');
       if (begun) return;
       begun = true;
-      last = performance.now();
+      t0 = last = performance.now();
       pad.classList.remove('wait');
       requestAnimationFrame(frame);
     },
@@ -979,7 +979,8 @@ function mgCalm(el, lv, done) {
     }
     const dt = Math.max(0, Math.min(0.1, (nowMs - last) / 1000));
     last = nowMs;
-    spent += dt;
+    // the time bar runs on the clock, like every other game's
+    const spent = (nowMs - t0) / 1000;
     if (held === inhale) {
       wrong = 0;
       p += dt;
