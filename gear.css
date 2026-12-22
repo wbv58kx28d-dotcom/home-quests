@@ -181,10 +181,6 @@ a.abtn:hover {
 .acard .row {
   align-items: center;
 }
-.aoffrow {
-  margin-bottom: 10px;
-  align-items: center;
-}
 /* better / not as good arrows */
 .garrow {
   flex: none;
@@ -342,6 +338,31 @@ a.abtn:hover {
 .gsrow .sub {
   grid-column: 1 / -1;
   margin: 0;
+}
+/* the tapped worn piece, under the paper doll: its own stats */
+.awornc {
+  margin: 12px 0;
+  padding: 12px;
+  border: 2px solid var(--rc, var(--line));
+  border-radius: 12px;
+  background: #141317;
+  scroll-margin-bottom: 90px; /* clear of the phone's tab bar */
+}
+.awornh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.awornh > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.awornh > div > b {
+  font-size: 18px;
+}
+.apstats {
+  margin: 8px 0 12px;
 }
 /* what wearing the compared piece would change */
 .gdelta {
