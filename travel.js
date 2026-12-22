@@ -531,8 +531,9 @@ function mapLayer(art, cstyle) {
   });
   // the regions' Elites (plan 64) on the left of their place, a little bigger, with the rank badge. A tap picks the place.
   eliteList().forEach(e => {
-    if (e.back) return;
-    const [x0, y0] = placeBox(PLACE[e.at]),
+    const P = PLACE[e.at];
+    if (e.back || !P || !V.shows(P.x, P.y)) return;
+    const [x0, y0] = V.box(P),
       w = 22 * hk,
       cx = x0 - w * 0.2,
       foot = y0 + w * 0.8,
