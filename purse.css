@@ -1,0 +1,99 @@
+/* the purse bar (purse.js, docs/plans/71-purse-bar.md): --purse is its height, 0 with the switch off */
+:root {
+  --purse: 0px;
+}
+body.purse {
+  --purse: calc(36px + env(safe-area-inset-top));
+  padding-top: var(--purse);
+}
+html:has(body.purse) {
+  scroll-padding-top: 36px;
+}
+#purse {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 21; /* over towns, fights and dialogs (15-20); under the PIN box and Who's playing? (25-30) */
+  box-sizing: border-box;
+  height: var(--purse);
+  padding: env(safe-area-inset-top) 12px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 6vw, 44px);
+  background: #141317;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+#purse[hidden] {
+  display: none;
+}
+#purse span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'HQ Digits', 'Pixelify Sans', monospace;
+  font-size: 20px;
+  line-height: 1;
+}
+#purse b {
+  font-weight: 400;
+}
+#purse small {
+  font-size: 15px;
+  color: var(--dim);
+}
+#purse .g {
+  color: var(--gold);
+}
+#purse .a {
+  color: #8fc8ff;
+}
+#purse .s {
+  color: #ffd95a;
+}
+/* cook mode covers everything else */
+body.cooking #purse {
+  z-index: 31;
+}
+/* full-screen layers start under the bar */
+body.purse :is(#town, #battle, #placeOverlay, #petOverlay, #storyOv, #c31, #ov, #cookOv) {
+  top: var(--purse);
+}
+body.purse #mo {
+  max-height: calc(90vh - var(--purse));
+}
+body.purse.mapfull .mapcard {
+  top: var(--purse);
+}
+body.purse.mapfull .mapview {
+  height: calc(100vh - var(--purse));
+  height: calc(100dvh - var(--purse));
+}
+body.purse.mapfull :is(.mapctl, .maptop) {
+  top: 10px;
+}
+/* what sticks to the top of the page sticks under the bar */
+body.purse nav:not(#tabbar) {
+  top: var(--purse);
+}
+body.purse :is(.qbcat, .qtside .qttabs) {
+  top: calc(var(--purse) + 8px);
+}
+body.purse .qbcat {
+  max-height: calc(100vh - var(--purse) - 16px);
+}
+body.purse .lprev {
+  top: calc(var(--purse) + 60px);
+}
+@media (min-width: 820px) {
+  body.purse .twscroll {
+    height: calc(100vh - var(--purse) - 230px);
+  }
+}
+/* the same numbers elsewhere */
+body.purse .pills :is(.a, .s),
+body.purse .tbar > .gold {
+  display: none;
+}

@@ -45,6 +45,7 @@
 <link rel="stylesheet" href="chmon.css">
 <link rel="stylesheet" href="pal.css">
 <link rel="stylesheet" href="cheer.css">
+<link rel="stylesheet" href="purse.css">
 <link rel="icon" type="image/png" sizes="32x32" href="art/app/favicon-32.png">
 <link rel="apple-touch-icon" href="art/app/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
@@ -62,6 +63,7 @@
 </div></section>
 
 <div id="app" hidden>
+<div id="purse" role="group" aria-label="What you have" hidden></div>
 <div id="labBar" hidden><span id="labBarTxt"></span><a href="#lab">Test lab</a><button type="button" class="mini" data-labact="exit">Exit test mode</button></div>
 <div id="stale" role="alert" hidden><span>A newer version of Home Quests saved this hero. Reload to get it; nothing here is saved until you do.</span><button type="button" class="mini" onclick="location.reload()">Reload</button></div>
 <div id="broke" role="alert" hidden><span>Something on this page broke. Your progress is safe.</span><button type="button" class="mini" onclick="location.reload()">Reload</button></div>
