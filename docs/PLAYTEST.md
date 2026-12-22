@@ -108,7 +108,7 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | `ferry` | A ferry between Port Brine, Tidewatch Lighthouse and the Ember Rift (plan 68), for AP and gold, only to stops already reached by road | Test lab: "Find all three stops", open Port Brine, sail to the Rift; the dotted line on the map shows the way | |
 | `placefog` | A light mist over the open lands that lifts around each place she visits (map review M7) | Open the map: only where she has been is clear; walk to a new place and its mist lifts | |
 | `places` | Things to do at landmarks and camps | | |
-| `gather` | Gathering spots and the pack limit | | |
+| `gather` | Gathering spots | | |
 | `pets` | Starter quest, hatching, hearts, the Stable | A real-life quest gives a heart; a landmark win doesn't | |
 | `gearstats` | Rarity, item level, the Armoury | | |
 | `tools` | Gathering tools (plan 68): an axe, a pick, a rod and a sickle, three tiers each. Gathering uses the best one by itself. Crystal and iron ore need a first pick, obsidian and star crystal a second | At the Old Mill gather by hand, buy a sickle from Hearthstead's Outfitter, and see the price drop from 2.5 to 2 AP; look at the tool belt on Me > Gear | `gather` |

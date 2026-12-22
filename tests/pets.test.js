@@ -408,7 +408,10 @@ test('27 abilities, every live one has a working effect', () => {
   for (const a of all) assert.match(a.from, /^(stat:(STR|END|FLX|INT|CRE|CHA)|prof:\w+|kind:(dragon|wolf|cat))$/);
   for (const a of all.filter(x => x.live))
     assert.ok(
-      a.fx || a.star || a.t === 'battle' || ['packHunter', 'curious', 'heavyLifter', 'forgeBreath'].includes(a.id),
+      a.fx ||
+        a.star ||
+        a.t === 'battle' ||
+        ['packCarrier', 'packHunter', 'curious', 'heavyLifter', 'forgeBreath'].includes(a.id),
       a.id,
     );
 });
@@ -530,6 +533,20 @@ test('gathering: the profession ability finds one more of its material, capped',
     gatherExtra(p, 'herb', DAY, () => 0.1),
     null,
   ); // 3 a day
+  pet.abil = ['packCarrier']; // anything she gathers, 15%, in the same 3 a day
+  assert.equal(
+    gatherExtra(p, 'ore', DAY, () => 0),
+    null,
+  );
+  p.day.mats = 0;
+  assert.deepEqual(
+    gatherExtra(p, 'ore', DAY, () => 0.14),
+    { mat: 'ore' },
+  );
+  assert.equal(
+    gatherExtra(p, 'ore', DAY, () => 0.16),
+    null,
+  );
   pet.abil = ['welcomeParty'];
   assert.deepEqual(
     gatherExtra(p, 'ore', DAY, () => 0.1),

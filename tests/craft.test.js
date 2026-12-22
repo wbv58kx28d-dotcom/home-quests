@@ -46,7 +46,6 @@ const ok = {
   skill: { tink: 25, hearth: 1 },
   tierHere: 3,
   owned: [],
-  room: 10,
 };
 const kinds = m => m.map(x => x.k);
 
@@ -70,9 +69,6 @@ test('craftCheck: says what is missing', () => {
   assert.deepEqual(kinds(craftCheck(plank, { ...ok, gold: 1 })), ['gold']);
   assert.deepEqual(kinds(craftCheck(sword, { ...ok, known: ['c-ls'], owned: ['longsword'] })), ['owned']);
   assert.deepEqual(kinds(craftCheck(sword, { ...ok, known: ['c-ls'], itemOk: () => false })), ['off']);
-  // refining shrinks the pack (2 wood -> 1 plank), so it works with a full pack; a 1 -> 2 recipe would not
-  assert.deepEqual(craftCheck(plank, { ...ok, room: 0 }), []);
-  assert.deepEqual(kinds(craftCheck({ ...plank, cnt: 3 }, { ...ok, room: 0 })), ['room']);
 });
 
 test('craftApply: takes materials and gold, gives the result, leaves the inputs alone', () => {

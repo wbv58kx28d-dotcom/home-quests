@@ -290,8 +290,6 @@ test('Legendary needs the switch, the feat’s step, skill 70 and materials, and
   assert.deepEqual(improveCheck(c, ctx), [{ k: 'recipe' }]);
   assert.deepEqual(improveCheck(c, { ...ctx, known: ['up-peaks-4'] }), []);
   assert.equal(improveCost({ ...epic, r: 4 }, item, LEGENDARY), null);
-  // it fits in the biggest pack
-  assert.ok(Object.values(c.mats).reduce((a, b) => a + b, 0) <= ITEMS.explorerpack.pack);
 });
 
 test('Epic weapons of the top tier can be made Legendary, others can not', () => {

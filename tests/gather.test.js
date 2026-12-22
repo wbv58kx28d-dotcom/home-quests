@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAT_TIER, SPOTS, keepStep, packAdd, packCap, packUsed, spotAt, unitsFor } from '../gather-rules.js';
+import { MAT_TIER, SPOTS, keepStep, spotAt, unitsFor } from '../gather-rules.js';
 import { enterCheck, placeLv } from '../travel-rules.js';
 import { loadSite } from './load.js';
 
@@ -33,37 +33,20 @@ test('every default spot names a material with a tier, at a place on the map', (
   }
 });
 
-test('pack: size, use and Strength', () => {
-  assert.equal(packCap(0, 1), 20);
-  assert.equal(packCap(0, 4), 23);
-  assert.equal(packCap(45, 2), 46);
-  assert.equal(packCap(0, 1, 25), 25);
-  assert.equal(packUsed({ wood: 3, fish: 2.7, ore: -1, x: 'a' }), 5);
-  assert.equal(packUsed(undefined), 0);
-});
-
-test('unitsFor: AP compared in tenths, capped by room', () => {
+test('unitsFor: AP compared in tenths, any amount', () => {
   assert.equal(unitsFor(0.1 + 0.2, 0.3), 1);
   assert.equal(unitsFor(5.9, 2), 2);
   assert.equal(unitsFor(6, 2), 3);
-  assert.equal(unitsFor(6, 2, 1), 1);
+  assert.equal(unitsFor(600, 2), 300);
   assert.equal(unitsFor(6, 0), 0);
   assert.equal(unitsFor(-3, 2), 0);
 });
 
-test('keepStep: AP flow into units, leftovers carry, a full pack spills back', () => {
-  assert.deepEqual(keepStep(0, 1.5, 2, 10), { units: 0, prog: 1.5, spill: 0, full: false });
-  assert.deepEqual(keepStep(1.5, 2.7, 2, 10), { units: 2, prog: 0.2, spill: 0, full: false });
-  assert.deepEqual(keepStep(0.1, 0.2, 0.3, 10), { units: 1, prog: 0, spill: 0, full: false });
-  assert.deepEqual(keepStep(0, 9, 2, 3), { units: 3, prog: 0, spill: 3, full: true });
-  assert.deepEqual(keepStep(0, 1, 2, 0), { units: 0, prog: 0, spill: 1, full: true });
-});
-
-test('packAdd: keeps what fits, never touches what is there', () => {
-  const mats = { wood: 18 };
-  assert.deepEqual(packAdd(mats, { fang: 1, hide: 2 }, 20), { kept: { fang: 1, hide: 1 }, left: { hide: 1 } });
-  assert.deepEqual(mats, { wood: 18 });
-  assert.deepEqual(packAdd({ wood: 25 }, { fang: 1 }, 20), { kept: {}, left: { fang: 1 } });
+test('keepStep: AP flow into units, leftovers carry', () => {
+  assert.deepEqual(keepStep(0, 1.5, 2), { units: 0, prog: 1.5 });
+  assert.deepEqual(keepStep(1.5, 2.7, 2), { units: 2, prog: 0.2 });
+  assert.deepEqual(keepStep(0.1, 0.2, 0.3), { units: 1, prog: 0 });
+  assert.deepEqual(keepStep(0, 201, 2), { units: 100, prog: 1 });
 });
 
 test('placeLv: the higher of place and region; enterCheck uses meets()', () => {
@@ -81,7 +64,8 @@ test('packs: sold at the Outfitter, never dropped as plain gear', () => {
     S = g('SHOPS');
   for (const id of ['trailpack', 'explorerpack']) {
     assert.equal(I[id].slot, 'pack');
-    assert.ok(I[id].pack > 20);
+    assert.ok(I[id].fx.apcap > 0, 'a pack is worth wearing: more room in the AP pool');
+    assert.match(g('fxText')(I[id].fx), /room in your AP pool/);
   }
   assert.ok(S.outfit.gather.includes('pack'));
   assert.ok(g('GATHER_SLOTS').pack);

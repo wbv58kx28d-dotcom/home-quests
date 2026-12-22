@@ -122,7 +122,7 @@ test('a gathering spot carries what it asks for, a default one too once the edit
 
 test('a recipe asks for its skill through the same check', () => {
   const r = { id: 'x', prof: 'tink', skill: 20, tier: 2, mats: {}, gold: 0, cnt: 1, how: 'start' };
-  const ctx = { tierHere: 3, room: 9 };
+  const ctx = { tierHere: 3 };
   assert.deepEqual(craftCheck(r, { ...ctx, skill: { tink: 12 } }), [{ k: 'skill', need: 20, have: 12 }]);
   assert.deepEqual(craftCheck(r, { ...ctx, skill: { tink: 20 } }), []);
 });

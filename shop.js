@@ -26,7 +26,7 @@ function armourLook(id, slot) {
 const SLOTS = { weapon: 'Weapon', offhand: 'Shield', chest: 'Chest', trinket: 'Trinket', feet: 'Boots' };
 // slots that only the Armoury brings (flag 'gearstats'): shops list them under `more`
 const MORE_SLOTS = { head: 'Head', hands: 'Hands' };
-// slots that only gathering brings (flag 'gather', economy G1): shops list them under `gather`. A pack holds `pack` units.
+// slots that only gathering brings (flag 'gather', economy G1): shops list them under `gather`.
 const GATHER_SLOTS = { pack: 'Pack', tool: 'Tools' }; // tools: tools.js, only with flag 'tools' on
 // [id, name, slot, icon, price, level, tier, fx]. Gear model (ECONOMY.md G3a): rarity r = tier - 1 (Normal,
 // Uncommon, Rare) and item level = level. Armour also has a type (cloth, leather, metal) and a look id, unused
@@ -63,9 +63,10 @@ const ITEMS = Object.fromEntries(
     ['gloves', 'Work gloves', 'hands', 'gloves', 60, 1, 1, { tink: 5 }],
     ['mitts', 'Kitchen mitts', 'hands', 'mitts', 70, 1, 1, { cook: 5 }],
     ['gauntlets', 'Iron gauntlets', 'hands', 'gauntlets', 400, 6, 2, { iron: 10 }],
-    // packs (G1): sold only while gathering is on (flag 'gather'; SHOPS' gather slots)
-    ['trailpack', 'Trail pack', 'pack', 'trailpack', 150, 1, 1, {}],
-    ['explorerpack', 'Explorer’s pack', 'pack', 'explorerpack', 600, 6, 2, {}],
+    // packs (G1): food and gear for the road, so more room in the AP pool (materials have no limit).
+    // Sold only while gathering is on (flag 'gather'; SHOPS' gather slots)
+    ['trailpack', 'Trail pack', 'pack', 'trailpack', 150, 1, 1, { apcap: 3 }],
+    ['explorerpack', 'Explorer’s pack', 'pack', 'explorerpack', 600, 6, 2, { apcap: 6 }],
   ].map(([id, n, slot, ic, price, lv, tier, fx]) => [
     id,
     {
@@ -83,8 +84,6 @@ const ITEMS = Object.fromEntries(
     },
   ]),
 );
-ITEMS.trailpack.pack = 30;
-ITEMS.explorerpack.pack = 45;
 // spells: learn once, then cast one a day; it lasts until the daily reset
 // sw: the switch an item needs to be sold, found or crafted. st: its own stat instead of the slot's
 // (gear-rules.js SLOT_STAT): a bow gives Flexibility and a staff Mind where a sword gives Strength.
@@ -264,17 +263,19 @@ function fxText(fx) {
         ? `+${v}% XP on everything`
         : k === 'boss'
           ? `+${v}% boss and rank-trial XP`
-          : k === 'party'
-            ? `+${v}% XP on party quests`
-            : k === 'ap'
-              ? `+${v}% Action Points`
-              : k === 'early'
-                ? `+${v} XP for quests done before 9 AM`
-                : k === 'rested'
-                  ? 'Rested 2× XP for the rest of today'
-                  : k === 'wind'
-                    ? `2× XP on your next ${v} quests today`
-                    : `+${v}% ${FX_NAMES[k] || k} XP`,
+          : k === 'apcap'
+            ? `+${v} room in your AP pool`
+            : k === 'party'
+              ? `+${v}% XP on party quests`
+              : k === 'ap'
+                ? `+${v}% Action Points`
+                : k === 'early'
+                  ? `+${v} XP for quests done before 9 AM`
+                  : k === 'rested'
+                    ? 'Rested 2× XP for the rest of today'
+                    : k === 'wind'
+                      ? `2× XP on your next ${v} quests today`
+                      : `+${v}% ${FX_NAMES[k] || k} XP`,
     )
     .join(' · ');
 }

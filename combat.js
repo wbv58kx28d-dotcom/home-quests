@@ -153,7 +153,7 @@ import { runeDraw, runePower, runeResult, runeStart, runeTurn } from './runes.js
 // ---------- monsters and battles ----------
 // Monsters wander in near you each day. Finished quests and steps wear down your target;
 // a battle finishes one now, one mini-game per round. Wounds stay on the monster if you flee or fall.
-const statPts = k => statTotal(k); // real life plus the gear part (core.js); AP pool, Road AP, pack, battle health
+const statPts = k => statTotal(k); // real life plus the gear part (core.js); AP pool, Road AP, battle health
 const encAge = e => Math.round((new Date(gameDay()) - new Date(e.day)) / 864e5);
 function spawnEncounters() {
   const day = gameDay();
@@ -206,32 +206,26 @@ function encHit(n, kind) {
   if (e.hp <= 0) return victory(e.id, 'passive');
   return `${M.n} −${n} HP`;
 }
-// what a chest holds, best first: a found piece of gear, a recipe, materials that fitted in the pack, gold
-const chestLootOf = ({ got = {}, left = {}, gold = 0, drop = null, recipe = '' }) => [
+// what a chest holds, best first: a found piece of gear, a recipe, materials, gold
+const chestLootOf = ({ got = {}, gold = 0, drop = null, recipe = '' }) => [
   ...(drop ? [{ ic: drop.ic, t: drop.n }] : []),
   ...(recipe ? [{ ic: 'scroll', t: `${recipe} recipe` }] : []),
   ...Object.entries(got)
-    .map(([k, v]) => ({ ic: matIc(k), n: v - (left[k] || 0), t: MATS[k] }))
+    .map(([k, v]) => ({ ic: matIc(k), n: v, t: MATS[k] }))
     .filter(l => l.n > 0),
   ...(gold ? [{ ic: 'coin', n: gold, t: 'gold' }] : []),
 ];
-const lostLine = left =>
-  Object.entries(left)
-    .filter(([, v]) => v > 0)
-    .map(([k, v]) => `${v} ${MATS[k]}`)
-    .join(', ');
 // A rare drop from a fight she played comes in a chest (switch `chest3d`): gear in a gilded one, the region's own
 // material in a wooden one. True when there is a chest, so the victory line leaves the loot for her to find.
 function rareChest(M, { drop = null, ...loot }) {
   const rm = REGION_MAT[M.r],
-    rare = flag('craft') && (loot.got[rm] || 0) > (loot.left[rm] || 0);
+    rare = flag('craft') && loot.got[rm] > 0;
   if (!chestOn() || !bt || (!drop && !rare)) return false;
   bt.chest = {
     gold: !!drop,
     head: 'A rare drop!',
     bg: M.r,
     loot: chestLootOf({ drop, ...loot }),
-    lost: lostLine(loot.left),
   };
   return true;
 }
@@ -272,7 +266,7 @@ function victory(id, how) {
   }
   // class battles: the monster's own part, sometimes (always for the day's bounty)
   if (how === 'battle' && flag('classes')) addParts(got, [M.id]);
-  const { left } = lootToPack(got); // a full pack leaves the rest behind (economy G1)
+  lootToPack(got);
   // battle rewards scale with the challenge picked (×0.75 / ×1 / ×1.25); a passive win pays as before
   const mul = how === 'battle' ? battleMul(state.prefs.math || 'medium', settings) : 1;
   const bonus = difEarn(Math.round((e.max / 10) * mul));
@@ -287,14 +281,12 @@ function victory(id, how) {
     quiet: true,
   });
   const loot = [
-    ...Object.entries(got).map(
-      ([k, v]) => `${v - (left[k] || 0)} ${MATS[k]}${left[k] ? ` (${left[k]} left behind: pack full)` : ''}`,
-    ),
+    ...Object.entries(got).map(([k, v]) => `${v} ${MATS[k]}`),
     ...(drop ? [`${drop.n} (${wearLock(drop.id) ? `${wearLock(drop.id)} to wear` : 'in your pack'})`] : []),
     `${bonus} bonus gold`,
   ];
   emit('battleWin', { monster: M.id, region: M.r, at: e.at, how, gold: bonus });
-  if (how === 'battle' && rareChest(M, { got, left, gold: bonus, drop }))
+  if (how === 'battle' && rareChest(M, { got, gold: bonus, drop }))
     return `Defeated ${M.n}! ${msg} · It dropped a chest!`;
   return `Defeated ${M.n}! ${msg} · Loot: ${loot.join(', ')}`;
 }
@@ -1390,7 +1382,7 @@ function huntWin(mul) {
     got,
     bt.foes.map(f => f.m),
   );
-  const { left } = lootToPack(got);
+  lootToPack(got);
   gold = difEarn(gold); // difficulty (docs/plans/43-difficulty.md)
   state.gold += gold;
   state.wins = (state.wins || 0) + bt.foes.length;
@@ -1404,14 +1396,9 @@ function huntWin(mul) {
     hunt: bt.foes.length,
     pack: bt.foes.map(f => f.m),
   });
-  const loot = [
-    ...Object.entries(got).map(
-      ([k, v]) => `${v - (left[k] || 0)} ${MATS[k]}${left[k] ? ` (${left[k]} left behind: pack full)` : ''}`,
-    ),
-    `${gold} gold`,
-  ];
+  const loot = [...Object.entries(got).map(([k, v]) => `${v} ${MATS[k]}`), `${gold} gold`];
   const beaten = bt.foes.length > 1 ? `The pack of ${bt.foes.length} is beaten` : `Defeated ${lead.n}`;
-  if (rareChest(lead, { got, left, gold })) return `${beaten}! It dropped a chest!`;
+  if (rareChest(lead, { got, gold })) return `${beaten}! It dropped a chest!`;
   return `${beaten}! Loot: ${loot.join(', ')}`;
 }
 
@@ -1490,12 +1477,7 @@ function eliteWin(mul) {
   const { r, n, at } = bt.elite,
     f = bt.foes[0],
     got = eliteLoot(MONSTER_PART[f.m], TROPHY, rankSet(settings, 'eliteTrophies'));
-  const { left } = lootToPack(got);
-  // it is a week until the next one, so a full pack never costs her the trophy
-  if (left[TROPHY]) {
-    state.mats[TROPHY] = (state.mats[TROPHY] || 0) + left[TROPHY];
-    delete left[TROPHY];
-  }
+  lootToPack(got);
   const gold = difEarn(2 * huntGold(f.max, mul));
   state.gold += gold;
   state.wins = (state.wins || 0) + 1;
@@ -1508,17 +1490,11 @@ function eliteWin(mul) {
       gold: true,
       head: `${n} dropped a chest!`,
       bg: r,
-      loot: chestLootOf({ got, left, gold }),
-      lost: lostLine(left),
+      loot: chestLootOf({ got, gold }),
     };
     return `${n} is beaten!`;
   }
-  const loot = [
-    ...Object.entries(got).map(
-      ([k, v]) => `${v - (left[k] || 0)} ${MATS[k]}${left[k] ? ` (${left[k]} left behind: pack full)` : ''}`,
-    ),
-    `${gold} gold`,
-  ];
+  const loot = [...Object.entries(got).map(([k, v]) => `${v} ${MATS[k]}`), `${gold} gold`];
   return `${n} is beaten! Loot: ${loot.join(', ')}`;
 }
 
@@ -1538,7 +1514,7 @@ function raidWin() {
     ...(pot ? [{ ic: 'rw_star', n: pot, t: 'Stars for the family pot' }] : []),
   ];
   if (chestOn() && loot.length) {
-    bt.chest = { gold: true, head: 'Your share of the loot!', bg: MONSTERS[bt.foes[0].m].r, loot, lost: '' };
+    bt.chest = { gold: true, head: 'Your share of the loot!', bg: MONSTERS[bt.foes[0].m].r, loot };
     return `${n} is beaten! Your share is in this chest.`;
   }
   return `${n} is beaten!${loot.length ? ` Loot: ${loot.map(l => `${l.n} ${l.t}`).join(', ')}` : ''}`;
@@ -1669,7 +1645,7 @@ function towerWin(mul, kind) {
       if (Math.random() * 100 < towerSet(settings, 'towerRecipePct')) recipe = teachRecipe(replayRecipeTier(n));
     }
   }
-  const { left } = lootToPack(got);
+  lootToPack(got);
   gold = difEarn(gold); // difficulty (docs/plans/43-difficulty.md)
   state.gold += gold;
   state.tower = afterWin(n, state.tower, gameDay(), kind.paid);
@@ -1687,26 +1663,21 @@ function towerWin(mul, kind) {
   }
   if (kind.first)
     state.log.unshift({ t: `Cleared floor ${n} of ${TOWER_NAME}`, xp: 0, prof: null, ts: Date.now(), gold });
-  const loot = [
-    ...Object.entries(got).map(
-      ([k, v]) => `${v - (left[k] || 0)} ${MATS[k]}${left[k] ? ` (${left[k]} left behind: pack full)` : ''}`,
-    ),
-    gold ? `${gold} gold` : '',
-  ].filter(Boolean);
+  const loot = [...Object.entries(got).map(([k, v]) => `${v} ${MATS[k]}`), gold ? `${gold} gold` : ''].filter(Boolean);
   const cap = towerDay(),
     rest = paidLeft(state.tower, gameDay(), cap),
     next = nextFloor(state.tower),
     lock = next ? floorLock(next, state.tower, gameDay(), cap) : '';
-  const inside = { gold: isGuardian(n), bg: towerBackdrop(n), lost: lostLine(left) };
+  const inside = { gold: isGuardian(n), bg: towerBackdrop(n) };
   if (kind.first)
     bt.chest = {
       ...inside,
       head: isGuardian(n) ? 'The Guardian’s chest opens!' : 'The chest opens!',
-      loot: chestLootOf({ got, left, gold, recipe }),
+      loot: chestLootOf({ got, gold, recipe }),
     };
   // on a cleared floor only a rare find comes in a chest
-  else if (chestOn() && (recipe || got[TROPHY] > (left[TROPHY] || 0)))
-    bt.chest = { ...inside, head: 'A rare drop!', loot: chestLootOf({ got, left, gold, recipe }) };
+  else if (chestOn() && (recipe || got[TROPHY] > 0))
+    bt.chest = { ...inside, head: 'A rare drop!', loot: chestLootOf({ got, gold, recipe }) };
   const t = !kind.paid
     ? `Floor ${n} cleared again. Good practice!`
     : kind.first
@@ -1790,7 +1761,7 @@ export function init() {
     labDo(() => {
       state.mats = state.mats || {};
       for (const k of Object.values(MONSTER_PART)) state.mats[k] = (state.mats[k] || 0) + 3;
-    }, '3 of every monster part (the pack may be over full)'),
+    }, '3 of every monster part'),
   );
   labCard(
     'Elites',

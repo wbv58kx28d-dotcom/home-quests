@@ -86,9 +86,9 @@ test('the bought and crafted lists match the plan', () => {
   assert.deepEqual(recipes['h-window_stained'].mats, { crystal: 3, star: 1 });
 });
 
-test('a home recipe is made without pack room and goes to the home, not the pack', () => {
+test('a home recipe goes to the home, not the pack', () => {
   const r = homeRecipes(WORKSHOPS, CRAFT_SKILL)['h-desk'];
-  const ctx = { known: [], mats: { plank: 3 }, gold: 25, skill: {}, tierHere: 1, room: 0 };
+  const ctx = { known: [], mats: { plank: 3 }, gold: 25, skill: {}, tierHere: 1 };
   assert.deepEqual(craftCheck(r, ctx), []);
   assert.deepEqual(
     craftCheck(r, { ...ctx, homeFull: true }).map(m => m.k),

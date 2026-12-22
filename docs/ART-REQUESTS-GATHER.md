@@ -25,8 +25,8 @@ Today both are recoloured copies of `pouch.png`. Every hero starts with a satche
 
 | File | Item | Look |
 |---|---|---|
-| `art/icons/trailpack.png` | Trail pack (holds 30) | A brown canvas backpack with a rolled blanket strapped on top |
-| `art/icons/explorerpack.png` | Explorer's pack (holds 45) | A large green framed pack with side pouches, a lantern and a coil of rope |
+| `art/icons/trailpack.png` | Trail pack | A brown canvas backpack with a rolled blanket strapped on top |
+| `art/icons/explorerpack.png` | Explorer's pack | A large green framed pack with side pouches, a lantern and a coil of rope |
 
 ## 3. Later (G2 and when the spots move to the new places)
 

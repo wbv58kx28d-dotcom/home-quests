@@ -24,7 +24,7 @@ export const lootChips = loot => loot.map(l => `<span>${ico(l.ic, 28)}${countOf(
 // stays for afterwards.
 export const chestBox = c =>
   `<div class="twchest2${c.gold ? ' guard' : ''}"><button type="button" class="twchestbtn" data-twchest aria-expanded="false">${ico(c.gold ? 'tower_chest_guard' : 'tower_chest', 72)}<b>Tap to open</b></button>
- <div class="twloot" hidden><p class="clsup"><b>${esc(c.head)}</b></p><div class="twlootrow">${lootChips(c.loot)}</div>${c.lost ? `<p class="sub">Left behind, your pack is full: ${esc(c.lost)}.</p>` : ''}<p class="sub">It is all in your pack already. <a href="#character" data-twpack>See it in your pack</a></p></div></div>`;
+ <div class="twloot" hidden><p class="clsup"><b>${esc(c.head)}</b></p><div class="twlootrow">${lootChips(c.loot)}</div><p class="sub">It is all in your pack already. <a href="#character" data-twpack>See it in your pack</a></p></div></div>`;
 
 const DOTS = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; // ordered dither, 4 x 4
 let stop = null; // closes the chest on the screen
@@ -38,7 +38,7 @@ export function showChest(c) {
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', c.head);
   el.innerHTML = `<div class="c3stage"><canvas class="c3bg"></canvas><i></i><canvas class="c3gl"></canvas></div>
- <div class="c3panel"><div class="c3say" aria-live="polite"><h2>${esc(c.head)}</h2><div class="twlootrow">${lootChips(c.loot)}</div>${c.lost ? `<p class="sub">Left behind, your pack is full: ${esc(c.lost)}.</p>` : ''}</div><button type="button" class="go">Open</button></div>`;
+ <div class="c3panel"><div class="c3say" aria-live="polite"><h2>${esc(c.head)}</h2><div class="twlootrow">${lootChips(c.loot)}</div></div><button type="button" class="go">Open</button></div>`;
   document.body.append(el);
   const stage = el.querySelector('.c3stage'),
     bg = el.querySelector('.c3bg'),

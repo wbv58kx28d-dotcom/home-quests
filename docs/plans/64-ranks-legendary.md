@@ -38,7 +38,7 @@ Two switches, both off by default: `ranks` (needs `classes`) and `legendary` (ne
 - Item levels are on the content scale (1 to 30); the card shows them as the game always does. They sit a little under the region's own set, so wearing the region's gear is enough. Only asked with `needs` on.
 - Each place asks for nothing itself, so there is one door and not two. Raid bosses (plan 52) are made from other monsters, so the two never look alike.
 - She has to be there. A fight costs the usual AP. The Elite has one and a half times the monster's health and starts every fight whole. Finished quests don't wear it down: it is not a wandering monster.
-- A win pays class XP, gold (twice a hunt's for its health), two of its part and one Guardian trophy. No hero XP, like a hunt. A full pack never costs her the trophy.
+- A win pays class XP, gold (twice a hunt's for its health), two of its part and one Guardian trophy. No hero XP, like a hunt.
 - It is back seven days later. `eliteDays` and `eliteTrophies` are in Admin > Battles and balance.
 - On the map it stands left of its place with the badge. The Battle screen lists every Elite she can reach, the Map panel only the one where she stands.
 

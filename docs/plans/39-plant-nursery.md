@@ -56,7 +56,7 @@ Days are watered days to reach its best size; the three size changes come at abo
 - The three big house plants (monstera, fiddle leaf fig, bird of paradise) are real favourites, so they are bought and not left to luck or to the far regions: a walk to Crossroads Keep and a saving-up, about three days of gold each.
 - **Wild seeds are the reason to gather.** Each unit gathered has a small chance of turning up that spot's seed: 6% at the herb spot, 4% everywhere else (`seedPctHerb`, `seedPct`). It shows in the gather toast ("You found a lavender seed!"). Seeds don't take pack room.
 - Uncommon seeds are also sold (at the Land office), at a price that makes finding one feel lucky and never leaves her stuck. The two rare kinds from the far regions and the showpieces are never sold.
-- A plant in bloom is ready to pick every 7 watered days (10 for rare, 21 for a showpiece), and each picking has a 10% chance of one more seed of its own kind. A full pack leaves it waiting, nothing is lost.
+- A plant in bloom is ready to pick every 7 watered days (10 for rare, 21 for a showpiece), and each picking has a 10% chance of one more seed of its own kind.
 - A yearly update, or a festival (plan 31), can add kinds: one row here, three pictures.
 
 ## Pots, shelves and planters
@@ -217,7 +217,7 @@ Asked for in `docs/ART-REQUESTS-NURSERY.md` (87 pictures, none urgent: the shelf
 
 ## Checks
 
-- `tests/plants.test.js`: each kind's days and size changes; a fed day counts double and only once a day; dry days 1, 2, 4, 10, 17 give nothing, thirsty, sick, one size back, two sizes back and never below a sprout; tonic and 5 watered days both mend; making up 1 to 3 days and its price in AP and in gold; a shelf's three slots appear and go with the shelf; picking waits on a full pack; seed chances from a fixed random; the book's three rewards; a home save without `pl` loads with the defaults.
+- `tests/plants.test.js`: each kind's days and size changes; a fed day counts double and only once a day; dry days 1, 2, 4, 10, 17 give nothing, thirsty, sick, one size back, two sizes back and never below a sprout; tonic and 5 watered days both mend; making up 1 to 3 days and its price in AP and in gold; a shelf's three slots appear and go with the shelf; seed chances from a fixed random; the book's three rewards; a home save without `pl` loads with the defaults.
 - Smoke (a new `smoke-harness` script), as a kid hero with every switch on: buy the shelf, place it, plant the daisy, see the daily on the board, water, jump days in the Test lab to each size, leave it dry to thirsty, sick and shrunk, cure it, bring it to bloom, see the book page, move it into the home; reload and see it all still there.
 - Screens checked on a phone, the kid tablet and a PC with the `ui-pass` tool.
 - `npm test`, lint, format.
