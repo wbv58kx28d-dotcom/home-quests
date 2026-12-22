@@ -4,7 +4,7 @@ For the Pixel Lab session. Background: `docs/plans/23-home.md`. A hero buys a co
 
 **The rooms are isometric (Josh, 2026-12-17).** Josh compared the straight-on first check with the isometric trial (`docs/ART-REQUESTS-HOME-ISO-TRIAL.md`, `art-src/home/iso-trial/compare.png`) and picked isometric: it looks better and the furniture sits properly in the room. This file replaces the straight-on request. **File names have not changed. Sizes and the view have.**
 
-**Not urgent (Josh, 2026-12-17).** A hero can't buy the cottage before level 20, about a month into play, so anything in `docs/ART-REQUESTS-INDEX.md` that is needed sooner comes first. When you do start, section 1 is enough for the first build.
+**Not urgent (Josh, 2026-12-17).** A hero can't buy the cottage before level 10, about two weeks into play, so anything in `docs/ART-REQUESTS-INDEX.md` that is needed sooner comes first. When you do start, section 1 is enough for the first build.
 
 No code uses these files yet. When you deliver something, tick its row here and change the row in `docs/ART-REQUESTS-INDEX.md`.
 

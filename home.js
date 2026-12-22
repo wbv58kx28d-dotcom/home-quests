@@ -1,5 +1,5 @@
 // Home Quests: the home (docs/plans/23-home.md, stream J; H1 to H5). A cottage bought at the Land office in
-// Hearthstead at level 20, rooms added over the year, furniture placed on fixed spots in isometric rooms.
+// Hearthstead at level 10, rooms added over the year, furniture placed on fixed spots in isometric rooms.
 // "Gold builds it, real life fills it" (Josh, 2026-12-17): gold and crafting pay for it, no Stars in or out.
 // Behind flag('home'). Rules and data in home-rules.js; the save is state.home (STATE_V 17).
 import { lvlFrom, stateDefaults } from './rules.js';
@@ -51,6 +51,8 @@ import {
   ROOMS,
   ROOM_ORDER,
   STEPS,
+  TEASE_LV,
+  levelKey,
   addPiece,
   artOf,
   buyPieceWhy,
@@ -93,7 +95,7 @@ const num = k => {
   return Number.isFinite(v) ? v : 0;
 };
 const cfg = () => ({
-  lv: STEPS.map((_, i) => settings['homeLv' + (i + 1)]),
+  lv: STEPS.map((_, i) => settings[levelKey(i)]),
   gold: STEPS.map((_, i) => settings['homeGold' + (i + 1)]),
 });
 const steps = () => stepsWith(cfg());
@@ -413,7 +415,7 @@ function meCard() {
   const h = H(),
     s = steps()[0],
     lv = level();
-  if (!on_() || (!h.t && lv < num('homeTeaseLv'))) {
+  if (!on_() || (!h.t && lv < num('cottageTeaseLv'))) {
     box.hidden = true;
     box.innerHTML = '';
     return;
@@ -560,9 +562,9 @@ function routineDay() {
 
 // ---------- Admin and Test lab ----------
 const ADMIN_FIELDS = [
-  ['homeTeaseLv', 'Level the “cottage for sale” card appears', 1, 60],
+  ['cottageTeaseLv', 'Level the “cottage for sale” card appears', 1, 60],
   ...STEPS.flatMap((s, i) => [
-    [`homeLv${i + 1}`, `${STEP_NAMES[i]}: level`, 1, 60],
+    [levelKey(i), `${STEP_NAMES[i]}: level`, 1, 60],
     [`homeGold${i + 1}`, `${STEP_NAMES[i]}: gold`, 0, 5000],
   ]),
   ['homePricePct', 'Furniture prices at the Land office (% of the list price)', 10, 500],
@@ -630,13 +632,13 @@ function labActs() {
 }
 
 export function init() {
-  feature('home', 'My home: buy a cottage at level 20, add rooms, place furniture (gold and crafting, no Stars)');
+  feature('home', 'My home: buy a cottage at level 10, add rooms, place furniture (gold and crafting, no Stars)');
   stateDefaults({ home: HOME_DEFAULTS() });
   settingDefaults({
-    homeTeaseLv: 18,
+    cottageTeaseLv: TEASE_LV,
     ...Object.fromEntries(
       STEPS.flatMap((s, i) => [
-        [`homeLv${i + 1}`, s.lv],
+        [levelKey(i), s.lv],
         [`homeGold${i + 1}`, s.gold],
       ]),
     ),
@@ -656,7 +658,7 @@ export function init() {
   memberExtra(visitRow);
   onLeave(leaving);
   shopExtra('landoffice', officeSheet);
-  shopGate('landoffice', () => on_() && (H().t > 0 || level() >= num('homeTeaseLv')));
+  shopGate('landoffice', () => on_() && (H().t > 0 || level() >= num('cottageTeaseLv')));
   onRender(checkKeepsakes, 'before');
   on('battleWin', () => tally('win'));
   on('starsIn', ev => tally('star', Math.max(0, +ev?.n || 0)));
@@ -719,7 +721,7 @@ export function init() {
   });
   labCard(
     'My home',
-    `<p class="sub">Turn on "My home" under Features first (and Crafting for the workshop pieces). The Land office is in Hearthstead; its sign shows from level ${num('homeTeaseLv') || 18}.</p>
+    `<p class="sub">Turn on "My home" under Features first (and Crafting for the workshop pieces). The Land office is in Hearthstead; its sign shows from level ${num('cottageTeaseLv') || TEASE_LV}.</p>
     <div class="row"><button class="ghost" data-labact="homeCottage">Give the cottage</button><button class="ghost" data-labact="homeStep">Add the next room</button><button class="ghost" data-labact="homeAll">One of every piece</button><button class="ghost" data-labact="homeKeep">Every keepsake</button><button class="ghost" data-labact="homeClear">Clear the home</button></div>`,
   );
   labActs();
