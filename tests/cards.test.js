@@ -16,6 +16,7 @@ import {
   cardDue,
   cardLeft,
   cardPay,
+  cardPlan,
   cardHtml,
   backHtml,
   discard,
@@ -305,4 +306,40 @@ test('a finished table waits until everyone owed has settled it, or a week', () 
 test('state.cards is a registered save key (STATE_V 25) that no reset clears', () => {
   assert.ok(STATE_V >= 25);
   assert.ok(!RESET_GROUPS.some(g => g[3].includes('cards')));
+});
+
+test('cardPlan: which cards move, where from, and which turn over', () => {
+  const t = rigged({ a: ['f2', 'w3', 'l4'], b: ['s9', 's10', 'f4'], c: ['w5', 'w6', 'l7'] });
+  t.round = 1;
+  const brief = p => p.map(x => [x.c, x.from, x.flip]);
+  assert.deepEqual(cardPlan(t, t, 'a'), []);
+  // a draws from the deck: seen turning up by a, face down by b
+  const d = draw(t, 'a', 'deck');
+  assert.deepEqual(brief(cardPlan(t, d.t, 'a')), [[d.card, 'deck', 'up']]);
+  assert.deepEqual(brief(cardPlan(t, d.t, 'b')), [[d.card, 'deck', '']]);
+  // a lets a card go: b sees it turn up on the way to the pile
+  const e = discard(d.t, 'a', 'f2').t;
+  assert.deepEqual(brief(cardPlan(d.t, e, 'a')), [['f2', 'a', '']]);
+  assert.deepEqual(brief(cardPlan(d.t, e, 'b')), [['f2', 'a', 'up']]);
+  // b takes it from the pile: it turns down in b's hand for a
+  const f = draw(e, 'b', 'pile').t;
+  assert.deepEqual(brief(cardPlan(e, f, 'a')), [['f2', 'pile', 'down']]);
+  // hands shown: everyone else's turn over in place, one after another
+  const s = cardPlan(e, showdown(e, []), 'a');
+  assert.deepEqual([s.length, s.every(x => x.flip === 'up' && x.from !== 'deck')], [6, true]);
+  assert.deepEqual(
+    s.map(x => x.wait),
+    [0, 1, 2, 3, 4, 5],
+  );
+});
+
+test('cardPlan: a deal sends every hand and the first pile card from the deck, one at a time', () => {
+  const o = table3(),
+    t = start(o, 'a', seeded(4)).t;
+  const p = cardPlan(o, t, 'a');
+  assert.equal(p.length, 10);
+  assert.ok(p.every(x => x.from === 'deck'));
+  assert.deepEqual([...new Set(p.map(x => x.wait))].length, 10);
+  assert.equal(p.filter(x => x.flip === 'up').length, 4, 'my three and the pile');
+  assert.deepEqual(cardPlan(o, o, 'a'), [], 'nothing before the first deal');
 });
