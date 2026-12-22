@@ -24,6 +24,7 @@ import { needHtml } from './needs.js';
 import { canEnter, myLevel, placeNeed, routeBtn, setOutBtn } from './travel.js';
 import { CLASSES, CLASS_ORDER, weaponType } from './class-rules.js';
 import { wearLock } from './combat.js';
+import { toolHave, toolWhat } from './tools.js';
 import { benches, villageAt } from './villages.js';
 
 // ---------- towns and shops ----------
@@ -153,7 +154,7 @@ function shopSheet() {
   // a weapon needs its class's level once class battles are on; everything else the hero's level
   const lock = x => (x.slot ? wearLock(x.id) : x.lv > lv ? `needs level ${showLv(x.lv)}` : '');
   const row = (x, state2, btn) =>
-    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${itemStatHtml(x.id) ? itemStatHtml(x.id) + ' · ' : ''}${esc(x.pack ? `Holds ${x.pack} units of materials` : fxText(x.fx))}${lock(x) ? ` · ${lock(x)}` : ''}${x.slot ? ` · ${SLOTS[x.slot] || MORE_SLOTS[x.slot] || GATHER_SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
+    `<div class="srow ${state2}">${ico(x.ic)}<div class="si"><b>${esc(x.n)}</b><span>${itemStatHtml(x.id) ? itemStatHtml(x.id) + ' · ' : ''}${esc(x.pack ? `Holds ${x.pack} units of materials` : x.tool ? toolWhat(x) : fxText(x.fx))}${lock(x) ? ` · ${lock(x)}` : ''}${x.slot ? ` · ${SLOTS[x.slot] || MORE_SLOTS[x.slot] || GATHER_SLOTS[x.slot]}` : ''}</span></div>${btn}</div>`;
   const buyBtn = (x, act) =>
     lock(x)
       ? `<button disabled>${x.slot === 'weapon' && flag('classes') ? 'Locked' : `Lv ${showLv(x.lv)}`}</button>`
@@ -193,6 +194,10 @@ function shopSheet() {
         `<div class="sect">${name}</div><div class="srows">` +
         list
           .map(x => {
+            if (x.tool) return row(x, '', toolHave(x) ? '<button disabled>You have it</button>' : buyBtn(x, 'item'));
+            // one with a gem in it is a piece of its own (plan 68): still hers, and worn from the Armoury
+            if (state.inv.some(e => e?.id === x.id && e.gem))
+              return row(x, '', '<button disabled>You have it</button>');
             const own = state.inv.includes(x.id),
               on = state.equip[sl] === x.id;
             return row(
@@ -289,7 +294,7 @@ function buy(spec) {
       kind === 'item'
         ? () => {
             state.inv.push(x.id);
-            state.equip[x.slot] = x.id;
+            if (!x.tool) state.equip[x.slot] = x.id; // a tool is never put on: gathering uses the best one
           }
         : kind === 'spell'
           ? () => state.spells.push(x.id)
@@ -303,7 +308,9 @@ function buy(spec) {
     state.gold -= price;
     apply();
     state.log.unshift({ t: `Bought ${name}`, xp: 0, prof: null, ts: Date.now(), gold: -price });
-    toast(`Bought ${name}${kind === 'item' ? ' and equipped it' : ''}`);
+    toast(
+      `Bought ${name}${kind !== 'item' ? '' : ITEMS[rest[0]].tool ? '. Gathering uses it by itself.' : ' and equipped it'}`,
+    );
     save();
     render();
   });

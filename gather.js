@@ -27,12 +27,13 @@ import { AP, apf } from './travel.js';
 import { ico } from './town.js';
 import { statPts } from './combat.js';
 import { needCheck, needHtml, needShort, needTxt } from './needs.js';
+import { toolLine, toolNeedHtml, toolNeedShort, toolNeedTxt, withTool } from './tools.js';
 import { keepStep, packAdd, packCap, packUsed, spotAt, unitsFor } from './gather-rules.js';
 
 const on_ = () => flag('gather');
 const costs = () => [+settings.gatherAP1 || 2, +settings.gatherAP2 || 3, +settings.gatherAP3 || 4];
 const matN = k => (typeof MATS !== 'undefined' && MATS[k]) || k;
-const spot = id => (on_() ? spotAt(PLACE[id], costs()) : null);
+const spot = id => (on_() ? withTool(spotAt(PLACE[id], costs())) : null);
 // the worn bag: a catalogue id, or the uid of a piece of its own (gear model G3a) whose base item says its size
 const bag = () => {
   const k = state.equip?.pack;
@@ -46,7 +47,20 @@ const room = () => Math.max(0, cap() - used());
 // room left in the pack for crafting and the market (economy G2); no limit while gathering is off
 export const packRoom = () => (on_() ? room() : Infinity);
 // what the spot asks for (economy G4). Someone already gathering when it starts to ask may carry on.
-const spotNeed = s => needCheck(s?.req);
+// A tool in it (`req: {tool: 2}`, plan 68) is counted by withTool() and not here.
+const spotNeed = s => {
+  const { tool: _tool, ...req } = s?.req || {};
+  return needCheck(req);
+};
+// Is the spot open to her: a stat first, then the tool. {ok, txt, short, html}
+function spotShut(s) {
+  const nd = spotNeed(s);
+  if (!nd.ok) return { ok: false, txt: needTxt(nd), short: needShort(nd), html: needHtml(nd) };
+  const t = s?.tool;
+  return t && !t.ok
+    ? { ok: false, txt: toolNeedTxt(t), short: toolNeedShort(t), html: toolNeedHtml(t) }
+    : { ok: true, txt: '', short: '', html: '' };
+}
 const keeping = () => {
   const m = state.map;
   return !!(m.keep && m.keep === m.at && !m.to && spot(m.at));
@@ -61,8 +75,8 @@ function gatherNow(n) {
   const m = state.map,
     s = spot(m.at);
   if (!s || m.to) return;
-  const nd = spotNeed(s);
-  if (!nd.ok) return toast(needTxt(nd));
+  const shut = spotShut(s);
+  if (!shut.ok) return toast(shut.txt);
   n = Math.min(Math.floor(+n || 0), room(), unitsFor(m.ap, s.ap));
   if (n < 1) {
     toast(room() ? `You need ${apf(s.ap)} AP for one ${matN(s.mat)}` : 'Your pack is full');
@@ -83,8 +97,8 @@ function setKeep(onOff) {
   const m = state.map;
   if (onOff) {
     if (!spot(m.at) || m.to) return;
-    const nd = spotNeed(spot(m.at));
-    if (!nd.ok) return toast(needTxt(nd));
+    const shut = spotShut(spot(m.at));
+    if (!shut.ok) return toast(shut.txt);
     if (!room()) {
       toast('Your pack is full');
       return;
@@ -163,8 +177,8 @@ export function gatherCard() {
     can = unitsFor(m.ap, s.ap, r),
     k = keeping();
   let h = `<div class="card gcard"><header>${ico(s.mat, 24)}<h2>Gather ${esc(n)}</h2><span class="badge">${apf(s.ap)} AP each</span></header><div class="body">${packBar()}`;
-  const nd = spotNeed(s);
-  if (!nd.ok && !k) h += `<p>You can't gather here yet.</p>${needHtml(nd)}`;
+  const shut = spotShut(s);
+  if (!shut.ok && !k) h += `<p>You can't gather here yet.</p>${shut.html}`;
   else if (!r)
     h +=
       '<p class="sub">Your pack is full. Gathering stops until there is room. A bigger pack from the Outfitter holds more.</p>';
@@ -175,7 +189,7 @@ export function gatherCard() {
     <p class="sub" style="margin-top:6px">${apf(p)} of ${apf(s.ap)} AP toward the next one.</p>
     <button class="ghost" data-gkeep="0">Stop gathering</button>`;
   } else {
-    h += `<p class="sub">You have ${apf(m.ap)} AP: enough for ${can} ${esc(n)}${can < unitsFor(m.ap, s.ap) ? ' (that fills your pack)' : ''}.</p>`;
+    h += `<p class="sub">You have ${apf(m.ap)} AP: enough for ${can} ${esc(n)}${can < unitsFor(m.ap, s.ap) ? ' (that fills your pack)' : ''}.</p>${toolLine(s)}`;
     h += can
       ? `<form class="row gform" data-gform><label>How many<input type="number" name="n" min="1" max="${can}" value="${can}" inputmode="numeric"></label><button class="go">Gather</button></form>`
       : '';
@@ -188,7 +202,7 @@ export function gatherCard() {
 export function spotLine(id) {
   const s = spot(id);
   return s
-    ? `<p class="sub">${ico(s.mat, 18)} Gather <b>${esc(matN(s.mat))}</b> here, ${apf(s.ap)} AP each${spotNeed(s).ok ? '' : ` (${esc(needShort(spotNeed(s)))})`}.</p>`
+    ? `<p class="sub">${ico(s.mat, 18)} Gather <b>${esc(matN(s.mat))}</b> here, ${apf(s.ap)} AP each${spotShut(s).ok ? '' : ` (${esc(spotShut(s).short)})`}.</p>`
     : '';
 }
 
@@ -203,9 +217,9 @@ export function init() {
       setTimeout(
         () =>
           toast(
-            spotNeed(s).ok
+            spotShut(s).ok
               ? `You can gather ${matN(s.mat)} here (${apf(s.ap)} AP each)`
-              : `There is ${matN(s.mat)} here. ${needTxt(spotNeed(s))}`,
+              : `There is ${matN(s.mat)} here. ${spotShut(s).txt}`,
           ),
         2600,
       );

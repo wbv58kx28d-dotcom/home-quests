@@ -430,7 +430,9 @@ function renderBattle() {
 }
 // the hero turned toward the monster with an idle loop; falls back to the standing sprite while the art loads
 function battleHero() {
-  const w = ITEMS[state.equip.weapon] && BATTLE_ART.weapons.includes(state.equip.weapon) ? state.equip.weapon : 'sword';
+  // the worn weapon's catalogue id: a piece of its own (Fine, Legendary, one with a gem) is worn under another key
+  const id = heroWeapon()?.id,
+    w = BATTLE_ART.weapons.includes(id) ? id : 'sword';
   const url = heroBattleStrip(profile.look, w);
   return url
     ? `<div class="bhero" style="background-image:url(${url})" role="img" aria-label="${esc(profile.name || 'You')}"></div>`

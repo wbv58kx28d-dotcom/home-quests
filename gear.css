@@ -376,3 +376,54 @@ a.abtn:hover {
   text-align: left;
   border-left: 4px solid var(--rc);
 }
+
+/* the tool belt and stat gems (plan 68) */
+.abelth {
+  margin: 10px 0 6px;
+}
+.abelt {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+.abelt > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.85em;
+}
+.abelt > .empty {
+  opacity: 0.6;
+}
+.agem {
+  position: absolute;
+  right: 0;
+  top: 42px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #141317;
+  border: 1px solid var(--line);
+}
+.gempanel {
+  margin: 8px 0 12px;
+}
+.gemnow {
+  align-items: center;
+  gap: 8px;
+}
+.gempick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.gempick button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}

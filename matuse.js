@@ -73,12 +73,15 @@ function stepHtml({ mat, uses }, i) {
 }
 function openMat(k) {
   const steps = matSteps(k, [...craftUses(), ...MORE.flatMap(fn => fn())]);
-  const meal = MEALS[k];
+  const meal = MEALS[k],
+    gem = /^gem_/.test(k);
   const none = meal
     ? meal.ap
       ? `Ready to eat: +${meal.ap} AP. Use the Eat button beside it.`
       : `Ready to eat: +${meal.hp}% HP. You can have it at the start of a battle.`
-    : `Nothing you can make uses this yet. The market at ${PLACE[MARKET_AT]?.n || 'Crossroads Keep'} buys it.`;
+    : gem
+      ? 'Set it into Rare or better gear you are wearing: open the Armoury and tap the slot.'
+      : `Nothing you can make uses this yet. The market at ${PLACE[MARKET_AT]?.n || 'Crossroads Keep'} buys it.`;
   const mo = $('mo');
   mo.oninput = null;
   mo.innerHTML = `<header class="muhead">${ico(matIc(k), 44)}<div><h2>${esc(matN(k))}</h2><p>You have ${have(k)}</p></div></header><div class="body">${steps.map(stepHtml).join('') || `<p>${esc(none)}</p>`}</div><div class="foot"><span></span><button type="button" class="go" data-close>Close</button></div>`;

@@ -243,7 +243,7 @@ Existing gear carries over: each of the sixteen current items gets a rarity and 
 
 ## Requirements
 
-Built as [plan 63](plans/63-requirements.md) (switch `needs`). The numbers in this section were written before the year-long level curve; the plan has the ones in use. The tool tier waits for G5, and story quests ask for nothing yet.
+Built as [plan 63](plans/63-requirements.md) (switch `needs`). The numbers in this section were written before the year-long level curve; the plan has the ones in use. The tool tier is in [plan 68](plans/68-tools-ferry-gems.md), and story quests ask for nothing yet.
 
 A requirement is one shape used everywhere: `req: {lv, st: {END: 6}, ilvl: 20, prof: {tink: 25}, tool: 2}`. One pure function, `meets(hero, req)`, returns what is met and what is missing.
 
@@ -260,6 +260,8 @@ A requirement is one shape used everywhere: `req: {lv, st: {END: 6}, ilvl: 20, p
 When something is locked, the card says what is missing and how to get it in real-life terms: "Needs Endurance 6. You have 4. Walks and workouts raise it." For a kid character, one line and a picture.
 
 ## Tools
+
+Built as [plan 68](plans/68-tools-ferry-gems.md) (switch `tools`), which has the numbers in use.
 
 A new `tool` slot per gathering type (axe, pick, rod, sickle), three tiers each. The first comes from any general store; the better two are crafted at Anvilhold. A spot can need a tier, and each tier above the need takes 0.5 AP off the unit cost (never below 1).
 
@@ -292,7 +294,7 @@ Each phase is one or two PRs behind a flag (`gather`, `craft`, `gearstats`).
 | G3b. Gear stats | Stat points on gear, total and capped stats, the Character tab | G3a | M | E |
 | G3c. Armour sets | The first two regions' sets at Uncommon, the upgrade steps, set bonuses; then one region per PR | G2, G3b, story quests for the recipes | L | E, C |
 | G4. Requirements | `req` on places, spots, monsters and recipes; the "what you need" card; kid wording | G0, G3 | M | D, E |
-| G5. Tools and extras | Tool slot and tiers, the ferry, stat gems at Cinder Keep | G2 to G4 | M | E |
+| G5. Tools and extras (**built**, [plan 68](plans/68-tools-ferry-gems.md)) | Tool slot and tiers, the ferry, stat gems at Cinder Keep | G2 to G4 | M | E |
 
 Order: G0 and G1 first, since gathering alone already gives AP a use. G3a can run alongside them, because the gear screen stands on its own. G2 is the big one. Sets (G3c) come last and depend on the story quests that hand out their recipes (roadmap 3.2), so the two need planning together.
 

@@ -90,7 +90,7 @@ export const FEATURE_GROUPS = [
   {
     key: 'world',
     label: 'Story and map',
-    flags: ['story', 'paths', 'places', 'routes', 'placefog', 'needs', 'livemap', 'map3d', 'seasons'],
+    flags: ['story', 'paths', 'places', 'routes', 'placefog', 'ferry', 'needs', 'livemap', 'map3d', 'seasons'],
   },
   {
     key: 'battles',
@@ -105,7 +105,9 @@ export const FEATURE_GROUPS = [
       'sets',
       'legendary',
       'gather',
+      'tools',
       'craft',
+      'gems',
       'shopsigns',
       'villages',
       'matuse',

@@ -138,7 +138,9 @@ function renderChar() {
       g += '</div>';
     }
     if (!armoury) g += boostLine(); // the Armoury shows it under the stats
-    const pack = [...new Set(state.inv)].filter(id => ITEMS[id] && !Object.values(state.equip).includes(id));
+    const pack = [...new Set(state.inv)].filter(
+      id => ITEMS[id] && !ITEMS[id].tool && !Object.values(state.equip).includes(id),
+    );
     if (pack.length && !armoury)
       g +=
         `<div class="sect">Your pack</div>` +

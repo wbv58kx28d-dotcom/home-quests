@@ -49,7 +49,13 @@ export function regionTier(region, places, towns) {
 export function dropPool(items, { owned = [], tier = 1, regionLv = 1, slotOk = () => true } = {}) {
   const have = new Set(owned.map(e => (typeof e === 'string' ? e : e?.id)));
   return Object.values(items).filter(
-    x => !have.has(x.id) && x.tier <= tier && x.lv <= regionLv + 4 && x.slot !== 'pack' && slotOk(x.slot),
+    x =>
+      !have.has(x.id) &&
+      x.tier <= tier &&
+      x.lv <= regionLv + 4 &&
+      x.slot !== 'pack' &&
+      x.slot !== 'tool' &&
+      slotOk(x.slot),
   );
 }
 

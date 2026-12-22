@@ -104,7 +104,7 @@ Checked against `main`. The order and the open calls are in `docs/PARALLEL-PLAN.
 | Item | Plan | State |
 |---|---|---|
 | The plant shelf, N3 (plant book rewards, a bloomed plant in the home, planters, the Heartwood tree) | [39-plant-nursery.md](39-plant-nursery.md) | Ready; N1 and N2 are built |
-| Economy G5 tools, ferry, gems | `docs/ECONOMY.md`; build plan to write | Ready after G4; tool icons delivered |
+| Economy G5 tools, ferry, gems | [68-tools-ferry-gems.md](68-tools-ferry-gems.md) | Built (switches `tools`, `ferry`, `gems`) |
 | Family boss raids (3.1) with the family pot (2.17) | [52-family-raids.md](52-family-raids.md) (was 34; that number is grown-up Treasure's) | Built, R1 to R4 (switches `raid`, `pot`); the bosses' own pictures to come |
 | Armour drawn on the hero | `docs/ART-REQUESTS-GEAR.md` section 4 | Style settled (today's heroes stay; Josh, 2026-12-21); waits for the first 12 pictures |
 | Map V8 to V10, editor publish preview | `docs/MAP-REVIEW.md` | Open |

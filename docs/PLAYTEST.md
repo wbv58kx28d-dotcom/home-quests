@@ -101,12 +101,15 @@ Grouped in the order I'd turn them on. "Needs" means turn that one on first.
 | Switch | What it does | Try | Needs |
 |---|---|---|---|
 | `routes` | Plan a route to a far-off place | | |
+| `ferry` | A ferry between Port Brine, Tidewatch Lighthouse and the Ember Rift (plan 68), for AP and gold, only to stops already reached by road | Test lab: "Find all three stops", open Port Brine, sail to the Rift; the dotted line on the map shows the way | |
 | `placefog` | A light mist over the open lands that lifts around each place she visits (map review M7) | Open the map: only where she has been is clear; walk to a new place and its mist lifts | |
 | `places` | Things to do at landmarks and camps | | |
 | `gather` | Gathering spots and the pack limit | | |
 | `pets` | Starter quest, hatching, hearts, the Stable | A real-life quest gives a heart; a landmark win doesn't | |
 | `gearstats` | Rarity, item level, the Armoury | | |
+| `tools` | Gathering tools (plan 68): an axe, a pick, a rod and a sickle, three tiers each. Gathering uses the best one by itself. Crystal and iron ore need a first pick, obsidian and star crystal a second | At the Old Mill gather by hand, buy a sickle from Hearthstead's Outfitter, and see the price drop from 2.5 to 2 AP; look at the tool belt on Me > Gear | `gather` |
 | `craft` | Workshops, recipes, the market | | `gather` |
+| `gems` | Stat gems (plan 68): made at the Glassworks in Cinder Keep, set into Rare or better gear for +2 or +4 of the stat you pick; they always come back out | Test lab: "Give one of each gem", then Me > Gear, tap a worn Rare piece, set one, swap it, take it out | `craft`, `gearstats` |
 | `shopsigns` | Town shops in groups (Buy, Make, Learn, Pets and home), a sign and a short list for every workshop, tabs in the Outfitter (plan 56) | In Hearthstead with some hide: open the Tannery, make leather, fold open Recipes to learn; at Crossroads Keep open the Market | `craft` for the workshops |
 | `villages` | Every main town has all seven workshops for the basics; eight camps and landmarks are villages with the one workshop that suits what is gathered nearby (plan 69) | At Port Brine: the Forge is there and says Anvilhold makes everything. At the Old Mill: Enter village, make rations with its grain | `craft`, best with `shopsigns` and `gather` |
 | `needs` | Some places, gathering spots and the toughest monster of each region ask for a real-life stat; the card says how much and what raises it (plan 63). The numbers for places and spots go live with the place list (Actions > Build map > Run workflow, tick the list) | Battle screen near Whisperwood: the Angry Sapling shows its need and no Fight button; map: tap Smuggler's Cove. Test lab: "What places ask for" | |
