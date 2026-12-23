@@ -45,6 +45,7 @@ export const FEATURE_GROUPS = [
       'houseboard',
       'together',
       'questpal',
+      'playtime',
       'chmon',
     ],
   },

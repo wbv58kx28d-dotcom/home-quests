@@ -1,5 +1,6 @@
 // Home Quests: Admin (owner only): family, settings, Stars per quest.
 import { FEATS, featNum, featOf } from './feats-rules.js';
+import { playCfg } from './playtime-rules.js';
 import { readCfg } from './reading-rules.js';
 import {
   CHECK_PROFS,
@@ -143,6 +144,9 @@ function renderAdmin() {
   $('aApStr').value = settings.apStr ?? 1;
   $('aMapStyle').value = settings.mapStyle || 'pixel';
   const rc = readCfg(settings);
+  const pc = playCfg(settings);
+  $('aPlayMin').value = pc.per;
+  $('aPlayDay').value = pc.day;
   $('aReadMin').value = rc.starMin;
   $('aReadCh').value = rc.pages.chapter;
   $('aReadGr').value = rc.pages.graphic;
@@ -528,6 +532,9 @@ export function init() {
       apMin: Math.max(1, Math.min(120, +$('aApMin').value || 10)),
       apOver: Math.max(0, Math.min(100, Math.round(+$('aApOver').value || 0))),
       apStr: Math.max(0, Math.min(5, +$('aApStr').value || 0)),
+      ...(c => ({ playMin: c.per, playDay: c.day }))(
+        playCfg({ playMin: $('aPlayMin').value, playDay: $('aPlayDay').value }),
+      ),
       mapStyle: $('aMapStyle').value,
       readStarMin: +$('aReadMin').value || 0,
       readPages: { chapter: +$('aReadCh').value || 0, graphic: +$('aReadGr').value || 0 },

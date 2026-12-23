@@ -16,6 +16,7 @@ import {
   stepsToCredit,
   wayBlock,
 } from './travel-rules.js';
+import { playCfg } from './playtime-rules.js';
 import {
   active,
   award,
@@ -27,6 +28,7 @@ import {
   gameDay,
   now,
   headerChip,
+  isKid,
   houseQuests,
   labAct,
   labCard,
@@ -816,6 +818,7 @@ function apCard() {
     ['steps', 'Steps'],
     ['quest', 'Quests'],
     ['road', 'Road quest'],
+    ['play', 'Active play'],
     ['lab', 'Test lab'],
   ]
     .filter(([k]) => d[k])
@@ -825,7 +828,7 @@ function apCard() {
   <div class="bar ap"><i style="width:${Math.min(100, (100 * m.ap) / cap)}%"></i></div>
   <p class="sub" style="margin-top:6px">${m.to ? 'You are on the road, so new AP go straight into the journey.' : m.keep === m.at && m.keep ? 'You are gathering here, so new AP go into it.' : 'Roads cost AP. Setting out spends what you have, and AP you earn after that keep you moving.'}</p>
   <p class="sub">Earned today: ${src || 'nothing yet'}.</p>
-  <ul class="aphow"><li><b>Steps:</b> 1 AP per ${AP.steps().toLocaleString()}</li><li><b>Quests:</b> 1 AP per ${AP.min()} minutes, +${AP.boss} for a boss, reading 1 per ${AP.pages} pages</li><li><b>Road quest:</b> ${apf(AP.road())} AP a day</li>${fxSum('ap') ? `<li><b>Gear and spells:</b> +${fxSum('ap')}% on all AP</li>` : ''}</ul>
+  <ul class="aphow"><li><b>Steps:</b> 1 AP per ${AP.steps().toLocaleString()}</li><li><b>Quests:</b> 1 AP per ${AP.min()} minutes, +${AP.boss} for a boss, reading 1 per ${AP.pages} pages</li><li><b>Road quest:</b> ${apf(AP.road())} AP a day</li>${flag('playtime') && isKid() ? (c => `<li><b>Active play:</b> 1 AP per ${c.per} minutes, up to ${c.day} minutes a day</li>`)(playCfg(settings)) : ''}${fxSum('ap') ? `<li><b>Gear and spells:</b> +${fxSum('ap')}% on all AP</li>` : ''}</ul>
   <p class="sub">Your pool holds ${apf(cap)} AP (20, plus ${apf(AP.str())} for each Strength point above 1).${AP.over() ? ` When it is full, new AP still count, but only ${overTxt()}. Travel or gather to make room.` : ''}</p></div></div>`;
 }
 // The painted world (2 MB, ~40 MB decoded) and its fog layer load only once the Map tab is first opened.

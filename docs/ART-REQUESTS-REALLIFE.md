@@ -259,6 +259,17 @@ Wiring when delivered: add the three subject names to `KID_ART` in `kid.js` and 
 | 17 | `rt-priority` | A target with an arrow in the bullseye |
 | 18 | `rt-plan` | A notebook open to a checklist with a pencil |
 
+## 10. Active play timer (2026-12-23)
+
+For `docs/plans/75-active-play.md` (switch `playtime`). Built; stand-ins cover both, so nothing waits on them. 64×64, transparent, the same style as `art/kid/g-bike.png` and `art/kid/g-ball.png`, which sit beside them.
+
+| # | Name | Describe it as |
+|---|---|---|
+| 1 | `play-park` | A small playground: a red slide and a swing on green grass |
+| 2 | `play-dance` | A child's dancing shoes mid-step with two music notes and a sparkle |
+
+**Files:** `art/kid/play-park.png`, `art/kid/play-dance.png`. **Wiring:** change the two paths in `PLAYS` (`playtime-rules.js`).
+
 ## Wiring (done 2026-12-17, `docs/plans/12-wire-delivered-art.md`)
 
 - Rewards: a picture grid in the reward editor saves `pic` beside `icon`; `treasure.js` and the kid board show `art/reward/<pic>.png` when it is set, the emoji when not. The names are `REWARD_PICS` in `rules.js`.
