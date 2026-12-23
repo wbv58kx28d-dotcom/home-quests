@@ -1,6 +1,7 @@
 // Gathering maths (economy G1, stream D). Pure: no DOM, no Firebase, no globals.
 // Amounts of AP are kept to the nearest tenth and compared in whole tenths, so 0.1 + 0.2 never leaves a hero short.
 import { r1 } from './rules.js';
+import { planRoute } from './travel-rules.js';
 
 // Material tiers (ECONOMY.md "Materials"). Fang and hide come from monsters only, so they have no spot.
 export const MAT_TIER = { herb: 1, wood: 1, fish: 1, grain: 1, ore: 2, crystal: 2, obsidian: 3, star: 3 };
@@ -33,6 +34,21 @@ export function spotAt(place, costs = [2, 3, 4]) {
   const tier = MAT_TIER[g.mat];
   const ap = +g.ap > 0 ? g.ap : costs[tier - 1];
   return { mat: g.mat, ap: Math.max(0.1, r1(+ap || 2)), tier, own: !!own, ...(g.req ? { req: g.req } : {}) };
+}
+
+// Every place with a spot for a material, as ids in the map's order.
+export const spotsFor = (mat, places) => (places || []).filter(p => spotAt(p)?.mat === mat).map(p => p.id);
+
+// The spot to point her at: the one she stands on, else the fewest AP away that she can walk to now, else (all of
+// them still shut to her) the fewest AP away. '' when there is none.
+export function nearestSpot(ids, from, roads, canEnter) {
+  if (ids.includes(from)) return from;
+  const near = ok =>
+    ids
+      .map(id => ({ id, ap: ok(id) ? planRoute(from, id, roads, ok)?.ap : undefined }))
+      .filter(x => x.ap !== undefined)
+      .sort((a, b) => a.ap - b.ap)[0]?.id;
+  return near(canEnter) || near(() => true) || ids[0] || '';
 }
 
 // How many units a pool of AP buys.

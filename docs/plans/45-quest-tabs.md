@@ -20,6 +20,12 @@ from mockups and wants both, with a toggle so each player chooses.
 - The open tab is kept for the visit. A new visit opens on the first type with something due today, else the first.
 - **I need** tab: the reward chips (no "All types"), then the same ranked single-quest list as before. A row's Open
   goes to that type's tab.
+- **Resources** (added 2026-12-23, needs `gather`): under the reward chips, an "On the map" row with a chip for every
+  material that has a gathering spot (herbs to star crystal). No quest pays these, so a tap opens the Map with the
+  spot in the middle and its card up, on the 3D land or the painted map, whichever that region uses. With several
+  spots (grain today) it goes to the one fewest AP away that she can enter, and the card links to the others. A spot
+  in a region still shut to her shows under its fog, with the level on the card. Hide, fang and monster parts have
+  no fixed place, so they get no chip.
 - **Tower**: shows only when `tower` and `classes` are on. Goes to `#tower`.
 - Kid board and grown-up board both use it (it lives in `typeCards`).
 - **Wide screens** (Josh 2026-12-21: the iPad left empty space): with tabs on, the board drops its 760px cap and the
@@ -34,6 +40,8 @@ from mockups and wants both, with a toggle so each player chooses.
   `tests/questtabs.test.js`).
 - `questtypes.js`: `tabsOn()`, `cardHtml()` (one card, folding or as a tab page), `tabsHtml()`, `towerBtn()`,
   click handlers `data-qttab`, `data-qtlay`.
+- `gather.js`: `matChips()`, `data-findmat`, `data-findplace`; `spotsFor`, `nearestSpot` in `gather-rules.js` (tested
+  in `tests/gather.test.js`); `showPlace(id)` in `travel.js` opens the Map on any place.
 - `questtypes.css`: `.qtt`, `.qtside`, `.qttop`, `.qttab`, `.qttower`.
 - No save change, no rules change, no Stars change.
 

@@ -5,6 +5,7 @@ import { esc } from './util.js';
 import { feature, flag, gameDay, lean, quote, render, settings, state, stars } from './core.js';
 import { TOWER_NAME, TOWER_TOP, paidLeft, towerBest, towerSet } from './tower-rules.js';
 import { AP, apf } from './travel.js';
+import { matChips } from './gather.js';
 import { hourName } from './admin.js';
 import {
   FREQ,
@@ -84,7 +85,7 @@ const needBar = (tabs = false) =>
       r =>
         `<button type="button" class="qtchip${need === r ? ' on' : ''}" data-qtneed="${r}" aria-pressed="${need === r}">${r ? `<img class="pix" src="${REWARDS[r][1]}" alt="" width="18" height="18">${REWARDS[r][0]}` : 'All types'}</button>`,
     )
-    .join('')}</div>`;
+    .join('')}</div>${matChips()}`;
 // the list in place of the cards: single quests that pay it, most first, each tagged with its type
 function needBody(list, entries, kid) {
   if (GAME_ONLY.includes(need))
@@ -190,7 +191,7 @@ function tabsHtml(list, entries, kid, lv) {
       ? needBar(true) +
         (need
           ? needBody(list, entries, kid)
-          : `<div class="card qtneedcard"><div class="body"><p class="sub">Pick what you need. You'll see every open quest that pays it, most first.</p></div></div>`)
+          : `<div class="card qtneedcard"><div class="body"><p class="sub">Pick what you need. You'll see every open quest that pays it, most first.${matChips() ? ' Tap a resource to see where to gather it.' : ''}</p></div></div>`)
       : cardHtml(t, { kid, lv, tab: true });
   const switcher = `<div class="qtlay" role="group" aria-label="Tabs layout"><span class="sub">Tabs</span>${[
     ['top', 'Top'],
