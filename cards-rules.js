@@ -366,7 +366,8 @@ export const liveTable = (t, now) => t && t.status !== 'over' && now - (t.at || 
 // a little; practice, games against bots alone, players who folded and games folded in the first round pay nothing.
 // Each hero's own game pays its own hero, once a table, and counts it toward the day's cap. Never Stars.
 export const CARD_DEFAULTS = {
-  cardWinGold: 10, // the winner of a family game
+  cardWin2: 25, // the winner of a family game between two people (Josh, 2026-12-23)
+  cardWin3: 50, // ...and between three
   cardPlayGold: 3, // everyone else who played it through
   cardGamesDay: 3, // family games that pay each hero in a day
 };
@@ -376,6 +377,8 @@ export const cardSet = (settings, k) => {
 };
 export const people = t => t.seats.filter(s => !s.bot);
 export const familyGame = t => people(t).length >= 2;
+// the winner's gold goes by the people who sat down; a bot in the third seat doesn't raise it
+export const winKey = t => (people(t).length >= 3 ? 'cardWin3' : 'cardWin2');
 // this hero's record: { day, n: paid games that day, done: [ids of tables already settled] }
 export const cardLeft = (rec, day, settings) =>
   Math.max(0, cardSet(settings, 'cardGamesDay') - (rec?.day === day ? rec.n || 0 : 0));
@@ -391,7 +394,7 @@ export function cardPay(t, id, cid, rec, day, settings) {
   const won = t.winner === cid,
     n = rec?.day === day ? rec.n || 0 : 0,
     done = [...(rec?.done || []), id].slice(-100);
-  const gold = cardSet(settings, won ? 'cardWinGold' : 'cardPlayGold');
+  const gold = cardSet(settings, won ? winKey(t) : 'cardPlayGold');
   const why = t.short ? 'short' : n >= cardSet(settings, 'cardGamesDay') ? 'cap' : gold > 0 ? 'paid' : 'off';
   return { won, why, gold: why === 'paid' ? gold : 0, rec: { day, n: n + (why === 'paid' ? 1 : 0), done } };
 }

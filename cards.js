@@ -415,12 +415,13 @@ function townSection({ town, here }) {
       ? '<p class="tnote">Playing with family needs the card table database rule. Practice works now.</p>'
       : '';
   const left = cardLeft(state.cards, gameDay(), settings),
-    win = difEarn(cardSet(settings, 'cardWinGold')),
+    win2 = difEarn(cardSet(settings, 'cardWin2')),
+    win3 = difEarn(cardSet(settings, 'cardWin3')),
     play = difEarn(cardSet(settings, 'cardPlayGold'));
   const pays =
-    !cardSet(settings, 'cardGamesDay') || !(win || play)
+    !cardSet(settings, 'cardGamesDay') || !(win2 || win3 || play)
       ? ''
-      : `<p class="tnote">${left ? `Family games pay ${win} gold to win and ${play} to play. ${left} more ${left === 1 ? 'pays' : 'pay'} today.` : "Today's paid games are used up. Play on for fun!"}</p>`;
+      : `<p class="tnote">${left ? `Win a family game for ${win2} gold with two players or ${win3} with three. Everyone else gets ${play}. ${left} more ${left === 1 ? 'game pays' : 'games pay'} today.` : "Today's paid games are used up. Play on for fun!"}</p>`;
   return `<h3>Card table</h3><div class="c31town"><p class="sub">Thirty-One for 2 or 3. Get your best suit closest to 31. Family in ${esc(PLACE[town]?.n || 'this town')} can sit down at your table.</p>${pays}${note}${rows}
   <div class="c31btns"><button class="primary" data-c31new="${town}" ${here && !seated && subErr !== 'rules' ? '' : 'disabled'}>Start a table</button>${practice && practice.status !== 'over' ? '<button data-c31open="practice">Back to practice</button>' : `<button data-c31practice="1" data-c31town="${town}">Practice with 1 bot</button><button data-c31practice="2" data-c31town="${town}">Practice with 2 bots</button>`}</div>
   ${here ? '' : '<p class="tnote">Come to this town to sit down with family.</p>'}</div>`;
@@ -590,7 +591,8 @@ function draw() {
 
 // ---------- Admin ----------
 const FIELDS = [
-  ['cardWinGold', 'Gold for winning a family game', 0, 500, 1],
+  ['cardWin2', 'Gold for winning with two players', 0, 500, 1],
+  ['cardWin3', 'Gold for winning with three players', 0, 500, 1],
   ['cardPlayGold', 'Gold for everyone else who played', 0, 500, 1],
   ['cardGamesDay', 'Family games that pay, per hero per day', 0, 50, 1],
 ];
