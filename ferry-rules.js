@@ -6,7 +6,7 @@ export const FERRY_STOPS = ['brine', 'tide', 'rift'];
 // the hop from each stop to the next: AP, gold, and the way over the water in map units
 export const FERRY_HOPS = [
   {
-    ap: 2,
+    ap: 1,
     gold: 10,
     sea: [
       [528, 554],
@@ -18,7 +18,7 @@ export const FERRY_HOPS = [
     ],
   },
   {
-    ap: 8,
+    ap: 4,
     gold: 40,
     sea: [
       [652, 602],

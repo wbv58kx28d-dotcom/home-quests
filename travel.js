@@ -36,6 +36,7 @@ import {
   mapActors,
   myQuests,
   offers,
+  onLoadChar,
   onReady,
   onRender,
   ownCid,
@@ -316,6 +317,12 @@ function turnBack() {
   toast(`You turned back from the road to ${from}. +${apf(got)} AP back${half ? ' (pool full)' : ''}`);
   save();
   render();
+}
+// Trips got cheaper while she was on the road: what she has already put in may be enough, so she arrives, and arrive()
+// puts what's left over in the pool
+function tripDue() {
+  const m = state.map;
+  if (loaded && m.to && apAtLeast(m.prog, roadLen(m.at, m.to))) arrive();
 }
 function arrive(join) {
   const m = state.map,
@@ -798,7 +805,7 @@ const setOutBtn = (id, len) =>
 // the trip card's AP meter: one light-blue block per AP the trip costs (docs/UI-STYLE.md "Map")
 function apMeter(have, need) {
   const n = Math.max(1, Math.min(16, Math.ceil(need - 1e-9))),
-    f = Math.min(n, Math.floor(have + 1e-9));
+    f = apAtLeast(have, need) ? n : Math.min(n, Math.floor(have + 1e-9)); // enough for 1.5 AP fills both blocks
   return `<div class="segbar apseg" role="img" aria-label="${apf(Math.min(have, need))} of ${apf(need)} AP">${Array.from({ length: n }, (_, i) => `<i class="${i < f ? 'ap' : ''}"></i>`).join('')}</div>`;
 }
 function apCard() {
@@ -1237,6 +1244,8 @@ export function init() {
   feature('routes', 'Map: plan a route to a far-off place');
   feature('placefog', 'Map: a light mist over open lands that lifts around each place you visit (M7)');
   onReady(takePending);
+  onReady(tripDue);
+  onLoadChar(() => setTimeout(tripDue, 0));
   settingDefaults({
     apSteps: 1000,
     apMin: 10,
