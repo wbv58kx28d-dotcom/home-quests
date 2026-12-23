@@ -50,9 +50,9 @@ One boat, three stops: Port Brine, Tidewatch Lighthouse, the Ember Rift.
 
 | Trip | Ferry | By road |
 |---|---|---|
-| Port Brine to Tidewatch | 2 AP, 10 gold | 5 AP |
-| Tidewatch to the Ember Rift | 8 AP, 40 gold | 44 AP |
-| Port Brine to the Ember Rift | 10 AP, 50 gold | 39 AP |
+| Port Brine to Tidewatch | 1 AP, 10 gold | 2.5 AP |
+| Tidewatch to the Ember Rift | 4 AP, 40 gold | 22 AP |
+| Port Brine to the Ember Rift | 5 AP, 50 gold | 19.5 AP |
 
 - **Only to a stop she has already reached by road.** So it never opens a new place early or skips part of the map: it is the shortcut home that `docs/MAP-REVIEW.md` (M4) asked for.
 - She pays the whole fare from her pool and lands at once. There is no half-finished crossing to save, so an older copy of the game can read the save.

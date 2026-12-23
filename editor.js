@@ -586,7 +586,7 @@ function draw() {
     s +=
       `<g data-ed="road:${k}" class="edroad${on ? ' on' : ''}"><polyline points="${line}" fill="none" stroke="transparent" stroke-width="${16 * inv}"/>` +
       `<polyline points="${line}" fill="none" stroke="${on ? '#f4c34f' : changedT ? '#7fd3ff' : '#fff6'}" stroke-width="${(on ? 3 : 2) * inv}" stroke-dasharray="${2 * inv} ${4 * inv}" stroke-linecap="round"/>` +
-      `<text class="edap" x="${m[0]}" y="${m[1] - 4 * inv}" text-anchor="middle">${r[2]} AP</text></g>`;
+      `<text class="edap" x="${m[0]}" y="${m[1] - 4 * inv}" text-anchor="middle">${tripAP(r[2])} AP</text></g>`;
   });
   // props
   (W.props || []).forEach(pr => {
@@ -763,15 +763,15 @@ function panel() {
        .filter(r => r[0] === p.id || r[1] === p.id)
        .map(r => {
          const o = placeById(r[0] === p.id ? r[1] : r[0]);
-         return `<div class="edrow"><button type="button" class="link" data-selroad="${roadKey(r)}">${esc(o?.n || '?')}</button><span>${r[2]} AP</span></div>`;
+         return `<div class="edrow"><button type="button" class="link" data-selroad="${roadKey(r)}">${esc(o?.n || '?')}</button><span>${tripAP(r[2])} AP</span></div>`;
        })
        .join('') || '<p class="sub">None yet. Use the Trail tool to connect it.</p>'
    }</div>
    <div class="row"><button type="button" data-edact="center">Show on map</button><button type="button" data-edact="del" ${p.id === 'hearth' ? 'disabled title="Everyone starts in Hearthstead"' : ''}>Remove place</button></div></div>`;
   } else if (sel.t === 'road') {
     const [a, b, ap] = it;
-    h = `<div class="edform"><p>${esc(placeById(a)?.n)} ↔ ${esc(placeById(b)?.n)}</p>${fld('ap', 'Cost in Action Points', ap, 'number', 'min="0.5" max="60" step="0.1"')}
-   <p class="sub">Straight-line suggestion: ${apFor(a, b)} AP. The painted trail winds around water and hills when you publish.</p>
+    h = `<div class="edform"><p>${esc(placeById(a)?.n)} ↔ ${esc(placeById(b)?.n)}</p>${fld('ap', 'Trail length (a trip costs half this in AP)', ap, 'number', 'min="0.5" max="60" step="0.1"')}
+   <p class="sub">A trip here costs ${tripAP(ap)} AP. Straight-line suggestion for the length: ${apFor(a, b)}. The painted trail winds around water and hills when you publish.</p>
    <div class="row"><button type="button" data-edact="del">Remove trail</button></div></div>`;
   } else if (sel.t === 'prop') {
     const pr = it;
@@ -1143,7 +1143,7 @@ function tapTrail(pid) {
   const r = [a, b, apFor(a, b)];
   edit(() => W.roads.push(r));
   select('road', roadKey(r));
-  ctx.toast(`Trail added: ${r[2]} AP`);
+  ctx.toast(`Trail added: ${tripAP(r[2])} AP a trip`);
 }
 // a pasted list of places and trails (editor-rules.js reads it): everything it could read goes in as one undo step
 function importList() {
