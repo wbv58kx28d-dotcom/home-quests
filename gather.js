@@ -22,11 +22,11 @@ import {
   toast,
   withUndo,
 } from './core.js';
-import { AP, apf } from './travel.js';
+import { AP, apf, canEnter, showPlace } from './travel.js';
 import { ico } from './town.js';
 import { needCheck, needHtml, needShort, needTxt } from './needs.js';
 import { toolLine, toolNeedHtml, toolNeedShort, toolNeedTxt, withTool } from './tools.js';
-import { keepStep, spotAt, unitsFor } from './gather-rules.js';
+import { MAT_TIER, keepStep, nearestSpot, spotAt, spotsFor, unitsFor } from './gather-rules.js';
 
 const on_ = () => flag('gather');
 const costs = () => [+settings.gatherAP1 || 2, +settings.gatherAP2 || 3, +settings.gatherAP3 || 4];
@@ -158,8 +158,36 @@ export function gatherCard() {
 export function spotLine(id) {
   const s = spot(id);
   return s
-    ? `<p class="sub">${ico(s.mat, 18)} Gather <b>${esc(matN(s.mat))}</b> here, ${apf(s.ap)} AP each${spotShut(s).ok ? '' : ` (${esc(spotShut(s).short)})`}.</p>`
+    ? `<p class="sub">${ico(s.mat, 18)} Gather <b>${esc(matN(s.mat))}</b> here, ${apf(s.ap)} AP each${spotShut(s).ok ? '' : ` (${esc(spotShut(s).short)})`}.</p>${alsoLine(s.mat, id)}`
     : '';
+}
+// the other places with the same material, each a tap away
+function alsoLine(mat, id) {
+  const more = spotsFor(mat, PLACES).filter(x => x !== id);
+  return more.length
+    ? `<p class="sub">${esc(matN(mat))} is also at ${more.map(x => `<button type="button" class="ghost mini" data-findplace="${x}">${esc(PLACE[x].n)}</button>`).join(' ')}</p>`
+    : '';
+}
+
+// The resources in the board's "I need" filter: a chip each, for every material that has a spot on the map. No
+// real-life quest pays a resource, so a tap opens the map at the nearest place to gather it.
+export function matChips() {
+  const mats = on_() ? Object.keys(MAT_TIER).filter(k => spotsFor(k, PLACES).length) : [];
+  return mats.length
+    ? `<div class="qtneedbar" role="group" aria-label="Find a resource on the map"><span class="sub">On the map</span>${mats
+        .map(
+          k =>
+            `<button type="button" class="qtchip" data-findmat="${k}" aria-label="Find ${esc(matN(k))} on the map">${ico(matIc(k), 18)}${esc(matN(k))}</button>`,
+        )
+        .join('')}</div>`
+    : '';
+}
+function findMat(mat) {
+  const m = state.map,
+    id = nearestSpot(spotsFor(mat, PLACES), m.to || m.at, ROADS, canEnter);
+  if (!id) return;
+  showPlace(id);
+  if (id === m.at && !m.to) toast(`${matN(mat)} is right here at ${PLACE[id].n}`);
 }
 
 // side effects (event listeners, first draw), run by app.js in order
@@ -189,6 +217,10 @@ export function init() {
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-gkeep]');
     if (b && loaded) setKeep(b.dataset.gkeep === '1');
+    const f = e.target.closest('[data-findmat]');
+    if (f && loaded) findMat(f.dataset.findmat);
+    const p = e.target.closest('[data-findplace]');
+    if (p && loaded) showPlace(p.dataset.findplace);
   });
   labCard(
     'Gathering',

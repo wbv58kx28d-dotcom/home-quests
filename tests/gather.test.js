@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAT_TIER, SPOTS, keepStep, spotAt, unitsFor } from '../gather-rules.js';
+import { MAT_TIER, SPOTS, keepStep, nearestSpot, spotAt, spotsFor, unitsFor } from '../gather-rules.js';
 import { enterCheck, placeLv } from '../travel-rules.js';
 import { loadSite } from './load.js';
 
@@ -96,4 +96,31 @@ test('M7 fog by place: holes at visited places, along walked trails and where sh
   assert.ok(!h.some(([x]) => x === 205), 'a trail to an unvisited place stays misty');
   assert.deepEqual(h.at(-1), [60, 10, FOG_R.here]);
   assert.deepEqual(fogHoles({}), []);
+});
+
+test('the "I need" resources: every material has a place, and the nearest open one is shown', () => {
+  const { g } = loadSite();
+  const PLACES = g('PLACES'),
+    P = g('PLACE'),
+    roads = g('ROADS');
+  for (const mat of Object.keys(MAT_TIER)) assert.ok(spotsFor(mat, PLACES).length, `${mat} is nowhere on the map`);
+  assert.deepEqual([...spotsFor('ore', PLACES)], ['deepveinmi']);
+  assert.deepEqual([...spotsFor('wood', PLACES)], ['timberholl'], 'a spot turned off in the Map editor is left out');
+  const grain = spotsFor('grain', PLACES);
+  assert.deepEqual([...grain].sort(), ['mill', 'windmillro']);
+  const all = () => true;
+  assert.equal(nearestSpot(grain, 'hearth', roads, all), 'mill');
+  assert.equal(nearestSpot(grain, 'cross', roads, all), 'windmillro');
+  assert.equal(
+    nearestSpot(grain, 'cross', roads, id => P[id].r !== 'plains'),
+    'mill',
+    'a place she can enter comes before a nearer one she cannot',
+  );
+  assert.equal(nearestSpot(grain, 'windmillro', roads, all), 'windmillro', 'where she stands');
+  assert.equal(
+    nearestSpot(['deepveinmi'], 'hearth', roads, id => P[id].r === 'vale'),
+    'deepveinmi',
+    'shut to her: still shown',
+  );
+  assert.equal(nearestSpot([], 'hearth', roads, all), '');
 });

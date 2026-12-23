@@ -839,7 +839,7 @@ function renderMap() {
   if (!mapSeen && $('v-map').classList.contains('on')) mapSeen = true;
   // the 3D map, where it is on and this region has been made; "Whole map" is still the painted one
   if (look3 && lookFrom !== heroRegion()) look3 = ''; // she walked into another region: follow her
-  const solid = mapSeen && mapZoom() !== 'fit' && !flatStyle() && can3(shownRegion());
+  const solid = mapSeen && mapZoom() !== 'fit' && !flatStyle() && solidFor(shownRegion());
   if ($('v-map').classList.contains('on') || !solid) show3(solid ? shownRegion() : '', open3);
   if (!solid && cam.solid) cam.ready = false; // the camera was last over the 3D map
   if (solid) {
@@ -927,7 +927,7 @@ function renderMap() {
         `<div class="card tripcard" id="selCard"><div class="body"><div class="triplabel">${go ? 'Next trip' : { town: 'Settlement', mark: 'Landmark', camp: 'Waypoint' }[sel.k]}</div><h2 class="tripname">${go ? `${esc(here.n)} to ${esc(sel.n)}` : esc(sel.n)}</h2>
   ${go ? `${apMeter(m.ap, len)}<p class="sub">${apf(Math.min(m.ap, len))} of ${apf(len)} AP${apAtLeast(m.ap, len) ? ' · ready to go' : ` · ${apf(len - m.ap)} more to go`}</p>` : ''}
   <p class="sub">${esc(R2.n)} · level ${showLv(lvOf(sel.id))}+${seen ? ' · visited' : ' · undiscovered, ' + DISCOVER_XP[sel.k] + ' XP for finding it'}. ${esc(sel.d)}</p>${spotLine(sel.id)}${villageLine(sel.id)}${actLine(sel.id)}${eliteLine(sel.id)}${ferryLine(sel.id)}
-  ${!len ? `<p class="sub">${flag('routes') && canEnter(sel.id) && !m.to ? esc(wayTxt(sel.id).replace(/\.$/, '')) + '.' : m.to && flag('routes') ? 'Finish your current journey first.' : 'No road from where you are. Travel through a neighbouring place.'}</p>` : !canEnter(sel.id) ? (levelOk(sel.id) ? '' : `<p class="sub">Opens at level ${showLv(lvOf(sel.id))}.</p>`) : m.to ? '<p class="sub">Finish your current journey first.</p>' : ''}
+  ${!len ? `<p class="sub">${flag('routes') && canEnter(sel.id) && !m.to ? esc(wayTxt(sel.id).replace(/\.$/, '')) + '.' : m.to && flag('routes') ? 'Finish your current journey first.' : levelOk(sel.id) ? 'No road from where you are. Travel through a neighbouring place.' : `Opens at level ${showLv(lvOf(sel.id))}.`}</p>` : !canEnter(sel.id) ? (levelOk(sel.id) ? '' : `<p class="sub">Opens at level ${showLv(lvOf(sel.id))}.</p>`) : m.to ? '<p class="sub">Finish your current journey first.</p>' : ''}
   ${needHtml(placeNeed(sel.id))}<div class="tripbtns">${go ? setOutBtn(sel.id, len) : ''}<button class="qb ghost" data-selclear>${go ? 'Change' : 'Close'}</button></div></div></div>` +
         hh;
   }
@@ -993,6 +993,8 @@ function heroRegion() {
 let look3 = '',
   lookFrom = '';
 const shownRegion = () => look3 || heroRegion();
+// a region still shut to her stays on the painted map, under its fog
+const solidFor = id => can3(id) && (id === heroRegion() || myLevel() >= REGION[id].lv);
 function lookAt(id) {
   const R = REGION[id];
   if (!R) return;
@@ -1004,8 +1006,30 @@ function lookAt(id) {
   cam.ready = false;
   renderMap();
 }
-// where the map opens: on the hero, or on the place nearest to her in the region being looked at
+// Opens the Map with a place in the middle and picked, so its card is up. For links from other screens: a town's
+// sheet stays shut, and a place she can't enter yet shows too, with what it asks for on its card.
+let shown = '';
+function showPlace(id) {
+  const P = PLACE[id];
+  if (!P || !loaded) return;
+  lookFrom = heroRegion();
+  look3 = P.r === lookFrom ? '' : P.r;
+  setMapZoom('close');
+  selQM = '';
+  selPlace = shown = id;
+  cam.ready = false;
+  if (location.hash === '#map') {
+    renderMap();
+    $('mapView').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } else {
+    // the camera can only be set once the Map is on screen
+    addEventListener('hashchange', () => requestAnimationFrame(renderMap), { once: true });
+    location.hash = 'map';
+  }
+}
+// where the map opens: on a place she was sent to, on the hero, or on the place nearest to her in the region being looked at
 function homeXY() {
+  if (shown && shown === selPlace) return [PLACE[shown].x, PLACE[shown].y];
   const [x, y] = heroXY();
   if (!look3) return [x, y];
   const off = p => Math.hypot(p.x - x, p.y - y),
@@ -1319,7 +1343,7 @@ export function init() {
     let k = z.dataset.mapzoom;
     // from the painted whole map, "Me" goes back into the 3D region
     const away = !!look3;
-    if (k === 'me') look3 = '';
+    if (k === 'me') look3 = shown = '';
     if (k === 'me' && !flatStyle() && can3(heroRegion()) && (away || !view3())) k = 'close';
     if (k === 'in') camZoomAt(1.6, v.clientWidth / 2, v.clientHeight / 2);
     else if (k === 'out') camZoomAt(1 / 1.6, v.clientWidth / 2, v.clientHeight / 2);
@@ -1330,7 +1354,7 @@ export function init() {
       // between the painted whole map and the 3D region
       if (
         flag('map3d') &&
-        (view3()?.region || '') !== (k !== 'fit' && !flatStyle() && can3(shownRegion()) ? shownRegion() : '')
+        (view3()?.region || '') !== (k !== 'fit' && !flatStyle() && solidFor(shownRegion()) ? shownRegion() : '')
       ) {
         cam.ready = false;
         renderMap();
@@ -1552,5 +1576,6 @@ export {
   setOutBtn,
   routeBtn,
   setSelPlace,
+  showPlace,
   takePending,
 };
