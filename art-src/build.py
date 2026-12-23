@@ -1414,10 +1414,11 @@ for pr in WORLD.get('props', []):
     x0, y0 = int(pr['x'] * S - im.width / 2), int(pr['y'] * S - im.height)
     if 0 <= x0 and 0 <= y0 and x0 + im.width <= W and y0 + im.height <= H: commit(pr['k'], im, x0, y0, 3)
 # gathering spots: a small sprite beside each place that is a spot (SPOTS in ../gather-rules.js, or a place's own
-# `gather` field from the Map editor), so the map shows where each material comes from. Ore needs none: its spot
-# is the mine itself. A spot with no sprite for its material, or no room, is only logged.
-GATHER_ART = {'wood': 'grove', 'fish': 'pier', 'grain': 'field', 'obsidian': 'obsidian', 'crystal': 'crystal', 'star': 'crystal'}
-STAND.update(gather_grove={G, F}, gather_pier={O}, gather_field={G, M}, gather_obsidian={A, R}, gather_crystal={R, N, G, F})
+# `gather` field from the Map editor), so the map shows where each material comes from. An ore
+# spot whose own picture is a mine needs none; the others get a small mine mouth until gather_ore_1.png lands.
+# A spot with no sprite for its material, or no room, is only logged.
+GATHER_ART = {'ore': 'ore', 'wood': 'grove', 'fish': 'pier', 'grain': 'field', 'obsidian': 'obsidian', 'crystal': 'crystal', 'star': 'crystal'}
+STAND.update(gather_grove={G, F}, gather_pier={O}, gather_field={G, M}, gather_obsidian={A, R}, gather_crystal={R, N, G, F}, gather_ore={R, N, G, F, M, Sd})
 def gather_spots():
     js = open('../gather-rules.js').read()
     body = re.search(r'export const SPOTS = \{(.*?)\n\};', js, re.S).group(1)
@@ -1428,8 +1429,10 @@ def gather_spots():
     return {pid: mat for pid, mat in spots.items() if pid in PL and mat}
 for pid, mat in sorted(gather_spots().items()):
     k = GATHER_ART.get(mat)
-    if not k or not have(f'gather_{k}_1'): continue
-    im = load(f'gather_{k}_1')
+    if mat == 'ore' and str(PL[pid].get('art', '')).startswith(('mine', 'quarry')): continue
+    pic = 'mine_12' if k == 'ore' and not have('gather_ore_1') else f'gather_{k}_1'
+    if not k or not have(pic): continue
+    im = load(pic)
     if k == 'pier':      # the pier was drawn on its own square of sea and sand: keep only the boards, posts and rod
         q = np.array(im).astype(int); r_, g_, b_ = q[..., 0], q[..., 1], q[..., 2]
         lum = (np.maximum(np.maximum(r_, g_), b_) + np.minimum(np.minimum(r_, g_), b_)) / 510
@@ -1437,7 +1440,7 @@ for pid, mat in sorted(gather_spots().items()):
         lab, n = ndimage.label(keep, structure=np.ones((3, 3)))
         keep = np.isin(lab, [i + 1 for i, v in enumerate(ndimage.sum(keep, lab, range(1, n + 1))) if v >= 6])
         q[~keep] = 0; im = Image.fromarray(q.astype(np.uint8), 'RGBA')
-    DECO['gather_' + k] = [epx(trim(im))]      # drawn at 48 px; doubled to sit with the landmarks
+    DECO['gather_' + k] = [trim(im) if pic == 'mine_12' else epx(trim(im))]      # drawn at 48 px; doubled to sit with the landmarks (the mine is drawn at their size)
     rng.seed('gather-' + pid)
     p = PL[pid]; px, py = p['x'] * S, p['y'] * S; half = LMIMG[pid].width / 2
     for tries in range(900):

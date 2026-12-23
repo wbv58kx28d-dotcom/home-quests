@@ -66,6 +66,11 @@ Bramble Crossing > Timber Hollow, 4
 Timber Hollow > Mossgate, 3
 Timber Hollow > The Standing Stones, 5
 Cinderford > Glasswalk, 13
+
+# Iron ore for new heroes (docs/ECONOMY.md "Iron ore in the early regions")
+Rustrock Quarry, landmark, vale, 260, 407 | A little open pit where the stones are red with iron and break with one good whack.
+Hearthstead > Rustrock Quarry, 3
+Rustrock Quarry > Bramble Crossing, 3
 ```
 
 ## By hand afterwards

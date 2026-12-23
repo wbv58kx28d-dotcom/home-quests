@@ -46,7 +46,7 @@ Today `MATS` in `battle.js` has wood, ore, fish, herb, fang, hide and crystal, a
 | Wood | 1 | Whisperwood groves | Planks at the sawmill |
 | Fish | 1 | Saltreach Coast | Cooking |
 | Grain | 1 | Goldmeadow fields | New. Cooking, pet treats |
-| Iron ore | 2 | Ironcrag mines | Ingots at the smelter |
+| Iron ore | 2 | Ironcrag mines, and a small spot in each of the first four regions | Ingots at the smelter |
 | Crystal | 2 | Moonwell Ruins, Ironcrag | Charms, spells |
 | Obsidian | 3 | Ashen Wastes | New. Top weapons, glasswork |
 | Star crystal | 3 | Starfall Peaks | New. Top trinkets, enchanting |
@@ -78,10 +78,13 @@ A gathering spot is a property of a place: `gather: {mat, ap, req}` on the place
 | Gullwing Sands | Fish | Fishing pier, on the shore |
 | Moonwell Ruins | Crystal | Crystal outcrop |
 | Deepvein Mine | Iron ore | none (the mine itself) |
+| Rustrock Quarry, Glimmer Cove, Tidewatch Lighthouse, Wayfarer's Rest | Iron ore, 1 AP dearer | Small mine mouth (stand-in); the quarry is its own picture |
 | Glasswalk | Obsidian | Obsidian field |
 | Stargazer's Rest | Star crystal | Crystal outcrop |
 
-The first eight spots sat on the places that existed before the map review. Grain stays at the Old Mill as well as Windmill Row, so the starter vale keeps every tier 1 material it had; Tidewatch, Dragon's Tooth, the Ember Rift and the Sky Citadel are no longer spots (their landmark activities stay).
+The first eight spots sat on the places that existed before the map review. Grain stays at the Old Mill as well as Windmill Row, so the starter vale keeps every tier 1 material it had; Dragon's Tooth, the Ember Rift and the Sky Citadel are no longer spots (their landmark activities stay); Tidewatch, once a fish spot, now has iron ore.
+
+**Iron ore in the early regions** (2026-12-23). Iron is needed from the start: the Iron short sword takes 4 ore as 2 ingots, and every metal set takes ingots. Deepvein Mine alone opened at level 36. So Emberhollow Vale, Whisperwood, Saltreach Coast and Goldmeadow each have a small ore spot (`SMALL_ORE` in `gather-rules.js`). It costs 1 AP a unit more than the tier's price (4 AP with an Iron pick, against 3 at the mine), asks for no stat, and can be dug by hand for 4.5 AP, so a new hero needs no pick first. Better picks save the same everywhere, so the mine stays the cheapest. The vale had no free place, so Rustrock Quarry is new, three AP of trail from Hearthstead.
 
 ## AP in tenths
 

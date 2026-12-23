@@ -9,7 +9,12 @@ export const MAT_TIER = { herb: 1, wood: 1, fish: 1, grain: 1, ore: 2, crystal: 
 // The gathering spots (ECONOMY.md "Gathering"), on the 28 places: each material where it belongs. Grain is at
 // the Old Mill and at Windmill Row, so the starter vale keeps a tier 1 grain spot. A place's own `gather` field,
 // set in the Map editor, wins over this list; `gather: {mat: ''}` there turns a spot off. An id that is no longer
-// on the map is simply never asked for. Wood moves to Timber Hollow with the place list (docs/MAP-PLACES.md, plan 69). art-src/build.py reads this list to draw each spot's sprite.
+// on the map is simply never asked for. Wood moves to Timber Hollow with the place list (docs/MAP-PLACES.md, plan 69).
+// art-src/build.py reads this list to draw each spot's sprite.
+// Iron ore is needed from the start (the first sword, every metal set), so the first four regions each have a small
+// spot: SMALL_ORE, dearer by `more` AP a unit than the material's tier, and dug by hand if she has no pick yet
+// (`tool: 0`). Deepvein Mine stays the cheapest place for it.
+const SMALL_ORE = { more: 1, req: { tool: 0 } };
 export const SPOTS = {
   mill: { mat: 'grain' },
   windmillro: { mat: 'grain' },
@@ -18,6 +23,10 @@ export const SPOTS = {
   gullwingsa: { mat: 'fish' },
   moon: { mat: 'crystal' },
   deepveinmi: { mat: 'ore' },
+  rustrockqu: { mat: 'ore', ...SMALL_ORE },
+  glimmercov: { mat: 'ore', ...SMALL_ORE },
+  tide: { mat: 'ore', ...SMALL_ORE },
+  wayfarersr: { mat: 'ore', ...SMALL_ORE },
   glasswalk: { mat: 'obsidian' },
   stargazers: { mat: 'star' },
 };
@@ -25,6 +34,7 @@ export const SPOTS = {
 const tenths = n => Math.round((+n || 0) * 10);
 
 // The spot at a place, or null. costs = AP a unit at tier 1, 2, 3 (settings).
+// A spot's own `ap` wins; else it is its tier's cost plus its `more`.
 // Returns {mat, ap, tier, own}: own says the Map editor set it; req: what the spot asks for (economy G4), if anything.
 export function spotAt(place, costs = [2, 3, 4]) {
   if (!place) return null;
@@ -32,7 +42,7 @@ export function spotAt(place, costs = [2, 3, 4]) {
   const g = own ? place.gather : SPOTS[place.id];
   if (!g || !MAT_TIER[g.mat]) return null;
   const tier = MAT_TIER[g.mat];
-  const ap = +g.ap > 0 ? g.ap : costs[tier - 1];
+  const ap = +g.ap > 0 ? g.ap : (+costs[tier - 1] || 0) + (+g.more || 0);
   return { mat: g.mat, ap: Math.max(0.1, r1(+ap || 2)), tier, own: !!own, ...(g.req ? { req: g.req } : {}) };
 }
 

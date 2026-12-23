@@ -404,7 +404,7 @@ export function buildRegion(D, height, waterAt, woodAt = () => 9) {
         }
     });
   }
-  const { make, crystals, logs, stump } = placesKit({ B, next, pt, place, put, post, lamps, fires, height });
+  const { make, crystals, logs, ore, stump } = placesKit({ B, next, pt, place, put, post, lamps, fires, height });
   for (const id in KEEP)
     if (PLC[id]) for (const [dx, dz, ...f] of KEEP[id]) homes.push([PLC[id].x + dx, PLC[id].y + dz, ...f]);
   const shops = [], // where each town's shops stand, for their signs
@@ -562,6 +562,7 @@ export function buildRegion(D, height, waterAt, woodAt = () => 9) {
     lodge: [0, 0, 5, 4.4, 0.3],
     gather_grove: [0, 0, 7, 5, 0],
     gather_crystal: [0, 0, 5, 4.4, 0],
+    gather_ore: [0, 0, 4.8, 3.4, 0],
     chapel: [1.6, 0, 8, 5, -0.35],
     wheat: [0, 0, 5.4, 4, 0.2],
   };
@@ -578,7 +579,7 @@ export function buildRegion(D, height, waterAt, woodAt = () => 9) {
       f = FOOT[k];
     if (!f) continue;
     let best = null;
-    const walls = !['field', 'gather_field', 'wheat', 'gather_grove', 'gather_crystal'].includes(k); // walls need level ground, or the hill comes in
+    const walls = !['field', 'gather_field', 'wheat', 'gather_grove', 'gather_crystal', 'gather_ore'].includes(k); // walls need level ground, or the hill comes in
     for (let r = 0; r <= 26 && !best; r += 0.5)
       for (let i = 0; i < (r ? 24 : 1); i++) {
         const dx = Math.cos(i * 0.2618) * r,
@@ -638,6 +639,10 @@ export function buildRegion(D, height, waterAt, woodAt = () => 9) {
     if (k === 'gather_crystal') {
       place(x, z);
       crystals(0, 0, 1.5, 8);
+    }
+    if (k === 'gather_ore') {
+      place(x, z);
+      ore(0, 0, 1.1);
     }
     if (k === 'gather_grove') {
       // felled ground: stumps, a stack of logs, three trees still up

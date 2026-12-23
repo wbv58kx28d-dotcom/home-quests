@@ -25,6 +25,7 @@ export const NAME_ART = {
   // stand-ins until their own pictures land (docs/ART-REQUESTS.md)
   timberhollow: 'hamlet_11',
   glimmercove: 'bramble_2',
+  rustrockquarry: 'mine_12',
 };
 
 // world.js as the game and art-src/build.py read it: one line per thing, then the painted terrain if there is any
