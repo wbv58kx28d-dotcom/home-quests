@@ -55,12 +55,13 @@ Josh, 2026-12-21: gold for family games with a daily cap. Never Stars, and pract
 
 | Admin > Card table | Setting | Start |
 | --- | --- | --- |
-| Winner of a family game | `cardWinGold` | 10 |
+| Winner, two people at the table | `cardWin2` | 25 |
+| Winner, three people at the table | `cardWin3` | 50 |
 | Everyone else who played it through | `cardPlayGold` | 3 |
 | Family games that pay, per hero per day | `cardGamesDay` | 3 |
 
-- Amounts are before the hero's difficulty, like all gold (Easy 150%: 15 and 5). Quests pay a regular kid about 46 a day before difficulty, so winning every paid game adds at most 30.
-- A family game has two or more people at the table; a bot may fill the third seat. If the bot wins, people still get the playing gold.
+- Amounts are before the hero's difficulty, like all gold (Easy 150%: 38, 75 and 5). Josh set the winner's 25 and 50 on 2026-12-23 (it was 10). Quests pay a regular kid about 46 a day before difficulty, so winning all three paid games adds 75 to 150; lower the daily number if that crowds out quests.
+- A family game has two or more people at the table; a bot may fill the third seat, but the winner is then paid as for two. If the bot wins, people still get the playing gold.
 - Folding pays nothing, and a game folded in its first round pays nobody.
 - Each device pays only its own hero, once a table: `state.cards` = `{ day, n, done }` (`STATE_V` 25, in no reset group, so a finished table can't pay twice). A hero who was away at the end is paid the next time they play.
 - A finished table stays in Firestore until everyone owed has settled it, then any device clears it. Any table untouched for a week is cleared too.

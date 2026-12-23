@@ -253,7 +253,11 @@ const finished = (o = {}) => ({ ...table3(), status: 'over', round: 4, winner: '
 test('a family game pays the winner, everyone else a little, once each', () => {
   const t = finished();
   const a = cardPay(t, 't1', 'a', undefined, 'd1', {});
-  assert.deepEqual([a.why, a.gold], ['paid', CARD_DEFAULTS.cardWinGold]);
+  assert.deepEqual([a.why, a.gold], ['paid', 50], 'three people');
+  const seats = t.seats.slice(0, 2);
+  assert.equal(cardPay({ ...t, seats }, 't1', 'a', undefined, 'd1', {}).gold, 25, 'two people');
+  const bot = { cid: 'bot0', name: 'Pip', bot: true };
+  assert.equal(cardPay({ ...t, seats: [...seats, bot] }, 't1', 'a', undefined, 'd1', {}).gold, 25, 'two and a bot');
   assert.equal(cardPay(t, 't1', 'b', undefined, 'd1', {}).gold, CARD_DEFAULTS.cardPlayGold);
   assert.ok(cardDue(t, 't1', 'a', undefined));
   assert.ok(!cardDue(t, 't1', 'a', a.rec), 'settled once');
@@ -273,7 +277,7 @@ test('the daily cap, and it starts over the next day', () => {
   assert.equal(cardLeft(rec, 'd1', { cardGamesDay: 2 }), 0);
   assert.equal(cardLeft(rec, 'd2', { cardGamesDay: 2 }), 2);
   assert.equal(cardPay(finished(), 't9', 'a', rec, 'd2', {}).why, 'paid');
-  assert.equal(cardPay(finished(), 't9', 'a', undefined, 'd1', { cardWinGold: 0 }).why, 'off');
+  assert.equal(cardPay(finished(), 't9', 'a', undefined, 'd1', { cardWin3: 0 }).why, 'off');
 });
 
 test('no gold against bots alone, for folding, or for a game folded in round 1', () => {
@@ -287,7 +291,7 @@ test('no gold against bots alone, for folding, or for a game folded in round 1',
   assert.equal(cardPay(early, 't1', 'a', undefined, 'd1', {}).why, 'short');
   assert.ok(!cardDue(early, 't1', 'b', undefined), 'the one who folded');
   const late = quit({ ...two, round: 3 }, 'b').t;
-  assert.equal(cardPay(late, 't1', 'a', undefined, 'd1', {}).gold, CARD_DEFAULTS.cardWinGold);
+  assert.equal(cardPay(late, 't1', 'a', undefined, 'd1', {}).gold, CARD_DEFAULTS.cardWin2);
   assert.ok(!cardDue(late, 't1', 'b', undefined));
 });
 
