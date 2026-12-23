@@ -1,0 +1,73 @@
+/* The active play timer (playtime.js, plan 75): the slim line on the boards (kid.css .knline) and its box */
+#playRow:not(:empty) {
+  margin-bottom: 14px;
+}
+/* her board has the line in its own place */
+body.kid:not(.kidfull) #playRow {
+  display: none;
+}
+button.playline {
+  width: 100%;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.playline.on {
+  border-color: var(--gold);
+}
+.playline > b {
+  font-variant-numeric: tabular-nums;
+}
+.playpic {
+  flex: none;
+  object-fit: contain;
+}
+.playgo {
+  flex: none;
+  padding: 10px 16px;
+  background: var(--acc);
+  border-radius: 10px;
+  color: #1b1a1e;
+  font-size: 16px;
+  font-weight: 800;
+}
+.playkinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.playkind {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 116px;
+  padding: 10px;
+  background: #141317;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.playkind.on {
+  border-color: var(--gold);
+}
+.playbox.run {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  font-size: 18px;
+}
+.playbox.run p {
+  margin: 0;
+}
+.playclock {
+  font-size: 56px;
+  line-height: 1.1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
