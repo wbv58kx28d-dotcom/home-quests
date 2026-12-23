@@ -15,6 +15,20 @@ test('roads join known places and cost a positive whole AP amount', () => {
   }
 });
 
+test('a trip costs half its trail, to the tenth, and the trail itself is left as the Map editor wrote it', () => {
+  const W = g('WORLD.roads'),
+    R = g('ROADS');
+  assert.equal(R.length, W.length);
+  W.forEach(([a, b, len], i) => {
+    assert.deepEqual([R[i][0], R[i][1]], [a, b]);
+    assert.ok(Math.abs(R[i][2] - len / 2) < 0.051, `${a} to ${b}: ${len} gives ${R[i][2]}`);
+    assert.equal(g('roadLen')(b, a), R[i][2]);
+  });
+  assert.equal(g('tripAP')(5), 2.5);
+  assert.equal(g('tripAP')(2.5), 1.3);
+  assert.equal(g('tripAP')(0.1), 0.1, 'never free');
+});
+
 test('every place has a known region and kind, and can be reached from Hearthstead', () => {
   const R = g('REGION'),
     places = g('PLACES'),

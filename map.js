@@ -10,9 +10,13 @@ const REGIONS=[
  {id:'ash',n:'Ashen Wastes',lv:18,max:25,c:'#8a4b3a',bonus:'iron',shape:'M680,320 C760,300 880,310 950,340 C975,420 965,530 920,590 C840,600 760,580 720,540 C700,460 680,400 680,320 Z'},
  {id:'peaks',n:'Starfall Peaks',lv:25,max:99,c:'#6b6fa8',bonus:'bard',shape:'M380,40 C450,15 600,15 660,50 C670,110 640,150 600,170 C520,180 440,175 380,150 C360,110 360,70 380,40 Z'}
 ];
-// places (kind: town = settlement, a safe rest; mark = landmark; camp = waypoint) and roads [a, b, AP] live in world.js (Map editor)
+// places (kind: town = settlement, a safe rest; mark = landmark; camp = waypoint) and roads [a, b, length] live in world.js (Map editor)
 const PLACES=WORLD.places;
-const ROADS=WORLD.roads;
+// A trip costs half its trail's length in AP, to the nearest tenth. world.js keeps the full length, so a Map editor
+// publish or an old draft can't bring the old costs back. The game reads ROADS; only the editor reads WORLD.roads.
+const TRAVEL_COST=0.5;
+const tripAP=len=>Math.max(0.1,Math.round((+len||0)*TRAVEL_COST*10)/10);
+const ROADS=WORLD.roads.map(([a,b,len])=>[a,b,tripAP(len)]);
 const PLACE=Object.fromEntries(PLACES.map(p=>[p.id,p]));
 const REGION=Object.fromEntries(REGIONS.map(r=>[r.id,r]));
 const roadsFrom=id=>ROADS.filter(r=>r[0]===id||r[1]===id).map(r=>({to:r[0]===id?r[1]:r[0],len:r[2]}));

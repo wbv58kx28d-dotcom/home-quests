@@ -101,9 +101,9 @@ test('tools: the crystal spot asks for a pick a new hero can buy', () => {
 
 // ---------- the ferry ----------
 test('ferry: fares add up, both ways, and the Admin number scales only the gold', () => {
-  assert.deepEqual(ferryFare('brine', 'tide'), { ap: 2, gold: 10 });
-  assert.deepEqual(ferryFare('rift', 'brine'), { ap: 10, gold: 50 });
-  assert.deepEqual(ferryFare('brine', 'rift', 0), { ap: 10, gold: 0 });
+  assert.deepEqual(ferryFare('brine', 'tide'), { ap: 1, gold: 10 });
+  assert.deepEqual(ferryFare('rift', 'brine'), { ap: 5, gold: 50 });
+  assert.deepEqual(ferryFare('brine', 'rift', 0), { ap: 5, gold: 0 });
   assert.equal(ferryFare('brine', 'brine'), null);
   assert.equal(ferryFare('hearth', 'rift'), null);
 });
@@ -112,8 +112,8 @@ test('ferry: only to a stop already reached, with the AP and the gold in hand', 
   assert.equal(ferryWhy(ok), '');
   assert.equal(ferryWhy({ ...ok, visited: ['brine'] }), 'new');
   assert.equal(ferryWhy({ ...ok, moving: true }), 'road');
-  assert.equal(ferryWhy({ ...ok, ap: 9.9 }), 'ap');
-  assert.equal(ferryWhy({ ...ok, ap: 0.1 + 0.2 + 9.7 }), '', 'tenths are compared as tenths');
+  assert.equal(ferryWhy({ ...ok, ap: 4.9 }), 'ap');
+  assert.equal(ferryWhy({ ...ok, ap: 0.1 + 0.2 + 4.7 }), '', 'tenths are compared as tenths');
   assert.equal(ferryWhy({ ...ok, gold: 49 }), 'gold');
   assert.equal(ferryWhy({ ...ok, from: 'hearth' }), 'fare');
 });
