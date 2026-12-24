@@ -31,7 +31,8 @@ const WORLD={"v":1,
   {"id":"windmillro","n":"Windmill Row","r":"plains","k":"camp","x":562,"y":268,"d":"Seven mills in a line, all turning, none agreeing on the wind.","art":"windmill_11","lv":9},
   {"id":"wayfarersr","n":"Wayfarer's Rest","r":"plains","k":"camp","x":640,"y":432,"d":"A well, a bench and a signboard carved with the names of everyone who passed.","art":"wayfarer_1","lv":10},
   {"id":"glimmercov","n":"Glimmer Cove","r":"wood","k":"camp","x":122,"y":262,"d":"Blue crystals wink between the roots, and a little furnace glows all night.","art":"bramble_2"},
-  {"id":"timberholl","n":"Timber Hollow","r":"wood","k":"camp","x":284,"y":306,"d":"Stacked logs, fresh sawdust and a saw that sings from morning to supper.","art":"hamlet_11","gather":{"mat":"wood"}}
+  {"id":"timberholl","n":"Timber Hollow","r":"wood","k":"camp","x":284,"y":306,"d":"Stacked logs, fresh sawdust and a saw that sings from morning to supper.","art":"hamlet_11","gather":{"mat":"wood"}},
+  {"id":"rustrockqu","n":"Rustrock Quarry","r":"vale","k":"mark","x":260,"y":407,"d":"A little open pit where the stones are red with iron and break with one good whack.","art":"mine_12"}
  ],
  "roads":[
   ["hearth","mill",4],
@@ -71,7 +72,9 @@ const WORLD={"v":1,
   ["bramble","timberholl",4],
   ["timberholl","moss",3],
   ["timberholl","stones",5],
-  ["cinderford","glasswalk",13]
+  ["cinderford","glasswalk",13],
+  ["hearth","rustrockqu",3],
+  ["rustrockqu","bramble",3]
  ],
  "props":[],
  "spots":[],
