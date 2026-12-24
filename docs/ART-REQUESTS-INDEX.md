@@ -28,6 +28,8 @@ Everything else is made. Delivered on 2026-12-20 (twelfth pass): the 24 hero sce
 
 - **Towns and villages** (2026-12-22): 3 map pictures and 3 scenes for Timber Hollow, Glimmer Cove and Frostgate. Full request: `docs/ART-REQUESTS.md` "Towns and villages". For plan 69, on the map; stand-ins cover them.
 
+- **Iron ore in the early regions** (2026-12-23): 2 map pictures (an ore outcrop, Rustrock Quarry) and 1 scene. Full request: `docs/ART-REQUESTS-GATHER.md` section 4. Built; stand-ins cover them.
+
 - **The ferry** (2026-12-22): one 48×48 icon, `art/icons/ferry.png`. Full request: `docs/ART-REQUESTS-CRAFT.md` section 4. For plan 68, built; the map's rowing boat stands in.
 
 Nothing else is open. The rune board's 31 (stones, lit stones, Spark, ash, dull, marks, three trays, rank badges, class powers) were made on 2026-12-21 (fourteenth pass) and are in section 3. The outside of Cloudclimb Tower (62) was made on 2026-12-20 (twelfth pass) and is in section 4. The plant shelf's 87 and Cloudclimb Tower's 10 were made on 2026-12-20 (ninth pass) and are in section 3.

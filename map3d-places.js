@@ -21,6 +21,7 @@ export const KEEP = {
     [-15, 3, 5, 4.5, 0],
     [-5, 11, 3.4, 3.4, 0],
   ],
+  rustrockqu: [[0, -1, 12.5, 10.5, 0]],
 };
 
 // kit: B (the mesh), next (a new part, so it gets its own outline), pt, place, put, post, lamps, fires, height
@@ -168,6 +169,31 @@ export function placesKit({ B, next, pt, place, put, post, lamps, fires, height 
       next();
       drum(cx, 0.6 * s, h * 0.72, cz, w * 0.8, w, 5, R.gem, PAT.gem);
       drum(cx, h * 0.72, h, cz, w, 0, 5, R.gem, PAT.gem);
+    }
+  }
+  // red iron showing in broken grey rock
+  function ore(x, z, s = 1) {
+    for (const [dx, dz, r, h] of [
+      [0, 0, 2.6, 2.3],
+      [2.7, 0.9, 1.7, 1.3],
+      [-2.3, 1.1, 1.5, 1],
+    ]) {
+      const a = x + dx * s,
+        b = z + dz * s;
+      next();
+      B.blob(a, 0.3 * s, b, r * s, h * s, r * 0.85 * s, R.rock, PAT.stones, 0);
+      next();
+      B.blob(
+        a + 0.4 * s,
+        h * 0.55 * s,
+        b + r * 0.42 * s,
+        r * 0.5 * s,
+        h * 0.42 * s,
+        r * 0.5 * s,
+        R.roof,
+        PAT.plaster,
+        0,
+      );
     }
   }
   // a tree wide enough to live in: roots, a platform round the trunk, a cabin on it, the crown behind
@@ -340,6 +366,45 @@ export function placesKit({ B, next, pt, place, put, post, lamps, fires, height 
       }
       lamps.push([x + 9, height(x + 9, z - 8) + 5, z - 8, 12]);
     },
+    // Rustrock Quarry: a timbered way into a red-streaked rock face, a loaded cart and the stones broken off it
+    rustrockqu(x, z) {
+      place(x, z, 0, 1.3);
+      for (const [dx, dz, r, h] of [
+        [-5.4, -4.6, 3.6, 5.4],
+        [0, -6, 4.4, 7.6],
+        [5.2, -4.8, 3.7, 5.8],
+      ]) {
+        next();
+        B.blob(dx, 0, dz, r, h, r * 0.85, R.rock, PAT.stones, 0);
+      }
+      for (const [dx, y, dz, r] of [
+        [-5, 3, -2.4, 1.3],
+        [4.6, 3.4, -2.5, 1.4],
+        [2.2, 6, -3.4, 1],
+      ]) {
+        next();
+        B.blob(dx, y, dz, r, r * 0.7, r * 0.8, R.roof, PAT.plaster, 0);
+      }
+      // the way in
+      next();
+      box(-1.7, -0.5, -3, 1.7, 3.8, -1.9, R.glass);
+      next();
+      for (const s of [-1, 1]) box(s * 1.9 - 0.35, -0.5, -2.4, s * 1.9 + 0.35, 4, -1.5, R.timber, PAT.planks);
+      box(-2.7, 3.8, -2.5, 2.7, 4.6, -1.4, R.timber, PAT.planks);
+      // rails and the cart
+      next();
+      for (const s of [-1, 1]) box(s * 0.8 - 0.12, 0, -1.8, s * 0.8 + 0.12, 0.25, 6.4, R.slate);
+      for (let i = 0; i < 6; i++) box(-1.3, -0.1, -1 + i * 1.4, 1.3, 0.12, -0.5 + i * 1.4, R.timber);
+      next();
+      box(-1.3, 0.7, 2, 1.3, 2.3, 5, R.timber, PAT.planks);
+      next();
+      B.blob(0, 2.3, 3.5, 1.1, 0.9, 1.3, R.roof, PAT.plaster, 0);
+      ore(6, 3, 0.8);
+      ore(-6, 3.4, 0.65);
+      next();
+      post(3.4, -0.4, 3.4);
+      lantern(3.4, 3.9, -0.4, 14);
+    },
   };
-  return { make, crystals, logs, stump };
+  return { make, crystals, logs, ore, stump };
 }

@@ -1037,7 +1037,7 @@ function gatherField(p, k, v) {
     else next = { ...(g || {}), mat: v === 'none' ? '' : v };
   } else {
     const ap = v === '' ? 0 : Math.max(0.1, Math.min(20, Math.round((+v || 0) * 10) / 10));
-    const base = g || (SPOTS[p.id] ? { mat: SPOTS[p.id].mat } : null);
+    const base = g || (SPOTS[p.id] ? { ...SPOTS[p.id] } : null);
     if (!base) return; // AP alone means nothing without a material
     next = { ...base };
     if (ap) next.ap = ap;
